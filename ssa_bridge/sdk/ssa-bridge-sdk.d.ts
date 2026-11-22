@@ -10446,7 +10446,7 @@ export interface ReadingClimate_Get {
   agoMs?: number;
   basis?: string;
   /** Absent when the game did not give it. */
-  bounds?: "module";
+  bounds?: string;
   /** Unit: ms. */
   delayMs?: number;
   /** Absent when the game did not give it. */
@@ -11051,14 +11051,14 @@ export interface ReadingDespawn_Kinds {
   /** How to name one thing rather than sweep an area, in the payload a plugin author reads. */
   byId?: "<kind>:<x>,<y>,<z>,<radius>:<index>.<serial>";
   ceilingsNote?: "a stored limit is not a whole number; the default is used. Fix the setting.";
-  class?: "";
+  class?: string;
   confirmAppliesTo?: "sweep";
   confirmWord?: "CONFIRM";
   depth?: number;
   /** True for exactly one kind. */
   entityBacked?: boolean;
   /** The escape hatch is a kind too, and a caller that cannot see it here will not know it exists. */
-  id?: "actor=<ClassName>";
+  id?: string;
   idsFrom?: "preview";
   irreversible?: boolean;
   kind?: "mapsentry";
@@ -11081,9 +11081,9 @@ export interface ReadingDespawn_Kinds {
   stow?: Record<string, unknown>;
   survey?: "here:<x>,<y>,<z>,<radius>";
   /** The escape hatch is a kind too, and a caller that cannot see it here will not know it exists. */
-  switch?: "actors";
+  switch?: string;
   verb?: "stow:<kind>:<x>,<y>,<z>,<radius>:<index>.<serial>";
-  via?: "engine";
+  via?: string;
 }
 
 /**
@@ -13513,7 +13513,7 @@ export interface ReadingLocks_Replication {
   events?: unknown[];
   kept?: number;
   /** Two rows for two different doors settle the origin convention. Absent when the game did not give it. */
-  note?: "Recorded from the game; the bridge never sends this update itself.";
+  note?: string;
   /** Absent when the game did not give it. */
   repDataEntityId?: number;
   /** Absent when the game did not give it. */
@@ -15267,7 +15267,7 @@ export interface ReadingRepair_Resolve {
   minSkill?: number;
   /** Absent when the game did not give it. */
   minSkillName?: string;
-  note?: "players see a repair or repaint only when shared equals parts";
+  note?: string;
   /** Absent when the game did not give it. */
   onServiceStation?: boolean;
   parts?: number;
@@ -16787,13 +16787,13 @@ export interface ReadingStorage_Dropcheck {
   /** Type not readable from the source. */
   ready?: unknown;
   /** Absent when the game did not give it. */
-  reasonCode?: "switched_off";
+  reasonCode?: string;
   /** Absent when the game did not give it. */
   through?: string;
   /** Absent when the game did not give it. */
   via?: string;
   /** Absent when the game did not give it. */
-  why?: "turn on 'Allow moving and destroying container contents'";
+  why?: string;
   /** Type not readable from the source. */
   writeOn?: unknown;
 }
