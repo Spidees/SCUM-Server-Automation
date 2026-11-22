@@ -15907,8 +15907,7 @@ export interface ReadingSpawn_Persistence {
  */
 export interface ReadingSpawn_Persistent {
   command?: string;
-  /** Type not readable from the source. */
-  confirmed?: unknown;
+  confirmed?: boolean;
   confirmedBy?: string;
   count?: number;
   /** Absent when the game did not give it. */
