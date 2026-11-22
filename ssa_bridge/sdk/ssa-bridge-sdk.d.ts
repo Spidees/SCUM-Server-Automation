@@ -14973,21 +14973,21 @@ export interface ReadingQuests_Timed {
  * Keys the Raid detection read `all` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingRaid_All {
-  /** On each item of a list. Type not readable from the source. */
-  active?: unknown;
+  /** On each item of a list. */
+  active?: boolean;
   activeCount?: number;
   /** Unit: ms. */
   activeWindowMs?: number;
   /** On each item of a list. */
   base?: number;
-  /** On each item of a list. Type not readable from the source. */
-  closedByCaller?: unknown;
+  /** On each item of a list. */
+  closedByCaller?: boolean;
   /** On each item of a list. */
   damage?: number;
   damageEvents?: number;
   damageUnresolved?: number;
-  /** On each item of a list. Type not readable from the source. */
-  declared?: unknown;
+  /** On each item of a list. */
+  declared?: boolean;
   /** On each item of a list. */
   destroyed?: number;
   effectiveMinDamage?: number;
@@ -14995,10 +14995,10 @@ export interface ReadingRaid_All {
   element?: number;
   /** On each item of a list. */
   elements?: number;
-  /** On each item of a list. Type not readable from the source. */
-  elementsCapped?: unknown;
-  /** On each item of a list. Type not readable from the source. */
-  encounter?: unknown;
+  /** On each item of a list. */
+  elementsCapped?: boolean;
+  /** On each item of a list. */
+  encounter?: boolean;
   filter?: string;
   /** On each item of a list. */
   hits?: number;
@@ -15013,8 +15013,8 @@ export interface ReadingRaid_All {
   /** Present only when it was READ. Absent when the game did not give it. On each item of a list. */
   name?: string;
   note?: "hits include admin damage commands; hits below 0.01 are always ignored";
-  /** On each item of a list. Type not readable from the source. */
-  pos?: unknown;
+  /** On each item of a list. */
+  pos?: boolean;
   raids?: unknown[];
   /** Unit: ms. On each item of a list. */
   sinceMs?: number;
@@ -15068,21 +15068,21 @@ export interface ReadingRaid_Announcements {
  * Keys the Raid detection read `base:<id>` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingRaid_Base {
-  /** On each item of a list. Type not readable from the source. */
-  active?: unknown;
+  /** On each item of a list. */
+  active?: boolean;
   activeCount?: number;
   /** Unit: ms. */
   activeWindowMs?: number;
   /** On each item of a list. */
   base?: number;
-  /** On each item of a list. Type not readable from the source. */
-  closedByCaller?: unknown;
+  /** On each item of a list. */
+  closedByCaller?: boolean;
   /** On each item of a list. */
   damage?: number;
   damageEvents?: number;
   damageUnresolved?: number;
-  /** On each item of a list. Type not readable from the source. */
-  declared?: unknown;
+  /** On each item of a list. */
+  declared?: boolean;
   /** On each item of a list. */
   destroyed?: number;
   effectiveMinDamage?: number;
@@ -15090,10 +15090,10 @@ export interface ReadingRaid_Base {
   element?: number;
   /** On each item of a list. */
   elements?: number;
-  /** On each item of a list. Type not readable from the source. */
-  elementsCapped?: unknown;
-  /** On each item of a list. Type not readable from the source. */
-  encounter?: unknown;
+  /** On each item of a list. */
+  elementsCapped?: boolean;
+  /** On each item of a list. */
+  encounter?: boolean;
   filter?: string;
   /** On each item of a list. */
   hits?: number;
@@ -15108,8 +15108,8 @@ export interface ReadingRaid_Base {
   /** Present only when it was READ. Absent when the game did not give it. On each item of a list. */
   name?: string;
   note?: "hits include admin damage commands; hits below 0.01 are always ignored";
-  /** On each item of a list. Type not readable from the source. */
-  pos?: unknown;
+  /** On each item of a list. */
+  pos?: boolean;
   raids?: unknown[];
   /** Unit: ms. On each item of a list. */
   sinceMs?: number;
@@ -15166,21 +15166,21 @@ export interface ReadingRaid_Encounters {
  * Keys the Raid detection read `raids` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingRaid_Raids {
-  /** On each item of a list. Type not readable from the source. */
-  active?: unknown;
+  /** On each item of a list. */
+  active?: boolean;
   activeCount?: number;
   /** Unit: ms. */
   activeWindowMs?: number;
   /** On each item of a list. */
   base?: number;
-  /** On each item of a list. Type not readable from the source. */
-  closedByCaller?: unknown;
+  /** On each item of a list. */
+  closedByCaller?: boolean;
   /** On each item of a list. */
   damage?: number;
   damageEvents?: number;
   damageUnresolved?: number;
-  /** On each item of a list. Type not readable from the source. */
-  declared?: unknown;
+  /** On each item of a list. */
+  declared?: boolean;
   /** On each item of a list. */
   destroyed?: number;
   effectiveMinDamage?: number;
@@ -15188,10 +15188,10 @@ export interface ReadingRaid_Raids {
   element?: number;
   /** On each item of a list. */
   elements?: number;
-  /** On each item of a list. Type not readable from the source. */
-  elementsCapped?: unknown;
-  /** On each item of a list. Type not readable from the source. */
-  encounter?: unknown;
+  /** On each item of a list. */
+  elementsCapped?: boolean;
+  /** On each item of a list. */
+  encounter?: boolean;
   filter?: string;
   /** On each item of a list. */
   hits?: number;
@@ -15206,8 +15206,8 @@ export interface ReadingRaid_Raids {
   /** Present only when it was READ. Absent when the game did not give it. On each item of a list. */
   name?: string;
   note?: "hits include admin damage commands; hits below 0.01 are always ignored";
-  /** On each item of a list. Type not readable from the source. */
-  pos?: unknown;
+  /** On each item of a list. */
+  pos?: boolean;
   raids?: unknown[];
   /** Unit: ms. On each item of a list. */
   sinceMs?: number;
