@@ -1,78 +1,20 @@
 'use strict';
 
-// More Chat Messages — announce what happens on the server in the game's own chat.
+// More Chat Messages: announce what happens on the server in the game's own chat.
 //
-// Six announcements, each switched on separately, each with its own chat channel and its own
-// wording. Everything ships OFF and nothing is announced until an owner turns it on.
+// Six announcements, each switched on separately with its own channel and wording; all ship OFF.
+// Kills, joins and leaves, and raids arrive as manager events (`kill`, `player:join`,
+// `player:leave`, `raid:alert`). Bunkers are the manager's own reading of the game's log, two
+// lists for two things (`host.map.bunkers()` abandoned, `host.map.secretBunkers()` secret). Cargo
+// and game events come from the SSA Bridge's `worldevents` module, because the game logs neither.
 //
-// ── where each announcement comes from, because they are not all the same kind of thing ─────────
-//
-// Three arrive as EVENTS the manager already publishes, and cost nothing to watch:
-//
-//   kills          `kill`          — the manager's own kill feed, already parsed and already
-//                                    resolved: `killerName` / `victimName` are the game's own words
-//                                    for an actor, not a blueprint class.
-//   join / leave   `player:join`, `player:leave`
-//   raids          `raid:alert`    — the owner alert that fires when a base is attacked.
-//
-// Three have to be ASKED FOR rather than waited for, and they do not share a source:
-//
-//   bunkers        `host.map.bunkers()` AND `host.map.secretBunkers()` — the MANAGER's own reading.
-//                  SCUM writes `[LogBunkerLock]` lines and `bunkerState.js` already parses them
-//                  into `{ sector, state: 'active' | 'locked' }`. That is a real state on a real
-//                  clock, it names the sector itself, and it works with no bridge at all.
-//
-//                  ⚠ **TWO CALLS, BECAUSE THEY ARE TWO DIFFERENT THINGS.** The first version read
-//                  one list and split it on `keycard`, which is wrong on both sides. `keycard` in
-//                  that list means an ABANDONED bunker somebody opened EARLY with a card, so the
-//                  "secret bunkers" switch announced abandoned ones; and a real secret bunker was
-//                  never in the list at all, because the game gives it no scheduled activation and
-//                  it therefore never appears in the periodic state dump that list is built from.
-//                  The secret switch could not fire once, on any server, ever.
-//   cargo          the SSA Bridge's `worldevents` module. Cargo is in no log and in no table of
-//                  `SCUM.db`; the only thing that knows is the running game.
-//   events         the same module's `events` list -- the competitive game events (deathmatch, CTF,
-//                  drop zone). ⚠ **THE GAME LOGS NOTHING ABOUT THESE.** Counted across all 19 log
-//                  kinds the server writes: the only lines that mention an event at all are kills
-//                  inside one, plus one line a PLAYER typed into global chat. There is no
-//                  registration line, no participant count and no "started" line anywhere, so
-//                  unlike the bunkers this section cannot fall back to the log and needs the
-//                  bridge switched on.
-//
-// ⚠ **THE BRIDGE'S OWN BUNKER LIST IS THE WRONG SOURCE AND WAS ALMOST USED.** It publishes
-// `activationStart` / `activationEnd` RAW, on a clock whose zero this side has no route to — the
-// module says so in as many words — so "is it open right now" cannot be computed from it. Its
-// `bunkerClock` is a SENTENCE explaining those numbers, not a state; reading `.active` off it is
-// `undefined` for every bunker, which is `false`, and the announcement would simply never fire.
-// One parser, and it is the manager's — the same rule that keeps `items.js` the only resolver.
-//
-// ⚠ **A POLL THAT FAILS IS NOT A WORLD THAT EMPTIED.** The bridge being unreachable, the module
-// being switched off and an island with no cargo on it all produce an empty list, and treating them
-// alike would announce every crate as "gone" the moment the server hiccups. So a refusal or an
-// unreadable answer leaves the last known state ALONE and announces nothing, and only an answer the
-// bridge really gave is compared against. The same rule holds for the bunker read.
-//
-// ── the rules this plugin holds to ──────────────────────────────────────────────────────────────
-//
-// **The defaults live HERE and `config.json` is the owner's copy of them.** `host.config.get()` is a
-// safe() wrapper over a file read, so a library copy that is missing, half-written or older than
-// this version's keys comes back `{}` — indistinguishable from "configured nothing". A plugin whose
-// settings live only in the file draws an empty screen when that happens.
-//
-// **Merged by KEY PRESENCE, never truthiness.** `"enabled": false` is an owner who switched
-// something off and must survive a merge; an absent key has never been written and takes the
-// default. A truthiness merge hands the shipped value back to somebody who deliberately cleared it.
-//
-// **Every route is mounted and every read answers with nothing running.** The whole of this
-// plugin's configuration is editable with the server stopped, which is the better moment to write
-// it; only the live counters wait for a game.
+// A poll that fails is not a world that emptied: a refusal leaves the last known state alone and
+// announces nothing. The defaults live here and are merged by key presence, so an owner's `false`
+// survives a merge, and every route answers with the server stopped.
 
 const DEFAULTS = {
-  // ⚠ **THE MASTER SWITCH, AND IT SHIPS ON.** It is the "say nothing for now" an owner reaches for
-  // during an event night or a wipe, and it must not cost them the eight choices underneath it:
-  // switching every announcement off by hand and back on again is how a careful setup is lost. ON
-  // by default because every installed config written before this key existed means "announce what
-  // is switched on below", and a merge by key presence gives such a config exactly that.
+  // The master switch, ON by default: a "say nothing for now" that keeps every choice below it,
+  // and a config written before this key existed keeps announcing what it had switched on.
   enabled: true,
   // Every announcement is off. A plugin that starts talking the moment it is installed is a plugin
   // an owner turns off rather than configures.
@@ -82,11 +24,8 @@ const DEFAULTS = {
     history: false,
     message: '{killer} killed {victim} ({weapon}) at {distance} m',
     messageI18n: {},
-    // A kill whose killer name is EMPTY. Rarer than it reads: a mine or a trap names whoever armed it
-    // (the player's own one arrives as a suicide), and a death the game could not attribute carries
-    // the placeholder `Unknown`, which `killFeed.js` also writes for a missing name — both of those
-    // take `message`, not this line. `host.items.actorName()` resolves a class to a name; it does not
-    // tell a placeholder from a player's name. See the handler below.
+    // A kill whose killer name is EMPTY. A placeholder such as "Unknown" is a name and takes
+    // `message`; see the handler below.
     messageNoKiller: '{victim} died',
     messageNoKillerI18n: {},
     // Its own switch, like every other line here. ON, which is what the section did before the key
@@ -95,18 +34,10 @@ const DEFAULTS = {
     selfMessage: '{victim} killed themselves',
     selfMessageI18n: {},
     minDistance: 0,
-    // ── ONE LINE PER KIND OF DEATH, IN THE MANAGER'S OWN KINDS ───────────────────────────────────
-    //
-    // The kill feed sorts every death into the kinds `SCUMLogFeatures.KillFeed.Kinds` names, and the
-    // event this plugin hears carries that sorting in its `type`: `kill` (pvp), `npc_death`
-    // (npcKilledPlayer), `death` (deathOther, with a `cause` when the bridge or a trap line named
-    // one) and `suicide`. A death inside a game event carries `isGameEvent` / `inGameEvent`. The
-    // three lines above are still the player-kill, no-killer and suicide lines, so a config written
-    // before this reads exactly as it did.
-    //
-    // Each kind is switched separately. The four ordinary kinds ship ON, which is what the section
-    // already did for the ones that reached it; an EVENT death ships OFF, because the manager keeps
-    // event kills out of the ordinary feed and this is the ordinary feed in chat.
+    // One switch per kind of death, in the manager's kill-feed kinds: `kill` (pvp), `npc_death`,
+    // `death` (with a `cause` when one is known) and `suicide`; a death inside a game event is its
+    // own kind. The four ordinary kinds ship ON; an event death ships OFF, as the manager keeps
+    // event kills out of its ordinary feed.
     announcePvp: true,
     announceNpc: true,
     npcMessage: '{victim} was killed by {killer}',
@@ -214,18 +145,9 @@ const DEFAULTS = {
 
 /**
  * Keys an earlier version declared and this one does not, by section (`''` for the top level).
- *
- * ⚠ **THE INTERVALS ARE GONE, AND WHY IS A MEASUREMENT.** Every poll had its own "ask every N
- * seconds" box and a shared one behind it, with a 30-second floor on cargo and game events because
- * a read was believed to walk every object in the game. Measured on bridge 2.32.0 with a player
- * online: one `worldevents events` read costs **18.6 ms** of the bridge's update thread (the
- * module's own perf meter, 20 reads) and **62 ms** round trip at the median, because the bridge now
- * answers it out of a shared world index refreshed once a second. So there is nothing for an owner
- * to trade off any more: everything polled is checked every `TICK_SECONDS`, and a crate or a
- * sign-up is announced within about five seconds instead of within half a minute.
- *
- * An owner's stored values are not an error and are not reported as one; `merge()` simply leaves
- * them out, so the next save drops them from the file.
+ * The poll intervals are gone: one bridge read is cheap enough that everything polled is checked
+ * every `TICK_SECONDS`. A stored value is not an error; `merge()` leaves it out and the next save
+ * drops it from the file.
  */
 const RETIRED = { '': ['pollSeconds'], cargo: ['everySeconds'], events: ['everySeconds'],
   bunkersSecret: ['everySeconds'], bunkersAbandoned: ['everySeconds'] };
@@ -261,26 +183,9 @@ function merge(stored) {
 }
 
 /**
- * The keys a caller sent that THIS BUILD does not declare, as `section.key` strings.
- *
- * ⚠ **`merge()` DISCARDS THEM SILENTLY, WHICH IS RIGHT, AND SAYING NOTHING ABOUT IT IS NOT.**
- * It builds from `DEFAULTS`, so a key this version has never heard of cannot survive a save -- and
- * the screen that sent it gets `ok: true` and shows the owner their own number until they refresh.
- * That is not hypothetical: the panel serves `web/plugin.js` from the library on every request
- * while the manager only re-requires `backend/index.js` when the plugin is reloaded, so a card can
- * be a version ahead of the code answering it. The field is then unsettable for the life of that
- * manager process and nothing anywhere says why.
- */
-/**
- * A caller's body laid over what is already STORED, one section deep.
- *
- * ⚠ **A SECTION NOBODY SENT IS NOT A SECTION TO RESET.** `merge()` fills every section it does
- * not find from DEFAULTS -- which is what makes reading an older version's file safe -- so handing
- * it a body that names one section and passing the result to `host.config.set`, which spreads at the
- * TOP level, replaced every other section with the shipped template. Driven: one
- * `{"kills":{"enabled":true}}` blanked every message, channel and interval an owner had written, and
- * answered `ok: true`. The panel sends the whole config, so nothing did that yet; a PATCH from
- * anywhere would have.
+ * A caller's body laid over what is already STORED, one section deep. A section nobody sent is
+ * not a section to reset: `merge()` fills every missing section from DEFAULTS, so a body naming
+ * one section would otherwise blank every other one.
  */
 function overlay(stored, body) {
   const out = Object.assign({}, stored && typeof stored === 'object' ? stored : {});
@@ -298,6 +203,11 @@ function overlay(stored, body) {
   return out;
 }
 
+/**
+ * The keys a caller sent that THIS BUILD does not declare, as `section.key` strings. `merge()`
+ * drops them, which is right, but the save says so: a panel can be a version ahead of the backend
+ * answering it.
+ */
 function unknownKeys(sent) {
   const out = [];
   if (!sent || typeof sent !== 'object') return out;
@@ -331,10 +241,8 @@ function channelOf(v) { return CHANNELS.includes(String(v)) ? String(v) : 'globa
 /** `{name}` substitution. A placeholder with no value becomes an empty string, never `undefined`. */
 function fill(tpl, vars) {
   const empty = (k) => vars[k] === undefined || vars[k] === null || String(vars[k]) === '';
-  // ⚠ A PLACEHOLDER ALONE IN BRACKETS THAT FILLS WITH NOTHING TAKES ITS BRACKETS WITH IT. The shipped
-  // join line is "{name} joined the server ({sector})", and a server whose map is not calibrated has
-  // no sector to give, so every join went out as "Petr joined the server ()". Only a bracket pair
-  // holding nothing but that one placeholder is dropped; an owner's own words inside it stay.
+  // A placeholder alone in brackets that fills with nothing takes its brackets with it, so an
+  // unknown sector leaves no "()" behind; an owner's own words inside the brackets stay.
   return String(tpl == null ? '' : tpl).replace(/\s*\(\s*\{(\w+)\}\s*\)/g, (m, k) => (empty(k) ? '' : m)).replace(/\{(\w+)\}/g, (_, k) => {
     const v = vars[k];
     return v === undefined || v === null ? '' : String(v);
@@ -342,17 +250,9 @@ function fill(tpl, vars) {
 }
 
 /**
- * ONE rule for a coordinate that is going into a sentence.
- *
- * ⚠ **A COORDINATE OF EXACTLY 0 IS A PLACE, NOT A BLANK, AND A COORDINATE THAT COULD NOT BE READ IS
- * NOT 0.** Both halves have been got wrong here, in opposite directions and in the same file: the
- * bunker line used `|| ''`, which turned a real position on the island's centre line into nothing,
- * while the cargo and event lines used `Math.round(Number(v) || 0)`, which turned a position nobody
- * could read into the middle of the map. The island runs from -904800 to 619200 on both axes, so 0
- * is inside it on both.
- *
- * Finite means a number to render; anything else means an empty placeholder, which disappears from
- * the sentence rather than lying in it. Rounded, because a chat line has no use for a millimetre.
+ * ONE rule for a coordinate going into a sentence: 0 is a place (the island spans both signs),
+ * and a value that could not be read is not 0. Finite renders rounded; anything else is an empty
+ * placeholder, which disappears from the sentence rather than lying in it.
  */
 function coord(v) {
   const n = Number(v);
@@ -362,23 +262,13 @@ function coord(v) {
 /**
  * Every position ONE cargo row publishes, as `[x, y]` pairs in centimetres.
  *
- * ⚠ **`x`/`y` IS NOT ONE QUANTITY. IT IS TWO, UNDER ONE NAME, CHOSEN PER POLL BY THE BRIDGE.**
- * `mod_worldevents`' `add_target` publishes `_endLocation` — where the crate is GOING — when that
- * field holds something, and the crate's own live position when it does not, and it says which one
- * answered in `targetSet`. Beside it `add_actor_pos` publishes the live position again, always,
- * under `actorX`/`actorY`. So a single crate can be described by two different pairs of numbers
- * during its life, and the switch between them happens when `DropToLocation` runs — mid-flight,
- * with nothing about the crate having changed.
- *
- * That is why this returns a LIST rather than a point. Two readings are the same crate when they
- * share a position, and a row carries every position the bridge could give it, so the reading before
- * the switch and the reading after it still overlap.
+ * `x`/`y` is where the crate is going when the bridge knows (`targetSet`), else where it is;
+ * `actorX`/`actorY` is always where it is. One crate can switch between them mid-flight, so a row
+ * carries every position it has, and two readings are the same crate when they share one.
  */
 function pointsOf(o) {
   const out = [];
-  // The bridge's own explicit "I could not place this row". It is kept as the signal rather than
-  // inferred from the absences below, and it is not the only guard: `add_target` falls back to the
-  // actor, so a row carrying this key has no `actorX` either and would produce no points anyway.
+  // The bridge's own explicit "I could not place this row".
   if (!o || o.positionKnown === false) return out;
   const add = (px, py) => {
     const a = Number(px);
@@ -407,13 +297,8 @@ async function register(host) {
   /** The master switch. Absent is ON -- see DEFAULTS. */
   const live = () => cfg.enabled !== false;
 
-  // What was said, so a screen can show it and so an owner can tell "switched off" from "nothing
-  // has happened yet". Capped, because this is a ring buffer in memory and not a log.
-  //
-  // ⚠ **A LINE NOT SAID IS RECORDED TOO, WITH ITS REASON.** It used to be a bare `skipped` count,
-  // so "a kill happened and nothing was announced" had no answer on the screen: switched off for
-  // that kind of death, under the minimum distance, a blank message and a victim the game did not
-  // name all read as the same silence. 200 rows, because those refusals now share the ring.
+  // What was said and what was not, with the reason, so a screen can tell "switched off" from
+  // "nothing has happened yet". A capped ring buffer in memory, not a log.
   const RING = 200;
   const recent = [];
   const stats = { sent: 0, failed: 0, skipped: 0 };
@@ -421,11 +306,8 @@ async function register(host) {
     recent.unshift(Object.assign({ at: Date.now() }, o));
     if (recent.length > RING) recent.length = RING;
   };
-  // `why` is a CODE the screen translates (`nobody`, `failed`), never a sentence: this list is read
-  // in nineteen languages and the backend speaks none of them. `detail` is the raw failure the chat
-  // call threw (`bridge_unavailable`, …), which the screen turns into words for the ones it knows.
-  // `result` is the one field a filter needs: `sent`, `nobody` (sent, and nobody was online),
-  // `failed` (the game did not take it) or `skipped` (the plugin decided not to say it).
+  // `why` is a CODE the screen translates and `detail` the raw failure. `result` is what a filter
+  // reads: `sent`, `nobody` (sent to an empty server), `failed` or `skipped`.
   const note = (kind, text, ok, why, detail, extra) => {
     record(Object.assign({ kind, text, ok: !!ok, why: why || '', detail: detail || '',
       result: ok ? (why === 'nobody' ? 'nobody' : 'sent') : 'failed' }, extra || {}));
@@ -439,11 +321,8 @@ async function register(host) {
   };
 
   /**
-   * The plugin's own translation of a shipped message, from its locale files, or null.
-   *
-   * A message still reading exactly as shipped, with no language written for it, goes out in each
-   * player's language from these instead, so a fresh install already speaks every language. The
-   * moment an owner edits the text or writes one language, their words are what is sent.
+   * The plugin's own translation of a shipped message, or null. A message still as shipped goes
+   * out in each player's language; once an owner edits it, their words are what is sent.
    */
   function shippedText(sec, field, lang) {
     if (!host.i18n) return null;
@@ -506,12 +385,8 @@ async function register(host) {
   }
 
   /**
-   * Send one announcement, or record why it was not sent.
-   *
-   * `host.chat.send` resolves with `{ channel, delivered }`; `delivered` is how many players it
-   * reached, and ZERO is a legitimate answer on an empty server rather than a failure. So the
-   * failure test is the call throwing, not the count — counting zero as a failure would fill the
-   * screen with red on a quiet night.
+   * Send one announcement, or record why it was not sent. Only a throw is a failure: `delivered`
+   * of zero is an empty server, not an error.
    */
   async function say(kind, section, field, vars) {
     if (!section.enabled || !live()) return;
@@ -524,17 +399,9 @@ async function register(host) {
     const where = { sec: keyOf(section), field, channel: channelOf(section.channel),
       history: section.history === true && typeof host.chat.record === 'function' };
     /**
-     * The chat HISTORY — the admin chat view, the Field Console and the Discord chat channel.
-     *
-     * ⚠ SCUM does not log a line the bridge injects, and both of those surfaces read the game's own
-     * chat log — so every line this plugin has ever sent was visible in game and nowhere else. This
-     * is the separate door the manager opens for exactly that; it needs no bridge of its own.
-     *
-     * ⚠ **IT IS WRITTEN BY `send()` ITSELF, BEFORE THE BRIDGE IS ASKED.** Recording it here after a
-     * successful send lost the line on exactly the pass the owner most wanted it kept: the bridge
-     * down, the game restarting. `send(…, { history: true })` records first and reports a history
-     * failure apart from the chat one. It arrived in the same manager release as `record()`, so the
-     * presence of `record` is how an older manager — whose `send` ignores the option — is told apart.
+     * The chat history (admin chat view, Field Console, Discord): the game does not log a line the
+     * bridge injects, so the manager records it. `send(…, { history: true })` writes it before the
+     * bridge is asked, so the line survives a bridge that is down; an older manager has no `record`.
      */
     const wantHistory = section.history === true;
     const canHistory = typeof host.chat.record === 'function';
@@ -563,14 +430,8 @@ async function register(host) {
   // ── the three that arrive as events ───────────────────────────────────────────────────────────
 
   /**
-   * A world ACTOR's name, through the manager's ONE resolver.
-   *
-   * ⚠ **`killerName` / `victimName` ARE NOT ALREADY RESOLVED, AND THIS FILE USED TO SAY THEY WERE.**
-   * `killFeed.js` writes `K.ProfileName` straight out of the game's JSON, which is a player's name
-   * for a player and a spawn class with its instance number for anything else — so a puppet kill
-   * announced `BP_Guard_Lvl_5_C_2146943462` in the server's chat where the manager's own feed says
-   * "Guard (Lvl 5)". `host.items.actorName()` is the one rule for exactly this field and the SDK
-   * names it for exactly this field; a player's name passes through it unchanged.
+   * A world ACTOR's name, through the manager's one resolver: the kill event carries a player's
+   * name or a raw spawn class, and `host.items.actorName()` turns a class into a name.
    */
   const actorName = (n) => {
     if (!n) return '';
@@ -590,13 +451,8 @@ async function register(host) {
   };
 
   /**
-   * Which of the manager's kill-feed KINDS one event is, read off the event the manager emitted.
-   *
-   * The manager has already decided this — `killKinds.js` maps `type` onto `pvp` / `suicide` /
-   * `npcKilledPlayer` / `deathOther` and marks a death inside a game event — so this is that same
-   * mapping read off the payload, never a second reading of the log line. An event death is its own
-   * kind here whatever its `type`, because the manager never mixes it into the ordinary feed.
-   * `npc_kill` (a player destroying a sentry) is not a death of a player and is not announced.
+   * Which of the manager's kill-feed KINDS one event is, read off the payload, never off the log.
+   * A death inside a game event is its own kind; `npc_kill` (a sentry destroyed) is not announced.
    */
   function killKind(e) {
     if (!e || typeof e !== 'object') return null;
@@ -614,11 +470,8 @@ async function register(host) {
   const KIND_FIELD = { pvp: 'message', npc: 'npcMessage', cause: 'causeMessage', suicide: 'selfMessage', event: 'eventMessage' };
 
   /**
-   * A cause of death in one language, or '' for a token this build has no word for.
-   *
-   * The tokens are the manager's (`bridgeDeaths.causeOf`, and `mine` / `trap` from SCUM.log's trap
-   * line). A token with no word is NOT printed: a raw token on a player's screen is a worse line
-   * than the no-killer one, which is what an empty cause falls back to.
+   * A cause of death in one language, or '' for a token this build has no word for: a raw token
+   * is a worse line than the no-killer one an empty cause falls back to.
    */
   // A host with no `host.i18n` reads every word in English; named `host` so each call below is the
   // literal `host.i18n.t('pl.…', 'English')` the locale check reads.
@@ -671,18 +524,14 @@ async function register(host) {
     // By KEY PRESENCE through merge(): `false` is an owner's choice, absent takes the default.
     if (s[KIND_SWITCH[kind]] !== true) { skip('kill', s, KIND_FIELD[kind], 'off'); return; }
 
-    // ⚠ **A SUICIDE IS ITS OWN EVENT SHAPE AND CARRIES NONE OF A KILL'S FIELDS.** `killFeed.js`
-    // returns `{ type: 'suicide', playerName, steamId, location, … }` — no `victimName`, no
-    // `killerName`. The text line carries the position as numbers, so `{sector}` can be filled.
+    // A suicide is its own event shape: no `victimName` or `killerName`, but a `location`.
     if (kind === 'suicide') {
       const sector = await sectorAt(e.location);
       say('kill', s, 'selfMessage', { killer: '', victim: actorName(e.playerName || e.victimName), weapon: '', distance: '', sector });
       return;
     }
 
-    // ⚠ **A DEATH NOBODY CAUSED HAS NO KILLER TO NAME, AND ITS CAUSE IS A WORD, NOT A TOKEN.** The
-    // bridge's death record (or SCUM.log's trap line) names a cause; without one the line says only
-    // that they died, which is everything the game recorded.
+    // A death nobody caused names a cause, said as a word in the reader's language, never a token.
     if (kind === 'cause') {
       const sector = await sectorAt(e.location);
       const victim = actorName(e.victimName);
@@ -707,15 +556,12 @@ async function register(host) {
     const base = {
       killer: actorName(e.killerName),
       victim: actorName(e.victimName || e.playerName),
-      // ⚠ **`weaponName` IS THE WEAPON AND `weaponType` IS THE DAMAGE CLASS.** There is no `weapon`
-      // field on this event at all; `weaponName` is an item code and `host.items.name()` is what
-      // turns it into a name.
+      // `weaponName` is the weapon's item code; `weaponType` is only the damage class.
       weapon: itemName(e.weaponName),
       // `undefined` from the manager means no distance (a killer not in the world): blank, never 0.
       distance: coord(e.distance),
-      // ⚠ THE KILL EVENT CARRIES NO POSITION THIS PLUGIN CAN USE. `killFeed.js` publishes the two
-      // places only inside `locationText`, a sentence it formatted for an embed, and re-parsing that
-      // here would be a second reader of a string the manager owns. So a kill line has no {sector}.
+      // The kill event carries no position this plugin can use (only a formatted sentence), so a
+      // kill line has no {sector}.
       sector: '',
     };
 
@@ -736,15 +582,9 @@ async function register(host) {
       return;
     }
 
-    // ⚠ **`killer === victim` IS NOT A SUICIDE TEST AND MUST NOT BE ONE HERE.** SCUM writes its own
-    // fallbacks ("Unknown", "NPC", "-1") into the killer field for a death it could not attribute,
-    // and those MATCH EACH OTHER. `killFeed.js` already makes that decision with `unnamedId()` and
-    // `unnamedActor()` and emits `type: 'suicide'` when the answer is yes.
-    //
-    // ⚠ **AND `messageNoKiller` STILL CANNOT SEE THE COMMONEST CASE.** `killFeed.js` writes the
-    // literal `'Unknown'` for a killer the game did not name, and telling that apart from a player
-    // really called Unknown needs `unnamedActor()`, which is not on the host. This branch fires only
-    // on a genuinely empty name.
+    // `killer === victim` is not a suicide test: the game's fallbacks ("Unknown", "NPC") match each
+    // other, and the manager emits `type: 'suicide'` itself. `messageNoKiller` fires only on a
+    // truly empty killer name; a literal "Unknown" is a name here.
     if (!base.killer && s.announceNoKiller !== true) skip('kill', s, 'messageNoKiller', 'off');
     else if (!base.killer) say('kill', s, 'messageNoKiller', base);
     else say('kill', s, 'message', base);
@@ -754,16 +594,8 @@ async function register(host) {
   host.events.on('kill', (e) => { onKill(e).catch(() => {}); });
 
   /**
-   * The squad a player is in, as a name, or `''`.
-   *
-   * `''` and not "no squad": a placeholder with nothing behind it disappears from the sentence,
-   * which is what an owner writing "{name} ({squad}) joined" wants for a solo player — a line
-   * reading "Bob (no squad) joined" is worse than one reading "Bob () joined", and both are worse
-   * than the owner choosing. Whoever wants the words puts them in the template.
-   *
-   * `host.players.squad()` reads `SCUM.db`, so it answers null with the server stopped and for a
-   * player the save has not seen yet. Null is not "solo" -- it is "could not say" -- and both come
-   * out as an empty placeholder here because a chat line has nowhere to put the difference.
+   * The squad a player is in, as a name, or `''` (solo, or the save could not say): an empty
+   * placeholder disappears from the sentence, and an owner who wants words writes them in.
    */
   const squadOf = (steamId) => {
     if (!steamId) return '';
@@ -772,13 +604,8 @@ async function register(host) {
   };
 
   /**
-   * The sector a login happened in.
-   *
-   * The game writes `logged in at: X=… Y=…` and `loginFeed` parses it into `location`, so this is
-   * the player's real position at that moment rather than a lookup that would race the save. ASYNC,
-   * because `host.map.sector()` goes through the host's map calibration -- which is remote-only ON
-   * PURPOSE, so that a server with no calibration gets NOTHING rather than a sector invented from a
-   * baked-in guess.
+   * The sector of a position, through the host's map calibration, or `''` on a server that has
+   * none: a sector guessed from a built-in map would be worse than no sector.
    */
   const sectorAt = async (loc) => {
     if (!loc || !Number.isFinite(Number(loc.x)) || !Number.isFinite(Number(loc.y))) return '';
@@ -790,8 +617,8 @@ async function register(host) {
     if (!section.enabled || !e || !live()) return;
     const steamId = (e && e.steamId) || '';
     const name = (e && (e.playerName || e.name)) || '';
-    // ⚠ A LOGIN WITH NO NAME IS NOT A LINE. It went out as " joined the server (C2)", a sentence
-    // with a hole where its subject belongs, in front of every player. Refused, with the reason.
+    // A login with no name is not a line: a sentence with a hole where its subject belongs is
+    // refused, with the reason.
     if (!String(name).trim()) { skip(kind, section, 'message', 'noname'); return; }
     say(kind, section, 'message', {
       name,
@@ -807,13 +634,8 @@ async function register(host) {
   host.events.on('player:leave', (e) => { onLoginLine('leave', cfg.leaves, e).catch(() => {}); });
 
   /**
-   * What a raid alert was ABOUT, as a name.
-   *
-   * `raidNotify.js` emits `object: { name, class, kind, customName }`, and the feed that built the
-   * alert has already resolved `name`. `customName` is the owner's own label for that particular
-   * chest or car — the one detail that says WHICH of theirs was hit, which is why that module's own
-   * `namedSuffix()` exists — so it wins. A bare class is a last resort and goes through the one
-   * resolver rather than reaching a chat line as `BP_…_C`.
+   * What a raid alert was ABOUT, as a name: the owner's own label first (it says WHICH of theirs
+   * was hit), then the resolved name, then the class through the one resolver.
    */
   const raidObject = (o) => {
     if (!o || typeof o !== 'object') return '';
@@ -822,24 +644,9 @@ async function register(host) {
     return o.class ? itemName(o.class) : '';
   };
 
-  // ⚠ **`{sector}` AND `{element}` WERE BLANK ON EVERY RAID LINE ON EVERY SERVER.** The event
-  // `raidNotify.js` emits is `{ type, ownerSteamId, ownerName, location, timestamp, object,
-  // thumbnail }` — there is no `sector` field and no `elementName` field, and `|| ''` turned both
-  // absences into an empty placeholder rather than into an error. So the shipped default message,
-  // "A base is under attack in {sector}", went out as "A base is under attack in" with the sentence
-  // ending mid-phrase. The position is there under `location`, which is what `host.map.sector()`
-  // takes, and the thing that was hit is there under `object`.
-  //
-  // Async for the sector lookup, and the listener itself stays synchronous: `host.events.on` wraps
-  // a throw and an async listener that rejects is not a throw it can catch.
-  //
-  // ⚠ **`raid:alert` IS EVERY OWNER ALERT, AND ONLY ONE OF THEM IS A BASE UNDER ATTACK.** The same
-  // event carries the raid-protection status changes (an owner logging off schedules protection),
-  // a picked lock, a looted chest and a sold car — and this handler announced every one of them as
-  // "a base is under attack". The manager now says which: `type: 'raid'` + `subType: 'attack'` is
-  // the base taking damage, `protSched`/`protOn`/`protOff` are status changes, and the other kinds
-  // carry `subType: null`. An older manager sends no `subType` key at all; there the attack is the
-  // `raid` alert that names an `object` (what was destroyed), because a status change names none.
+  // `raid:alert` is every owner alert, and only one of them is a base under attack: `subType:
+  // 'attack'` says so. An older manager sends no `subType`; there the attack is the `raid` alert
+  // that names an `object`. The sector comes from `location`, the thing hit from `object`.
   const isAttack = (e) => {
     if (!e || typeof e !== 'object') return false;
     if (Object.prototype.hasOwnProperty.call(e, 'subType')) return e.subType === 'attack';
@@ -873,18 +680,9 @@ async function register(host) {
   let eventPlayersSeen = false;
 
   /**
-   * WHO SIGNED UP, FROM THE BRIDGE'S EVENT LEDGER (SSA Bridge 2.41.0, `host.bridge.eventLedger()`).
-   *
-   * The ledger is the one place the bridge reads an event's roster: once per poll, each player's
-   * identity once per event. The `players` list on `worldEvents()` was the only route before it and
-   * costs the game seven calls per participant on every read, which is why it ships off and why
-   * this plugin never switched it on. So each event's `players` is filled from the ledger's open run
-   * for that event (`id` is the same actor name on both), in the same shape (`id` the Steam id, then
-   * `name`), and everything downstream reads it exactly as before.
-   *
-   * Only while the ledger is WATCHING (`coverSince`): an event with no open run then really has
-   * nobody signed up. With no ledger at all (an older manager or bridge, the switch off) the list is
-   * left exactly as `worldEvents()` gave it — `players` when that switch is on, absent otherwise.
+   * Who signed up, from the bridge's event ledger (`host.bridge.eventLedger()`): each event's
+   * `players` is filled from the ledger's open run for it, in the shape `worldEvents()` used.
+   * Only while the ledger is watching; without one the list is left as it came.
    */
   async function namesFromLedger(events) {
     if (!host.bridge || typeof host.bridge.eventLedger !== 'function') return;
@@ -924,39 +722,23 @@ async function register(host) {
   let lastPollDetail = '';
   let lastCargoUnplaceable = 0;
 
-  /**
-   * A crate's own sector, through the host's map calibration.
-   *
-   * ⚠ The first version of this was a stub that could only ever return `''` -- it had a branch
-   * whose both arms were `null` -- so every cargo announcement would have said "in " with nothing
-   * after it, on every server, for ever. It is exactly the shape this session has been finding all
-   * day: a call that succeeds, answers a plausible type, and is wrong in one direction always.
-   */
+  /** A crate's sector and position for a sentence. */
   const cargoVars = async (c, said) => {
-    // Whichever pair the bridge managed to publish. `x`/`y` is the landing point where that is
-    // decided and the crate's own position where it is not (`targetSet` says which); `actorX`/
-    // `actorY` is the position on its own, and it is what is left on a row whose landing point is
-    // the only thing that read. A sentence wants a place, not a provenance.
+    // The first position the row published: a sentence wants a place, not a provenance.
     const p = pointsOf(c)[0] || [];
     const sector = await sectorAt({ x: p[0], y: p[1] });
     // Kept on the crate, so the Activity screen can say where a drop it is following is.
     if (said && sector) said.sector = sector;
     return {
       sector,
-      // ⚠ `Math.round(Number(v) || 0)` stood here and it is the shape this whole file is about: a
-      // coordinate nobody could read became the middle of the map. See `coord`.
       x: coord(p[0]),
       y: coord(p[1]),
     };
   };
 
   /**
-   * One bunker list, read through whatever host call was handed in.
-   *
-   * `null` for "could not read", NEVER an empty array: the two are opposite facts here and the
-   * caller announces a close on the difference between them. A host that is too old to have the
-   * call at all lands in the same place, which is what keeps this working on an older manager
-   * instead of throwing every poll.
+   * One bunker list, or `null` for "could not read", a manager without the call included. Never
+   * an empty array for that: the caller announces a close on the difference.
    */
   const readList = (fn) => {
     if (typeof fn !== 'function') return null;
@@ -966,46 +748,19 @@ async function register(host) {
   };
 
   /**
-   * Diff one bunker list against the previous poll and announce what moved.
-   *
-   * ⚠ **THE FIRST GOOD READING IS A BASELINE, NOT A ROUND OF NEWS.** Both lists are built from the
-   * game's own log and both come back populated the moment the manager has read it, so announcing
-   * on the first poll would tell the server every open bunker had just opened -- on every manager
-   * restart. `null` means nothing has been compared yet.
-   *
-   * ⚠ **AND AN EMPTY LIST IS A READING.** For the secret list it is the ordinary state — nobody has
-   * opened one — so it has to be compared rather than skipped, or the close would never be
-   * announced. That is the opposite of the cargo rule above, where an empty answer is
-   * indistinguishable from a refusal; here the refusal is `null` and is already gone.
+   * Diff one bunker list against the previous poll and announce what moved. The first good
+   * reading is a baseline. The host answers `[]` when a read fails, so empty is judged per list:
+   * the abandoned list only grows, so empty there is never a reading; the secret list is empty
+   * while none is open, so it is compared, but a bunker that vanished from an EMPTY reading before
+   * its own window ran out is held rather than announced as closed.
    */
-  //
-  // ⚠ **AND `host.map.bunkers()` / `.secretBunkers()` ARE `safe(…, [])`, SO A READ THAT THREW ARRIVES
-  // AS `[]`, NOT `null`.** `readList`'s null only covers a manager with no such call. Two rules close
-  // the gap, one per list, because an empty answer means different things on each:
-  //
-  //   abandoned  The list is built from the game's periodic dump and only ever grows — a scheduled
-  //              bunker stays in it, active or locked, for the life of the process. So EMPTY is
-  //              never a reading: it is "the dump has not been written yet" (a server that has just
-  //              started, where the seed found nothing) or a read that failed. Neither is compared,
-  //              and neither becomes the baseline — otherwise the server's first dump announced every
-  //              already-active bunker as opening, which the README promises does not happen.
-  //   secret     Empty is the ordinary state, so it is compared — but a bunker that vanished from an
-  //              EMPTY reading before its own window ran out cannot be told apart from a failed read,
-  //              and is HELD rather than announced as closed. Its close is said when the clock it
-  //              carries passes, or when a non-empty reading (which proves the read worked) lacks it.
   function bunkerPass(section, list, last) {
     if (!section.enabled || list === null) return last;
     const abandoned = section === cfg.bunkersAbandoned;
     if (abandoned && list.length === 0) return last;
     const now = new Map(list.map((b) => [String(b.sector), b]));
     if (!last) return now;                       // baseline
-    // ⚠ A COORDINATE OF EXACTLY 0 IS A PLACE, NOT A BLANK. `|| ''` is the same falsy-swallow as
-    // the `|| 0` that made one cargo drop announce itself once a minute for ever, pointing the
-    // other way: that one turned an unreadable value into a real one, this one turns a real value
-    // into nothing. The island runs from -904800 to 619200 on both axes, so 0 is inside it on
-    // both. A coordinate that really is missing -- every secret bunker, whose dump line carries no
-    // position at all -- still renders as empty. `coord` is the one rule; there is not a second
-    // one in this file any more.
+    // 0 is a place, not a blank; a missing coordinate (every secret bunker) renders empty.
     const varsOf = (sector, b) => ({
       sector,
       x: coord(b && b.location && b.location.x),
@@ -1020,9 +775,7 @@ async function register(host) {
       else if (wasOpen && !open && section.announceClose) say('bunker', section, 'closeMessage', varsOf(sector, b));
       else if (wasOpen && !open) skip('bunker', section, 'closeMessage', 'off', sector);
     }
-    // Leaving the list IS closing. `getBunkers()` drops a keycard bunker whose window has elapsed
-    // and `getSecretBunkers()` drops every row whose window ran out, and in both cases the bunker
-    // shut -- so a row that vanished is the close, not a gap in the reading.
+    // Leaving the list IS closing: both lists drop a bunker whose window has elapsed.
     const nowSec = Math.floor(Date.now() / 1000);
     for (const [sector, was] of last) {
       if (now.has(sector)) continue;
@@ -1037,48 +790,13 @@ async function register(host) {
     return now;
   }
 
-  // ── ONE CRATE IS ONE CRATE, AND THE PAYLOAD CARRIES NO ID TO SAY SO ──────────────────────────
+  // ── one crate is one crate, and the payload carries no id to say so ──────────────────────────
   //
-  // ⚠ **THE FIRST FIX HERE CLOSED HALF OF THIS AND THE OTHER HALF WENT ON SHIPPING.** A crate's
-  // identity used to be the string `class|round(x)|round(y)`, built with `Number(o.x) || 0`. That
-  // `|| 0` gave an UNPLACEABLE row the identity `class|0|0`, and `pointsOf` plus the `unplaceable`
-  // rule below ended it. What it did not touch is the case where both readings are perfectly
-  // placeable and DISAGREE — and an owner reported exactly that afterwards, on a drop that was
-  // there once:
-  //
-  //     The cargo drop has landed in Z0.   The cargo drop in Z0 is gone.
-  //     The cargo drop has landed in Z0.   The cargo drop in Z0 is gone.
-  //
-  // A string key is an EXACT match, so any change at all in the number makes a second crate: the
-  // old key leaves the map (announce "gone") and the new one arrives (announce "landed"), and back
-  // again when the reading flips back. Nothing throws, the count of drops is right, and every line
-  // is individually true.
-  //
-  // The bridge publishes `x`/`y` from two different sources — see `pointsOf` — and publishes the
-  // crate's live position beside it under `actorX`/`actorY`. Neither pair is stable across a
-  // crate's whole life on its own; together they overlap, because the source that stops answering
-  // is still published under the other name.
-  //
-  // **So identity is PROXIMITY, not a string.** A row belongs to a crate this pass is already
-  // following when the two share a published position within `MATCH_CM`, and the pairing is
-  // ONE-TO-ONE and nearest-first so two crates cannot collapse into one while both are in the
-  // reply. A crate remembers the positions it has published (capped, distinct) rather than only its
-  // last one, so a reading that flips back and forth between two of them still matches.
-  //
-  // **What it costs when two drops are live at once**, said plainly because this is the trade:
-  // matching is one-to-one, so two crates 25 m apart are still two crates as long as both are in
-  // the reply — the radius only decides whether a row is the SAME crate or a NEW one. It is wrong
-  // only if two drops are within 25 m of each other AND one of them is missing from a reply, in
-  // which case the surviving row is read as the missing crate: one landing goes unannounced and one
-  // "gone" is late. That is the direction to fail in — a missed line, never a line repeated for
-  // ever — and the game makes it vanishingly unlikely: `scum.CargoDropCooldownMinimum` is 45
-  // minutes and the island is about 15 km across.
-  //
-  // 25 m is a DRIFT tolerance, not a guess at where a crate is. It absorbs the two sources of one
-  // crate's own position (which the bridge measured as the same X and Y, a crate descending
-  // vertically — only the height differs) and the one decimal place the payload prints. It does not
-  // absorb an admin re-targeting a falling crate with `cargodrop`, which really does move it: that
-  // costs one spurious "gone" plus one "landed", once, caused by the person who moved it.
+  // Identity is PROXIMITY, not a string: a row belongs to a crate already followed when the two
+  // share a published position within `MATCH_CM` (25 m), paired one-to-one and nearest-first, and
+  // a crate remembers up to `MAX_POINTS` positions, so a reading that flips between its two
+  // sources still matches. Two drops within 25 m with one missing from a reply can cost one missed
+  // line, never a repeated one. An admin re-aiming a falling crate costs one "gone" and one "landed".
   const MATCH_CM = 2500;
   const MATCH_CM2 = MATCH_CM * MATCH_CM;
   /** How many distinct positions one crate is remembered by. Two sources plus room to move. */
@@ -1110,11 +828,8 @@ async function register(host) {
   };
 
   /**
-   * Pair this poll's rows against the crates already being followed.
-   *
-   * Greedy, smallest distance first, one-to-one: every candidate pair under the radius is scored,
-   * the closest is bound, and both sides leave the pool. `tOf[i]` is the row index bound to tracked
-   * crate `i` (or -1), `rOf[j]` the tracked index bound to row `j` (or -1).
+   * Pair this poll's rows against the crates already followed: greedy, closest first, one-to-one.
+   * `tOf[i]` is the row bound to tracked crate `i` and `rOf[j]` the crate bound to row `j` (or -1).
    */
   const pairUp = (tracked, rows) => {
     const tOf = new Array(tracked.length).fill(-1);
@@ -1140,35 +855,16 @@ async function register(host) {
     return { tOf, rOf };
   };
 
-  // ── A CRATE HAS A LIFE, AND IT ONLY GOES FORWARD ─────────────────────────────────────────────
+  // ── a crate has a life, and it only goes forward ─────────────────────────────────────────────
   //
-  // `air` from the moment it is in the list until it lands, `down` from the first reading that
-  // says `landed:true`, then gone. Each line is said at most once per crate, and a reading that
-  // says `landed:false` about a crate already down does not put it back in the air.
-  //
-  // Measured on a dev server with bridge 2.33.0, one reading every two seconds: the crate is in the
-  // list within a second of the game's own "Cargo drop spawned" line, sits 540 s at the event's
-  // centre with `targetSet:false`, falls for 60 s straight down (x and y never move), reads
-  // `landed:true` from then on and is counted down from 1223 s.
-  //
-  // ⚠ **"GONE" NEEDS SEVERAL READINGS, NOT ONE.** That was the owner's report: "it is only starting
-  // to fall and it already says gone, then that it is falling, then landed, then gone". One reply
-  // without the crate ended its life on the spot, and the next reply that carried it again was a
-  // new crate, announced from the start. `GONE_POLLS` complete readings in a row without it, at one
-  // every `TICK_SECONDS`, is about twenty seconds -- nothing next to the twenty minutes a landed
-  // crate stays, and a reply that missed it once or twice says nothing.
+  // `air` until it lands, `down` from the first `landed:true`, then gone; each line at most once
+  // per crate. "Gone" needs `GONE_POLLS` complete readings in a row without the crate (about
+  // twenty seconds): one reply that missed it says nothing.
   const GONE_POLLS = 4;
 
   /**
-   * ⚠ **A CRATE THAT HAS BLOWN UP IS STILL IN THE LIST FOR ABOUT FOUR MINUTES.** Measured: the
-   * self-destruct starts 1200 s after landing (`flare` goes false, `detonatesIn` reads 25), the
-   * crate explodes 26 s later -- from then on the bridge can no longer read where the actor is, so
-   * the row carries the landing point and no `actorX` -- and the row leaves 235 s after that.
-   * Waiting for the row to leave announced "gone" four minutes after everybody heard it go off.
-   *
-   * Landed, flare out and no actor position, for `END_READINGS` readings in a row, is the
-   * explosion. One reading alone is not: a read of the actor's position that failed once is not an
-   * explosion, and a crate that is still there must not be called gone.
+   * A crate that has blown up stays in the list for minutes: landed, flare out and no live position
+   * for `END_READINGS` readings in a row is the explosion. One reading alone is not.
    */
   const END_READINGS = 2;
   const blownUp = (row) => !!row && row.landed === true && row.flare === false
@@ -1184,15 +880,8 @@ async function register(host) {
 
   /**
    * A crate still in the air that matched nothing, and a row of its class that matched nothing,
-   * are the same crate.
-   *
-   * ⚠ **THE POSITION OF A CRATE IN THE AIR IS NOT AN IDENTITY.** A game-scheduled drop falls
-   * straight down, but `cargodrop` re-aims a falling crate anywhere, and the published pair is the
-   * crate itself until `_endLocation` is decided. Matching on distance alone then reads one crate
-   * as two: "gone" for the old position, "on its way" for the new one, then "landed" and "gone"
-   * again. Drops are tens of minutes apart, so a crate in the air that matched nothing and a new
-   * row of its class are that crate. A crate already DOWN does not move and is never paired this
-   * way, so a new drop beside a landed one is still news.
+   * are the same crate: an admin can re-aim a falling crate anywhere. A crate already down never
+   * moves, so a new drop beside a landed one is still news.
    */
   const adoptMoved = (tracked, rows, tOf, rOf) => {
     const cand = [];
@@ -1212,26 +901,10 @@ async function register(host) {
   };
 
   /**
-   * Which location each row of the event list is, as `[key, row]` pairs.
-   *
-   * ⚠ **`class` IS A KIND OF EVENT, NOT A PLACE, AND KEYING ON IT KEPT FOUR OF TWENTY-FIVE.** The
-   * island carries 3 capture-the-flag, 10 deathmatch, 4 drop-zone and 8 team-deathmatch locations,
-   * and every location of one kind shares one class (read off the dev server's bridge 2.32.0). A map
-   * keyed on `class` kept only the LAST row of each kind, so an event opening at any of the other
-   * twenty-one locations was never compared against anything and never announced. Whether an event
-   * was heard about depended on which location the game happened to pick -- which reads, from the
-   * owner's chair, as "it only works on the second round".
-   *
-   * A location is its class plus the marker's `locationName`. That is not quite unique either: the
-   * Cage in C4 carries TWO deathmatch and TWO team-deathmatch locations, one above the other, same
-   * name, same x and y, different z. Such a pair is remembered in `twins` the first time a reply
-   * shows it, and from then on keyed by its height as well, so a poll that could not read one twin's
-   * position cannot hand its state to the other. The bridge sends the twenty-five in the same order
-   * on every reply (checked over five consecutive reads), but an order is not an identity.
-   *
-   * A row with no `locationName` cannot be told apart from its siblings and is left out of this
-   * reading; its last state is carried by `eventPass`. Its announcement also has no `{location}` to
-   * say, so nothing a player would have read is lost.
+   * Which location each row of the event list is, as `[key, row]` pairs. `class` is a KIND of event
+   * shared by every location of that kind, so a location is its class plus `locationName`, and a
+   * pair at one place (one above the other) is remembered in `twins` and keyed by height as well.
+   * A row with no `locationName` is left out; `eventPass` carries its last state.
    */
   const twins = new Set();
   function eventRows(list) {
@@ -1260,20 +933,8 @@ async function register(host) {
   /**
    * One reading of the bridge's competitive-event list, diffed against the previous poll.
    *
-   * ⚠ **`state` IS NOT A STATE AND MUST NEVER BE THE TRIGGER.** `EGameEventState` is
-   * `{ Announced, RoundStarted, RoundEnded, Ended }` and `Announced` is ZERO, which is what the
-   * class constructor leaves behind — so all twenty-five pre-placed event locations on the map read
-   * `state: "announced"` permanently, on every server, before anything has been announced. An
-   * announcement keyed on that word fires twenty-five times for locations nobody has touched. The
-   * bridge publishes `running` beside it precisely because it is the one decidable fact (it comes
-   * from the event manager's own "current" list, not from a field that has a default), so that is
-   * what this keys on.
-   *
-   * ⚠ **A LOCATION IS THE IDENTITY, AND `name` IS THE WORDS.** See `eventRows` for the key. `name`
-   * is an FText read through the engine's text converter and is OMITTED, never blank, while it has
-   * not resolved. So an event whose name has not arrived yet is skipped rather than announced --
-   * printing `class` would put `BP_GameEvent_...` in front of players, which is the one thing every
-   * screen in this product exists to avoid.
+   * `state` is never the trigger: it reads "announced" on every idle location. `running` is the
+   * decidable fact. An event whose `name` has not resolved is skipped, never announced by class.
    */
   async function eventPass(list, last, quiet) {
     const s = cfg.events;
@@ -1291,27 +952,17 @@ async function register(host) {
       registered: Number.isFinite(Number(e.registered)) ? Number(e.registered) : '',
       participants: Number.isFinite(Number(e.participants)) ? Number(e.participants) : '',
       teams: Number.isFinite(Number(e.teams)) ? Number(e.teams) : '',
-      // ⚠ `Math.round(Number(e.x) || 0)` stood here, which put the middle of the map into a sentence
-      // about an event location whose position the bridge had not sent. See `coord`.
       x: coord(e.x),
       y: coord(e.y),
     }, extra || {});
 
     for (const [id, e] of now) {
       const was = last.get(id);
-      // No display name yet means the level is still arriving. Say nothing this poll rather than
-      // announce a raw class; the next poll has it.
-      //
-      // ⚠ **AND KEEP THE LAST NAMED READING AS THE STATE.** Storing the nameless row instead
-      // spends the comparison: an event that starts during a poll where its `name` has not
-      // resolved is compared away, and by the time there are words to say it with, `running` has
-      // already matched for a poll. The name is the WORDS -- not having them yet is not news about
-      // the event, and it must not cost the announcement.
+      // No name yet: say nothing this poll and keep the last NAMED reading as the state, so a start
+      // during that poll is not compared away before there are words to say it with.
       if (!e.name) { if (was) now.set(id, was); continue; }
-      // Absent is not false, here either. The bridge omits `running` entirely when the event
-      // manager's own lists could not be read — its note says so in as many words — and reading
-      // that as `false` against an event that WAS running announces "has finished" for an event
-      // that is still going. Same for `registered`: an omitted count is not zero people.
+      // Absent is not false: the bridge omits `running` when it could not read it, and an omitted
+      // count is not zero people.
       const runKnown = typeof e.running === 'boolean';
       // `typeof`, not `Number()`: `Number(null)` is 0, and a null would then read as nobody signed
       // up rather than as a count that did not arrive.
@@ -1319,71 +970,33 @@ async function register(host) {
       const reg = regKnown ? Number(e.registered) : 0;
       const run = e.running === true;
 
-      // Whether the bridge is answering the participant question AT ALL, recorded regardless of the
-      // owner's switch. Inside the `announceJoin` branch it was only ever true for somebody who had
-      // already turned naming on, so the panel told everyone else the bridge was not sending a list
-      // it had never been asked for.
+      // Whether the bridge answers the participant question at all, whatever the owner's switch.
       if (Array.isArray(e.players)) eventPlayersSeen = true;
 
       if (!was) {
-        // A location the walk meets for the first time MID-SESSION is not news: it may have been
-        // filling up for ten minutes. Remember where it already is, including that its sign-up
-        // phase is not ours to announce.
+        // A location first met mid-session is not news: it may have been filling for minutes.
         if (reg > 0 || run) openSaid.add(id);
         continue;
       }
 
-      // ⚠ **THE PREVIOUS READING HAS A KNOWN-NESS TOO, AND ONLY THIS READING'S HAD EVER BEEN
-      // ASKED ABOUT.** A row the walk meets for the first time is stored exactly as it came, gaps
-      // and all -- so a location first seen while the bridge could not read the count is remembered
-      // as `undefined`, and `Number(undefined) || 0` then reads it as nobody. The next complete
-      // reading announces 0 -> 5, "sign-ups are open, join in", for an event that has been open all
-      // along; the same on the other field reads as a start that never happened. Both were driven
-      // before this was written.
+      // The previous reading has a known-ness too: a gap remembered from it is not "nobody", and a
+      // comparison against it is skipped below.
       const wasRegKnown = typeof was.registered === 'number' && Number.isFinite(was.registered);
       const wasRunKnown = typeof was.running === 'boolean';
       const wasReg = wasRegKnown ? Number(was.registered) : 0;
       const wasRun = was.running === true;
 
-      // ⚠ **AN INCREASE, ONCE PER CYCLE — NOT THE `registered` EDGE AND NOT A COUNT.**
-      // `registered` is the length of `_participantInfo`, which the bridge documents as "everyone
-      // who ever registered", and whether the game empties it between rounds is NOT measured. Every
-      // rule that reads the VALUE has to answer that question:
-      //
-      //   `wasReg === 0 && reg > 0`  — a list that never clears fires this once for the life of the
-      //                                server and stays silent for every event after it.
-      //   `reg > 0`, armed while running — the end poll then says "has finished" and "sign-ups are
-      //                                open" in the same breath, which is what the first draft did.
-      //   `reg > 0`, armed at the end  — announces sign-ups for the people who played the last round.
-      //
-      // An INCREASE answers none of it and needs to: somebody signing up moves the number whether
-      // the array clears (0 -> 1) or not (3 -> 4), it cannot move on the poll where the event ends,
-      // and "somebody just signed up" is what the sentence claims. `openSaid` then only stops it
-      // repeating within one sign-up phase — that repetition is what `announceCount` is for.
-      // One line per person, and it goes FIRST: a join is read out of `players` and out of nothing
-      // else, so a gap in the count or in the running flag must neither produce one nor suppress
-      // one. `players` only exists when the owner switched "Who is in the event" on in the bridge
-      // -- it costs a call per participant per poll, which is why it is not on by default there or
-      // here. Absent means the question was never asked, so nothing is announced and nothing is
-      // inferred from the silence.
-      //
-      // ⚠ **AND THE PREVIOUS READING'S `players` HAS A KNOWN-NESS TOO — THE SAME GAP AS `running`
-      // AND `registered`, ON THE ONE FIELD THAT HAD NEVER BEEN ASKED ABOUT.** The bridge's own note
-      // is explicit: `add_players` is "absent when the array could not be read at all, `[]` when
-      // nobody has registered". `Array.isArray(was.players) ? was.players : []` read the first of
-      // those as the second, so the poll after a failed read announced EVERY person in the event as
-      // having just signed up — one line each, for people who joined ten minutes ago. The same
-      // sentence fires the first time an owner switches "Who is in the event" on in the bridge.
-      // Compare only against a list that really was one, and carry the last real list forward below
-      // so a single unreadable poll does not spend the comparison either.
+      // Sign-ups open on an INCREASE, once per cycle: whether the game clears the list between rounds
+      // is not known, and an increase is right either way; `openSaid` stops the repeat. One line per
+      // person, read out of `players` and nothing else (absent means the question was not asked).
+      // The previous `players` is compared only when it really was a list, so a failed read does
+      // not announce everybody in the event again.
       const wasPlayers = Array.isArray(was.players) ? was.players : null;
       if (s.announceJoin && Array.isArray(e.players) && wasPlayers) {
         const before = new Set(wasPlayers
           .map((p) => String((p && (p.id || p.name)) || '')));
-        // ⚠ **A NAME THAT ARRIVES A POLL LATE IS STILL THAT PERSON'S JOIN.** A participant the game
-        // has not named yet is keyed by their id, and the next reading carries that id in `before`
-        // -- so without this, the poll where the name finally resolves read them as somebody already
-        // there, and the join the log line below promised was never announced at all.
+        // A name that arrives a poll late is still that person's join: a nameless participant waits
+        // by id in `namelessWaiting`.
         const pend = namelessWaiting.get(id) || new Set();
         const present = new Set();
         for (const p of e.players) {
@@ -1391,17 +1004,8 @@ async function register(host) {
           if (key) present.add(key);
           const waiting = pend.has(key);
           if (!key || (before.has(key) && !waiting)) continue;
-          /*
-           * ⚠ A PARTICIPANT WITH NO NAME IS NOT NOTHING, AND DROPPING THEM IN SILENCE IS THE
-           * DEFECT. The bridge omits `name` when `FGameEventParticipantInfo::Name` is an empty
-           * string, and an empty name cannot be read out to a server — so this line is right to
-           * say nothing IN CHAT. What it must not do is say nothing to the OWNER: reported as
-           * "I signed up and nothing was sent" with every switch on at both ends, which is
-           * indistinguishable from a broken feed, a wrong switch and a plugin that is not running.
-           *
-           * Said once per event per run, at warn: the poll repeats every few seconds and a line per
-           * poll would bury the thing it is trying to report.
-           */
+          // A participant with no name cannot be read out in chat, but the owner is told once per
+          // event per run, at warn, so a silent feed is not mistaken for a broken one.
           if (!p.name) {
             pend.add(key);
             if (!namelessSaid.has(id)) {
@@ -1421,15 +1025,8 @@ async function register(host) {
         if (pend.size) namelessWaiting.set(id, pend); else namelessWaiting.delete(id);
       }
 
-      // ⚠ **EVERY unknown field, not just the one that gated a branch.** Hanging the carry off
-      // `runKnown` alone left a readable `running` beside an omitted `registered` stored as
-      // `undefined`, and the next complete reading announced a count change nobody made. Silence on
-      // an unknown reading is half the rule; not remembering the gap AS a state is the other half,
-      // and it has been got wrong four times now — three times here and once in the cargo pass.
-      //
-      // `players` is on this list for the same reason and was the one missing from it: an absent
-      // list remembered as the state makes the NEXT complete reading a comparison against nobody.
-      // Unconditional, because it has to happen on the path where the other two read perfectly.
+      // Carry every unknown field forward (`players`, `running`, `registered`): a gap remembered AS
+      // a state makes the next complete reading a comparison against nothing.
       if (!Array.isArray(e.players) && wasPlayers) {
         now.set(id, Object.assign({}, e, { players: wasPlayers }));
       }
@@ -1441,9 +1038,8 @@ async function register(host) {
         continue;
       }
 
-      // ...and the gap at the other end. A complete reading compared against one that had a hole in
-      // it is not a comparison, so this poll is the BASELINE instead — the same treatment, and for
-      // the same reason, that a row met for the first time gets four lines above.
+      // ...and a complete reading compared against one with a gap is not a comparison: it is the
+      // baseline instead.
       if (!wasRunKnown || !wasRegKnown) {
         if (reg > 0 || run) openSaid.add(id);
         continue;
@@ -1463,39 +1059,26 @@ async function register(host) {
       else if (run && !wasRun) skip('event', s, 'startMessage', 'off', e.name);
       else if (!run && wasRun) skip('event', s, 'endMessage', 'off', e.name);
     }
-    // A location this reply did not name is not a location that went away: the twenty-five are
-    // placed in the level and stay there. Its last known state is kept, so the reading where it is
-    // back compares against the truth rather than meeting it as new -- which is silent.
+    // A location this reply did not name has not gone away (the locations are placed in the
+    // level), so its last state is kept.
     for (const [id, was] of last) if (!now.has(id)) now.set(id, was);
     return now;
   }
 
-  // ── how often it asks, and what asking costs ──────────────────────────────────────────────────
+  // ── how often it asks ─────────────────────────────────────────────────────────────────────────
   //
-  // ONE cadence for everything polled, and no setting for it. The bunker lists are the manager's own
-  // parse of the game's log and cost the game nothing. The cargo and game-event list is one bridge
-  // read, measured on bridge 2.32.0 with a player online at 18.6 ms of the bridge's update thread
-  // and 62 ms round trip at the median -- it comes out of a world index the bridge refreshes once a
-  // second for every module, not out of a walk of its own. Every five seconds that is under half a
-  // percent of that thread, and it buys an announcement within about five seconds of the game
-  // changing state.
-  //
-  // ⚠ **THE READ STAYS SERIAL.** A tick whose read has not come back yet does not start another:
-  // the bridge answers two heavy requests a frame and a plugin must never be the one that queues.
+  // ONE cadence for everything polled, and no setting for it: the bunker lists cost the game
+  // nothing and the bridge read is cheap, so an announcement follows the game within about
+  // `TICK_SECONDS`. The read stays SERIAL: a tick whose read has not come back does not start
+  // another.
   const TICK_SECONDS = 5;
   let reading = false;
   // When the last tick ran, for the Activity screen's "next check in" line. 0 until the first one.
   let lastPollAt = 0;
 
   /**
-   * Is the server KNOWN to have nobody on it?
-   *
-   * A chat line with nobody online reaches nobody, so a read to produce one buys nothing.
-   * ⚠ **"NOBODY IS ONLINE" AND "THE PLAYER COUNT COULD NOT BE READ" ARE OPPOSITE FACTS.**
-   * `host.players.online()` answers `[]` for both, so it cannot decide this; `host.stats.counts()`
-   * answers `null` when the save could not be read and a real `{ online: 0 }` when it was. Only the
-   * second is a reason to stay quiet. Anything else, including a manager with no such reader, asks
-   * the game exactly as before.
+   * Is the server KNOWN to have nobody on it? `host.stats.counts()` tells "nobody" (`online: 0`)
+   * from "could not read" (`null`); `host.players.online()` cannot. Only the first stays quiet.
    */
   const nobodyOnline = () => {
     try {
@@ -1520,12 +1103,8 @@ async function register(host) {
     const doEvents = on && !!cfg.events.enabled;
     lastPollAt = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
 
-    // ⚠ **A SECTION SWITCHED OFF FORGETS WHAT IT SAW.** Its last reading used to survive the switch,
-    // so turning game events back on an hour later compared the world against the one it saw when
-    // it was turned off: an event that started forty minutes ago was announced as starting, a crate
-    // that landed meanwhile as landing, a bunker that opened at noon as opening now. A section that
-    // is off is not watching, and the first reading after it comes back on is a baseline, exactly as
-    // it is after a manager start. The master switch does the same to all four.
+    // A section switched off forgets what it saw: the first reading after it comes back on is a
+    // baseline, as after a manager start. The master switch does the same to all four.
     if (!doAbandoned) lastBunkers = null;
     if (!doSecret) lastSecret = null;
     if (!doCargo) { lastCargo = null; lastCargoUnplaceable = 0; }
@@ -1536,12 +1115,7 @@ async function register(host) {
       namelessSaid.clear();
     }
 
-    // ── bunkers: the manager's own reading, and it needs no bridge ─────────────────────────────
-    //
-    // `host.map.bunkers()` is `bunkerState.js`, which parses the game's own `[LogBunkerLock]` lines
-    // into a real state. An empty array is BOTH "no bunker has been seen in the log yet" and "this
-    // island has none", so the same rule as everywhere else applies: nothing is announced until
-    // there is something to compare against.
+    // ── bunkers: the manager's own reading of the game's log, no bridge needed ─────────────────
     if (doAbandoned) lastBunkers = bunkerPass(cfg.bunkersAbandoned, readList(host.map.bunkers), lastBunkers);
     if (doSecret) lastSecret = bunkerPass(cfg.bunkersSecret, readList(host.map.secretBunkers), lastSecret);
 
@@ -1551,22 +1125,10 @@ async function register(host) {
 
     // ── nobody online: the game is asked only for a baseline ───────────────────────────────────
     //
-    // A line sent to an empty server is heard by nobody, so the read that would produce one is not
-    // made. The ONE reader it still has is the chat history (the admin chat view, the Field Console
-    // and the Discord chat channel), which records a line whether or not anybody was in game -- so a
-    // section with `history` on is still asked for.
-    //
-    // ⚠ **BUT THE BASELINE IS TAKEN ANYWAY, AND NOT TAKING IT WAS HALF OF "ONLY THE SECOND ROUND".**
-    // A manager starts before anybody joins, so the old skip meant no reading at all until the first
-    // player was in -- and that first reading is the baseline, which announces nothing. An event
-    // whose sign-ups opened as the first players arrived was therefore folded into the baseline
-    // and never announced; only the next one was. So a section with no baseline yet is read even on
-    // an empty server (one read, or a few while the level is still arriving), and only the
-    // comparison waits for a player.
-    //
-    // ⚠ **A SKIP IS NOT A READING.** Once a baseline exists nothing is touched while the server is
-    // empty: the first poll after somebody logs in compares against the world as it was last SEEN,
-    // so a crate that arrived while nobody was on is announced once.
+    // A line sent to an empty server is heard by nobody, so no comparison read is made unless a
+    // section keeps chat history. A section with no baseline yet is still read, so an event that
+    // opened as the first players arrived is not folded into the baseline. Once a baseline exists,
+    // a skipped poll is not a reading: the next one compares against the world as last SEEN.
     const keepsHistory = (doCargo && cfg.cargo.history === true) || (doEvents && cfg.events.history === true);
     const quiet = !keepsHistory && nobodyOnline();
     const needBaseline = (doCargo && lastCargo === null) || (doEvents && lastEvents === null);
@@ -1579,9 +1141,7 @@ async function register(host) {
     let payload = null;
     reading = true;
     try { payload = await host.bridge.worldEvents(); } catch { payload = null; } finally { reading = false; }
-    // ⚠ A REFUSAL IS NOT AN EMPTY WORLD. The bridge being off, the module being off and an island
-    // with no crate on it all look like nothing here, and announcing "gone" for all of them would
-    // fire every drop as it vanished on a hiccup. The last known state is left exactly as it is.
+    // A refusal is not an empty world: the last known state is left exactly as it is.
     if (!payload || payload.ok === false) {
       // A CODE for the screen to translate, and the bridge's own words beside it when it gave any.
       lastPollError = 'no_answer';
@@ -1589,10 +1149,8 @@ async function register(host) {
       return;
     }
 
-    // ⚠ AND AN EMPTY EVENT LIST IS NOT AN ISLAND WITH NO EVENTS. The bridge says so itself: the 25
-    // event locations are level-placed actors, so a walk during start-up finds none and `events: []`
-    // reads exactly like a map that has none. `eventsEmptyReason` is the module's word for it, and
-    // an empty list is left uncompared rather than treated as everything having ended.
+    // An empty event list is not an island with no events (a walk during start-up finds none),
+    // so it is left uncompared.
     if (doEvents && Array.isArray(payload.events) && payload.events.length) {
       await namesFromLedger(payload.events);
       lastEvents = await eventPass(payload.events, lastEvents, quiet);
@@ -1680,9 +1238,8 @@ async function register(host) {
       if (blind.has(t.cls)) { next.push(t); continue; }
       const missing = (t.missing || 0) + 1;
       if (missing < GONE_POLLS) { next.push(Object.assign({}, t, { missing })); continue; }
-      // ⚠ A crate already said gone when it blew up is still FOLLOWED until it has really left,
-      // and only then dropped in silence. Dropping it on the first reply without it made the wreck
-      // a new crate the next time it was in the list: "landed", "gone", again, every few seconds.
+      // A crate already said gone when it blew up is still followed until it has really left, and
+      // only then dropped in silence, so the wreck never returns as a new crate.
       if (s.announceGone && !t.said.gone) say('cargo', s, 'goneMessage', await cargoVars(t.row, t.said));
       else if (!t.said.gone) skip('cargo', s, 'goneMessage', 'off');
     }
@@ -1691,24 +1248,15 @@ async function register(host) {
     lastCargoUnplaceable = unplaceable;
   }
 
-  // The argument is passed THROUGH rather than swallowed: `host.schedule.every` calls this with
-  // none, so production gets `Date.now()`, and a driver holding this callback can run its own
-  // clock. An arrow that dropped it made every driven tick land in the same millisecond.
+  // The clock argument is passed through, so a driver holding this callback can run its own;
+  // production gets none and uses `Date.now()`.
   host.schedule.every(TICK_SECONDS * 1000, (nowMs) => { poll(nowMs).catch(() => {}); });
 
-  // ── the screen's own reads ────────────────────────────────────────────────────────────────────
-  //
-  // Mounted unconditionally. A `register()` that stands down takes the whole tab with it: every
-  // fetch 404s and the plugin's own `api()` helper turns that into `{}`, so the screen draws empty
-  // and says nothing about why.
+  // ── the screen's own reads, mounted unconditionally so the tab works with nothing running ─────
 
   /**
-   * What the polled passes are following right now, for the Activity screen.
-   *
-   * Read off their own state rather than asked for again: a crate the cargo pass follows, an event
-   * location with somebody signed up or a round running, a bunker that is open. A crate already said
-   * gone is left out, because nothing more will be said about it. `null` for a section that has no
-   * reading yet, which is not the same claim as an empty list.
+   * What the polled passes are following right now, for the Activity screen, read off their own
+   * state. `null` for a section with no reading yet, which is not an empty list.
    */
   function watchNow() {
     const cargo = lastCargo === null ? null : lastCargo
@@ -1762,25 +1310,19 @@ async function register(host) {
 
   host.routes.post('/config', (req, res) => {
     const body = (req.body && typeof req.body === 'object') ? req.body : {};
-    // Worked out BEFORE the write, against what the caller actually sent: `merge()` returns a whole
-    // config built from DEFAULTS, so afterwards there is nothing left to compare and the loss is
-    // gone. `dropped` is how a screen can tell "saved" from "saved without that".
+    // Worked out BEFORE the write, against what the caller sent, so a screen can tell "saved"
+    // from "saved without that".
     const dropped = unknownKeys(body);
-    // Over what is STORED first, filled from DEFAULTS second. The other order resets every section
-    // the caller did not name — see `overlay`.
-    // ⚠ SAID IN THE LOG, not only on the screen. A dropped key is the one save failure that answers
-    // `ok`, and the toast that names it is gone in seconds — so when an owner reports "3 settings did
-    // not land" there is otherwise nothing on disk that says WHICH three, or that it happened at all.
+    // A dropped key is said in the log too: the toast that names it is gone in seconds.
     if (dropped.length) {
       // The running backend is older than the screen that sent these keys.
       log.warn(`[more-chat-messages] ${dropped.length} setting(s) not saved: ${dropped.join(', ')}. `
         + 'Restart the manager and set them again.');
     }
+    // Over what is STORED first, filled from DEFAULTS second; see `overlay`.
     host.config.set(merge(overlay(host.config.get(), body)));
     cfg = merge(host.config.get());
-    // The stored config is echoed so the caller can read its own write back -- the rule the bridge
-    // lives by, on this side of the wire. A save that answers `ok` and stored something else is the
-    // one failure nobody can see.
+    // The stored config is echoed so the caller can read its own write back.
     res.json({ ok: true, config: cfg, dropped });
   });
 
@@ -1801,10 +1343,8 @@ async function register(host) {
       // What the polled announcements are following right now: the "what is due next" of the
       // Activity screen. Built from the passes' own state, never from a second reading.
       watch: watchNow(),
-      // ⚠ **THREE ZEROES AND AN EMPTY LIST ARE TWO OPPOSITE FACTS.** "Nothing has happened yet" and
-      // "the server is not running, so nothing CAN happen" look identical on this screen, and a
-      // reader who cannot tell them apart concludes the plugin is broken. The screen can only say
-      // it if the payload carries it.
+      // "Nothing has happened yet" and "the server is not running" look alike as zeroes; this
+      // tells them apart.
       serverRunning: (host.server && typeof host.server.isRunning === 'function') ? !!host.server.isRunning() : null,
       // Said out loud rather than left as three zeroes: an owner reading "0 sent" needs to know
       // whether that is a quiet night or a bridge that is not answering.
@@ -1818,9 +1358,7 @@ async function register(host) {
         seededCargo: lastCargo !== null,
         seededBunkers: lastBunkers !== null,
         seededSecretBunkers: lastSecret !== null,
-        // Whether this manager can answer about secret bunkers at all. It is a separate call and
-        // it arrived in 5.14.8; an older one has no route to them, and a switch that is on and
-        // silent with no explanation is the thing this field exists to stop.
+        // Whether this manager can answer about secret bunkers at all (a separate call, 5.14.8).
         secretBunkersSupported: typeof host.map.secretBunkers === 'function',
         events: cfg.events.enabled,
         seededEvents: lastEvents !== null,
