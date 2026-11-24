@@ -330,8 +330,13 @@
    declaration and takes its 44×44 hit area from transparent slop instead, so the
    switch stays the size it is drawn and the finger gets the room. */
 @media (max-width: 760px) {
+  /* The row head wraps: switches, badges and the remove button on the first line, the name on a
+     line of its own, so the name keeps a usable width and the remove button stays inside the card. */
+  .ck-card-h { flex-wrap: wrap; row-gap: 8px; }
+  .ck-card-h > .ck-card-title { order: 9; flex: 1 1 100%; }
+  .ck-card-title > .ck-cmdfield { flex: 1 1 auto; }
   .ck-card-title { flex-wrap: wrap; row-gap: 6px; }
-  .ck-name { flex: 1 1 7rem; min-width: 7rem; max-width: 100%; }
+  .ck-name { flex: 1 1 140px; min-width: 140px; max-width: 100%; }
   .ck-chev, .ck-tokbtn { min-width: 44px; }
   /* The 3px the reach goes out each side is audited rather than assumed: the manager's own render
      check drives this tab at 310px and asks whether any control's transparent hit area covers a
