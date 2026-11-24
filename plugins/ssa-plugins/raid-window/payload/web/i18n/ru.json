@@ -3,6 +3,7 @@
   "pl.raid-window.dur.minutes": "{n} мин",
   "pl.raid-window.dur.hoursMinutes": "{h} ч {m} мин",
   "pl.raid-window.dur.hours": "{h} ч",
+  "pl.raid-window.dur.days": "{n} дн.",
   "pl.raid-window.ago": "{t} назад",
   "pl.raid-window.source.configured": "ваша фиксированная длительность",
   "pl.raid-window.source.saved": "из сохранения",

@@ -3,6 +3,7 @@
   "pl.raid-window.dur.minutes": "{n} perc",
   "pl.raid-window.dur.hoursMinutes": "{h} ó {m} perc",
   "pl.raid-window.dur.hours": "{h} ó",
+  "pl.raid-window.dur.days": "{n} nap",
   "pl.raid-window.ago": "{t} ezelőtt",
   "pl.raid-window.source.configured": "az általad megadott fix hossz",
   "pl.raid-window.source.saved": "a mentésből",

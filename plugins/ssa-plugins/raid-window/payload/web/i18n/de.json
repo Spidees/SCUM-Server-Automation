@@ -3,6 +3,7 @@
   "pl.raid-window.dur.minutes": "{n} min",
   "pl.raid-window.dur.hoursMinutes": "{h} h {m} min",
   "pl.raid-window.dur.hours": "{h} h",
+  "pl.raid-window.dur.days": "{n} T",
   "pl.raid-window.ago": "vor {t}",
   "pl.raid-window.source.configured": "feste Dauer",
   "pl.raid-window.source.saved": "aus dem Spielstand",

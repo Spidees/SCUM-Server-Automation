@@ -107,11 +107,11 @@
     var mins = Math.round(n / 60);
     if (mins < 60) return T('pl.raid-window.dur.minutes', '{n} min', { n: mins });
     var hh = Math.floor(mins / 60), mm = mins % 60;
-    if (hh < 48) {
+    if (hh < 48 || (hh === 48 && !mm)) {
       return mm ? T('pl.raid-window.dur.hoursMinutes', '{h} h {m} min', { h: hh, m: mm })
         : T('pl.raid-window.dur.hours', '{h} h', { h: hh });
     }
-    return T('pl.raid-window.dur.hours', '{h} h', { h: Math.round(n / 3600) });
+    return T('pl.raid-window.dur.days', '{n} d', { n: Math.round(n / 86400) });
   }
   function ago(ms) { return ms ? T('pl.raid-window.ago', '{t} ago', { t: dur((serverNow() - ms) / 1000) }) : ''; }
   function inTime(ms) { return T('pl.raid-window.inTime', 'in {t}', { t: dur((ms - serverNow()) / 1000) }); }

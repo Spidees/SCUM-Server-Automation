@@ -3,6 +3,7 @@
   "pl.raid-window.dur.minutes": "{n} min",
   "pl.raid-window.dur.hoursMinutes": "{h} h {m} min",
   "pl.raid-window.dur.hours": "{h} h",
+  "pl.raid-window.dur.days": "{n} d",
   "pl.raid-window.ago": "för {t} sedan",
   "pl.raid-window.source.configured": "din fasta längd",
   "pl.raid-window.source.saved": "från det sparade läget",

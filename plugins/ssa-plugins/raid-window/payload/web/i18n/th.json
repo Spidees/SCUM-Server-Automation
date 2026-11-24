@@ -3,6 +3,7 @@
   "pl.raid-window.dur.minutes": "{n} นาที",
   "pl.raid-window.dur.hoursMinutes": "{h} ชม. {m} นาที",
   "pl.raid-window.dur.hours": "{h} ชม.",
+  "pl.raid-window.dur.days": "{n} วัน",
   "pl.raid-window.ago": "{t} ที่แล้ว",
   "pl.raid-window.source.configured": "ระยะเวลาคงที่ที่คุณตั้งไว้",
   "pl.raid-window.source.saved": "จากเซฟ",

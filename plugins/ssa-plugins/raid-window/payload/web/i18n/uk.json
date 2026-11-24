@@ -3,6 +3,7 @@
   "pl.raid-window.dur.minutes": "{n} хв",
   "pl.raid-window.dur.hoursMinutes": "{h} год {m} хв",
   "pl.raid-window.dur.hours": "{h} год",
+  "pl.raid-window.dur.days": "{n} дн.",
   "pl.raid-window.ago": "{t} тому",
   "pl.raid-window.source.configured": "ваша стала тривалість",
   "pl.raid-window.source.saved": "зі збереження",

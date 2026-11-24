@@ -3,6 +3,7 @@
   "pl.raid-window.dur.minutes": "{n} dk",
   "pl.raid-window.dur.hoursMinutes": "{h} sa {m} dk",
   "pl.raid-window.dur.hours": "{h} sa",
+  "pl.raid-window.dur.days": "{n} gün",
   "pl.raid-window.ago": "{t} önce",
   "pl.raid-window.source.configured": "belirlediğin sabit süre",
   "pl.raid-window.source.saved": "kayıttan",

@@ -3,6 +3,7 @@
   "pl.raid-window.dur.minutes": "{n}분",
   "pl.raid-window.dur.hoursMinutes": "{h}시간 {m}분",
   "pl.raid-window.dur.hours": "{h}시간",
+  "pl.raid-window.dur.days": "{n}일",
   "pl.raid-window.ago": "{t} 전",
   "pl.raid-window.source.configured": "설정한 고정 길이",
   "pl.raid-window.source.saved": "세이브 기준",

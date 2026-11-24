@@ -3,6 +3,7 @@
   "pl.raid-window.dur.minutes": "{n} λεπτά",
   "pl.raid-window.dur.hoursMinutes": "{h} ώρες {m} λεπτά",
   "pl.raid-window.dur.hours": "{h} ώρες",
+  "pl.raid-window.dur.days": "{n} ημέρες",
   "pl.raid-window.ago": "πριν από {t}",
   "pl.raid-window.source.configured": "η σταθερή σας διάρκεια",
   "pl.raid-window.source.saved": "από την αποθήκευση",

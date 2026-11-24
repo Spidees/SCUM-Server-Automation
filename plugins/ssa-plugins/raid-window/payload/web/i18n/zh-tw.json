@@ -3,6 +3,7 @@
   "pl.raid-window.dur.minutes": "{n} 分鐘",
   "pl.raid-window.dur.hoursMinutes": "{h} 小時 {m} 分鐘",
   "pl.raid-window.dur.hours": "{h} 小時",
+  "pl.raid-window.dur.days": "{n} 天",
   "pl.raid-window.ago": "{t} 前",
   "pl.raid-window.source.configured": "你設定的固定時間長度",
   "pl.raid-window.source.saved": "來自存檔",
