@@ -1,22 +1,14 @@
 'use strict';
 
 /**
- * Better Squads — a squad layer for in-game chat.
+ * Better Squads: a squad layer for in-game chat.
  *
- * Two halves that share one idea: a squad should know what is happening to its own people, and be
- * able to ask, without anyone else on the server hearing a word of it.
+ * NOTIFICATIONS: joins, leaves, deaths, kills, raids and roster changes, each a template whose
+ * {distance} and {direction} are rendered per recipient, from where that player stands.
+ * COMMANDS: players see the roster, call a rally, message the squad, find their base and mute any
+ * part of it for themselves, all from chat.
  *
- *   NOTIFICATIONS — connect / disconnect / killed / died / got a kill / base raided, plus squad
- *   roster changes. Every line is a template with live tokens, and tokens that are RELATIVE to the
- *   reader ({distance}, {direction}) are rendered per recipient, so each player is told how far the
- *   event is from where THEY are standing.
- *
- *   COMMANDS — players run the whole thing from chat: see the roster with sectors and distances,
- *   call a rally, message the squad, find their base, and silence any part of it for themselves
- *   without an admin touching anything.
- *
- * Everything is delivered through the SSA Bridge, addressed to individual recipients — that
- * targeting is what makes "squad-only" real rather than cosmetic.
+ * Every line goes through the SSA Bridge to individual recipients, which keeps squad lines squad-only.
  */
 
 const DEFAULTS = {
@@ -471,22 +463,10 @@ module.exports = {
       return nameFromDb(steamId);
     }
     /**
-     * The same, for a name that might not belong to a PLAYER at all.
-     *
-     * `displayName` hands back anything that is not a Steam ID untouched, which is right for a join,
-     * a leave or a squad roster — every one of those is a person. A kill event is the exception: its
-     * killer and its victim are a player's name OR a spawn class carrying its runtime instance
-     * number (`BP_Guard_Lvl_5_C_2146943462`, `BP_Bear_C_2147201044`). Those went out to the squad
-     * exactly like that, so being killed by a puppet read as a line of code — while the manager's
-     * own kill feed, reading the same event, said "Guard (Lvl 5)".
-     *
-     * `items.actorName()` is the one rule that tells a player's name from a class; `items.name()`
-     * answers about an ITEM code and is the wrong question for both. Kept separate from
-     * `displayName` on purpose: a squad roster must never be run through a class-name rule, because
-     * a player is free to call themselves something that looks like one.
-     *
-     * Guarded although the manifest's floor (5.16.2) is past 5.3.0, where this arrived: a resolver that
-     * is missing or throws must leave the value exactly what it was rather than lose the name.
+     * The same, for a name that might not belong to a player: a kill's killer or victim can be a spawn
+     * class with an instance number (`BP_Guard_Lvl_5_C_2146943462`), which `items.actorName()` turns
+     * into the game's own words ("Guard (Lvl 5)"). Kept apart from `displayName`, because a player may
+     * pick a name that looks like a class. A resolver that is missing or throws leaves the name as given.
      */
     function actorDisplayName(steamId, given) {
       const g = String(given || '').trim();
@@ -530,23 +510,12 @@ module.exports = {
 
     // ── the running game, where the last save is not good enough ─────────────
     //
-    // Everything above reads SCUM.db, which is the state as of the last SAVE. Two of the things this
-    // plugin puts in front of a player are simply wrong while that lags:
-    //
-    //   WHERE a squadmate is. {distance} and {direction} tell somebody which way to walk, and the
-    //   roster sorts by it — a saved position can predate the fight they are being told about.
-    //
-    //   WHO is in the squad. Membership decides who receives a line nobody outside the squad is meant
-    //   to hear. A player who joined since the save gets nothing; one who left keeps hearing it.
-    //
-    // Both are asked of the running game, per event, and fall back to the database when it cannot
-    // answer — naming the switch an owner has to find. Neither adds a timer: the live read is
-    // memoised for two seconds, the same window the position index already used, so one event costs
-    // one read however many recipients it has.
-    //
-    // Identity stays in the database and has to: no reply from the bridge carries a Steam ID, and the
-    // squads module says none ever will. A profile id never changes hands, so that join is identity
-    // rather than state and the save is the right place for it.
+    // SCUM.db is the state as of the last save. Two things are asked of the running game instead, per
+    // event: WHERE a squadmate is ({distance}, {direction}, the roster's order) and WHO is in the squad
+    // (who receives a squad-only line). Each falls back to the database when the game cannot answer,
+    // naming the switch an owner has to find. A live read is memoised for two seconds, so one event
+    // costs one read however many recipients it has. Identity stays in the database: no bridge reply
+    // carries a Steam ID, and a profile id never changes hands.
     const liveNote = { players: null, squads: null };
     const liveSaid = { players: 0, squads: 0 };
     // The bridge schema's own captions, each one separately: the module card, its master switch and
@@ -670,18 +639,11 @@ module.exports = {
     }
 
     /**
-     * The squad as the GAME holds it, or `undefined` when it could not say.
+     * The squad as the game holds it, or `undefined` when it could not say.
      *
-     * `undefined` and not `null`, because "the game has no squad for this profile" is an answer this
-     * deliberately does NOT act on: the module's own wording is "not in any loaded squad", and a
-     * squad can be unloaded. Trusting that would silence a real squad, which is worse than the
-     * staleness it would fix. So this only ever returns a POSITIVE roster — which is enough, because
-     * it is asked about the player the event is about, and their roster is what decides recipients.
-     * A member who has left is not in it; one who has just joined is.
-     *
-     * A roster that could only be half resolved also answers `undefined`. Dropping the members whose
-     * profile ids did not resolve would silently drop recipients, which is the exact failure this
-     * path exists to prevent.
+     * Only a positive roster is trusted: "not in any loaded squad" may be an unloaded squad, and acting
+     * on it would silence a real one. A roster whose profile ids only partly resolved is `undefined`
+     * too, so no recipient is dropped without a word.
      */
     async function squadLive(steamId) {
       if (!canQuery()) return undefined;
@@ -1051,21 +1013,14 @@ module.exports = {
 
     // ── deaths ───────────────────────────────────────────────────────────────
     //
-    // ⚠ **THE KILL EVENT IS EVERY DEATH NOW, NOT ONLY A KILL.** A manager from 5.46 on hands this
-    // event a cause death (the cold, a fall, a mine), a death an NPC or an animal caused, and a
-    // death inside a game event, each marked with `kind` (`host.events.killKinds()`). The handler
-    // below used to assume a killer on everything that was not a suicide, so those would have gone
-    // out as "Petr was killed by  — ." A death is sorted by its kind first:
-    //
-    //   player    the death line (and the kill line to the killer's squad), as always
+    // The kill event carries every death, each marked with `kind` (`host.events.killKinds()`):
+    //   player    the death line (and the kill line to the killer's squad)
     //   npc       the death line, the killer being the guard, puppet or animal by its game name
     //   cause     the cause line, `{cause}` a word in the reader's language
     //   nokiller  the cause line with no cause, which reads "Petr died in B3."
-    //   suicide   the suicide line, as always
+    //   suicide   the suicide line
     //   event     nothing, unless the owner switched `eventDeaths` on; then by what the death was
-    //
-    // An older manager sends no `kind` and only kills and suicides, so `killKindOf` reads the same
-    // answer off `type` and nothing changes there.
+    // An older manager sends no `kind`, only kills and suicides, and `killKindOf` reads it off `type`.
     const KILL_KINDS = { player: 1, npc: 1, cause: 1, nokiller: 1, suicide: 1, event: 1 };
     /** What the death WAS, whether or not it happened inside a game event. */
     function baseKindOf(e) {
@@ -1386,21 +1341,9 @@ module.exports = {
       const adminMuted = new Set((c.mutedSteamIds || []).map(String));
       const reachable = mates.filter((m) => !adminMuted.has(m.steamId));
 
-      // Sending to the squad can fail, and `host.chat.send` throws when it does. Uncaught, the throw
-      // skipped the confirmation below and was swallowed by the caller's debug catch — so the player
-      // saw NOTHING: no "sent", no error, just a command that appeared to be ignored. Both player
-      // commands answer either way now.
-      //
-      // ⚠ **AND "IT DID NOT THROW" IS NOT "THEY HEARD IT".** `host.chat.send` resolves
-      // `{ channel, delivered }`, and this plugin already knows that — `announceInner` refuses to
-      // call an announcement delivered when `delivered <= 0`, with a warning saying the bridge
-      // accepted it and handed it to nobody. The PLAYER-driven path never asked, so
-      // `{root} msg regroup at B2` answered "Sent to 3 squadmate(s)." while three people heard
-      // nothing. It is the one lie on this surface a player then acts on, and the answer was one
-      // screen up in the same file.
-      //
-      // A reply with no `delivered` field at all is an older bridge, not a failure — so the count is
-      // only believed when it is really a number.
+      // Sending to the squad can fail (`host.chat.send` throws), and both player commands answer either
+      // way. Not throwing is not being heard: `delivered <= 0` is answered as not delivered, as in
+      // `announceInner`. A reply with no numeric `delivered` is an older bridge, not a failure.
       // `name`/`vars` is the text sent; each recipient reads it in their own language.
       const sendToSquad = async (name, vars, targets, kind, who) => {
         // ⚠ **THE ONE PATH A PERSON DRIVES WAS THE ONE WITH NO CEILING.** `rateOk` exists so that a
@@ -1537,23 +1480,12 @@ module.exports = {
       res.json({ english, byLang });
     });
     /**
-     * A caller's body laid over what is already STORED, at every depth.
+     * A caller's body laid over what is already stored, at every depth.
      *
-     * ⚠ **A SETTING NOBODY SENT IS NOT A SETTING TO RESET.** Every field below is rebuilt from the
-     * body with a DEFAULTS fallback, which is what makes an older config safe to read — and it means
-     * a body naming ONE key resets all the others. The first line is the worst of them:
-     * `enabled: !!b.enabled` on a body with no `enabled` key SWITCHES THE PLUGIN OFF, and the save
-     * answers `ok`. The panel POSTs the whole object so nothing has done it yet; a script, a second
-     * screen or a future partial save would.
-     *
-     * By KEY PRESENCE, never truthiness — `"mutedSteamIds": []` is an owner who cleared the list.
-     * An ARRAY replaces rather than merging; merging two lists by index is never what was meant.
-     *
-     * ⚠ **ONE LEVEL WAS NOT ENOUGH.** `{ events: { join: { message } } }` replaced the stored
-     * `join` whole, so its `enabled` fell back to the default, and `{ commands: { texts: { help } } }`
-     * dropped every other reply the owner had written. The merge now goes all the way down, except
-     * for a language map (`messageI18n`, `helpI18n`): the editor sends one whole, and a language
-     * cleared there has to stay cleared rather than be put back from the file.
+     * By key presence, never truthiness: a body naming one key leaves every other setting as stored,
+     * and `"mutedSteamIds": []` is an owner who cleared the list. An array replaces rather than merges.
+     * A language map (`messageI18n`, `helpI18n`) is replaced whole: the editor sends one whole, and a
+     * language cleared there stays cleared.
      */
     function overlay(stored, body) {
       const out = Object.assign({}, (stored && typeof stored === 'object') ? stored : {});
