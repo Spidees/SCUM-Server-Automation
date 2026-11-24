@@ -1,16 +1,8 @@
 'use strict';
 
-// Vehicle Rental System — players rent vehicles from Discord OR from in-game chat. Fully
-// admin-configurable (vehicles, durations, money/gold prices, channel, spawn/remove commands,
-// the menu embed, every in-game line).
-//
-// In-game spawn/remove are COMMAND TEMPLATES so they match whatever your server/bridge supports;
-// placeholders: {code} {x} {y} {z} {steamid} {vehId}. Currency is charged with the known
-// #ChangeCurrencyBalance command.
-//
-// The rental itself lives in ONE place (`rent()` / `endRental()`), which both the Discord flow and
-// the chat commands call. Two copies of "check the limits, spawn, charge, record" would drift, and
-// the half that drifted would be the one nobody tested.
+// Vehicle Rental System: players rent vehicles from Discord or from in-game chat, all admin-configurable.
+// Spawn and remove are command templates ({code} {x} {y} {z} {steamid} {vehId}); currency moves with
+// #ChangeCurrencyBalance. The rental itself lives in one place (`rent()` / `endRental()`), used by both flows.
 
 const OPEN = 'vr:open', VEH = 'vr:veh', OPT = 'vr:opt', EXT = 'vr:ext';
 
@@ -25,20 +17,8 @@ function fmtDur(min, w) {
   const h = Math.floor(min / 60), m = min % 60;
   return m ? fill(w.hm, { h: h, m: m }) : fill(w.h, { h: h });
 }
-/**
- * HOW LONG A PLAN RUNS FOR — one rule, because there were two and they disagreed.
- *
- * Everything that computes time reads `parseInt(o.minutes, 10) || 60`, so a plan left at 0 has
- * always meant an hour and has to keep meaning one: an owner who typed 0 has been selling working
- * hour-long rentals for as long as this plugin has existed. Everything that DISPLAYS a plan called
- * `fmtDur(planMinutes(o))`, which clamps to `Math.max(1, …)` — so the same plan was advertised in the
- * menu as "1 min", confirmed as "1 min", charged 500, and then ran for sixty minutes, with
- * `/myrent` answering "1h left" one command later. Driven: three different durations for one
- * rental, none of them wrong on its own.
- *
- * The rule is the one the CLOCK already used, so nothing about an existing rental changes; what
- * changes is that the player is told what they were sold.
- */
+// How long a plan runs: `parseInt(o.minutes, 10) || 60`, so a plan left at 0 means an hour, as it always has.
+// Displays use the same rule, so what a player is told matches what the clock runs.
 function planMinutes(o) { return parseInt(o && o.minutes, 10) || 60; }
 // A price a player reads is `money(o, c)` inside `register`: its unit words are the owner's `texts`.
 // Minutes left, as something a player reads at a glance in chat.
@@ -58,13 +38,8 @@ function fitLines(lines, more) {
     used += line.length + 1;
   }
   const left = lines.length - out.length;
-  // ⚠ **IT USED TO SEND EVERY SERVER'S PLAYERS TO DISCORD.** The tail was an English literal with a
-  // hard-coded "see the rental menu in Discord" fallback, and `/rent` passed no override at all — so
-  // a chat-only server (which this plugin supports; its own `/discord-state` route exists to say so)
-  // told a player to go somewhere that is not there, in a language they may not read. A template
-  // carrying `{n}` is the whole line and the owner writes it; a template WITHOUT one is an owner's
-  // existing wording from before this changed, so it keeps the count in front of it — as a number
-  // and a sign rather than as English words, because that tail is read in the player's language.
+  // A template with `{n}` is the whole line, written by the owner; one without it is an older wording and
+  // keeps the count in front as a number and sign, since the tail is read in the player's language.
   if (left > 0) {
     const tpl = String(more || '');
     out.push(/\{n\}/.test(tpl) ? tpl.replace(/\{n\}/g, String(left)) : ('… +' + left + (tpl ? ' — ' + tpl : '')));
@@ -72,15 +47,9 @@ function fitLines(lines, more) {
   return out.join('\n');
 }
 
-/**
- * Every line a player can be sent, as shipped.
- *
- * `host` is anything with an `i18n.t(key, english)`: `EN_TEXTS` hands back the English, which is
- * what is stored and what the tab shows; the real host hands back the same line from this
- * plugin's own `web/i18n/<lang>.json`, which is how a line an owner never changed reaches each
- * player in their own language. The `dc*` / `emb*` lines go to Discord in the bot's language and
- * are not keyed.
- */
+// Every line a player can be sent, as shipped. `host` is anything with `i18n.t(key, english)`: `EN_TEXTS`
+// gives the English that is stored; the real host gives the plugin's own translation per player.
+// The `dc*` / `emb*` lines go to Discord in the bot's language and are not keyed.
 function textDefaults(host) {
   if (!host.i18n) return textDefaults(EN_TEXTS);
   return {
@@ -101,58 +70,27 @@ function textDefaults(host) {
     // always names the clock — a player reading "from 20:00" has no way to know otherwise
     // whether that is the server's evening or the game's.
     closedNow: host.i18n.t('pl.vehicle-rental.default.closedNow', '⏳ {vehicle} is not available right now — {window}'),
-    // ── THE ORDINARY REFUSALS, WHICH USED TO BE HARD-CODED ENGLISH ────────────────────────
-    //
-    // This screen tells an owner it holds "every line a player sees", and these five were not
-    // in it: they were string literals down in the command handlers, so a server running in
-    // any other language answered its players in English on the paths they meet MOST — a
-    // player typing the rent command before any vehicle has been set up, one asking for a
-    // plan, and one trying to hand a vehicle back. The fault paths ("tell an admin") are
-    // deliberately still literals: they are for the admin's benefit, not the player's.
+    // The ordinary refusals a player meets most (no vehicles, plan asked, return refused), in their language.
     noVehicles: host.i18n.t('pl.vehicle-rental.default.noVehicles', 'No vehicles are available to rent right now.'),
     pickPlan: host.i18n.t('pl.vehicle-rental.default.pickPlan', '{vehicle} — pick a plan: {list}'),
     returnOff: host.i18n.t('pl.vehicle-rental.default.returnOff', 'Returning a vehicle early is turned off on this server.'),
     nothingToReturn: host.i18n.t('pl.vehicle-rental.default.nothingToReturn', '⌛ That rental has already ended, so there is nothing to return.'),
-    // ⚠ **A RETURN THAT CANNOT BE CARRIED OUT MUST NOT BE STARTED.** `endRental` claims the row
-    // first — `UPDATE … WHERE id=? AND active=1`, which is exactly right against the expiry
-    // sweep and against Discord — and only then removes the vehicle and pays the refund. With
-    // the bridge unreachable neither of those can run, so the rental was closed, the refund
-    // was not paid, the vehicle stayed in the world untracked, and `/return` could not be
-    // tried again because the row was already closed. One click, three losses, and a "Thanks!"
-    // on the end of it. Refusing before the claim leaves everything exactly as it was.
+    // A return that cannot be carried out must not be started: with the bridge unreachable, `endRental` would
+    // close the row and then fail to remove the vehicle and pay the refund. Refuse before the claim instead.
     returnNoBridge: host.i18n.t('pl.vehicle-rental.default.returnNoBridge', '⚠️ The server can’t take the vehicle back right now. Nothing has changed — try again in a minute.'),
     extendOff: host.i18n.t('pl.vehicle-rental.default.extendOff', 'Extending a rental is turned off on this server.'),
     // A cap a player has reached. It was an English literal, and it is one of the commonest
     // refusals on the plugin's most-used command.
     extendMaxed: host.i18n.t('pl.vehicle-rental.default.extendMaxed', 'This rental has reached the maximum number of extensions ({max}).'),
-    // ── AND THE FRAGMENTS, WHICH ARE THE SAME DEFECT WEARING A SHORTER COAT ────────────────
-    //
-    // The comment above used to say the fault paths were "deliberately still literals: they
-    // are for the admin's benefit, not the player's". They are not: every one of these is
-    // CONCATENATED onto the line the command replies with, so it is read by the player and by
-    // nobody else — a Czech server said "✅ Kolo vráceno. Díky! (the refund could not be paid
-    // out — tell an admin)". Telling somebody to fetch an admin is exactly the sentence that
-    // has to be in their own language.
-    // It is a note about the VEHICLE, not about the money: the refund is paid either way, so
-    // the old wording sat beside a refund that HAD been paid and read as its absence.
+    // Fragments concatenated onto a reply are read by the player, so they are translated too.
+    // refundGone is a note about the VEHICLE: the refund is paid either way.
     refundGone:     host.i18n.t('pl.vehicle-rental.default.refundGone', 'the vehicle was already gone when you handed it back — you were still refunded'),
     refundNoPrice:  host.i18n.t('pl.vehicle-rental.default.refundNoPrice', 'no refund — this rental has no recorded price; tell an admin'),
     refundFailed:   host.i18n.t('pl.vehicle-rental.default.refundFailed', 'the refund could not be paid out — tell an admin'),
     returnStuck:    host.i18n.t('pl.vehicle-rental.default.returnStuck', 'heads up: the vehicle could not be removed — tell an admin'),
-    // ── "I COULD NOT FIND OUT" IS A THIRD ANSWER AND IT USED TO READ AS THE GOOD ONE ───────
-    //
-    // `host.server.command` has THREE outcomes. With `allowNoExecutor` on and nobody in the
-    // world the bridge hands the line to the game's static entry point, which returns void, and
-    // answers `ok: true, dispatched: true, confirmed: false`. Handed over — not accepted, not
-    // recognised, not done. `ran()` below folds that into "it did not happen", which is the
-    // right thing to do with the RENTAL (never hand out a vehicle nobody paid for) and the
-    // wrong thing to say about the MONEY: every one of these paths told the player, flatly,
-    // "You were not charged", when the truth is that nobody on this side can say.
-    //
-    // A player who reads that and finds 500 missing has been lied to by the server. So the
-    // definite sentences stay definite — a REFUSED charge really did not happen — and these
-    // are what an UNCONFIRMED one says instead. Each names the one thing a player can actually
-    // do about it, because "we are not sure" with no next step is its own kind of useless.
+    // A command has three outcomes: done, refused, and dispatched with no executor (`confirmed: false`).
+    // A refused charge really did not happen; these lines are what an UNCONFIRMED one says instead, each
+    // naming what the player can do about it, rather than a flat "you were not charged".
     chargeUnknown:  host.i18n.t('pl.vehicle-rental.default.chargeUnknown', '⚠️ The server could not confirm your payment, so the rental was not started. Check your balance before trying again — if money is missing, show an admin this message.'),
     extendUnknown:  host.i18n.t('pl.vehicle-rental.default.extendUnknown', '⚠️ The server could not confirm your payment, so your rental was NOT extended. Check your balance before trying again — if money is missing, show an admin this message.'),
     extendRace:     host.i18n.t('pl.vehicle-rental.default.extendRace', '⌛ That rental ended while you were extending it. You have not been charged.'),
@@ -187,14 +125,8 @@ function textDefaults(host) {
     // {window} on an older manager that cannot evaluate one. It reaches the player inside
     // `closedNow`, so it has to be a sentence in their language like everything around it.
     windowsNeedManager: host.i18n.t('pl.vehicle-rental.default.windowsNeedManager', 'time windows need a newer manager, so this is switched off until an admin updates it'),
-    // ── EVERY OTHER SENTENCE A PLAYER READS ────────────────────────────────────────────────
-    //
-    // These were string literals in the code below: the limits, the ordinary refusals, the
-    // balance check, the extension refusals, the notes on an ended rental, the whole Discord
-    // flow and its embeds. A server running in any other language answered its players in
-    // English on all of them. They are the owner's data like every line above, so they live
-    // here and on the tab, with the English as the shipped default.
-    //
+    // Every other sentence a player reads (limits, refusals, balance, extensions, ended notes, the Discord
+    // flow and embeds), owner-editable with the English as the shipped default.
     // The words a price is built out of. {price} is "<amount> <unit>".
     unitMoney:      host.i18n.t('pl.vehicle-rental.default.unitMoney', 'money'),
     unitGold:       host.i18n.t('pl.vehicle-rental.default.unitGold', 'gold'),
@@ -280,26 +212,14 @@ module.exports = {
     // How the rental ended, so /myrent history and the admin list can tell an expiry from an early
     // return. Old rows read as null, which the UI shows as "expired" — the only thing that existed.
     if (db) { try { db.exec('ALTER TABLE rentals ADD COLUMN endedReason TEXT'); } catch (e) {} }
-    // What this rental ACTUALLY cost, and which vehicle it actually was.
-    //
-    // `vehIdx` is a position in the admin's vehicle list, and positions move. Add a vehicle above an
-    // existing one and every active rental now points at its neighbour: a 500-money Rager refunded
-    // at 50% paid out 45 000 GOLD because position 0 had become a different vehicle in a different
-    // currency. Delete one and the refund silently becomes nothing at all. A rental has to carry its
-    // own price, because that is the only thing that cannot be edited out from under it.
+    // What this rental actually cost and in which currency: `vehIdx` is a position and positions move, so a
+    // rental carries its own price for refunds.
     if (db) { try { db.exec('ALTER TABLE rentals ADD COLUMN paidAmount INTEGER'); } catch (e) {} }
     if (db) { try { db.exec('ALTER TABLE rentals ADD COLUMN paidCurrency TEXT'); } catch (e) {} }
     if (db) { try { db.exec('ALTER TABLE rentals ADD COLUMN paidMinutes INTEGER'); } catch (e) {} }
     if (db) { try { db.exec('ALTER TABLE rentals ADD COLUMN vehCode TEXT'); } catch (e) {} }
-    // WHICH VEHICLE OF THE FLEET a rental is, by the vehicle's own id rather than its position.
-    //
-    // ⚠ `vehIdx` is a position, and the per-vehicle rules were all read through it: the per-vehicle
-    // limits counted rows by position, `/extend` read its extension cap and its time window off
-    // `vehicles[vehIdx]`, and the reminder sweep its reminder time. Add a vehicle above another and
-    // every running rental of it obeyed its new neighbour's rules — a cap of one on the Laika let a
-    // player hold two because their first was now counted against the Quad. A vehicle carries an `id`
-    // from 1.11 (given on its first save) and a rental records it; a row from before has none and is
-    // read by position exactly as it always was.
+    // Which vehicle of the fleet a rental is, by the vehicle's own id (given on first save since 1.11), so
+    // per-vehicle limits, caps, windows and reminders follow the vehicle, not its position. Older rows are read by position.
     if (db) { try { db.exec('ALTER TABLE rentals ADD COLUMN vehKey TEXT'); } catch (e) {} }
     // What the plugin did, for the Activity screen: every rental, extension, return, expiry and admin
     // ending, and every REFUSAL with the reason the player was given. A refusal never reached a row
@@ -335,17 +255,9 @@ module.exports = {
         inGameCommands: true,   // register the chat commands below
         cmdRent: 'rent', cmdMine: 'myrent', cmdExtend: 'extend', cmdReturn: 'return',
 
-        // When renting is open at all, server-wide. An EMPTY list means always, which is what every
-        // config written before this existed says, so nothing changes for anybody.
-        //
-        // Windows also live on each vehicle (`v.windows`) and on each plan (`o.windows`). A plan is
-        // where a price lives, so a plan window is how "the same vehicle costs less on a weekday
-        // evening" is expressed: two plans, one windowed to the evening and one not. There is
-        // deliberately no separate "discount" concept — a second plan already says it, and a discount
-        // that could disagree with the plan it discounts is a second price nobody can see.
-        //
-        // The clock is the SERVER'S, never the game's day/night cycle. `host.time.describe()` puts
-        // that sentence on the panel and in the refusal, because "from 20:00" means two things.
+        // When renting is open at all, server-wide; an empty list means always. Windows also live on each vehicle
+        // (`v.windows`) and plan (`o.windows`): a cheaper evening price is a second, windowed plan, not a discount.
+        // The clock is the server's wall clock, never the game's day/night cycle.
         windows: [],
 
         allowReturn: true,      // a player may hand the vehicle back before it expires
@@ -367,22 +279,8 @@ module.exports = {
     }
     const cfg = () => Object.assign(defaultConfig(), host.store.get('config', {}));
     const setCfg = (c) => host.store.set('config', Object.assign(defaultConfig(), c || {}));
-    /**
-     * A caller's body laid over what is already STORED, one level deep.
-     *
-     * ⚠ **A SECTION NOBODY SENT IS NOT A SECTION TO RESET.** `setCfg` spreads the body over
-     * `defaultConfig()`, which is what makes reading an older version's config safe — and it means a
-     * body naming ONE key replaces everything else with the shipped template. Driven: a
-     * `{"free":true}` PATCH deleted the owner's whole vehicle list, with its plans, prices, windows
-     * and images, and answered `ok: true`. The panel POSTs the entire object, so nothing has done
-     * that yet; a script, a second screen or a future partial save would have, and the loss has no
-     * symptom until somebody opens the tab.
-     *
-     * By KEY PRESENCE, never truthiness: `"vehicles": []` is an owner who deleted every vehicle and
-     * must stay empty, while an absent `vehicles` has never been sent. An ARRAY replaces rather than
-     * merging — a list is a whole answer, and merging two of them by index is how a plan ends up
-     * with another plan's price.
-     */
+    // A caller's body laid over what is already stored, one level deep, by KEY PRESENCE: a section nobody
+    // sent is kept, not reset to the template. `"vehicles": []` stays empty; an array replaces, never merges.
     function overlay(stored, body) {
       const out = Object.assign({}, (stored && typeof stored === 'object') ? stored : {});
       if (!body || typeof body !== 'object') return out;
@@ -394,22 +292,11 @@ module.exports = {
       }
       return out;
     }
-    // texts merge one level deeper, so a config saved before a line existed still gets its default
-    // instead of an empty message.
-    //
-    // ⚠ **AN EMPTY BOX IS THE BUILT-IN WORDING, NOT SILENCE.** The tab says "Leave a line empty to use
-    // the built-in wording", and this used to keep a stored '' — so an owner who cleared a box to get
-    // the default back sent their players an empty line, or (for a Discord embed field) a message
-    // Discord refuses outright. Blank and whitespace-only both fall back to the default.
-    //
-    // ── WHICH LANGUAGE A LINE IS SAID IN ──────────────────────────────────────────────────────────
-    //
-    // A config object can carry the language of the player it is answering (`forLang`), and every
-    // word below — `txt`, the currency words in `money`, the notes, the durations — then comes out
-    // in that language: the owner's own variant for it (`textsI18n`), else, while the line is still
-    // the shipped English, this plugin's own translation of it, else the owner's line as written.
-    // Discord and a manager without `host.i18n` carry no language and read exactly what they always
-    // did.
+    // texts merge one level deeper, so an older config still gets each new line's default; a blank or
+    // whitespace-only line falls back to the built-in wording.
+    // Language: a config can carry the answering player's language (`forLang`), and every word below then
+    // comes from the owner's variant (`textsI18n`), else the shipped translation while the line is still the
+    // shipped English, else the owner's line. Discord and a manager without `host.i18n` read it as before.
     const I18N = !!(host.i18n && typeof host.i18n.t === 'function');
     const langOf = (c) => (I18N && c && typeof c.__lang === 'string' && c.__lang) ? c.__lang : null;
     function forLang(lang, base) {
@@ -454,29 +341,15 @@ module.exports = {
       }
       return keyedCache.get(lang);
     }
-    /**
-     * A chat command word as the dispatcher stores it: one word, no prefix, lower case.
-     *
-     * The dispatcher strips a leading `/` and lower-cases; it does not split on a space, so a name
-     * typed as "my rent" registered a command nobody can type (chat splits the word at the space),
-     * and one typed as "!rent" on a server whose prefix is `!` made players type `!!rent`. What is
-     * registered and what the messages name are the same word, read through this.
-     */
+    // A chat command word as the dispatcher stores it: one word, no prefix, lower case, so what is registered
+    // and what the messages name are the same word.
     function cmdWord(name, fallback) {
       const w = String(name == null ? '' : name).trim().replace(/^[/!.#\\]+/, '').split(/\s+/)[0].toLowerCase();
       return w || fallback;
     }
     const CMD_DEFAULTS = { cmdRent: 'rent', cmdMine: 'myrent', cmdExtend: 'extend', cmdReturn: 'return' };
-    /**
-     * ⚠ **A RENAMED COMMAND WAS STILL THE OLD WORD IN EVERY MESSAGE.** The shipped lines say
-     * "Type {cmd}myrent" and "{cmd}extend to keep it" with the WORD written into the sentence, and
-     * `{cmd}` is only the prefix — so a server that renamed `/myrent` to `/mujrent` told every player,
-     * in their own language, to type a command that does nothing. The lines cannot simply change:
-     * every owner who ever saved holds the shipped English in their config, and a changed default
-     * would read as their own wording and stop being translated. So the shipped word right after
-     * `{cmd}` is read as "this command, whatever it is called", in every language and in an owner's
-     * own line alike.
-     */
+    // The shipped word right after `{cmd}` in a line means "this command, whatever it is called", so a
+    // renamed command is named correctly in every language and in an owner's own line alike.
     function cmdWords(c, s) {
       if (typeof s !== 'string' || s.indexOf('{cmd}') < 0) return s;
       const map = {
@@ -525,26 +398,12 @@ module.exports = {
     // The price a player reads, in the owner's own words for the two currencies.
     const unitOf = (c, cur) => txt(c, cur === 'gold' ? 'unitGold' : 'unitMoney');
     const money = (o, c) => (o.amount || 0) + ' ' + unitOf(c || cfg(), o.currency);
-    /**
-     * A parenthesised aside appended to a reply, in the owner's own words.
-     *
-     * The brackets and the leading space stay HERE rather than inside the text, so an owner editing
-     * the sentence cannot accidentally weld it onto the word in front of it — and so a language that
-     * does not use round brackets only has to change this one line.
-     */
+    // A parenthesised aside appended to a reply; the brackets and leading space stay here, not in the text.
     const note = (c, key) => { const s = txt(c, key); return s ? ' (' + s + ')' : ''; };
 
-    // ── time windows ───────────────────────────────────────────────────────────
-    //
-    // ONE evaluator, `host.time`, shared with every other plugin that offers this — so "Fri
-    // 22:00–02:00" cannot mean one thing on this tab and another on the Chat Commands tab. It runs on
-    // the SERVER'S WALL CLOCK; the reasoning is in the manager's own `timeWindows.js` and the short
-    // version is on the panel and in every refusal.
-    //
-    // On a manager too old to have it, a CONFIGURED window is treated as CLOSED rather than ignored.
-    // That is the safe direction and it is not the comfortable one: the alternative is a happy-hour
-    // price quietly running all day and nobody noticing until the month's economy is wrong, where
-    // this produces a player complaint on the first evening and a log line saying exactly why.
+    // ── time windows ──
+    // One evaluator, `host.time`, shared with every plugin that offers windows, on the server's wall clock.
+    // On a manager too old to have it, a configured window is treated as CLOSED (the safe direction) and logged.
     let _warnedNoTimeApi = false;
     function timeApi() {
       const t = host.time;
@@ -557,14 +416,8 @@ module.exports = {
     }
     const hasWindows = (w) => Array.isArray(w) && w.length > 0;
 
-    /**
-     * Is this vehicle/plan rentable at this moment? `null` to allow, or the line the player sees.
-     *
-     * Three levels, checked outermost first so the message names the rule that actually stopped
-     * them: the server's own rental hours, then the vehicle, then the plan. Naming the innermost
-     * rule when an outer one is what shut the door is how a player ends up waiting for a window that
-     * was never going to help.
-     */
+    // Is this vehicle/plan rentable now? `null` to allow, or the line the player sees. Checked outermost
+    // first (server hours, vehicle, plan) so the message names the rule that actually stopped them.
     function windowError(c, v, o) {
       const vname = (v && v.name) || txt(c, 'winVehicle');
       const levels = [
@@ -607,19 +460,8 @@ module.exports = {
       return out;
     }
 
-    /**
-     * Tidy a window list on the way IN, before it is stored.
-     *
-     * Not the same job as `host.time.validate()`, which refuses what cannot be read. This fixes what
-     * is merely untidy — `days` out of order, a day listed twice, `"3"` where a number was meant,
-     * whitespace around a time — so it never reaches the store at all. The panel already sends clean
-     * data; a config edited by hand, written by an older panel or copied between servers does not,
-     * and every one of those defects would otherwise present to an owner as a vehicle that quietly
-     * stopped being rentable.
-     *
-     * All seven days is the same as none: both mean every day, and storing the empty form keeps one
-     * representation instead of two that have to agree.
-     */
+    // Tidy a window list on the way in: sorted unique days, numbers, trimmed times. `host.time.validate()`
+    // refuses what cannot be read; this fixes what is merely untidy. All seven days is stored as none.
     function normalizeWindows(list) {
       if (!Array.isArray(list)) return [];
       return list.map(function (w) {
@@ -645,15 +487,8 @@ module.exports = {
     // The bridge answered about a player but carried no position: its `where` switch is off. Once
     // per boot, because every rental until it is switched on spawns at the SAVED position.
     let _warnedWhereOff = false;
-    /**
-     * Where the player is standing, which is where the vehicle goes.
-     *
-     * ⚠ **THE SAVED WORLD IS WHERE THEY WERE AT THE LAST AUTOSAVE.** `host.map.world()` is `SCUM.db`,
-     * memoised until the next save, so a player who ran 300 m since then got their vehicle 300 m
-     * back down the road — or inside a building they had just walked out of. The running game is
-     * asked first (`host.players.live`, the bridge's `live` module with its `where` switch); the save
-     * answers only when the game gives no finite position.
-     */
+    // Where the player is standing, which is where the vehicle goes: the running game first
+    // (`host.players.live`), the save (as of the last autosave) only when the game gives no finite position.
     async function playerLoc(steamId) {
       try {
         const p = (host.players && typeof host.players.live === 'function') ? await host.players.live(steamId) : null;
@@ -682,14 +517,8 @@ module.exports = {
         return list.some(function (p) { return String(p.steamId || p.steamid || p.SteamID || p.steam_id) === String(steamId); });
       } catch (e) { return null; }
     }
-    /**
-     * The vehicles the RUNNING GAME holds, as `{ id, x, y }`, or null when the bridge cannot answer.
-     *
-     * `host.bridge.vehicles()` is the bridge's `vehicles` module (its "Report live vehicle state"
-     * switch). Each row's `eLo` is the vehicle's entity id — the same number `SCUM.db` files it under
-     * and the same one the game names in its `SpawnVehicle` reply — so the two sources are joined on
-     * one identity. Not memoised: every call asks the game.
-     */
+    // The vehicles the running game holds, as `{ id, x, y }`, or null when the bridge cannot answer.
+    // `eLo` is the entity id, the same one SCUM.db and the `SpawnVehicle` reply use. Not memoised.
     async function liveVehicles() {
       try {
         if (!host.bridge || typeof host.bridge.vehicles !== 'function') return null;
@@ -723,16 +552,9 @@ module.exports = {
       return null;
     }
 
-    /**
-     * The vehicle id the GAME named in its reply to the spawn, or '' when it named none.
-     *
-     * `SpawnVehicle` answers `Spawned BPC_Laika with ID 5510205`, and that number is the vehicle's
-     * entity id in SCUM.db — the same id the world scan lists and this plugin already removes by. Measured through
-     * the SSA Bridge: the row was in the save four seconds later at the requested x, y, z. Read
-     * strictly (the digits end the line) and only when exactly one id is named, because a wrong id
-     * here is a vehicle destroyed at expiry. An owner's own spawn template may use another command
-     * that answers differently, which is why the before/after diff below stays as the fallback.
-     */
+    // The vehicle id the game named in its spawn reply (`... with ID 5510205`), or '' when it named none.
+    // Read strictly and only when exactly one id is named: a wrong id is a vehicle destroyed at expiry.
+    // Another spawn command may answer differently, so the before/after diff below stays as the fallback.
     function spawnedIdFrom(res) {
       const lines = (res && Array.isArray(res.output)) ? res.output : [];
       const ids = new Set();
@@ -743,32 +565,15 @@ module.exports = {
       return ids.size === 1 ? Array.from(ids)[0] : '';
     }
 
-    /**
-     * Which vehicle did we just spawn?
-     *
-     * NOT "the one nearest the spawn point" — the thing nearest a player is usually the player's own
-     * parked car, and this id is what gets destroyed when the rental expires. That handed out one
-     * rental and took away one vehicle somebody owned, which is the worst thing this plugin could do.
-     *
-     * The only safe rule is the difference between before and after: consider ONLY ids that were not
-     * in the world a moment ago, and among those take the nearest. If the map cannot tell us what was
-     * there before, we return nothing and skip auto-removal — a vehicle left standing is a much
-     * smaller problem than one destroyed by mistake.
-     */
+    // Which vehicle did we just spawn? Only ids that were not in the world a moment ago, the nearest of
+    // those, never just "the nearest" (that is usually the player's own car). If the map cannot say what was
+    // there before, return nothing and skip auto-removal.
     async function captureVehicleId(loc, before) {
       if (!before || !before.ids) return '';
       try {
-        // The AFTER list comes from the SAME source as the before list, or the diff is meaningless:
-        // a vehicle the save has not seen yet but the game has is "new" to a mixed comparison.
-        //
-        // Live: the bridge is asked afresh every time, so a few short looks find the vehicle as soon
-        // as the game has placed it.
-        //
-        // Saved: `host.map.world()` is `SCUM.db`, memoised until the game's NEXT AUTOSAVE — a vehicle
-        // spawned a moment ago is not in it until then, which on most servers is longer than these
-        // two looks. That is why the game's own reply ("with ID n") and the live list are asked
-        // first, and why this branch frequently finds nothing and leaves the rental "not captured"
-        // rather than guessing.
+        // The after list comes from the same source as the before list, or the diff is meaningless. Live asks
+        // the bridge each time; saved is memoised until the next autosave, so it often finds nothing and the
+        // rental stays "not captured" rather than guessing.
         const live = before.src === 'live';
         const POLL_MS = live ? 2000 : 8200;
         const LOOKS = live ? 5 : 2;
@@ -794,17 +599,8 @@ module.exports = {
       } catch (e) { return ''; }
     }
 
-    /**
-     * Wire a rental to its vehicle once the world catches up.
-     *
-     * NOT part of the rental itself. Identifying the vehicle can take ten to sixteen seconds when the
-     * game's reply did not name it — see `captureVehicleId` — and making a player stare at "Processing
-     * your rental…" for that long, for something that only matters at expiry, is the wrong trade.
-     * The rental is confirmed at once and the id is filled in behind it.
-     */
-    // Identifications still in flight, so a rental that ends before its own finished can wait for it
-    // rather than conclude there is no vehicle. Without this, returning within the first few seconds
-    // left the vehicle standing and paid no refund — the fast path became the broken one.
+    // Wire a rental to its vehicle once the world catches up, behind the confirmation (it can take 10-16 s).
+    // Identifications in flight, so a rental ended early waits for its own instead of finding no vehicle.
     const pendingCapture = new Map();
 
     function captureLater(rentalId, loc, before, knownId) {
@@ -817,14 +613,8 @@ module.exports = {
       }
       const p = captureVehicleId(loc, before).then(function (vehId) {
         if (!vehId) {
-          // Two very different things look the same from here: the map could not tell us, or NOTHING
-          // SPAWNED. The second is what a game update does — blueprint ids move, the configured code
-          // stops matching, the bridge still reports success because it did deliver the line, and the
-          // player is charged for a vehicle that never existed. Every time, silently.
-          //
-          // We cannot tell them apart, so we do not guess: the admin is told, once per rental, and
-          // the panel already shows the rental as "not captured". Telling the PLAYER their vehicle
-          // may not exist when it probably does would be worse than saying nothing.
+          // Either the map could not tell us or nothing spawned (a stale code after a game update). We cannot
+          // tell them apart, so the admin is told once per rental and the panel shows "not captured".
           host.logger.warn('rental #' + rentalId + ': the spawned vehicle could not be identified — it will NOT be removed automatically, and it may not have spawned at all (a stale spawn code after a game update looks exactly like this)');
           try {
             const row = db.prepare('SELECT steamId, playerName, vehName FROM rentals WHERE id=?').get(rentalId) || {};
@@ -856,17 +646,8 @@ module.exports = {
     // A player's rentals: every open row, and the ones really still running. At register scope,
     // beside the commands and the readiness check that answer from them.
     const activeFor = (steamId) => (db ? db.prepare('SELECT * FROM rentals WHERE active=1 AND steamId=? ORDER BY expiresAt').all(String(steamId)) : []);
-    // ⚠ **`active=1` IS NOT "STILL RUNNING", AND THREE COMMANDS GAVE THREE ACCOUNTS OF ONE RENTAL.**
-    // The expiry sweep runs once a minute, so a rental that ran out is `active=1` until it fires —
-    // and every one of these commands took `rows[0]`, which is the one expiring FIRST. So a player
-    // holding an expired row and a live one was told "that rental has already ended, there is
-    // nothing to return" about the live one and could not return it at all; `/extend` had no
-    // expiry test and would happily CHARGE to resurrect the dead row; and `/myrent` reported the
-    // dead one as "1 min left" for ever, because `fmtLeft` floors a negative at zero.
-    //
-    // So the commands work on the rentals that are really running, and "you have rows but none of
-    // them are live" is the same answer as having none — which is what the sweep is about to make
-    // true anyway.
+    // `active=1` is not "still running": the sweep runs once a minute. The commands work on the rentals
+    // that are really running; rows that are all expired answer the same as none.
     const liveFor = (steamId) => activeFor(steamId).filter((r) => !r.expiresAt || r.expiresAt > Date.now());
 
     // ── the fleet: which vehicles and plans are on offer ──────────────────────────────────────────
@@ -976,38 +757,15 @@ module.exports = {
     }
 
     // ── admin routes ──
-    /**
-     * ⚠ **A LINE THE STORED CONFIG DOES NOT CARRY HAS NO BOX ON THE SCREEN, SO IT CANNOT BE
-     * TRANSLATED AT ALL.**
-     *
-     * `setCfg` does `Object.assign(defaultConfig(), c)`, which is SHALLOW — so a stored `texts`
-     * object REPLACES the template's rather than merging with it. `txt()` merges on the way out, so
-     * the backend has always been right; the panel draws `config.texts[key] !== undefined` and
-     * therefore drew a field only for the keys that were already in the owner's file. Every line
-     * added after their last save was invisible: correct in English, untranslatable, and with
-     * nothing anywhere saying so.
-     *
-     * It is fixed HERE rather than on the screen because the screen is not the only reader — the
-     * same answer is what a checker marking every owner-editable sentence sees, and it reported
-     * these lines as hard-coded English for exactly the same reason. The merge is additive: a key
-     * the owner HAS wins, and saving the answer back stores the whole set.
-     */
+    // The stored texts are merged over the defaults on the way out (`setCfg` is shallow), so a line added
+    // after the owner's last save still has a box on the screen and can be translated. A stored key wins.
     host.routes.get('/config', function (req, res) {
       const c = cfg();
       res.json(Object.assign({}, c, { texts: Object.assign({}, defaultConfig().texts, c.texts || {}) }));
     });
-    /**
-     * Does sector detection actually work right now?
-     *
-     * The allowed/blocked sector fields are the only settings here that can be filled in correctly
-     * and still do nothing: they depend on map calibration, which is fetched from scumsa, and when
-     * that is unavailable `host.map.sector()` returns null and every rule quietly stops applying.
-     * The panel asks this so it can say so beside the fields instead of showing settings that look
-     * live and are not.
-     *
-     * It probes with a real online player when there is one — that is the same call a rental makes,
-     * so it answers the question that matters rather than a similar one.
-     */
+    // Does sector detection work right now? It depends on map calibration from scumsa; without it
+    // `host.map.sector()` is null and every sector rule stops applying, so the panel says so beside the
+    // fields. Probes with a real online player when there is one.
     host.routes.get('/sector-status', async function (req, res) {
       const c = cfg();
       const configured = ((c.allowedSectors || []).filter(Boolean).length + (c.blockedSectors || []).filter(Boolean).length) > 0;
@@ -1031,16 +789,8 @@ module.exports = {
       }
       res.json({ configured, works });
     });
-    /**
-     * What the server's clock says, and how this manager will read the windows that are configured.
-     *
-     * The panel draws its window editor from this and nothing else, so both plugins that offer time
-     * windows show the SAME sentence about the SAME clock. It answers with the server stopped and
-     * with no bridge — a window is a wall-clock question and nothing about it is live data.
-     *
-     * `supported: false` is the honest answer on a manager too old to evaluate one, and the panel
-     * says so beside the fields rather than drawing controls that quietly do nothing.
-     */
+    // The server clock and how the configured windows are read; the panel's window editor draws from this
+    // alone. Answers with the server stopped and no bridge; `supported: false` on a manager too old for it.
     host.routes.get('/clock', function (req, res) {
       const t = host.time;
       if (!t || typeof t.now !== 'function') {
@@ -1048,16 +798,8 @@ module.exports = {
       }
       res.json({ supported: true, now: t.now(), zone: t.zone() });
     });
-    /**
-     * What a window an owner is EDITING right now would do — the sentence, whether it is open, and
-     * anything wrong with it.
-     *
-     * It takes the windows in the request rather than reading the saved config, because the question
-     * is about the edit in progress. That is the whole reason this route exists: the panel could
-     * render "Mon–Fri 20:00–22:00" itself in about six lines, and then there would be two
-     * implementations of the wrap rule, the day names and the clock caption — and the one in the
-     * browser would be the one that quietly disagreed.
-     */
+    // What a window being EDITED would do (sentence, open now, errors), from the windows in the request, so
+    // the browser never carries a second implementation of the wrap rule, day names and clock caption.
     host.routes.post('/clock/preview', function (req, res) {
       const t = host.time;
       if (!t || typeof t.describe !== 'function') return res.json({ supported: false, text: '', errors: [] });
@@ -1140,14 +882,8 @@ module.exports = {
     host.routes.get('/history/all', function (req, res) {
       res.json(db ? db.prepare('SELECT * FROM rentals WHERE active=0 ORDER BY id DESC LIMIT 2000').all() : []);
     });
-    /**
-     * The live picture for the stat header, the Rentals screen and the Activity screen, in ONE
-     * request so a tab left open asks once per tick.
-     *
-     * Everything here is a reading of what is happening; nothing on the tab waits for it. With the
-     * server stopped it answers all the same, says so (`serverRunning: false`), and the counts are
-     * whatever the plugin's own database holds.
-     */
+    // The live picture for the stat header, Rentals and Activity screens in one request. Answers with the
+    // server stopped too (`serverRunning: false`) from the plugin's own database.
     host.routes.get('/status', async function (req, res) {
       const now = Date.now();
       let bridgeUp = null;
@@ -1237,26 +973,12 @@ module.exports = {
       if (out.alreadyClosed) return res.json({ ok: false, error: 'that rental is not active' });
       res.json({ ok: true, removed: out.removed, stillThere: out.stillThere });
     }
-    /**
-     * End one rental for an admin: the vehicle, the player's line, the log.
-     *
-     * ⚠ **A RENTAL THE SWEEP HAD JUST CLOSED WAS "ENDED BY AN ADMIN" ALL THE SAME.** `endRental`
-     * answers `alreadyClosed` when another caller won the row, and this path never looked: the player
-     * read their rental had been ended by an admin a moment after reading it had expired, the panel
-     * said it had been ended, and nothing had been. Losing the row is now the end of it.
-     */
+    // End one rental for an admin: the vehicle, the player's line, the log. A row another caller already
+    // closed (`alreadyClosed`) ends it here.
     async function endByAdmin(r) {
       const out = await endRental(r, 'admin');
       if (out.alreadyClosed) return out;
-      // Two things the player has to be told, and neither was said here.
-      //
-      // That an ADMIN ended it: the wording is "your rental has ended", which reads as expiry, so a
-      // player whose hour was cut to ten minutes goes looking for a bug that is not there.
-      //
-      // And whether the vehicle actually went. The default text claims "the vehicle was removed"
-      // unconditionally; the expiry sweep corrects that when it could not, and this path did not —
-      // so the one case where a player needs to know their vehicle is still out there was the one
-      // case they were told the opposite.
+      // Tell the player that an ADMIN ended it, and whether the vehicle actually went.
       await say(r.steamId, (ce) => fill(txt(ce, 'ended'), rentalVars(r, ce))
         + note(ce, 'endedByAdmin')
         + (out.removed ? '' : note(ce, 'endedStuck')));
@@ -1291,19 +1013,8 @@ module.exports = {
         res.json({ ok: false, error: e.message });
       }
     });
-    /**
-     * Is there a Discord bot at all?
-     *
-     * The panel needs this because an empty channel list has two causes that look identical and read
-     * completely differently: a bot that is connected to a guild with no text channels, and no bot.
-     * The tab used to answer both with a dropdown containing one placeholder and nothing else, under
-     * a heading that said "Players rent vehicles through the Discord bot" — so an owner running a
-     * chat-only server was told they needed something they did not, and shown a broken-looking
-     * control to prove it.
-     *
-     * Its own route rather than a key on `/config`, because the panel POSTs the config object back
-     * and anything that rides along in it would be saved as a setting.
-     */
+    // Is there a Discord bot at all? An empty channel list means either no bot or a guild with no text
+    // channels. Its own route: anything riding on `/config` would be POSTed back and saved as a setting.
     host.routes.get('/discord-state', function (req, res) {
       let enabled = false;
       try { enabled = !!(host.discord && typeof host.discord.enabled === 'function' && host.discord.enabled()); } catch (e) { enabled = false; }
@@ -1328,27 +1039,13 @@ module.exports = {
       }
     });
 
-    /**
-     * Post the rental menu.
-     *
-     * The menu embed is designed in the FULL embed editor, so an owner can give it text above the
-     * embed, their own buttons and select menus, and extra embeds — and all of that used to be saved,
-     * previewed, and then dropped here, because this only ever sent `{ embeds: [one] }`.
-     *
-     * The Rent button is the reason the message exists, so it goes in first and keeps its place even
-     * when the owner's own components would otherwise fill Discord's five rows.
-     */
+    // Post the rental menu with everything the full embed editor allows (content, extra embeds, components).
+    // The Rent button goes in first and keeps its place within Discord's five rows.
     async function postMenu() {
       const c = cfg(); if (!c.channelId) return false;
       const ed = host.consume('embed-editor');
-      // Trimmed to Discord's limits BEFORE anything is built from it. Each embed here was already
-      // clamped individually, but the 6000-character budget is per MESSAGE and nothing checked it:
-      // one main embed plus nine extras can legally sum to sixty thousand. Discord then refuses the
-      // whole post, `discord.send` returns false, and the panel reports "the bot could not post
-      // there" — sending the owner to fix a permission that was never the problem.
-      //
-      // `ed.fit()` is the editor's own implementation of exactly this, so there is no second copy of
-      // Discord's limits here to go stale.
+      // Trimmed to Discord's limits first: the 6000-character budget is per message, and an over-long post is
+      // refused whole. `ed.fit()` is the editor's own implementation, so the limits live in one place.
       const m = (ed && ed.fit) ? ed.fit(JSON.parse(JSON.stringify(c.menuEmbed || {}))) : (c.menuEmbed || {});
       // Without the embed editor, build what we can from the model ourselves rather than posting a
       // bare title. The owner configured a description and a colour before they ever installed the
@@ -1390,15 +1087,9 @@ module.exports = {
       return host.discord.send(c.channelId, payload);
     }
 
-    // ── the rental core, shared by Discord and chat ────────────────────────────
-
-    // Every reason a rental may be refused, in one place. Returns an error string or null.
-    // Keyed on STEAM ID, not the Discord id: the same person renting from Discord and from chat is
-    // one player, and counting them separately would hand out two vehicles where one is allowed.
-    // A per-vehicle limit NARROWS the server-wide one; it never replaces it. Both are checked, and
-    // the stricter answer wins. Before, setting any per-vehicle limit made the code count only that
-    // vehicle's rentals and stop consulting the global cap at all — so two vehicles each capped at 1
-    // let a player hold two under a server cap of one. The message says which rule stopped them.
+    // ── the rental core, shared by Discord and chat ──
+    // Every reason a rental may be refused, in one place: an error string or null. Keyed on Steam id (one
+    // player across Discord and chat). A per-vehicle limit narrows the server-wide one; the stricter wins.
     function limitsError(steamId, vehIdx, v, c) {
       const why = limitsWhy(steamId, vehIdx, v, c);
       return why ? why.error : null;
@@ -1456,54 +1147,20 @@ module.exports = {
       return said === fill(txt(c, 'balanceListCut'), vars(c)) ? 'balanceListCut' : 'notEnough';
     }
 
-    /**
-     * Did an in-game command actually happen?
-     *
-     * `ok !== false` is not the whole test any more. Since SSA Bridge 2.0.0 the bridge can run a
-     * command with NOBODY on the server — the owner switches `allowNoExecutor` on and it dispatches
-     * through the game's static entry point, which returns void. The reply then carries
-     * `executor: 'none', confirmed: false, output: null`, and `ok` is still true, because the bridge
-     * did hand the line over. It does not mean the game accepted it, or even recognised it.
-     *
-     * Every command this plugin runs decides whether somebody's money moves: a spawn that is charged
-     * for, a charge, a refund, a removal it tells the player about. So all four ask this instead of
-     * `ok`, and an unconfirmed dispatch is treated as "it did not happen" — the direction that costs
-     * a stray vehicle rather than a player's balance.
-     *
-     * `confirmed` is simply absent on the ordinary executor path, so `!== false` is the whole guard
-     * and nothing changes for a server that has an executor (or an older bridge that never sends it).
-     */
+    // Did an in-game command actually happen? With `allowNoExecutor` on and nobody online the bridge
+    // dispatches with `confirmed: false` and `ok` still true. Every command here moves money, so an
+    // unconfirmed dispatch counts as not done. `confirmed` is absent on the executor path.
     function ran(res) { return !!res && res.ok !== false && res.confirmed !== false; }
 
-    /**
-     * …and the THIRD outcome, kept apart from `ran()` because they answer different questions.
-     *
-     * `ran()` decides what this plugin DOES. `outcome()` decides what the player is TOLD, and the
-     * two must not be the same word: a refused command definitely did not happen, an unconfirmed one
-     * may well have, and folding them together is how "You were not charged" ends up in front of
-     * somebody whose 500 is gone.
-     *
-     *   'ok'           the game confirmed it
-     *   'refused'      the bridge refused, or is not there — it did not run
-     *   'unconfirmed'  dispatched with no executor; nobody on this side can say
-     */
+    // What the player is TOLD, kept apart from `ran()` (what the plugin DOES):
+    //   'ok'           the game confirmed it
+    //   'refused'      the bridge refused, or is not there; it did not run
+    //   'unconfirmed'  dispatched with no executor; nobody on this side can say
     function outcome(res) { return (!res || res.ok === false) ? 'refused' : (res.confirmed === false ? 'unconfirmed' : 'ok'); }
 
-    /**
-     * WHAT THE GAME SAID ABOUT A SPAWN, which is not the same question as whether the command ran.
-     *
-     * `SpawnVehicle BPC_Gone_C` on a code a game update has moved is dispatched perfectly, confirmed
-     * perfectly, and spawns nothing — SCUM answers *"'BPC_Gone_C' is not allowed to be spawned."* and
-     * the bridge, which has read that reply since 2.1, hands it over as `status: "refused"` beside
-     * the game's own words in `output`. This plugin never looked. So a stale code charged the player
-     * the full price for a vehicle that was never created, every time, and the only trace was
-     * `captureLater` failing to identify it about sixteen seconds later — by which point the money
-     * had gone and the log line could not tell "nothing spawned" from "the map could not say".
-     *
-     * `status` rides on `SpawnItem` and `SpawnVehicle` and on nothing else, so an owner whose spawn
-     * template is some other command gets `null` here and is judged by nothing — the same shape as
-     * `confirmed !== false`, and for the same reason: a field that is absent is not a verdict.
-     */
+    // What the game said about a spawn: the bridge hands `status: "refused"` (with the game's words in
+    // `output`) when a code is not spawnable, e.g. moved by a game update. Only `SpawnItem` and
+    // `SpawnVehicle` carry it; any other template gets `null` and is judged by nothing.
     function spawnVerdict(res) { return (res && typeof res.status === 'string') ? res.status : null; }
 
     /** The game's own words about a spawn, for a log line an admin can act on. */
@@ -1553,17 +1210,9 @@ module.exports = {
       return why === 'ok' ? DONE : { ok: false, why: why };
     }
 
-    /**
-     * WHICH POOL a rental is paid from, said once so the log and the player's message agree.
-     *
-     * The game's `ECurrencyType` is `{ None=0, Normal=1, Gold=2 }` and a player carries exactly one
-     * balance per value — `_moneyBalanceRep` for Normal, `_goldBalanceRep` for Gold, both written by
-     * the one setter `SetCurrencyBalanceRep(ECurrencyType, int64)`. The save keys the same two
-     * values the same way: `bank_account_registry_currencies.currency_type` is 1 for money, 2 for
-     * gold. So `#ChangeCurrencyBalance Normal`, the bridge's live `money` reading and the manager's
-     * `finances().bank` are all ONE pool — the bank account — and this plugin charges and checks the
-     * same one it names.
-     */
+    // Which pool a rental is paid from, said once so the log and the message agree. The game keeps one
+    // balance per `ECurrencyType` (Normal=1 money, Gold=2), and the save keys them the same way, so
+    // #ChangeCurrencyBalance Normal, live `money` and `finances().bank` are one pool: the bank account.
     const poolWord = (cur) => (cur === 'gold' ? 'gold balance' : 'bank account');
     const finite = (v) => ((typeof v === 'number' && Number.isFinite(v)) ? v : null);
 
@@ -1576,35 +1225,14 @@ module.exports = {
       host.logger.warn('the SSA Bridge answered about this player but not about their money. On the Plugins page, turn on "Money, gold and account number" in the "Live player data" module of the SSA Bridge card (it ships OFF). Until then a rental is priced against the LAST SAVE, which is as old as your save interval.');
     }
 
-    /**
-     * What they have, and WHERE the figure came from: `{ have, source }` with `source` of `'live'`,
-     * `'db'` or `null`, and `have === null` whenever nothing could answer.
-     *
-     * **The running game first, the save only as a fallback.** `finances()` reads `SCUM.db`, which
-     * lags by the save interval — long enough for a player to send their money to a friend and rent
-     * a vehicle against a balance that no longer exists. `host.players.live()` asks the game and
-     * falls back on its own, which is the only correct order: the save is never MORE current.
-     *
-     * A live answer can still be silent about money, because the bridge's `money` group is off by
-     * default and the key is then simply ABSENT. Absent is not zero — reading it as zero would tell
-     * every player on a default install they are broke — so this drops through to the save and says
-     * `'db'` rather than dressing a saved figure up as a live one.
-     */
+    // What they have and where the figure came from: `{ have, source }`, source 'live', 'db' or null.
+    // The running game first; the save lags by the save interval. A live answer without the money key (the
+    // bridge's `money` group is off by default) is absent, not zero, so it falls through to the save as 'db'.
     async function balanceOf(steamId, currency) {
       let p = null;
       try { p = await host.players.live(steamId); } catch (e) { p = null; }
-      // ⚠ **A TRUNCATED LIST IS NOT A SHORT LIST — IT IS THE WRONG ANSWER, SILENTLY.**
-      //
-      // `mod_live`'s walk over connected players stops at its own ceiling, and when it does the
-      // bridge appends a marker saying so; `host.players.live()` turns that into `liveTruncated`.
-      // Without it a player PAST the ceiling is simply absent from the payload, which every reader —
-      // this one included — has to read as "they are offline", and their money then comes out of the
-      // save. That is the exact staleness this whole call exists to avoid, wearing the clothes of the
-      // one case where falling through is correct.
-      //
-      // So it is carried, not swallowed. The manager already refuses an area action over a world it
-      // could not enumerate rather than narrowing to what was visible; this is that rule applied to
-      // the one list a price is decided against.
+      // A truncated live list (`liveTruncated`) is the wrong answer, not a short one: a player past the ceiling
+      // would read as offline and be priced from the stale save. It is carried, not swallowed.
       const cut = !!(p && p.liveTruncated);
       if (p && p.source === 'live') {
         const v = currency === 'gold' ? finite(p.gold) : finite(p.money);
@@ -1619,23 +1247,9 @@ module.exports = {
       return { have: v, source: v == null ? null : 'db', cash: finite(fin.cash), cut: cut };
     }
 
-    /**
-     * Can they pay? `null` lets the rental through; a string is the refusal the player sees.
-     *
-     * The price comes out of the pool named by `poolWord` and that is the pool checked here — a
-     * check against anything else would refuse a rich player or approve a broke one.
-     *
-     * `have === null` means nothing could answer — an unknown profile, a failed read, the bridge and
-     * the database both silent. That is ABSENT, not a balance of nothing: treating it as zero once
-     * told a solvent player they were broke, so not knowing lets the charge decide instead.
-     *
-     * A SAVED figure that is short still refuses, and says so. The charge is a delta
-     * (`#ChangeCurrencyBalance`), so a stale reading can never make this take the wrong AMOUNT — it
-     * can only open or close the gate wrongly, and those two mistakes do not cost the same. Letting
-     * a stale-poor player through spawns the vehicle and drives the bank account negative, which the
-     * game permits; refusing a stale-rich one costs a retry after the next save. So it refuses, and
-     * the message names the figure it used so nobody has to guess which it was.
-     */
+    // Can they pay? `null` lets the rental through; a string is the refusal. Checked against the pool
+    // `poolWord` names. `have === null` (nothing could answer) lets the charge decide. A short SAVED figure
+    // still refuses and names the figure: the charge is a delta, so staleness can only misjudge the gate.
     async function affordError(steamId, o, c, extending) {
       if (c.free) return null;
       const need = Math.max(0, parseInt(o.amount, 10) || 0);
@@ -1664,13 +1278,8 @@ module.exports = {
       return msg;
     }
 
-    /**
-     * Rent one vehicle. `who` = { steamId, discordId, playerName }.
-     * Returns { ok, error, exp, vehId, v, o } — the caller decides how to say it.
-     */
-    // One rental at a time per player. Double-clicking the plan menu in Discord fires this twice;
-    // both calls read the limits before either has written its row, so both used to pass — two
-    // vehicles spawned, two charges taken, and the server's own cap quietly ignored.
+    // Rent one vehicle. `who` = { steamId, discordId, playerName }; returns { ok, error, exp, vehId, v, o }.
+    // One rental at a time per player, so a double click cannot pass the limits twice.
     const renting = new Set();
 
     async function rent(who, vehIdx, optIdx) {
@@ -1729,14 +1338,8 @@ module.exports = {
       // Discord menu reaches it — and it must not rent all the same.
       if (!offered(v) || !offeredPlan(o)) return { ok: false, code: 'offerOff', error: fill(txt(c, 'offerOff'), vars(c, { vehicle: v.name || vehWord(c) })) };
       if (!v.code) return { ok: false, code: 'noSpawnCode', error: fill(txt(c, 'noSpawnCode'), vars(c, { vehicle: v.name || '' })) };
-      // A NEGATIVE duration puts the expiry in the past: the player is charged and the very next
-      // sweep destroys the vehicle. Refusing is the only answer that does not cost someone money.
-      //
-      // Zero, blank and nonsense are deliberately NOT refused. `parseInt(…) || 60` has always turned
-      // those into an hour, so an owner who typed 0 has been selling working hour-long rentals for as
-      // long as this plugin has existed — breaking that would be a change made at their players'
-      // expense to tidy up a value that works. The panel warns about them instead, where fixing one
-      // costs nothing.
+      // A negative duration would expire at once after charging, so it is refused. Zero, blank and nonsense
+      // stay an hour (`|| 60`) as they always have; the panel warns about them.
       if (parseInt(o.minutes, 10) < 0) {
         host.logger.warn(`rental refused: plan ${optIdx} on "${v.name || 'vehicle'}" has a NEGATIVE duration (${JSON.stringify(o.minutes)}), which would expire the moment it is paid for`);
         return { ok: false, code: 'badDuration', error: fill(txt(c, 'badDuration'), vars(c, { vehicle: v.name || '' })) };
@@ -1771,13 +1374,8 @@ module.exports = {
       // offset ~3m to the side so the vehicle doesn't spawn on the renter's head (crushing them)
       const spawnRes = await host.server.command(fill(c.spawnCmd, { code: v.code || '', x: loc.x + 300, y: loc.y, z: loc.z, steamid: who.steamId }));
       if (!ran(spawnRes)) {
-        // Three different failures, and the player should not have to tell them apart.
-        //
-        // The third one is new since SSA Bridge 2.0.0 and is the reason this is not `ok === false`:
-        // with `allowNoExecutor` on and nobody in the world, the bridge dispatches the spawn through
-        // the game's static entry point, gets nothing back, and reports `ok` with
-        // `confirmed: false`. Charging on that is charging for a vehicle nobody can say exists —
-        // and this plugin's whole promise is that the spawn is verified before the money moves.
+        // Three failures, one message: refused, missing, or dispatched with no executor (`confirmed: false`).
+        // The spawn is verified before money moves.
         const unconfirmed = !!(spawnRes && spawnRes.ok !== false && spawnRes.confirmed === false);
         if (unconfirmed) {
           host.logger.warn(`rental refused: the bridge dispatched the spawn with no executor (nobody in the world), so the game could not confirm the ${v.name || 'vehicle'} exists. Nobody was charged.`);
@@ -1848,15 +1446,9 @@ module.exports = {
       host.notify('admin.alert', { message: 'Vehicle rented: ' + (v.name || '?') + ' by ' + (who.playerName || who.steamId), severity: 'info' });
       return { ok: true, exp: exp, rentalId: rentalId, v: v, o: o, told: told };
     }
-    // Is that vehicle still in the world? Used before claiming we removed it, and before letting a
-    // player "return" something that no longer exists. Unknown (no id / no map data) ⇒ true, so a
-    // missing answer never blocks the lifecycle.
-    //
-    // The RUNNING game is asked first, and only a hit is believed from it: the save is `SCUM.db` as of
-    // the last autosave, so a vehicle spawned since then is not in it — and a rental returned in its
-    // first minutes read as "already gone", the vehicle was left standing and the player told so.
-    // A live miss falls through to the saved answer below, so this can only ever be MORE right than
-    // the save alone.
+    // Is that vehicle still in the world? Unknown (no id, no map data) means true, so a missing answer never
+    // blocks the lifecycle. The running game is asked first and only its hit is believed; a live miss falls
+    // through to the save.
     async function vehicleExists(vehId) {
       if (!vehId) return true;
       const live = await liveVehicles();
@@ -1869,21 +1461,9 @@ module.exports = {
       } catch (e) { return true; }
     }
 
-    // ── in-game messaging ──────────────────────────────────────────────────────
-    // Never let a chat failure break a rental: the Discord side is the record, the game line is a
-    // courtesy. Every call is awaited but swallowed.
-    //
-    // ⚠ **AND IT ANSWERS WHETHER IT REALLY SAID ANYTHING**, because one caller cannot treat this as a
-    // courtesy. `host.chat.dm` THROWS — a bridge that is off, a refused channel, a timeout — and the
-    // failure went into a `debug` line. For a reminder that is right; for the confirmation after a
-    // rental has been CHARGED it means the player pays and hears nothing at all, types `/rent`
-    // again, and on `/extend` (unlimited by default, and the 1.5 s dedup long gone) pays twice. The
-    // command handlers reply themselves when this comes back false: `ctx.reply` is a different door
-    // and does not depend on the one that just failed.
-    //
-    // ⚠ A channel the bridge refuses (`CommandsOnly` is one) turns EVERY line here into that
-    // failure, so the configured channel is checked against the set the bridge accepts rather than
-    // passed through — the sibling plugins have had `safeChannel` since they were written.
+    // ── in-game messaging ──
+    // A chat failure never breaks a rental, but `say` answers whether it really said anything, so a command
+    // handler can reply itself after a charge. The channel is checked against the set the bridge accepts.
     const CHAN_OK = { local: 1, global: 1, squad: 1, admin: 1, server: 1 };
     function safeChannel(ch) { const s = String(ch || '').toLowerCase(); return CHAN_OK[s] ? s : 'local'; }
     // `make` is a line, or a function building one from a config in the RECIPIENT's language — so a
@@ -1920,13 +1500,7 @@ module.exports = {
       let sec = null;
       try { sec = host.map.sector ? await host.map.sector(loc.x, loc.y) : null; } catch (e) { sec = null; }
       if (!sec) {
-        // No calibration → don't block on what we can't see. Refusing every rental because the map
-        // is unreachable would be worse than letting them through.
-        //
-        // But it must not be SILENT. Map calibration is fetched remotely, so an outage turns every
-        // sector rule off with nothing on screen and nothing in the log — an owner who blocked the
-        // safe zone would find out from players renting inside it. Once an hour is enough to be
-        // findable without burying the log, and the panel says the same thing where the rule is set.
+        // No calibration: do not block on what we cannot see, but warn once an hour so the outage is findable.
         if (Date.now() - lastSectorWarn > 3600000) {
           lastSectorWarn = Date.now();
           host.logger.warn('sector restrictions are configured but the map could not say which sector the player is in, so they are NOT being applied. Map calibration comes from scumsa — check the manager can reach it.');
@@ -1957,14 +1531,8 @@ module.exports = {
       return o ? Object.assign({}, o, { fromRow: false }) : null;
     }
 
-    /**
-     * Everything a message about a rental can say, from the rental itself.
-     *
-     * The panel advertises {player} {vehicle} {duration} {price} {left} on every line, and `fill`
-     * turns an unsupplied token into an empty string — so a line written as "{player} returned
-     * {vehicle} after {duration}" arrived as " returned Rager after ". The promise was longer than
-     * the delivery, and only the confirmation was ever handed the full set. Now every line is.
-     */
+    // Everything a message about a rental can say, from the rental itself: every line gets the full set of
+    // tokens the panel advertises.
     function rentalVars(r, c, extra) {
       const o = planOf(r, c);
       return vars(c, Object.assign({
@@ -1979,14 +1547,8 @@ module.exports = {
     /** Close a rental: remove the vehicle if it is still there, mark the row, tell the player. */
     async function endRental(r, reason) {
       const c = cfg();
-      // CLAIM THE ROW BEFORE DOING ANYTHING.
-      //
-      // Three separate money bugs came from closing it at the end instead: two `/return`s typed 50ms
-      // apart both read `active=1`, both destroyed the vehicle and both paid the refund; the expiry
-      // sweep and a player's Extend could act on the same rental at the same moment; and a rental
-      // that had already expired could still be "returned" for a full refund because the sweep only
-      // runs once a minute. `WHERE active=1` makes the close atomic — exactly one caller gets
-      // `changes === 1`, and that one owns the vehicle, the refund and the message.
+      // Claim the row before doing anything: `WHERE active=1` makes the close atomic, so exactly one caller
+      // (two `/return`s, the sweep, an Extend) gets `changes === 1` and owns the vehicle, refund and message.
       if (db) {
         const claim = db.prepare('UPDATE rentals SET active=0, endedReason=? WHERE id=? AND active=1').run(reason || 'expired', r.id);
         if (!claim || claim.changes !== 1) return { removed: false, stillThere: true, alreadyClosed: true };
@@ -2023,20 +1585,9 @@ module.exports = {
       } catch (e) { host.logger.error('interaction: ' + e.message); try { if (!i.replied && !i.deferred) { const ce = forLang(discordLang(i), cfg()); await i.reply({ content: fill(txt(ce, 'dcError'), vars(ce)), ...EPHEMERAL }); } } catch (x) {} }
     });
 
-    /**
-     * A menu option carries WHAT it meant, not just where it sat.
-     *
-     * Every value in this flow was a bare list position. The menu is drawn from the admin's live
-     * vehicle list, and that list is edited while players have menus open — the panel saves it, the
-     * open menu keeps its old numbers. Delete the second vehicle while someone is choosing a plan
-     * and their click rents the third one, at the third one's price, in the third one's currency,
-     * and the confirmation names it correctly, so nothing about the outcome looks wrong except the
-     * vehicle that appears next to them.
-     *
-     * The fingerprint is of the fields that decide what the player agreed to: what it spawns and
-     * what it is called; how long and how much. An edit to any of those invalidates the open menu
-     * instead of silently re-pointing it. Reordering alone still works, which is the common edit.
-     */
+    // A menu option carries what it meant, not just where it sat: a fingerprint of the fields the player
+    // agreed to (what it spawns, its name, duration, price). An edit to any of them invalidates an open
+    // menu instead of re-pointing it; reordering alone still works.
     function sigOf(s) {
       let h = 5381; const str = String(s);
       for (let k = 0; k < str.length; k++) h = ((h * 33) ^ str.charCodeAt(k)) >>> 0;
@@ -2136,15 +1687,8 @@ module.exports = {
       const r = db.prepare('SELECT * FROM rentals WHERE id=? AND active=1').get(Number(rentalId));
       if (!r) return i.reply({ content: fill(txt(cd, 'dcNotActive'), vars(cd)), ...EPHEMERAL });
 
-      // ACKNOWLEDGE FIRST. Discord kills an unacknowledged interaction after THREE SECONDS, and
-      // extending is slower than that on purpose: it can wait on a vehicle identification (up to
-      // about 16s), then charge through the bridge, then send an in-game line — and the bridge's own
-      // timeout is 6s, double the window on its own.
-      //
-      // So the player clicked Extend, was charged, the rental WAS extended — and Discord told them
-      // the interaction failed. They click again; the second click is refused by the in-flight lock
-      // with a message they also never see. Deferring buys 15 minutes, which is longer than any of
-      // that can take.
+      // Acknowledge first: Discord drops an interaction after three seconds and extending can take longer
+      // (identification, charge, in-game line). Deferring buys 15 minutes.
       try { await i.deferReply(EPHEMERAL); } catch (e) { /* already acknowledged */ }
       const out = await extendRental(r, lang || undefined, 'discord');
       const said = out.ok ? fill(txt(cd, 'dcExtended'), rentalVars(r, cd, { expires: '<t:' + Math.floor(out.exp / 1000) + ':R>' })) : out.error;
@@ -2214,25 +1758,12 @@ module.exports = {
         const off = !!v && (!offered(v) || (plan && !offeredPlan(plan)));
         if (gone || off) return { ok: false, code: 'offerOff', error: fill(txt(c, 'offerOff'), rentalVars(r, c)) };
       }
-      // An extension is a fresh purchase at the same price, so it has to obey the same window. Without
-      // this the happy hour has a hole you can drive through: rent at 20:30 for the cheap plan, then
-      // top it up at that price all night. The rental itself is NOT cut short — what a player already
-      // paid for runs to its end; they simply cannot buy more time while the window is shut.
-      //
-      // The window is read off the CONFIGURED plan, not off `planOf()`: the row carries the price it
-      // was sold at (which is the point of `paidAmount`) and no windows at all, and a window is a
-      // question about what may be bought NOW. Positions move, so this can name the wrong plan on a
-      // list that has been reordered — and the cost of that is an extension refused or allowed a
-      // little wrongly, never a wrong amount charged, because the amount still comes from the row.
+      // An extension is a fresh purchase at the same price, so it obeys the same window; the running rental
+      // is not cut short. The window comes from the configured plan, the amount from the row.
       const extWinErr = windowError(c, v, v && (v.options || [])[Number(r.optIdx)]);
       if (extWinErr) return { ok: false, error: extWinErr };
-      // Extending is the same transaction as renting — more time on a vehicle, more money — so the
-      // "must be in-game" rule has to cover it. Checking it only on rent left the whole point of the
-      // setting open: park the car, log out, and keep buying time from Discord indefinitely.
-      //
-      // RETURNING deliberately does NOT check this. Handing the vehicle back is how a player stops
-      // paying, and refusing it while they are offline would trap them in a rental they are trying
-      // to end — the opposite of what the setting is for.
+      // Extending is the same transaction as renting, so "must be in-game" covers it. Returning does not:
+      // handing a vehicle back is how a player stops paying.
       if (c.requireOnline && isOnline(r.steamId) === false) return { ok: false, code: 'extendMustBeOnline', error: fill(txt(c, 'extendMustBeOnline'), rentalVars(r, c)) };
       // `endRental` checks this before claiming to have removed something; extending has to check it
       // before taking money for more time on it. Someone else blowing the car up at minute 50 should
@@ -2292,14 +1823,9 @@ module.exports = {
         );
     }
 
-    // ── in-game commands ───────────────────────────────────────────────────────
-    // Registered only while enabled: the dispatcher turns the whole prefix interception off when no
-    // plugin wants a command, so leaving these on for nothing would make the bridge hide chat lines
-    // for no reason.
-    //
-    // Registered from the CURRENT config every time it is saved, not once at startup. The names and
-    // the on/off switch used to be read at register time, so renaming /rent in the panel left the old
-    // command working and the new one doing nothing — with no hint that a manager restart was needed.
+    // ── in-game commands ──
+    // Registered only while enabled, and again from the current config on every save, so a rename or the
+    // on/off switch takes effect without a restart.
     let cmdOffs = [];
     function unregisterCommands() {
       cmdOffs.forEach(function (off) { try { if (typeof off === 'function') off(); } catch (e) {} });
@@ -2310,23 +1836,8 @@ module.exports = {
       const c0 = cfg();
       if (c0.inGameCommands === false) { host.logger.info('in-game commands: off'); return; }
 
-      /**
-       * Where this player stands, for the built-in `/help`.
-       *
-       * Every limit this plugin has — a cap on active rentals, a rent cooldown, a daily count — was
-       * discoverable only by walking to a vehicle and being refused. The time WINDOWS were the one
-       * exception and they are done well (`/rent` marks a closed plan with ⏳ and names its hours);
-       * these are the rest.
-       *
-       * The rent cooldown is the one with a clock behind it, so it is answered as a time rather than
-       * as a sentence and the player reads "12m" instead of "too often". Everything reads the
-       * plugin's own SQLite and nothing else — no bridge, no game DB — because one `/help` runs
-       * every provider on the server.
-       *
-       * ⚠ `limitsError`'s sentences are still English literals in this file, so a cap answers in
-       * English on a translated server. That is the SAME sentence the refusal already gives, so the
-       * two agree; translating them is one job for all of it and is not this change.
-       */
+      // Where this player stands, for the built-in `/help`: active cap, rent cooldown (as a time) and daily
+      // count, read from the plugin's own SQLite only. `limitsError`'s sentences are still English literals.
       const rentStatus = ({ steamId }) => {
         const c = forLang(playerLang(steamId));
         if (c.enabled === false) return { ready: false, why: fill(txt(c, 'disabled'), vars(c)) };
@@ -2399,14 +1910,8 @@ module.exports = {
         const prof = host.players.bySteamId(ctx.steamId);
         const res = await rent({ lang: ctx.lang, via: 'chat', steamId: ctx.steamId, discordId: (prof && prof.discord_user_id) || (prof && prof.discordUserId) || '', playerName: ctx.name || (prof && prof.player_name) || '' }, String(at.vi), String(at.pi));
         if (!res.ok) return reply(ctx, res.error);
-        // The confirmation normally arrives through say(). With "Send messages in-game" switched OFF
-        // that never fires, and this reply used to stay silent too — so the player was charged and
-        // told nothing at all, and typed the command again. A command always answers.
-        //
-        // ⚠ …and `inGameNotify` was only HALF of when it does not fire. `say()` also throws its way
-        // to silence when the bridge refuses the line, which is the same outcome from the player's
-        // side and was invisible from this one until it started reporting. `res.told === false` is
-        // that case; `ctx.reply` is a different door and still works.
+        // A command always answers: when `say()` did not fire (`inGameNotify` off) or failed (`res.told ===
+        // false`), reply through `ctx.reply`, which is a different door.
         if (c.inGameNotify === false || res.told === false) {
           return reply(ctx, fill(txt(c, 'confirmed'), vars(c, { player: ctx.name || '', vehicle: (res.v && res.v.name) || vehWord(c), duration: res.o ? fmtDur(planMinutes(res.o), durWords(c)) : '', price: (c.free || !res.o) ? txt(c, 'free') : money(res.o, c) })));
         }
@@ -2475,17 +1980,8 @@ module.exports = {
         // Refund only what was actually given back: no vehicle to reclaim, no refund.
         const pct = Math.max(0, Math.min(100, Number(c.refundPercent) || 0));
         let refundNote = '';
-        // `out.removed` is NOT the test. A bridge that drops between the spawn and the return leaves
-        // the vehicle standing and `removed` false — and the old rule then skipped the refund
-        // entirely, closed the rental, and replied "Thanks!". The player handed the rental back; the
-        // server failing to collect it is not their fault. What matters is that the rental is closed,
-        // which by this point it is.
-        // ⚠ **THE NOTE USED TO CONTRADICT THE MONEY.** `refundGone` was set here, the refund was then
-        // paid three lines below, and the note survived — so a player returning a vehicle somebody
-        // else had blown up was refunded AND told "(the vehicle was already gone)", which reads as
-        // the reason they were not. The comment above says the refund is owed either way and the
-        // code agrees with it; only the sentence disagreed. It is now what it claims to be — a note
-        // about the VEHICLE, said only when nothing else is being explained.
+        // `out.removed` is not the test: the rental is closed by now, so the refund is owed even when the bridge
+        // could not collect the vehicle. The note is about the VEHICLE, said only when nothing else is explained.
         const gone = !!(pct && !out.stillThere);
         if (pct) {
           const o = planOf(r, c);
@@ -2581,14 +2077,8 @@ module.exports = {
         db.prepare('UPDATE rentals SET reminded=1 WHERE id=?').run(r.id);
       }
       const expired = db.prepare('SELECT * FROM rentals WHERE active=1 AND expiresAt <= ?').all(now);
-      // ⚠ **WITH THE GAME UNREACHABLE, EXPIRY CLOSED THE RENTAL AND LEFT ITS VEHICLE IN THE WORLD FOR
-      // GOOD.** `endRental` claims the row first, then asks the bridge to remove the vehicle — and with
-      // the bridge down (the server stopped, restarting, or the bridge off) the removal fails, the row
-      // is closed all the same, and nothing ever tries again: every rental that ran out during a
-      // restart left a free, untracked vehicle on the map. `/return` has refused on a definite "the
-      // bridge is not there" for exactly this reason; the sweep now waits the same way and finishes
-      // the job once the game can take the vehicle back. Commands already treat such a rental as
-      // over (see `liveFor`), so nobody can extend or return it meanwhile.
+      // With the game unreachable the sweep waits instead of closing rentals whose vehicles it cannot remove,
+      // and finishes once the game can take them back. Commands already treat them as over (`liveFor`).
       if (expired.length) {
         let health = null;
         try { health = await host.server.bridge(); } catch (e) { health = null; }
@@ -2619,21 +2109,8 @@ module.exports = {
       }
     }
 
-    /**
-     * Rentals whose vehicle was never identified, reported once at startup.
-     *
-     * Identification is a before/after diff of the world, and the "before" set lives only in memory
-     * while it runs. A manager restart inside that window — a scheduled restart, a crash, an update —
-     * takes the pending capture with it, and the row keeps `vehId=''` for ever: the vehicle is never
-     * removed at expiry, the player keeps it, and the warning that would have said so died with the
-     * process. Nothing ever mentioned it again.
-     *
-     * The id cannot be recovered afterwards: the game's reply naming it is gone with the process, and
-     * that reply is only read when the spawn command answers the way `SpawnVehicle` does. Guessing at "the nearest vehicle" is exactly the rule
-     * this plugin refuses everywhere else, because it is usually the player's own car. So this does
-     * the one honest thing left: it says which rentals are in that state, once, where an admin will
-     * see it — the panel already marks them "not captured", but only if someone opens it.
-     */
+    // Rentals whose vehicle was never identified (a restart during capture), reported once at startup. The
+    // id cannot be recovered and the nearest vehicle is never guessed, so an admin is told where they look.
     if (db) {
       try {
         const orphans = db.prepare("SELECT id, playerName, steamId, vehName FROM rentals WHERE active=1 AND (vehId IS NULL OR vehId='')").all();
