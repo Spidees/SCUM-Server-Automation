@@ -82,6 +82,8 @@
   .vr-checks{gap:10px}
   .vr-vbar{flex-direction:column;align-items:stretch}
   .vr-vbar .vr-btn.add{width:100%}
+  /* In a column the 180px basis would be a height: the search box stays one line tall. */
+  .vr-vbar .vr-search{flex:0 0 auto}
 }
 /* A destructive control must be reachable with a thumb. 44px is the accessibility floor; the
    glyph stays the same size, the hit area does not. */
