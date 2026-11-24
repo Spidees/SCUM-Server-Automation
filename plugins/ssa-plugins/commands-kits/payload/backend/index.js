@@ -1,123 +1,62 @@
 'use strict';
 
 /**
- * Chat Commands & Kits — a complete, admin-configurable in-game command & reward system.
- *
- *   • Custom /commands: reply text AND/OR run any admin action(s) — teleport, give currency, spawn,
- *     weather… — with rich {tokens}, optional cost, cooldown and per-player allow/deny.
- *   • Welcome message on join.
- *   • Reward packs / kits: items + vehicles (picker), free or money/gold/fame, on join or via a
- *     command; cooldown, per-player claim limit, mutually-exclusive groups, allow/deny.
- *   • Spawn-failure fuses: if nothing can be delivered, no currency is taken and no claim is spent.
- *   • Fully configurable text for every player-facing line (any language) via {tokens}.
- *   • Admin can inspect and reset who has claimed what (so a player can use a one-time reward again).
- *
- * Everything runs through the SSA Bridge and is managed from the admin panel.
+ * Chat Commands & Kits: custom chat commands (a reply and/or admin actions, with {tokens}, cost,
+ * cooldown and allow/deny), a welcome line, and kits of items and vehicles, free or paid, on join or
+ * by command. Nothing is charged and no claim is spent when nothing could be delivered. Every line a
+ * player reads is editable, in any language. Runs through the SSA Bridge.
  */
 
 const DEFAULT_ITEM_CMD = '#SpawnItem {item} {count} Location {steamid}';
 const DEFAULT_VEH_CMD  = '#SpawnVehicle {code} {count} Location {steamid}';
-// A container (backpack/vest/crate) filled with {fill} — #SpawnInventoryFullOf. This command has NO
-// Location arg: it spawns on whoever runs it, so we run it THROUGH the target player (executor =
-// their SteamID) — no Location in the template.
-// NO {sets} in the default: the game reads every word after the container as an ITEM, so a count
-// there came back "'2' is not allowed to be spawned." and a nearly empty bag, while the command
-// with only the fill item comes back full. `{sets}` still works in an owner's own template.
+// A container filled with {fill}. No Location arg: it spawns on whoever runs it, so it runs through
+// the target player. No {sets}: the game reads every word after the container as an item.
 const DEFAULT_INV_CMD  = '#SpawnInventoryFullOf {container} {fill}';
-// The old default, exactly as every earlier version wrote it into config.json. It is replaced when
-// read; any other template an owner wrote is theirs and is used as it stands.
+// The old default as earlier versions saved it; replaced when read. An owner's own template stays.
 const OLD_DEFAULT_INV_CMD = '#SpawnInventoryFullOf {container} {sets} {fill}';
 const invCmd = (t) => (!t || t === OLD_DEFAULT_INV_CMD) ? DEFAULT_INV_CMD : t;
 const DEFAULT_CHANNEL  = 'local';   // channels that reliably show to ONE targeted player
 
-// Default player-facing system messages (all overridable in config → any language). Tokens available:
-// {player} {pack} {cmd} {h} (hours left, rounded up) {left} (the wait in words) {cost} {currency}
-// plus every rich token.
-// `insufficient` gets three more: {have} — the balance the refusal was actually decided on — {pool},
-// which NAMES the pool it came from ("bank account" / "gold balance" / "fame"), and {asof}, which is
-// empty when the game answered and says so when only the last save could. A player told just "you
-// can't afford it" knows neither which of their balances was looked at nor how old it was.
-//
-// ── ONE TABLE, READ IN EVERY LANGUAGE ─────────────────────────────────────────────────────────────
-//
-// Each line below is also a key in this plugin's own `web/i18n/<lang>.json`, so a message the owner
-// never changed reaches every player in the language they chose (`/lang`, the Field Console, Discord).
-// The English is the call's own fallback and is exactly what these messages have always said:
-// `DEFAULT_MSG` is this table read through `ENGLISH`, the stand-in host that answers every key with its
-// fallback. Every manager too old to have `host.i18n` reads that English, as before.
+// The system messages, editable in config. Tokens: {player} {pack} {cmd} {h} {left} {cost} {currency}
+// and every rich token; `insufficient` adds {have} (the balance decided on), {pool} (which balance)
+// and {asof} (set when only the last save answered).
+// Each key is also in the plugin's locale files, so an unchanged message reaches each player in their
+// language. `DEFAULT_MSG` is this table read through `ENGLISH`, which answers every key in English.
 function messageTable(host, lang) {
   if (!host.i18n) return null;
   return {
-    // `{left}` is the wait in words ("25m", "3h 10m"). `{h}` is still whole hours rounded UP and still
-    // works, because it is in every message an owner has already written — but one minute left of a
-    // daily kit reads "~1h" through it, which is an hour of somebody's evening.
+    // `{left}` is the wait in words; `{h}` (whole hours, rounded up) still works in older messages.
     cooldown: host.i18n.t('pl.commands-kits.default.messages.cooldown', 'You already used {pack}. Try again in {left}.', lang),
     alreadyClaimed: host.i18n.t('pl.commands-kits.default.messages.alreadyClaimed', 'You already claimed {pack}.', lang),
     groupLocked: host.i18n.t('pl.commands-kits.default.messages.groupLocked', 'You already picked from this set — {pack} is locked.', lang),
     maxClaims: host.i18n.t('pl.commands-kits.default.messages.maxClaims', 'You have reached the limit for {pack}.', lang),
     notAllowed: host.i18n.t('pl.commands-kits.default.messages.notAllowed', "You can't use {pack}.", lang),
-    // The one refusal a player can ACT on, so it says what to do rather than that they may not.
-    // Editable like every other message: an owner who links accounts somewhere else rewrites it.
+    // The one refusal a player can act on, so it says what to do.
     notLinked: host.i18n.t('pl.commands-kits.default.messages.notLinked', '{pack} is for linked players — link your SCUM character to Discord on the Field Console, then try again.', lang),
     insufficient: host.i18n.t('pl.commands-kits.default.messages.insufficient', "You can't afford {pack} ({cost} {currency}) — your {pool} has {have}{asof}.", lang),
     notInGame: host.i18n.t('pl.commands-kits.default.messages.notInGame', 'Get fully spawned in first, then try again.', lang),
-    // ⚠ **THE LOCK THAT ANSWERED NOTHING.** A kit drains a throttled, retried spawn queue and can take
-    // several seconds; the per-player in-flight lock is right and necessary (it is what stops a click
-    // in Discord and a typed command both landing), but it used to `return` in silence. The player
-    // sees nothing, types it again, sees nothing again, and reports the plugin as broken — which is
-    // the same silence the dispatcher was fixed for one layer up.
+    // The in-flight lock answers instead of staying silent, so a player does not think it broke.
     inflight: host.i18n.t('pl.commands-kits.default.messages.inflight', 'That one is already on its way to you — give it a moment.', lang),
     spawnFailed: host.i18n.t('pl.commands-kits.default.messages.spawnFailed', "Couldn't deliver {pack} right now — nothing was taken. Try again.", lang),
-    // A kit an admin has not finished filling in. The player is told the truth rather than thanked for
-    // taking delivery of nothing, and neither their claim nor their cooldown is spent on it.
+    // An empty kit: said so, and neither claim nor cooldown is spent.
     emptyKit: host.i18n.t('pl.commands-kits.default.messages.emptyKit', '{pack} is not ready yet — an admin still has to put something in it. Nothing was taken.', lang),
-    // ── THE ONE LINE THAT SAYS "YOU PAID AND IT DID NOT ALL ARRIVE" ────────────────────────────────
-    //
-    // A kit has ONE price and its items are not priced individually, so a partial delivery is charged
-    // in full — that is the owner's decision to change, not this code's. What is not the owner's
-    // decision is that it was said in English on every server, because this sentence was a literal
-    // down in `deliver()` rather than a field on the Messages screen: the screen tells an owner it
-    // holds "every line a player sees", and the line a player is most likely to bring to them was not
-    // in it. {missing} names what did not arrive THROUGH THE RESOLVER, so it reads "Medkit" and never
-    // `BP_Medkit_01_C` — an item code in front of a player is the same defect this project already
-    // has one resolver to stop everywhere else.
+    // A partial delivery is charged in full (a kit has one price). {missing} names what did not arrive
+    // through the item resolver, never as a raw code.
     partial: host.i18n.t('pl.commands-kits.default.messages.partial', '⚠ Part of {pack} could not be delivered ({missing}). Tell an admin — you were charged in full.', lang),
-    // ── …AND THE TWO WORLDS IN WHICH THAT SENTENCE IS NOT TRUE ────────────────────────────────────
-    //
-    // The charge happens AFTER the kit lands and it has three outcomes, so "you were charged in full"
-    // is a claim this plugin cannot always make. A REFUSED charge definitely did not happen (the
-    // player got the kit for nothing, which they are entitled to know rather than be billed for in
-    // words); an UNCONFIRMED one went to the game's static dispatch on an empty server and answered
-    // nothing at all, so neither "charged" nor "not charged" is honest. Saying the wrong one of these
-    // sends somebody to an admin to be refunded money that was never taken, or to be charged twice.
+    // The charge comes after delivery: a refused one did not happen, an unconfirmed one may have.
     partialUnpaid: host.i18n.t('pl.commands-kits.default.messages.partialUnpaid', '⚠ Part of {pack} could not be delivered ({missing}), and the payment did not go through either — nothing was taken. Tell an admin.', lang),
     partialUnknown: host.i18n.t('pl.commands-kits.default.messages.partialUnknown', '⚠ Part of {pack} could not be delivered ({missing}), and the server could not confirm your payment. Check your balance and show an admin this message.', lang),
-    // The game refused the spawn outright — almost always a code a game update has moved. Nothing is
-    // charged, because the delivery fuse fires before the charge.
+    // The game refused the spawn (usually a code a game update moved); nothing is charged.
     spawnRefused: host.i18n.t('pl.commands-kits.default.messages.spawnRefused', "The server refused to create {pack} — its spawn code looks out of date. Nothing was taken; please tell an admin.", lang),
-    // The running game answered with a CUT list of who is online, so this player could not be looked up
-    // live and the saved balance beside it may be minutes old. Refused rather than charged against it.
+    // The live player list was cut, so the balance could not be checked: refused, not charged.
     listCut: host.i18n.t('pl.commands-kits.default.messages.listCut', '⏳ The server could not give a complete list of who is online, so your balance could not be checked. Nothing was taken — try again in a moment.', lang),
-    // {window} is the manager's own sentence for the window that refused, and it always names the
-    // clock — "from 20:00" is meaningless to a player who does not know whether that is the server's
-    // evening or the game's, and on a server with a fast day cycle those are wildly different.
+    // {window} always names which clock the window is on, the server's or the game's.
     closed: host.i18n.t('pl.commands-kits.default.messages.closed', '⏳ {pack} is not available right now — {window}', lang),
-    // ── …AND ITS SIBLING ON THE OTHER CLOCK ───────────────────────────────────────────────────────
-    //
-    // A separate line rather than a second use of `closed`, because the two say different things and
-    // a player who cannot act on the difference will wait for the wrong thing. The server clock is
-    // the one on their wall: "come back at eight" is something they can do. The GAME clock runs at
-    // whatever multiplier the server is set to, so "come back at 21:00 in game" may be four real
-    // minutes away or forty — which is why `{window}` for this one carries the game time it is NOW
-    // as well as the hours, and why the two are never merged into one sentence.
+    // A game-clock window is its own line: the game clock runs at the server's speed, so its
+    // {window} also says what time it is in game now.
     closedGame: host.i18n.t('pl.commands-kits.default.messages.closedGame', '⏳ {pack} is not available at this time of day in game — {window}', lang),
 
-    // ── THE WORDS INSIDE THOSE SENTENCES ─────────────────────────────────────────────────────────
-    //
-    // `{pool}`, `{asof}`, `{currency}` and `{window}` used to be filled with English made here, so a
-    // fully translated `insufficient` line still read "…your bank account has 100" in the middle of a
-    // Czech sentence. They are the owner's words now, like the sentences around them: absent from a
-    // config written before this, which reads the English below exactly as it read before.
+    // The words inside those sentences ({pool}, {asof}, {currency}, {window}), editable like them.
     poolMoney: host.i18n.t('pl.commands-kits.default.messages.poolMoney', 'bank account', lang),
     poolGold: host.i18n.t('pl.commands-kits.default.messages.poolGold', 'gold balance', lang),
     poolFame: host.i18n.t('pl.commands-kits.default.messages.poolFame', 'fame', lang),
@@ -127,18 +66,13 @@ function messageTable(host, lang) {
     curGold: host.i18n.t('pl.commands-kits.default.messages.curGold', 'gold', lang),
     curFame: host.i18n.t('pl.commands-kits.default.messages.curFame', 'fame', lang),
     curFree: host.i18n.t('pl.commands-kits.default.messages.curFree', 'free', lang),
-    // `{window}` for `closedGame`. `{speed}` is `windowGameSpeed` filled in, or empty when the bridge
-    // did not say how fast the game day runs.
+    // `{window}` for `closedGame`; `{speed}` is empty when the game day's speed is unknown.
     windowGame: host.i18n.t('pl.commands-kits.default.messages.windowGame', 'it is available {from}–{to} in GAME time; it is {now} in game now{speed}', lang),
     windowGameSpeed: host.i18n.t('pl.commands-kits.default.messages.windowGameSpeed', ' ({speed} game hours per real hour)', lang),
     // `{window}` for `closed` on a manager too old to evaluate a wall-clock window at all.
     windowNeedsUpdate: host.i18n.t('pl.commands-kits.default.messages.windowNeedsUpdate', 'time windows need a newer manager, so this is switched off until an admin updates it', lang),
 
-    // ── THE DISCORD CLAIM PANEL ──────────────────────────────────────────────────────────────────
-    //
-    // Every one of these is read by ONE person, privately, in the kit menu: the player who pressed the
-    // button. So they are keyed like the chat lines above and reach that person in their own language —
-    // the linked player's, else the language their Discord client runs in, else the server's.
+    // The Discord claim panel, read privately by the player who pressed the button, in their language.
     discordLink: host.i18n.t('pl.commands-kits.default.messages.discordLink', '⚠️ Link your SCUM character to Discord first (on the Field Console), then try again.', lang),
     discordNone: host.i18n.t('pl.commands-kits.default.messages.discordNone', 'No kits are available from Discord right now.', lang),
     discordPick: host.i18n.t('pl.commands-kits.default.messages.discordPick', 'Pick a kit:', lang),
@@ -150,8 +84,7 @@ function messageTable(host, lang) {
     discordDone: host.i18n.t('pl.commands-kits.default.messages.discordDone', '✅ **{pack}** is on its way — check your inventory.', lang),
     discordFailed: host.i18n.t('pl.commands-kits.default.messages.discordFailed', 'That could not be claimed right now.', lang),
     discordError: host.i18n.t('pl.commands-kits.default.messages.discordError', 'Something went wrong.', lang),
-    // The short reason under a kit in the menu. A dropdown row is a hundred characters, so these are
-    // the short forms of the chat refusals above rather than the same sentences.
+    // The short reason under a kit in the menu (a dropdown row is a hundred characters).
     discordNotAllowed: host.i18n.t('pl.commands-kits.default.messages.discordNotAllowed', 'not available to you', lang),
     discordGroupLocked: host.i18n.t('pl.commands-kits.default.messages.discordGroupLocked', 'you already picked another from this group', lang),
     discordMaxClaims: host.i18n.t('pl.commands-kits.default.messages.discordMaxClaims', 'claim limit reached', lang),
@@ -176,13 +109,9 @@ const MSG_GROUPS = {
   discord: Object.keys(DEFAULT_MSG).filter((k) => /^discord[A-Z]/.test(k)),
 };
 
-// ── WHAT A FRESH INSTALL SAYS, IN EVERY LANGUAGE ──────────────────────────────────────────────────────
-//
-// The welcome line, the shipped commands' replies and the two example kits' messages. They are the
-// OWNER's text the moment the plugin is installed, so they are saved in the config exactly as before
-// and in English. While a field still holds this shipped English, each player gets it in their own
-// language from the keys below; the first edit makes it the owner's own, and from then on the field
-// and its `…I18n` sibling are what players read.
+// The shipped welcome line, command replies and example kit messages. Saved in the config in English;
+// while a field still holds it, each player reads it in their language. The first edit makes it the
+// owner's own.
 function shippedTable(host, lang) {
   if (!host.i18n) return null;
   return {
@@ -197,12 +126,8 @@ function shippedTable(host, lang) {
 }
 const SHIPPED = shippedTable(ENGLISH);
 
-// ── THE WORDS THIS PLUGIN BUILDS A SENTENCE OUT OF ────────────────────────────────────────────────
-//
-// A wait ("3h 10m"), a play time, and the sentence that says when a wall-clock window opens. The
-// manager's own window sentence (`host.time.isOpen().why`) is English, so the parts are taken from the
-// window itself and put together here in the reader's language. `{zone}` is the time zone's own name
-// ("Europe/Prague, GMT+02:00"), which reads the same in every language.
+// The words a wait, a play time and a window sentence are built from, in the reader's language
+// (the manager's own window sentence is English). `{zone}` is the time zone's own name.
 function gameWords(host, lang) {
   if (!host.i18n) return null;
   return {
@@ -231,24 +156,9 @@ function gameWords(host, lang) {
 }
 const GAME_EN = gameWords(ENGLISH);
 
-// ── the shipped configuration, IN THE BACKEND ─────────────────────────────────────────────────────
-//
-// This used to live only in `payload/config.json`, and that one fact is what made the plugin's whole
-// admin tab go blank. `host.config.get()` is a `safe()` wrapper over a file read: a library copy that
-// is missing, half-written, not valid JSON, or simply older than the keys this version needs comes
-// back as `{}` — indistinguishable from "the owner configured nothing". With the defaults in the file
-// and nowhere else, `{}` meant no commands, no packs, no welcome message and no explanation, on a
-// screen an owner opens BEFORE the server has ever run. Its sibling `better-squads` merges its own
-// DEFAULTS and therefore cannot draw an empty screen whatever the file says; this one could not draw
-// anything else.
-//
-// So the file is now the OWNER's copy and this is the floor. They must stay equal —
-// `check-plugin-balance --offline` compares them key by key and fails when they drift.
-//
-// **Absent is not empty.** The merge is by KEY PRESENCE, never by truthiness: a config that HAS
-// `"commands": []` is an owner who deleted every command and must keep an empty list, while a config
-// with no `commands` key at all has never been written and gets the shipped three. Reading those two
-// as the same thing is the `readJson(path, {})` mistake that has already cost this project data.
+// The shipped configuration, kept here as the floor: a config file that could not be read comes back
+// `{}` and must still draw a complete admin tab. `payload/config.json` must stay equal to it.
+// Merged by key presence, never truthiness: `"commands": []` is an owner who deleted every command.
 const DEFAULTS = {
   joinDelaySeconds: 0,
   commandPrefix: '/',
@@ -265,20 +175,8 @@ const DEFAULTS = {
     message: SHIPPED.welcome,
     messageI18n: {},
   },
-  // ── WHAT A FRESH INSTALL SAYS TO PLAYERS, AND WHAT IT DELIBERATELY DOES NOT ────────────────────
-  //
-  // Everything shipped ON has to be true the moment the plugin is switched on, because an owner
-  // installing it does not expect their server to start talking to players before they have looked
-  // at the screen. Two of the shipped five used to break that:
-  //
-  //   • `/discord` answered "discord.gg/yourserver" — a dead link, in front of every player, from
-  //     the first minute, and `/info` sent them to it. It ships OFF, with the placeholder still in
-  //     it so it is obvious what to fill in and where.
-  //   • the two example kits were ON with nothing in them, so a player was thanked for a starter
-  //     pack that did not exist and `/daily` spent their 24-hour cooldown on nothing. They ship OFF.
-  //
-  // `/info` and `/rules` stay ON: both are true out of the box, and a plugin that does nothing at
-  // all until it is configured teaches an owner nothing about what it is for.
+  // What ships on must be true at once: `/discord` (a placeholder link) and the two empty example kits
+  // ship off; `/info` and `/rules` ship on.
   commands: [
     { name: 'info', enabled: true, channel: 'local', broadcast: false, cooldownHours: 0, requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], actions: [],
       response: SHIPPED.cmdInfo, responseI18n: {} },
@@ -286,8 +184,7 @@ const DEFAULTS = {
       response: SHIPPED.cmdDiscord, responseI18n: {} },
     { name: 'rules', enabled: true, channel: 'local', broadcast: false, cooldownHours: 0, requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], actions: [],
       response: SHIPPED.cmdRules, responseI18n: {} },
-    // An example of a live token. A config that already has a `commands` list never gets it: the
-    // merge is by key presence, so an owner's own list — even an empty one — stays exactly as saved.
+    // An example of a live token; a config that has its own `commands` list never gets it.
     { name: 'ping', enabled: true, channel: 'local', broadcast: false, cooldownHours: 0, requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], actions: [],
       response: SHIPPED.cmdPing, responseI18n: {} },
   ],
@@ -314,37 +211,22 @@ module.exports = {
   async register(host) {
     const offs = [];
     const clear = () => { while (offs.length) { try { offs.pop()(); } catch { /* ignore */ } } };
-    // SECURITY: one claim of a given resource (command / group / pack) per player may be in flight at a
-    // time. A kit takes seconds to drain the throttled+retried spawn queue — WITHOUT this lock a player
-    // could fire the command again mid-delivery (past the 1.5 s chat dedup) and double-claim a one-time
-    // reward or bypass cooldown / exclusive groups, because `recordUse` only lands after delivery.
+    // SECURITY: one claim per resource per player in flight at a time. `recordUse` lands only after
+    // delivery, so without this a repeat mid-delivery could double-claim or skip a cooldown.
     const inFlight = new Set();
-    // Never the raw file: the shipped floor is merged in, so a config that could not be read draws a
-    // complete, editable screen instead of an empty one. See DEFAULTS above.
+    // Never the raw file: the shipped floor is merged in (see DEFAULTS).
     const cfg = () => withDefaults(host.config.get());
     const packId = (p, i) => String((p && (p.id || p.command || p.name)) || ('pack' + i));
 
     // ── channels ──────────────────────────────────────────────────────────────
     // The five channels the bridge accepts for a chat line; anything else falls back to the default.
-    // CommandsOnly(5) is refused by the bridge. ServerMessage(6) is allowed: the old report that it did
-    // not display to one recipient was the bridge's own command-feedback suppression eating the reply,
-    // fixed in the bridge, not the channel.
     const TARGET_OK = { local: 1, global: 1, squad: 1, admin: 1, server: 1 };
     const safeChannel = (ch) => (ch && TARGET_OK[ch]) ? ch : DEFAULT_CHANNEL;
     const replyChannelFor = (obj) => safeChannel((obj && (obj.channel || obj.replyChannel)) || cfg().replyChannel || DEFAULT_CHANNEL);
-    // ── PLAYER LANGUAGES ──────────────────────────────────────────────────────────────────────────
-    //
-    // Every player reads this server in the language they chose (`/lang` in game, the Field Console,
-    // Discord), and the server's own language when they chose none. A text a player reads is a PAIR in
-    // the config: the owner's field (`message`, `response`, `messages.cooldown` …) in the server's
-    // language and its `…I18n` sibling with one variant per language. So for one reader:
-    //
-    //   1. the owner's variant in their language, when there is one;
-    //   2. while the field still holds the SHIPPED English, the built-in text in their language
-    //      (`pl.commands-kits.default.*` in this plugin's own locale files);
-    //   3. otherwise the owner's field as written.
-    //
-    // A manager too old to have `host.i18n` sends the field exactly as it always did.
+    // ── player languages ──────────────────────────────────────────────────────
+    // A text is a config pair: the owner's field and its `…I18n` sibling. One reader gets their
+    // language's variant, else the built-in translation while the field is still the shipped English,
+    // else the field as written. Without `host.i18n` the field goes out as before.
     const serverLang = () => (host.i18n ? host.i18n.serverLang() : null);
     const langOf = (sid) => (host.i18n && sid ? host.i18n.playerLang(String(sid)) : null);
     const tablesByLang = new Map();
@@ -361,11 +243,8 @@ module.exports = {
     const SHIPPED_AT = new Map();
     Object.keys(SHIPPED).forEach((k) => SHIPPED_AT.set(SHIPPED[k], ['shipped', k]));
     const nonBlank = (v) => typeof v === 'string' && v.trim() !== '';
-    /**
-     * The text one reader gets out of a config pair. `lang` absent means the server's language. `at`
-     * names the built-in text when the caller already knows which it is (a system message, where two
-     * keys can share one English word: "fame" is both a pool and a currency).
-     */
+    // The text one reader gets out of a config pair. `at` names the built-in text when two keys share
+    // one English word ("fame" is a pool and a currency).
     function textFor(value, i18n, lang, at) {
       const base = value == null ? '' : String(value);
       if (!host.i18n) return base;
@@ -402,22 +281,13 @@ module.exports = {
 
     // ── context / tokens ────────────────────────────────────────────────────────
     const serverName = () => { try { return (host.server.info() || {}).name || 'the server'; } catch { return 'the server'; } };
-    // host.server.status() is ASYNC (returns a Promise) — reading .OnlinePlayers off it gave undefined →
-    // tokens showed "?". So {online} comes from the SYNC player list, and {maxplayers} from a cache we
-    // refresh opportunistically off the async status.
+    // `host.server.status()` is async: {online} comes from the player list, {maxplayers} from a cache.
     let _maxPlayers = null;
     function refreshMax() { try { const p = host.server.status(); if (p && typeof p.then === 'function') p.then((s) => { if (s && s.MaxPlayers != null) _maxPlayers = s.MaxPlayers; }).catch(() => {}); else if (p && p.MaxPlayers != null) _maxPlayers = p.MaxPlayers; } catch { /* ignore */ } }
     function onlineCount() { try { const a = host.players.online(); return Array.isArray(a) ? a.length : null; } catch { return null; } }
     refreshMax();   // populate the cache before the first player message
-    /**
-     * A server value from the manager's ONE token registry (`host.data`), or null when this manager
-     * has none or it answered nothing.
-     *
-     * The manager's own notices, its scheduled announcements and every other plugin print
-     * `{online}`, `{maxplayers}`, `{server}`, `{address}` and `{managerversion}` from that registry,
-     * so a welcome line read beside a restart notice says the same number. An older manager without
-     * `host.data.value` keeps the readings below, which is what this plugin always printed.
-     */
+    // A server value from the manager's one token registry (`host.data`), so this plugin prints the
+    // same {online} as the manager's notices; null when there is none.
     function sharedValue(key) {
       try {
         if (host.data && typeof host.data.value === 'function') {
@@ -436,18 +306,8 @@ module.exports = {
       } catch { /* not ready */ }
       return null;
     }
-    /**
-     * Where the player is standing NOW, for a position that is about to be acted on.
-     *
-     * `playerLoc` reads `host.map.world()`, which is `SCUM.db` — the position as of the LAST SAVE. A
-     * teleport-and-back frozen from that sent the player back to wherever they stood when the game
-     * last saved, which can be minutes and hundreds of metres away from where they typed the
-     * command. `host.players.live()` asks the running game first (its `x`/`y`/`z` ride on the live
-     * module's position switch) and the saved position is used only when it cannot answer.
-     *
-     * `null` when neither source has a position. Never `{0,0,0}`: that is a real place on the
-     * island, and a teleport there is not a harmless default.
-     */
+    // Where the player stands now, from the running game, else the last save (`playerLoc`). `null`
+    // when neither knows; never `{0,0,0}`, which is a real place on the island.
     async function playerLocNow(steamId) {
       try {
         const p = await host.players.live(steamId);
@@ -472,15 +332,8 @@ module.exports = {
       return fallback || '';
     }
     const fill = (tpl, vars) => String(tpl || '').replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? String(vars[k]) : m));
-    /**
-     * What the GAME calls this thing, for a line a player reads.
-     *
-     * `host.items.name()` is the manager's one resolver and it is fed by the scumsa catalogue in the
-     * bot's language, so a code becomes "Medkit" rather than `BP_Medkit_01_C`. Never a second prefix
-     * strip here: six copies of `replace(/^BP_|_C$/g, '')` once grew across this product and
-     * disagreed with each other. A code it cannot place comes back as itself, which is still better
-     * than an empty name, and a manager too old to have the resolver keeps today's behaviour.
-     */
+    // What the game calls this thing, through the manager's one item resolver (never a second prefix
+    // strip here). A code it cannot place comes back as itself.
     function prettyCode(code) {
       const c = String(code || '').trim();
       if (!c) return '';
@@ -488,9 +341,7 @@ module.exports = {
       catch { /* the code itself, below */ }
       return c;
     }
-    // minutes → "3d 4h" / "5h 20m" / "12m" — human-readable durations for {playtime} / {survived}.
-    // A token inside an ADMIN COMMAND has no reader and keeps the English units; a line a player
-    // reads passes their language.
+    // minutes → "3d 4h" / "5h 20m" / "12m"; English units when there is no reader (an admin command).
     const fmtDuration = (mins, lang) => {
       mins = Math.max(0, Math.floor(Number(mins) || 0));
       const w = lang ? wordsFor(lang) : GAME_EN;
@@ -504,19 +355,14 @@ module.exports = {
       catch { return time ? d.toLocaleTimeString() : d.toLocaleDateString(); }
     };
 
-    // SECURITY: player-controlled values (their in-game NAME, chat ARGS) get substituted into admin
-    // commands that we send straight to the SCUM console via the bridge. A crafted name/arg like
-    // "x #Ban <admin>" or one with a newline could break out and run a SECOND command. So neutralise
-    // them before substitution: names keep normal punctuation (they also show in chat) but lose the
-    // command-breakers `#` and newlines; args are restricted to a safe code/number charset.
+    // SECURITY: a player's name and chat args go into admin commands, so a `#` or a newline could run
+    // a second command. Names lose those; args keep only a safe code/number charset.
     const safeName = (s) => String(s == null ? '' : s).replace(/[\r\n\t\0]/g, '').replace(/#/g, '').replace(/\s+/g, ' ').trim().slice(0, 48) || 'player';
     const safeArg = (s) => String(s == null ? '' : s).replace(/[^\w .\-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 48);
     const safeSid = (s) => (/^\d{17}$/.test(String(s || '')) ? String(s) : '');
 
-    // Rich token substitution — heavy lookups only run if the template actually uses them. `extra`
-    // lets a caller freeze values (e.g. the player's position at command time, for teleport-and-back).
-    // `extra.lang` is the reader's language, for the values that are words ({date}, {playtime} …); it
-    // is not a token.
+    // Token substitution; a lookup runs only when the template uses it. `extra` freezes values (the
+    // position at command time); `extra.lang` is the reader's language, not a token.
     function subst(tpl, name, steamId, ctx, extra) {
       tpl = String(tpl || '');
       const now = new Date();
@@ -541,20 +387,9 @@ module.exports = {
         map.address = sharedValue('serverAddress') || (inf.publicIP && inf.connectPort != null ? `${inf.publicIP}:${inf.connectPort}` : UNKNOWN_TOKEN);
         map.managerversion = sharedValue('managerVersion') || (inf.version ? `v${inf.version}` : UNKNOWN_TOKEN);
       }
-      // DISPLAY ONLY, and deliberately the SAVED figures. `subst` is synchronous and is called from
-      // a dozen message paths; asking the running game means an await in every one of them, for a
-      // number nobody spends. Nothing here decides anything — every affordability gate and every
-      // charge goes through `balanceOf`/`affordGate` below, which ask the game first.
-      //   {money} = {bank} = the bank account (ECurrencyType Normal, the pool that is charged)
-      //   {gold}  = the gold pool          {cash} = `user_profile.money_balance`, a legacy column
-      //                                            observed NULL for every profile on this build
-      // The `insufficient` line does NOT use these: it is filled with the live {have} the refusal
-      // was actually decided on, before `subst` ever runs.
-      //
-      // ⚠ **A SOURCE THAT DID NOT ANSWER IS `?`, NEVER 0.** `finances()` and `stats()` answer null for
-      // a save that will not open or a profile it cannot find, and `|| 0` turned that into "you have
-      // 0" in front of a player whose bank holds thousands. A field the save holds as NULL is the
-      // same: nobody could read it, so nobody can say it is nought.
+      // Display only, from the save: every gate and charge goes through `balanceOf`, which asks the
+      // game first. {money} = {bank} = the bank account; {cash} is a legacy column, usually NULL.
+      // A source that did not answer is `?`, never 0.
       const known = (v) => { const n = num(v); return n == null ? UNKNOWN_TOKEN : n; };
       if (/\{(money|bank|cash|gold)\}/i.test(tpl)) { const f = host.players.finances(steamId); map.money = known(f && f.bank); map.bank = map.money; map.cash = known(f && f.cash); map.gold = known(f && f.gold); }
       if (/\{(fame|kills|deaths|kd|pvpkills|headshots|zombiekills|animalkills|longestkill|distance|lockspicked|fishcaught|playtime|survived)\}/i.test(tpl)
@@ -562,8 +397,7 @@ module.exports = {
         // The whole stat sheet could not be read. Every one of these is unknown, not zero.
         for (const k of ['fame', 'kills', 'deaths', 'kd', 'pvpkills', 'headshots', 'zombiekills', 'animalkills', 'longestkill', 'distance', 'lockspicked', 'fishcaught', 'playtime', 'survived']) map[k] = UNKNOWN_TOKEN;
       } else if (/\{(fame|kills|deaths|kd|pvpkills|headshots|zombiekills|animalkills|longestkill|distance|lockspicked|fishcaught|playtime|survived)\}/i.test(tpl)) {
-        // A sheet that WAS read: its blank columns are LEFT JOINs with no row behind them, which is
-        // a player with nothing recorded yet — a real 0.
+        // A sheet that was read: a blank column is nothing recorded yet, a real 0.
         const s = host.players.stats(steamId) || {};
         map.fame = s.FamePoints || 0; map.kills = s.Kills || 0; map.deaths = s.Deaths || 0; map.pvpkills = s.PvpKills || 0;
         map.headshots = s.Headshots || 0; map.zombiekills = s.ZombieKills || 0; map.animalkills = s.AnimalKills || 0;
@@ -571,12 +405,10 @@ module.exports = {
         map.kd = Number(s.Deaths) > 0 ? (Number(s.Kills || 0) / Number(s.Deaths)).toFixed(2) : String(s.Kills || 0);
         map.playtime = fmtDuration(s.PlayTime || 0, lang); map.survived = fmtDuration(s.MinutesSurvived || 0, lang);
       }
-      // Squad name is `q.name` (lowercase) — NOT `q.Name`/`q.SquadName`, which are undefined and made
-      // {squad} come out empty. memberCount holds the size.
+      // The squad name is `q.name` (lowercase); `memberCount` is the size.
       if (/\{(squad|squadsize)\}/i.test(tpl)) { const q = host.players.squad(steamId) || {}; map.squad = q.name || ''; map.squadsize = q.memberCount || ''; }
       if (/\{(strength|constitution|dexterity|intelligence)\}/i.test(tpl)) { const at = (host.players.skills(steamId) || {}).attributes || {}; map.strength = at.strength != null ? at.strength : ''; map.constitution = at.constitution != null ? at.constitution : ''; map.dexterity = at.dexterity != null ? at.dexterity : ''; map.intelligence = at.intelligence != null ? at.intelligence : ''; }
-      // No position is not the island's origin: `?` in a chat line. An ACTION naming one of these is
-      // skipped before it gets here (`runActions`), so `?` never reaches the game's console.
+      // No position is `?`; an action naming one is skipped before this (`runActions`).
       if (/\{(x|y|z|location)\}/i.test(tpl)) {
         const l = (extra && extra.loc) || playerLoc(steamId);
         const has = !!(l && num(l.x) != null && num(l.y) != null);
@@ -596,14 +428,8 @@ module.exports = {
     }
 
     // ── tokens the running game answers ──────────────────────────────────────
-    //
-    // `subst` is synchronous and reads the SAVE. These are read at send time from the running game
-    // where it can answer, and from the save where it cannot, and only when the template names
-    // them: a line with none of them never reaches the bridge.
-    //
-    // ⚠ **A VALUE NOBODY COULD READ IS `?`, NEVER A NUMBER.** A ping of 0, a health of 0 or the
-    // clock at midnight are all real answers, and printing one for "the bridge did not say" tells
-    // the player something false. `?` is the same in every language.
+    // Read at send time from the running game, else the save, only when the template names them.
+    // A value nobody could read is `?`, never a number: 0 and midnight are real answers.
     const UNKNOWN_TOKEN = '?';
     const LIVE_TOKENS = /\{(ping|health|sector|gametime|temperature|nextrestart|restartin|money|bank|gold|fame)\}/i;
     const usesTok = (tpl, names) => new RegExp('\\{(' + names + ')\\}', 'i').test(tpl);
@@ -625,21 +451,10 @@ module.exports = {
       worldAt = Date.now();
       return worldWas;
     }
-    /**
-     * The live tokens a template names, resolved. Every value is a plain string made here — a
-     * number or a sector name — so it is safe inside an admin command as well as a chat line.
-     *
-     *   {ping}        milliseconds. The game replicates ping divided by four (UE's compressed ping),
-     *                 so the reading is multiplied back out here. Live only: the save has no ping.
-     *   {health}      percent, from the game's own HUD ratio. Live only.
-     *   {sector}      the map sector the player stands in, the grid the live map draws.
-     *   {gametime}    the in-game clock, from the running world, else the last save.
-     *   {temperature} air temperature in °C, from the running world, else the last save.
-     *   {nextrestart} the next scheduled restart on the server's clock, "HH:MM".
-     *   {restartin}   how long until then, "1h 20m".
-     *   {money} {bank} {gold} {fame}  the running game's figure when it sends one; the saved
-     *                 figure (in `subst`) when it does not.
-     */
+    // The live tokens a template names, each a plain string made here, so safe in an admin command.
+    // {ping} is the replicated ping times four (UE compresses it); {health} is the HUD ratio in percent;
+    // {sector}, {gametime}, {temperature}, {nextrestart}, {restartin}; {money} {bank} {gold} {fame}
+    // when the game sends them, else the saved figure in `subst`.
     async function liveTokens(tpl, steamId, extra) {
       tpl = String(tpl || '');
       const out = {};
@@ -701,10 +516,7 @@ module.exports = {
       }
       return out;
     }
-    /**
-     * `subst`, with the live tokens resolved first. Every line a player reads goes through this, with
-     * `lang` set to the reader's language; an admin command goes through it without one.
-     */
+    // `subst` with the live tokens first; `lang` is the reader's, absent for an admin command.
     async function substLive(tpl, name, steamId, ctx, extra, lang) {
       if (lang) extra = Object.assign({}, extra || {}, { lang });
       let got = {};
@@ -713,25 +525,10 @@ module.exports = {
     }
 
     // ── currency ────────────────────────────────────────────────────────────────
-    /**
-     * WHICH POOL. There is exactly one money pool per player and one gold pool, and this plugin
-     * charges both of them by name, so it can say which one it took from.
-     *
-     * The game's `ECurrencyType` is `{ None=0, Normal=1, Gold=2 }` and a player carries exactly one
-     * balance per value: `_moneyBalanceRep` for Normal, `_goldBalanceRep` for Gold, both written by
-     * the single setter `SetCurrencyBalanceRep(ECurrencyType, int64)`. The save keys the same two
-     * values the same way — `bank_account_registry_currencies.currency_type` is 1 for money and 2
-     * for gold. So the live `money` reading, `#ChangeCurrencyBalance Normal` and the manager's
-     * `finances().bank` are all ONE pool: the bank account. Nothing here can charge the wrong one.
-     *
-     * `finances().cash` (`user_profile.money_balance`) is NOT that pool and is deliberately never
-     * read to decide anything: it carries no currency type at all, so it cannot be the gold side of
-     * anything, and it is a legacy column observed NULL for every profile on this build. Judging
-     * affordability on it would refuse solvent players outright.
-     */
-    // The OWNER's word for the pool, because a player reads it inside their `insufficient` line. The
-    // admin-facing log and alert lines below keep the English (`poolEn`): they are read by whoever
-    // reconciles a charge and are not on the Messages screen.
+    // One money pool (ECurrencyType Normal, the bank account) and one gold pool per player: the live
+    // `money`, `#ChangeCurrencyBalance Normal` and `finances().bank` are the same pool.
+    // `finances().cash` is a legacy column and never decides anything.
+    // The owner's word for the pool in a player's line; admin log lines keep the English (`poolEn`).
     const poolWord = (cur, lang) => msgText(cur === 'gold' ? 'poolGold' : cur === 'fame' ? 'poolFame' : 'poolMoney', lang);
     const poolEn = (cur) => (cur === 'gold' ? 'gold balance' : cur === 'fame' ? 'fame' : 'bank account');
     /** The owner's word for a currency, for `{currency}`. An unknown one is shown as it was set. */
@@ -741,51 +538,25 @@ module.exports = {
     };
     const finite = (v) => ((typeof v === 'number' && Number.isFinite(v)) ? v : null);
 
-    // The bridge's live `money` and `fame` groups are BOTH off by default, so the commonest reason a
-    // balance falls back to the save is a switch nobody has turned on. Said once per group per boot:
-    // it would otherwise fire on every paid claim.
+    // The bridge's live `money` and `fame` groups ship off; said once per group per boot.
     const _warnedLiveOff = {};
     function warnLiveOff(currency) {
       const grp = currency === 'fame' ? 'fame' : 'money';
       if (_warnedLiveOff[grp]) return;
       _warnedLiveOff[grp] = true;
-      // That group ships off; until it is on, affordability is judged on the last save.
       host.logger.warn(`the SSA Bridge sent no ${grp} for this player. Turn on "${grp === 'fame' ? 'Fame points and level' : 'Money, gold and account number'}" on the Live player data card in Plugins → SSA Bridge.`);
     }
 
-    /**
-     * What the player has, for the currency being asked for — and WHERE the figure came from.
-     *
-     * Returns `{ have, source }`. `source` is `'live'` (the running game), `'db'` (the last save) or
-     * `null`, and `have` is `null` whenever nothing could answer.
-     *
-     * **The game first, the save only as a fallback.** Everything below this reads `SCUM.db`, which
-     * lags by the save interval — a player can send their money to a friend and claim a kit before
-     * the save catches up. `host.players.live()` asks the running game and only falls back when it
-     * cannot answer, which is the only correct order: the save is never MORE current than the game.
-     *
-     * A live answer can still be silent about money: the bridge's `money`/`fame` groups are OFF by
-     * default, and then the key is simply ABSENT from the payload. Absent is not zero — reading it
-     * as zero would tell every player on a default install that they are broke — so this falls
-     * through to the save and labels the result `'db'` rather than pretending it is live.
-     *
-     * `have: null` for "cannot say" is the other half. `finances()` and `stats()` answer null for an
-     * unknown profile or a failed read, and turning that into ZERO once told a solvent player they
-     * were broke and refused the kit, with no way for them to tell it from actually being poor. Not
-     * knowing is a reason to let the charge decide, not a reason to say no.
-     */
+    // What the player has and where the figure came from: `{ have, source }`, source 'live', 'db' or
+    // null. The running game first, the save only as a fallback (it lags by the save interval).
+    // A live answer without the money key falls through to the save: absent is not zero.
+    // `have: null` is "cannot say", which lets the charge decide rather than refusing.
     async function balanceOf(steamId, currency) {
       if (currency !== 'money' && currency !== 'gold' && currency !== 'fame') return { have: null, source: null };
       let p = null;
       try { p = await host.players.live(steamId); } catch (e) { p = null; }
-      // ⚠ **A CUT LIST IS NOT A SHORT LIST. IT IS THE WRONG ANSWER, AND IT ARRIVES LOOKING RIGHT.**
-      //
-      // `mod_live`'s walk over connected players stops at its own ceiling and says so with a marker;
-      // `host.players.live()` turns that into `liveTruncated` and answers `source: 'db'`. Every
-      // reader — this one included — has to treat a player who is absent from the live payload as
-      // OFFLINE, so a player past the ceiling gets priced against the SAVE while standing in the
-      // world. That is exactly the staleness the live path exists to end, wearing the clothes of the
-      // one case where the save is the right answer, and nothing here had ever asked.
+      // A cut live list (`liveTruncated`) answers 'db' for a player who may be in the world, so the
+      // saved figure is not current: flagged here and refused in `affordGate`.
       const cut = !!(p && p.liveTruncated);
       if (p && p.source === 'live') {
         // Live keys: `money` (ECurrencyType Normal), `gold` (Gold), `fame`.
@@ -793,41 +564,23 @@ module.exports = {
         if (v != null) return { have: v, source: 'live', cut: false };
         warnLiveOff(currency);
       } else if (p && p.source === 'db') {
-        // The same three values as the game reports, under the save's own names — `bank` is the
-        // type-1 bank row, i.e. the identical pool the live `money` reading names.
+        // The same values under the save's names; `bank` is the pool the live `money` names.
         const v = currency === 'money' ? finite(p.bank) : currency === 'gold' ? finite(p.gold) : finite(p.FamePoints);
         return { have: v, source: v == null ? null : 'db', cut: cut };
       }
-      // Either the game answered without the money group, or nothing answered at all. Ask the save
-      // directly rather than reporting "cannot say" when a saved figure does exist.
+      // No money group or no answer at all: ask the save directly.
       const v = currency === 'fame'
         ? finite((host.players.stats(steamId) || {}).FamePoints)
         : finite((host.players.finances(steamId) || {})[currency === 'gold' ? 'gold' : 'bank']);
       return { have: v, source: v == null ? null : 'db', cut: cut };
     }
 
-    /**
-     * The affordability gate, in one place because both call sites must answer it identically.
-     *
-     * Returns `null` to let the claim through, or `{ have, source }` to refuse.
-     *
-     * **Stale is not acceptable for taking money — but the two ways of being wrong are not equally
-     * expensive, and that is what decides the `'db'` case.** The charge is a DELTA
-     * (`#ChangeCurrencyBalance Normal -N`), so a stale reading can never make this plugin take the
-     * wrong AMOUNT; it can only open or close the gate wrongly. Letting a stale-poor player through
-     * does not fail safe: the game permits a negative bank balance (observed down to −1750), so the
-     * kit is handed over on credit and cannot be taken back. Refusing a stale-rich player costs a
-     * retry after the next save, and the message says which figure was used so they are not left
-     * guessing. So a saved figure that is short still refuses, out loud.
-     */
+    // The affordability gate for both call sites: `null` lets the claim through, `{ have, source }`
+    // refuses. The charge is a delta, so a stale figure cannot take the wrong amount, but the game
+    // allows a negative balance, so a saved figure that is short still refuses, out loud.
     async function affordGate(steamId, cost) {
       const bal = await balanceOf(steamId, cost.currency);
-      // BEFORE the figure, because the figure is what is in doubt. A cut roster means this player may
-      // be in the world while the payload says they are not, so the saved balance beside it is not a
-      // reading of anything current. The manager already refuses an AREA action over a world it could
-      // not enumerate rather than narrowing to what was visible; this is that rule on the one list a
-      // price is decided against. Refusing costs a retry and says so; charging on it is the stale
-      // balance with nothing anywhere complaining.
+      // A cut roster refuses before the figure is looked at: the figure is what is in doubt.
       if (bal.cut) return { cut: true, have: bal.have, source: bal.source };
       if (bal.have == null) return null;                       // cannot say — the charge decides
       if (bal.have >= Number(cost.amount)) return null;
@@ -839,44 +592,17 @@ module.exports = {
       pool: poolWord(currency, lang),
       asof: short.source === 'db' ? msgText('asofSave', lang) : '',
     });
-    /**
-     * Did that bridge call actually reach the game?
-     *
-     * `host.server.command` has TWO ways of not working and they are not the same answer:
-     *
-     *   { ok: false }                  the bridge refused, or is not there. It did not run.
-     *   { ok: true, confirmed: false } manager 5.x / bridge 2.x. Nobody was online, the owner has
-     *                                  `allowNoExecutor` on, so the bridge handed the command to
-     *                                  the game's STATIC entry point — which returns void. That
-     *                                  says "handed over" and nothing more: not that the game
-     *                                  accepted it, not even that it recognised it.
-     *
-     * Everything here charges players or spends a one-time claim on the strength of that answer, so
-     * the second one cannot be read as success. `confirmed` is ABSENT on every executor-backed call
-     * (which is every call on a server with somebody on it), and absent is a real confirmation —
-     * only an explicit `false` is the unverifiable case, so this stays correct against an older
-     * manager that never sends the field.
-     */
+    // Did that bridge call reach the game? `{ ok: false }` did not run; `confirmed: false` went to the
+    // game's static entry point on an empty server and returned nothing, so it is not a success.
+    // `confirmed` absent (any call with an executor, or an older manager) is a real confirmation.
     const cmdOutcome = (r) => (!r || r.ok === false) ? 'refused' : (r.confirmed === false ? 'unconfirmed' : 'ok');
 
-    /**
-     * Take the price. Returns `{ ok, why }` — `why` is 'refused' or 'unconfirmed' when it did not.
-     *
-     * The result used to be thrown away. `host.server.command` RETURNS false when the bridge refuses
-     * or is offline — it does not throw — so a charge that never landed looked exactly like one that
-     * did, and the player kept a kit they had not paid for. Silently, every time.
-     *
-     * Unlike a rental, this cannot be undone: the items are already in their inventory and taking
-     * them back is not something to do automatically. So the honest thing is to KNOW, and to put it
-     * where an admin will see it — the caller logs it, alerts, and marks the delivery unpaid in the
-     * activity log so it can be reconciled by hand.
-     */
+    // Take the price: `{ ok, why }`, `why` 'refused' or 'unconfirmed'. A failed charge returns rather
+    // than throws, and the kit is already delivered, so the caller logs, alerts and marks it unpaid.
     async function charge(steamId, cost) {
       const amt = Math.abs(Number(cost.amount) || 0); if (amt <= 0) return { ok: true, why: null };
       let cmd = null;
-      // A DELTA, never an absolute set. That is what keeps a stale reading out of the amount: the
-      // game applies `-N` to whatever the balance really is at that instant, so this plugin never
-      // has to compute a new balance from a figure it read earlier.
+      // A delta, never an absolute set, so a stale reading never decides the amount.
       if (cost.currency === 'gold') cmd = `#ChangeCurrencyBalance Gold -${amt} ${steamId}`;
       else if (cost.currency === 'fame') cmd = `#ChangeFamePoints -${amt} ${steamId}`;
       else if (cost.currency === 'money') cmd = `#ChangeCurrencyBalance Normal -${amt} ${steamId}`;
@@ -890,21 +616,12 @@ module.exports = {
         return { ok: false, why: 'refused' };
       }
     }
-    /**
-     * One place to say "they were not charged", so both call sites report it the same way.
-     *
-     * The two failures need different words. A REFUSED charge definitely did not happen. An
-     * UNCONFIRMED one may well have — the debit went to the game's static dispatch on an empty
-     * server and there is no return value to read — so telling an admin it "did NOT go through"
-     * would send them to reverse a charge that might have landed. Both are worth an alert; only one
-     * of them is a fact.
-     */
+    // "They were not charged", said the same way from both call sites: a refused charge did not
+    // happen, an unconfirmed one may have, so the admin is told to check before reversing anything.
     function reportUnpaid(steamId, name, cost, what, why) {
-      // Naming the pool is not decoration: an owner reconciling this by hand has to know which
-      // balance to look at, and "500 money" does not say whether that is the bank account or gold.
+      // The pool is named so whoever reconciles it knows which balance to look at.
       const price = `${Math.abs(Number(cost.amount) || 0)} ${cost.currency} (${poolEn(cost.currency)})`;
       if (why === 'unconfirmed') {
-        // Nobody online: the charge went out with no answer, so it may or may not have been taken.
         host.logger.warn(`${name || steamId} received "${what}"; the ${price} charge could NOT BE CONFIRMED. Check their balance before reversing anything.`);
       } else {
         host.logger.warn(`${name || steamId} received "${what}" but the ${price} charge failed. Reconcile by hand if needed.`);
@@ -932,31 +649,14 @@ module.exports = {
     const atOf = (rec) => (rec && typeof rec === 'object') ? Number(rec.at || 0) : Number(rec || 0);
     const nameOf = (rec) => (rec && typeof rec === 'object') ? (rec.name || '') : '';
 
-    // ── the per-player ledger: claims, claim counts, group picks, saved positions, welcome times ──
-    //
-    // These used to be one store key EACH (`claim:<id>:<sid>`, `count:…`, `group:…`, `pos:…`,
-    // `wmsg:…`), and the store rewrites its whole file on every `set`. So one paid kit read that file
-    // three to six times and rewrote it up to five, and clearing the claims list rewrote it once per
-    // key. They now live together under ONE key, held in memory and written back once per operation
-    // — synchronously, before the operation reports anything, so a claim that was recorded is on disk
-    // exactly as before. The key names inside are unchanged.
-    //
-    // Upgrading: the old per-player keys are read once and carried into the ledger, which is written
-    // straight away. They are left where they are rather than deleted one rewrite at a time; nothing
-    // reads them once the ledger exists.
-    //
-    // ⚠ "The store could not be read" and "the store is empty" look the same from here — both come
-    // back `{}`, and the store then refuses to write, so nothing on disk is lost. Until the ledger has
-    // been confirmed ON DISK every read asks the store again and merges what it finds, so a store
-    // that was locked at boot and readable a minute later still has its old claims honoured. A
-    // count keeps the higher of the two figures and a claim the later time: the merge errs towards
-    // "already claimed", never towards a second one.
+    // ── the per-player ledger: claims, counts, group picks, saved positions, welcome times ──
+    // One store key held in memory and written once per operation, before it reports anything (one
+    // key each used to rewrite the store file up to five times per kit). Old per-player keys are
+    // carried in once. An unreadable store also reads `{}`, so until the ledger is confirmed on disk
+    // every read merges the store again; the merge errs towards "already claimed".
     const LEDGER_KEY = 'ledger';
-    // ⚠ **THIS IS AN ALLOW-LIST AND A NEW KIND OF ENTRY HAS TO BE ADDED TO IT.** `mergeFrom` drops
-    // anything it does not match, so an entry written under a prefix that is not here is saved,
-    // read back, and silently discarded on the next merge — which is every restart. `var:` is the
-    // per-player place in a kit's variant rotation, and without it a rotating kit would hand every
-    // player the first variant for ever, resetting on each boot, with nothing to see.
+    // An allow-list: `mergeFrom` drops any other prefix on the next restart. `var:` is the place in
+    // a kit's variant rotation.
     const LEDGER_ENTRY = /^(claim|count|group|pos|wmsg|var):/;
     const WELCOME_MIN_GAP_MS = 5 * 60 * 1000;
     const ledger = (() => {
@@ -1069,21 +769,10 @@ module.exports = {
       return fill(w.s, { s });
     }
     // ── time windows ─────────────────────────────────────────────────────────────
-    //
-    // "From when to when is this available" — a weekend kit, a command that stops overnight, a
-    // happy hour. The evaluator is the MANAGER'S (`host.time`), shared with Vehicle Rental, so a
-    // window written on one tab means exactly what it means on the other. It runs on the SERVER'S
-    // WALL CLOCK, never the game's day/night cycle; the full argument is in the manager's
-    // `timeWindows.js` and the short version is on every screen and in every refusal.
-    //
-    // A window lives on a command or a pack as `windows: [ { days, from, to, tz } ]`. It is NOT in
-    // the shipped defaults, and that is deliberate: an absent key reads as an empty list, an empty
-    // list is always open, and so every config ever written keeps behaving exactly as it does — with
-    // `payload/config.json` and `DEFAULTS` still identical, which `check-plugin-balance` requires.
-    //
-    // On a manager too old to evaluate one, a CONFIGURED window is treated as CLOSED, not ignored.
-    // The alternative is a weekend-only kit handed out every day of the week with nothing to show
-    // for it; this way an owner hears about it the first morning.
+    // When a command or pack is available, on the server's wall clock, through the manager's own
+    // evaluator (`host.time`, shared with Vehicle Rental). `windows: [ { days, from, to, tz } ]` is
+    // not in the shipped defaults: absent is an empty list, always open. A manager too old to
+    // evaluate one treats a configured window as closed, not ignored.
     let _warnedNoTimeApi = false;
     function timeApi() {
       const t = host.time;
@@ -1096,18 +785,8 @@ module.exports = {
       return null;
     }
     const hasWindows = (e) => !!(e && Array.isArray(e.windows) && e.windows.length);
-    /**
-     * Tidy a window list on the way IN, before it is stored.
-     *
-     * A different job from `host.time.validate()`, which refuses what cannot be read: this fixes what
-     * is merely untidy — `days` out of order, a day listed twice, `"3"` where a number was meant,
-     * whitespace around a time. The panel sends clean data; a config hand-edited, copied from another
-     * server or written by an older panel does not, and each of those would otherwise reach an owner
-     * as a kit that quietly stopped being claimable.
-     *
-     * All seven days is the same as none — both mean every day — so it is stored in the empty form,
-     * leaving one representation rather than two that have to agree.
-     */
+    // Tidy a window list before it is stored (days out of order or twice, "3", whitespace), for a
+    // config edited by hand or by an older panel. All seven days is stored as none: both mean every day.
     function normalizeWindows(list) {
       if (!Array.isArray(list)) return [];
       return list.map((w) => {
@@ -1115,8 +794,7 @@ module.exports = {
         const days = [];
         (Array.isArray(w.days) ? w.days : []).forEach((d) => {
           const n = Number(d);
-          // Positive form: every comparison against NaN is false, so `n < 1 || n > 7` would let one
-          // through. That shape has cost this project six separate bugs elsewhere.
+          // Positive form: `n < 1 || n > 7` would let a NaN through.
           if (Number.isInteger(n) && n >= 1 && n <= 7 && days.indexOf(n) < 0) days.push(n);
         });
         days.sort((a, b) => a - b);
@@ -1175,49 +853,20 @@ module.exports = {
       return fill(wait ? w.windowServerIn : w.windowServer, { when, zone: zone || w.zoneLocal, wait });
     }
 
-    // ── …and the OTHER clock: the game's own time of day ─────────────────────────────────────────
-    //
-    // A second, independent window, and the two answer different questions. `windows` above is the
-    // SERVER'S wall clock — days of the week, dates, "a weekend kit", "evenings" — and `gameTime`
-    // here is the hour it is IN THE GAME, which is the only way to say "only at night". Neither can
-    // say what the other says: SCUM has a time of day and no day of the week at all, and the server
-    // clock knows nothing about a world running at eight game hours to the real one.
-    //
-    // They are ANDed. Each is a restriction, and any other composition is a surprise.
-    //
-    // ⚠ **AND THEY FAIL IN OPPOSITE DIRECTIONS, WHICH LOOKS INCONSISTENT AND IS NOT.** A wall clock
-    // is arithmetic on something that is always there, so a window that cannot be read means
-    // something is broken and CLOSED is the loud, safe direction — that is `timeWindows.js`'s own
-    // rule and it is right. The game's clock comes from the bridge's `live` module, and every bridge
-    // module SHIPS OFF: "cannot be read" is the ORDINARY state of a server whose owner has not
-    // switched that group on. Closing there would silently disarm every kit with a night window on
-    // most servers on the day they updated, with nothing anywhere saying why.
-    //
-    // So an unreadable game clock means the window is **NOT APPLIED** — the kit behaves exactly as it
-    // did before anybody set one — and that state is said out loud, every round, on the panel, in
-    // the log and through `/status`. **"Closed" and "not being applied" must never read as the same
-    // sentence**, which is why `closedGame` exists beside `closed` and why `gameWindowState()`
-    // answers three states rather than a boolean.
+    // ── the other clock: the game's own time of day ──────────────────────────────
+    // `gameTime` is the hour in the game ("only at night"), ANDed with `windows`. An unreadable game
+    // clock (the bridge module ships off) means the window is not applied, said on the panel, in the
+    // log and through `/status`, never read as closed: hence three states, not a boolean.
     const nzNum = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
     // The clock comes from the bridge's Live player data module; both switches below are reads.
     const NO_GAME_CLOCK = 'the game clock is unreadable. Turn on "Read live player data" and '
       + '"Time of day and day length" in the SSA Bridge.';
-    // Twenty seconds, for the reason Loot Zones keeps its own reading that long: at the default day
-    // speed of 8 game hours to the real one a game hour is 7.5 real minutes, so twenty seconds is
-    // 0.044 of an hour — far finer than the whole hours a window is written in, and it turns a read
-    // per claim (and per `/help` row) into one per burst.
+    // Twenty seconds is 0.044 of a game hour at the default speed: one read per burst, not per claim.
     const GAME_CLOCK_MS = 20000;
     let gameClockAt = 0;
     let gameClockWas = null;
-    /**
-     * `{ hour, unit, speed, speedUnit }`, or `{ unknown, why }`. Never throws, never blocks on a
-     * bridge that is not there.
-     *
-     * ⚠ **"NOTHING CAME BACK" IS NOT MIDNIGHT.** The world payload answers an object carrying a
-     * `note` when the module's world groups are off or the weather controller is not in the world
-     * yet — both perfectly ordinary, neither of them a time. A missing `timeOfDay` is `unknown` and
-     * never 0, which would otherwise put every "at night" kit permanently into the small hours.
-     */
+    // `{ hour, unit, speed, speedUnit }` or `{ unknown, why }`; never throws. A missing `timeOfDay`
+    // is unknown, never 0 (midnight).
     async function gameClock() {
       if (gameClockWas && Date.now() - gameClockAt < GAME_CLOCK_MS) return gameClockWas;
       let w = null;
@@ -1226,12 +875,10 @@ module.exports = {
         if (typeof f === 'function') w = await Promise.resolve(f.call(host.bridge)).catch(() => null);
       } catch (e) { w = null; }
       const hour = w ? nzNum(w.timeOfDay, NaN) : NaN;
-      // Positive form. Every comparison against NaN is false, so the negated range test would let a
-      // NaN hour straight through — the shape this project has paid for six times over.
+      // Positive form, so a NaN hour cannot pass.
       const v = (Number.isFinite(hour) && hour >= 0 && hour < 24.0001)
         ? { hour, unit: 'game-hours', speed: nzNum(w.timeSpeed, null), speedUnit: 'game-hours-per-real-hour' }
-        // The module's own sentence wherever it gave one: it is better than ours and it names the
-        // switch that is off.
+        // The module's own sentence when it gave one: it names the switch that is off.
         : { unknown: true, why: (w && typeof w.note === 'string' && w.note.trim()) ? w.note.trim() : NO_GAME_CLOCK };
       gameClockWas = v;
       gameClockAt = Date.now();
@@ -1240,44 +887,19 @@ module.exports = {
     /** Whatever the last reading was, without asking. `null` before the first one has ever landed. */
     const gameClockCached = () => gameClockWas;
 
-    /**
-     * Tidy a game window on the way in — the sibling of `normalizeWindows` above, and the same job:
-     * fix what is merely untidy so a config hand-edited, copied from another server or written by an
-     * older panel does not reach an owner as a kit that quietly stopped being claimable.
-     *
-     * `enabled` is read by KEY PRESENCE and `=== true`, so a window that has never been switched on
-     * stays off, and the two hours are whole numbers in 0..24 because that is what a window can be
-     * written in and what a screen can show.
-     */
+    // Tidy a game window before it is stored: `enabled` only when `=== true`, whole hours in 0..24.
     function normalizeGameTime(g) {
       if (!g || typeof g !== 'object') return g;
       const h = (v, d) => Math.max(0, Math.min(24, Math.round(nzNum(v, d))));
       return { enabled: g.enabled === true, fromHour: h(g.fromHour, 0), toHour: h(g.toHour, 24) };
     }
-    /**
-     * Tidy a variant list on the way in.
-     *
-     * The weight is the one field that has to survive being typed: a key that was never written, or
-     * one holding nothing at all, becomes 1 — an equal share, which is what somebody who never
-     * touched it meant — while a 0 somebody really typed is kept and means "never comes up".
-     *
-     * ⚠ **`Number('')` IS 0, AND SO IS `Number('  ')`.** Not NaN, which is what a finiteness test is
-     * written expecting — so the obvious version of this function turns a key holding an empty
-     * string into a considered zero, and a variant that nobody meant to switch off never comes up
-     * again, silently, for as long as that config lives. It is the same trap that read an empty
-     * coordinate box as the island's origin. The emptiness is tested BEFORE the conversion, because
-     * afterwards there is nothing left to tell an empty box from a typed nought.
-     *
-     * Positive form throughout, so a NaN cannot slip past a range test and become a share of the
-     * pool.
-     */
+    // Tidy a variant list before it is stored. The weight is read by `readWeight` (an unwritten or
+    // empty weight is 1, a typed 0 is kept; `Number('')` is 0, so emptiness is tested first).
     function normalizeVariants(list) {
       if (!Array.isArray(list)) return [];
       return list.map((v, i) => {
         if (!v || typeof v !== 'object') return v;
-        // THE one reading, not a second copy of it — see `readWeight`, which is where the rule and
-        // the reasoning live. This route's job is to write the tidied value back, not to decide
-        // what it is.
+        // The one reading, not a second copy of it.
         const weight = readWeight(v);
         return Object.assign({}, v, {
           id: String(v.id || ('v' + (i + 1))),
@@ -1297,28 +919,18 @@ module.exports = {
     function gameWindowOf(entry) {
       const g = entry && entry.gameTime;
       if (!g || typeof g !== 'object' || g.enabled !== true) return { on: false };
-      // Whole game hours: a window is written in them, and a fractional one cannot be put on a
-      // screen in a way anybody can act on.
+      // Whole game hours, as a window is written.
       const h = (v, d) => Math.max(0, Math.min(24, Math.round(nzNum(v, d))));
       return { on: true, from: h(g.fromHour, 0), to: h(g.toHour, 24) };
     }
     /** `21:00` out of a whole game hour, for a sentence somebody reads. */
     const gameHHMM = (h) => `${String(Math.max(0, Math.min(24, Math.round(nzNum(h, 0)))) % 24).padStart(2, '0')}:00`;
-    /**
-     * THREE states, never two: `open`, `closed`, and `blind` — the window is set and is NOT being
-     * applied because nothing could say what time it is in game.
-     *
-     * `clock` is passed IN rather than read here, because this is called from `blockReason`, which
-     * `/help` runs with no `await` available to it and which must never touch the bridge — one
-     * `/help` runs every provider on the server. The claim path hands it a freshly awaited reading;
-     * `/help` hands it the cache, which is at most twenty seconds old and is a status line rather
-     * than a charge.
-     */
+    // Three states: open, closed, and blind (set but not applied: no game clock). `clock` is passed
+    // in because `blockReason` runs synchronously from `/help`, which hands it the cache.
     function gameWindowState(entry, clock) {
       const win = gameWindowOf(entry);
       if (!win.on) return { applied: false, open: true, set: false };
-      // 0–24 and from == to are both "all day" rather than "never": the second is a typo an owner
-      // makes once, and reading it as an empty window disarms the kit for ever with no message.
+      // 0–24 and from == to are both "all day", never "never".
       if (win.from === win.to || (win.from === 0 && win.to === 24)) return { applied: false, open: true, set: true, whole: true, win };
       if (!clock || clock.unknown) {
         return { applied: false, open: true, set: true, blind: true, win, why: (clock && clock.why) || NO_GAME_CLOCK };
@@ -1331,70 +943,24 @@ module.exports = {
     function gameWindowWhy(entry, clock, lang) {
       const st = gameWindowState(entry, clock);
       if (st.open) return '';
-      // The hour it is NOW belongs in the sentence: a game clock runs at the server's own multiplier,
-      // so "from 21:00" alone tells a player nothing about how long they have to wait. The speed is
-      // named when the bridge gave it, because that is the only thing that turns the gap into
-      // minutes somebody can plan around.
-      // Both halves are the owner's words (`windowGame`, `windowGameSpeed`), because the player reads
-      // this inside their `closedGame` line and a translated sentence with English in the middle is
-      // not translated.
+      // The game hour now and the day speed belong in the sentence: the game clock runs at the
+      // server's multiplier. Both halves are the owner's words (`windowGame`, `windowGameSpeed`).
       const speed = Number(st.speed) > 0 ? fill(msgText('windowGameSpeed', lang), { speed: st.speed }) : '';
       return fill(msgText('windowGame', lang), { from: gameHHMM(st.win.from), to: gameHHMM(st.win.to), now: gameHHMM(st.hour), speed });
     }
     /** The one sentence either clock gives for a refusal, whichever of the two is doing it. */
     const anyWindowWhy = (entry, clock, lang) => windowWhy(entry, lang) || gameWindowWhy(entry, clock, lang);
 
-    // ── kit variants ─────────────────────────────────────────────────────────────────────────────
-    //
-    // "Once it gives this, then that", and "what the chance is of what it gives" — the owner asked
-    // for both in one sentence, and they are two different mechanisms, so there is one list and two
-    // modes rather than two features.
-    //
-    //   `random`  weights. A variant's share is its own weight over the total of the ones that can
-    //             come up. The panel shows the weight AND the percentage it works out to, live,
-    //             because a weight on its own is a number with no meaning — 3 is 75% beside a 1 and
-    //             3% beside a 97.
-    //   `rotate`  in turn, down the list, and **per player**. A server-wide turn order hands one
-    //             player the same variant twice whenever somebody else claims in between, which is
-    //             not what "once this, then that" means to the person receiving it.
-    //
-    // ⚠ **A VARIANT IS ADDED TO THE KIT, NEVER A REPLACEMENT FOR IT.** Three reasons, and the first
-    // is the one that decides it: a kit that has items today and gains its first variant must keep
-    // giving them, and under a replace reading the moment an owner adds one variant every existing
-    // item in that kit stops being handed out — on a live server, silently. Second, "alternatives"
-    // is perfectly expressible under add (leave the kit's own lists empty, which is what somebody
-    // who wants alternatives does anyway) while "a fixed base plus a variable part" cannot be said
-    // at all under replace. Third, one sentence on the screen covers it.
-    //
-    // ⚠ **AND THE SHARE IS NOT AN IMPLICIT ORDER.** Σweight of zero is not "pick the first": it is
-    // "the owner has not said what should come up", so the kit falls back to its own contents, and
-    // a kit with none of those is the ordinary `emptyKit` refusal with the claim and the cooldown
-    // left alone. Choosing the first would be a decision nobody made.
+    // ── kit variants ─────────────────────────────────────────────────────────────
+    // One list, two modes: `random` shares by weight (the panel shows the percentage), `rotate` goes
+    // down the list in turn, per player. A variant is added to the kit's own contents, never a
+    // replacement, so a kit gaining its first variant keeps giving what it gave. Weights summing to
+    // zero fall back to the kit's own contents, never to "the first".
     const VARIANT_MODES = ['random', 'rotate'];
     const variantMode = (pack) => (VARIANT_MODES.indexOf(String(pack && pack.variantMode)) >= 0 ? String(pack.variantMode) : 'random');
-    /**
-     * ⚠ **ONE READING OF A WEIGHT, AND THERE WERE BRIEFLY THREE.**
-     *
-     * A share is read in three places — the panel draws the percentage, the save route tidies what
-     * is stored, and the roll shares the pool out — and they were written separately and disagreed
-     * on two inputs. A weight of `-3` read as "never comes up" on the screen, as an equal share by
-     * the save, and as "never" again by the roll; a `NaN` did the same. A number that means one
-     * thing to the screen and another to the thing the screen is a picture of is the whole of the
-     * *"neco je tam, neco tam a neco tam"* complaint, on a field nobody can check by looking.
-     *
-     * The rule, once:
-     *
-     *   • a key nobody wrote, one holding nothing, and one holding something that is not a number
-     *     at all are all **1** — an equal share, which is what somebody who never touched the box
-     *     meant, and the only reading under which a hand-edited config behaves like a typed one;
-     *   • a **0** somebody really typed is kept, and really does mean never;
-     *   • a NEGATIVE is not a decision either. It becomes 1 rather than 0, because reading it as
-     *     "never" silently switches a variant off over a typo, and an owner who wanted it off has
-     *     both a 0 and a toggle to say so with.
-     *
-     * The panel has its own copy in `varWeight()`, in its own language, and `check-plugin-balance`
-     * drives the two against the same inputs so they cannot drift apart again.
-     */
+    // The one reading of a weight (the save, the roll and, through its twin `varWeight()`, the
+    // panel). Unwritten, empty or not a number is 1; a typed 0 is kept and means never; a negative
+    // is a typo and reads 1. The two copies are driven against the same inputs by a check.
     function readWeight(v) {
       if (!v || typeof v !== 'object') return 1;
       const said = Object.prototype.hasOwnProperty.call(v, 'weight')
@@ -1402,8 +968,7 @@ module.exports = {
         && !(typeof v.weight === 'string' && String(v.weight).trim() === '');
       if (!said) return 1;
       const n = Number(v.weight);
-      // Positive form: every comparison against NaN is false, so this answers 1 for one — which is
-      // the "not a number at all" case above, not a special one.
+      // Positive form: a NaN answers 1.
       return (Number.isFinite(n) && n >= 0) ? Math.min(Math.round(n), 1e6) : 1;
     }
     /** The share this variant takes of the pool. 0 is a real answer and means it never comes up. */
@@ -1414,46 +979,23 @@ module.exports = {
       return raw.filter((v) => v && typeof v === 'object' && v.enabled !== false);
     }
     const VAR_CURSOR = (id, sid) => `var:${id}:${sid}`;
-    /**
-     * Which variant this claim gets — decided BEFORE anything is delivered, because it decides what
-     * is delivered.
-     *
-     * Returns `{ variant, index, mode, total, share }` or `null` for "this kit has no variant to
-     * add", which is every kit written before this feature and every kit whose weights come to
-     * nothing.
-     *
-     * ⚠ **IT DOES NOT ADVANCE THE ROTATION.** `advanceVariant()` does, and it is called at exactly
-     * the point `recordUse` is — after a delivery that really happened. Advancing here would spend a
-     * player's place in the turn order on a kit the bridge refused, which is the same defect as
-     * spending their cooldown on it, and that one has already shipped once.
-     */
+    // Which variant this claim gets, decided before delivery: `{ variant, index, mode, total, share }`
+    // or `null` (no variant to add). It does not advance the rotation: `advanceVariant()` does, where
+    // `recordUse` runs, after a delivery that happened.
     function pickVariant(pack, id, sid) {
       const list = variantsOf(pack);
       if (!list.length) return null;
       const mode = variantMode(pack);
       if (mode === 'rotate') {
-        // The cursor is a COUNT of claims, not an index, so inserting or removing a variant moves
-        // whose turn it is by one rather than resetting everybody to the top of the list.
+        // The cursor is a count of claims, so an edited list shifts the turn by one, never resets it.
         const seen = Math.max(0, Number(ledger.get(VAR_CURSOR(id, sid), 0)) || 0);
         const index = seen % list.length;
         return { variant: list[index], index, mode, total: list.length, share: null };
       }
       const total = list.reduce((a, v) => a + variantWeight(v), 0);
       if (!(total > 0)) return null;          // positive form; nothing can come up, so nothing does
-      /**
-       * ⚠ **A ZERO-WEIGHT ENTRY IS SKIPPED OUTRIGHT, NEVER "STEPPED OVER".**
-       *
-       * The obvious walk subtracts each weight and takes the first entry that drives the running
-       * total to nought or below — and that hands a roll of exactly 0 to whatever sits FIRST in the
-       * list, weight or no weight, because subtracting 0 leaves the total at 0 and the test fires.
-       * A variant an owner switched off by setting its chance to 0 would then come up after all,
-       * once in about nine quadrillion claims: never on any server, and reliably in the one place a
-       * rule like this is read rather than run. `Math.random()` really does return 0.
-       *
-       * Comparing BEFORE subtracting, and skipping a weight of 0 before comparing at all, has
-       * neither hole: `roll` is in `[0, total)`, every entry that can be reached has a weight above
-       * zero, and `0 < w` is true for the first of them.
-       */
+      // A zero weight is skipped outright and the roll compared before subtracting, so a roll of
+      // exactly 0 cannot hand a switched-off first variant out.
       let roll = Math.random() * total;
       let last = null;
       for (let i = 0; i < list.length; i++) {
@@ -1463,17 +1005,11 @@ module.exports = {
         if (roll < w) return last;
         roll -= w;
       }
-      // Floating-point rounding can leave a hair of `roll` after the last subtraction. The last
-      // entry that COULD have come up is the honest answer, and `last` is never null here because
-      // `total > 0` means at least one entry has a weight.
+      // Rounding can leave a hair of `roll`: the last entry that could come up (never null here).
       return last;
     }
-    /**
-     * One step of the turn order, for one player — only ever called after a delivery that happened.
-     *
-     * The id is the PACK's, the same string `recordUse` keys a claim by, so resetting a player's
-     * claims and resetting their place in the rotation are the same gesture and cannot come apart.
-     */
+    // One step of a player's turn order, after a delivery that happened. Keyed by the pack id like
+    // `recordUse`, so resetting claims resets the rotation too.
     function advanceVariant(pack, id, sid) {
       if (variantMode(pack) !== 'rotate') return;
       if (!variantsOf(pack).length) return;
@@ -1734,50 +1270,21 @@ module.exports = {
       const id = packId(pack, i);
       // The language this player reads, for every line below.
       const lang = langOf(steamId);
-      // ── WHICH VARIANT, DECIDED HERE AND SPENT LATER ───────────────────────────────
-      //
-      // First, because the variant decides what is delivered and every fuse below has to judge what
-      // will REALLY be handed over — a kit whose own lists are empty and whose variant carries the
-      // items is not an empty kit, and the empty-kit refusal one paragraph down would otherwise
-      // turn every alternatives-style kit into "not ready yet".
-      //
-      // ⚠ **AND THE TURN ORDER IS NOT ADVANCED HERE.** `advanceVariant` is called beside
-      // `recordUse`, after a delivery that actually happened, for exactly the reason the cooldown
-      // is recorded there: a claim the bridge refused must cost the player nothing, and a place in
-      // a rotation is something they paid for with a claim. Advancing at the moment of the roll
-      // would have been the same defect as the cooldown one this plugin has already shipped once,
-      // on a piece of state nobody would think to look at.
+      // The variant first: every fuse below judges what will really be handed over. The turn order
+      // advances beside `recordUse`, after a delivery that happened, never here.
       const chosen = pickVariant(pack, id, steamId);
       const given = resolvePack(pack, chosen);
       if (chosen) {
         host.logger.debug(`"${pack.name || id}" for ${name || steamId}: variant "${(chosen.variant && chosen.variant.name) || ('#' + (chosen.index + 1))}" `
           + `(${chosen.mode === 'rotate' ? `turn ${chosen.index + 1} of ${chosen.total}` : `${Math.round((chosen.share || 0) * 100)}% chance`})`);
       } else if (Array.isArray(pack.variants) && pack.variants.length) {
-        // Variants exist and not one of them can come up — every weight zero, or every one switched
-        // off. The kit falls back to its own contents, which may well be enough; if it has none, the
-        // empty-kit refusal below is reached and the claim is not spent. Said out loud either way,
-        // because from a player's side a kit quietly giving only its base is indistinguishable from
-        // one whose variants are working.
+        // No variant can come up: the kit falls back to its own contents, and it is said out loud.
         // Every variant is switched off or has a chance of 0, so only the kit's own contents were given.
         host.logger.warn(`"${pack.name || id}" has ${pack.variants.length} variant(s) and none of them can be picked. Switch one on or raise its chance.`);
       }
-      // ── A KIT WITH NOTHING IN IT IS REFUSED, BEFORE ANYTHING ELSE HAPPENS ──────────
-      //
-      // The two fuses below — "nothing spawned" and "every action refused" — both need something to
-      // have been ATTEMPTED. A kit with no items, no vehicles, no containers and no actions attempts
-      // nothing, so neither fires, and the player is charged nothing, told "Enjoy your starter pack",
-      // given nothing, and has their claim and their cooldown spent on it. A one-a-day kit costs them
-      // the day.
-      //
-      // It is not a hypothetical shape: it is what an empty kit an owner has not finished filling in
-      // looks like, and the answer a player deserves is that it is not ready, not a thank-you note.
-      // Refusing here also leaves `recordUse` unreached, so the claim and the cooldown survive for
-      // when the kit really has something in it.
-      //
-      // ⚠ **IT JUDGES `given`, NOT `pack`, AND THAT IS THE WHOLE OF IT.** A kit whose own lists are
-      // empty and whose variants carry the items is the natural way to write "one thing OR another",
-      // and judging the raw pack refuses every one of them with "it is not ready yet" — a sentence
-      // about an owner who has done nothing wrong, on the shape the variants feature exists for.
+      // An empty kit is refused before anything else: the fuses below need something attempted, so it
+      // would otherwise spend the claim and cooldown on nothing. It judges `given` (with the variant),
+      // not `pack`, so a kit whose variants carry the items is not empty.
       const packText = (a) => String((a && (a.cmd || a.command)) || (typeof a === 'string' ? a : '')).trim();
       const hasSomething = (given.items || []).some((it) => it && it.item)
         || (given.vehicles || []).some((v) => v && v.code)
@@ -2145,22 +1652,9 @@ module.exports = {
         } finally { inFlight.delete(lockKey); }
       };
     }
-    /**
-     * Where ONE player stands with one pack or command, for the built-in `/help`.
-     *
-     * The Discord menu has shown this for a long time — each kit's row reads "on cooldown, 3h left"
-     * before anybody picks anything — and in the game the only way to find out was to type the
-     * command and be refused. On a one-a-day kit the attempt IS the thing being rationed, so the
-     * answer cost the player the thing they were asking about.
-     *
-     * It reuses `blockReason` rather than restating any of it: a second reading of "may this player
-     * have this" is a second set of rules to drift, and the whole design of `claimPack` is that
-     * there is one. Everything it touches is memory (the ledger) or arithmetic — no game DB, no
-     * bridge — because one `/help` runs every provider on the server.
-     *
-     * A refusal we cannot put into words is left UNANSWERED (`why: ''` is not a shape the dispatcher
-     * accepts), which reads as "could not be checked" rather than as "go ahead".
-     */
+    // Where one player stands with one pack or command, for `/help`, so they need not spend a claim
+    // to find out. It reuses `blockReason` and touches only memory, never the game DB or the bridge.
+    // A refusal without words is left unanswered, which reads "could not be checked".
     function statusFor(entry, id, isCommand) {
       return ({ steamId }) => {
         const sid = String(steamId || '');
@@ -2556,20 +2050,8 @@ module.exports = {
       const state = t.isOpen(w);
       res.json({ supported: true, text: t.describe(w), open: !!state.open, why: state.why, errors: v.errors });
     });
-    /**
-     * A caller's body laid over what is already STORED, one level deep.
-     *
-     * ⚠ **A SECTION NOBODY SENT IS NOT A SECTION TO RESET.** Every key below is rebuilt from the
-     * body — `commands: Array.isArray(b.commands) ? b.commands : []` and its eleven siblings — so a
-     * body naming ONE key replaces all the others. A `{"commandPrefix":"!"}` PATCH deletes every
-     * command, every kit, the welcome message and every translated line, and answers `ok: true`.
-     * The panel POSTs the whole object so nothing has done it yet; a script or a future partial save
-     * would, and the loss has no symptom until somebody reopens the tab.
-     *
-     * By KEY PRESENCE, never truthiness — `"commands": []` is an owner who deleted every command and
-     * must stay empty, which is the same rule `withDefaults` already follows one layer up. An ARRAY
-     * replaces rather than merging: merging two command lists by index is never what was meant.
-     */
+    // A body laid over what is stored, one level deep, so a body naming one key does not reset every
+    // other section. By key presence, never truthiness; an array replaces rather than merging.
     function overlay(stored, body) {
       const out = Object.assign({}, (stored && typeof stored === 'object') ? stored : {});
       if (!body || typeof body !== 'object') return out;
