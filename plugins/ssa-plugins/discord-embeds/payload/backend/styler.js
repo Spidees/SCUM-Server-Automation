@@ -185,20 +185,10 @@ module.exports = {
     }
     const itemName = (code) => (code ? (host.items.name(code) || String(code)) : null);
     /**
-     * A KILLER or a VICTIM, which is not an item code and must not be resolved as one.
-     *
-     * A kill event carries either a player's name or a spawn class with its runtime instance number
-     * — `BP_Guard_Lvl_5_C_2146943462`, `BP_Bear_C_2147201044` — and `base()` copies whatever it is
-     * straight into `{killerName}` / `{victimName}`. So every kill by or of anything that is not a
-     * player reached Discord as that raw string, and turning this plugin's styling on made the kill
-     * feed WORSE than the manager's built-in one, which has always printed "Guard (Lvl 5)".
-     *
-     * `items.name()` is the wrong resolver here — it answers about an item code, and a player's name
-     * is not one. `items.actorName()` is the rule that tells the two apart, and it is the same rule
-     * the built-in feed uses, so both name the same kill the same way.
-     *
-     * Guarded rather than called outright: a host without the method (anything older than 5.3.0, or
-     * a mock) simply keeps the raw value it always had. A player name comes back untouched either way.
+     * A KILLER or a VICTIM, which is not an item code and must not be resolved as one: a kill carries a
+     * player's name or a spawn class with its instance number (`BP_Guard_Lvl_5_C_2146943462`).
+     * `items.actorName()` tells the two apart, the same rule the built-in kill feed uses; a host without
+     * it (older than 5.3.0, or a mock) keeps the raw value. A player name comes back untouched.
      */
     const actorName = (n) => {
       const s = (n == null || n === '') ? '' : String(n);
@@ -386,26 +376,11 @@ module.exports = {
       } catch (e) { host.logger.debug('embedKinds unavailable: ' + e.message); return null; }
     }
 
-    /**
-     * Turn a real embed into an editable template: where a field's text is exactly the value of a
-     * token, write the token back in so the owner can edit it as `{playerName}` rather than a frozen
-     * name. Only whole-value matches, and only values long enough to be unambiguous — a partial
-     * substitution would corrupt text that merely happens to contain "1".
-     */
     // ── turning a captured embed back into an editable template ─────────────────────────────────
-    //
-    // A sample is what the manager SENT: "🛰️ My Server — 43/64 online". What the owner has to edit is
-    // the template behind it: "🛰️ {serverName} — {online}/{max} online". Handing them the sample means
-    // they save 43 as a literal and the embed says 43 forever.
-    //
-    // The old rule got this wrong twice over: it only looked at FIELDS (so the title, description and
-    // author stayed raw no matter what), and it only matched when a token's value was the WHOLE field
-    // value and at least three characters long — which is why a player count of "43" was never a
-    // token, and neither was anything embedded in a sentence.
-    //
-    // The rule now: substitute every token value found anywhere in the text, longest first, and only
-    // on a boundary so "43" cannot be pulled out of "1435". Text already replaced is frozen, so one
-    // token's name can never be eaten by another token's value.
+    // A sample is what the manager SENT ("43/64 online"); the owner edits the template behind it
+    // ("{online}/{max} online"). Every token value found anywhere in the text is substituted, longest
+    // first and only on a boundary, so "43" is not pulled out of "1435"; replaced text is frozen, so one
+    // token's name is never eaten by another token's value.
 
     const RX_ESC = /[.*+?^${}()|[\]\\]/g;
     /**
@@ -707,24 +682,13 @@ module.exports = {
         });
     }
     /**
-     * Resolve {tokens} everywhere the owner can type them — which is everywhere.
-     *
-     * This used to cover the title, description, author name and fields, and nothing else. The
-     * editor offers the same token picker on every text box, so a token written into the message
-     * above the embed, a button's label, a select option or an image URL was sent out verbatim:
-     * players read a literal "{onlineMax}". The list of places was simply shorter than the list of
-     * places you can type.
-     */
-    /**
-     * Trim a resolved model to Discord's limits.
-     *
-     * The limits themselves live in the editor half (`index.js`), which is the funnel every embed
-     * goes through anyway, and are reached through the service rather than copied here. `apiEmbed`
-     * already trims the embed's own fields; this covers what it cannot see — the text above the
-     * message, the controls, and the 6000-per-MESSAGE budget shared across extra embeds.
+     * Trim a resolved model to Discord's limits. The limits live in the editor half (`index.js`), reached
+     * through the service; `apiEmbed` trims the embed's own fields, this covers the text above the
+     * message, the controls and the 6000-per-MESSAGE budget shared across extra embeds.
      */
     const fitLimits = (r) => ((editor && editor.fit) ? editor.fit(r) : r);
 
+    /** Resolve {tokens} everywhere the owner can type them: title, fields, content, buttons, menus, image URLs. */
     function resolveModel(model, m) {
       const r = JSON.parse(JSON.stringify(model || {}));
       const T = (v) => (typeof v === 'string' && v ? resolveTpl(v, m) : v);
@@ -754,23 +718,8 @@ module.exports = {
       return r;
     }
 
-    /**
-     * Apply a saved style to one of the manager's embeds.
-     *
-     * Returns `{ embed, content }`, not just the embed: a Discord message is the embed AND the line
-     * of text above it, and the editor has always had a field for that text. It went nowhere,
-     * because the manager's hook could only hand an embed back — so an owner typed a message, saw
-     * the embed update, and never saw the message. The manager now carries content through, and a
-     * transform that returns the envelope shape gets it delivered.
-     *
-     * The FOOTER is deliberately not applied here and never was: the manager stamps its branding
-     * footer on every embed as it sends, so anything set here is overwritten a moment later. The
-     * editor says so rather than offering a field that cannot work.
-     */
     // What the restyling has done since the manager started, per embed kind, for the Activity screen:
-    // how often a saved style was applied, when last, and the last part that could not be applied.
-    // Counters rather than log lines: a kill feed restyles every kill, and one entry per kill would
-    // push everything else out of the log.
+    // counters rather than log lines, because a kill feed restyles every kill.
     const styleCounts = {};
     const styleFailNoted = {};      // kind → the failure text last written to the activity log, and when
     function noteStyle(kind, failed) {
@@ -791,6 +740,11 @@ module.exports = {
       return { enabledKinds, kinds: JSON.parse(JSON.stringify(styleCounts)), labels: Object.assign({}, kindLabels), on: S().styling.enabled };
     };
 
+    /**
+     * Apply a saved style to one of the manager's embeds. Returns `{ embed, content }`: a Discord message is
+     * the embed AND the line of text above it. The FOOTER is not applied: the manager stamps its branding
+     * footer on every embed as it sends, and the editor says so rather than offering a field that cannot work.
+     */
     function applyStyle(embed, kind, ctx) {
       // The master switch: every saved style stays as it is and the manager's own embeds go out
       // untouched until it is on again.
@@ -1142,36 +1096,11 @@ module.exports = {
     });
 
     // ── component actions: a custom-embed button or menu choice runs a command or replies ────────
-    // One dispatcher (no double-registration): match the clicked component to a configured action
-    // across all custom embeds. In-game commands go through host.server.command — a button cannot
-    // bypass that, and the gate below is what decides who may press it.
-    //
-    // The gate is NOT the bridge's licence, and saying so used to be wrong in a way that mattered:
-    // the bridge is free and runs every command with or without one, so a licence has never been
-    // what stands between a Discord button and the game. What does: this plugin only loads with
-    // manager Premium at all, and the role / cooldown / in-flight checks in `actionGate` below.
-    //
-    // SELECT MENUS are handled as well as buttons. The editor has always let you put a menu on a
-    // custom live embed, the preview drew it and the send delivered it — and then a player picking
-    // an option reached nothing here, so Discord showed them "This interaction failed" after three
-    // seconds. Offering a control that answers with an error is worse than not offering it.
-    //
-    // A menu's action is keyed by MENU_ID::OPTION_VALUE, so each option can do something different;
-    // a bare MENU_ID entry is the fallback for "any choice", and {picked} carries the option.
-    /**
-     * Did THIS plugin put that button on the message?
-     *
-     * Only then should it answer. Another plugin's buttons travel through the same interaction
-     * handler, and replying to those would steal the interaction from its real owner — which looks
-     * exactly like the bug this is fixing, only for someone else.
-     */
-    /**
-     * The custom ids a message built from `model` really carries.
-     *
-     * A button or menu left without an id goes out as `btn_<n>` / `select_<n>` (`buildComponents`),
-     * and a Link button carries no id at all. Comparing only the ids an owner TYPED meant a click on
-     * one of those defaults was never recognised as ours.
-     */
+    // One dispatcher across all custom embeds. In-game commands go through host.server.command, and who
+    // may press is decided by `actionGate` (role, cooldown, in-flight), not by the bridge's licence.
+    // SELECT MENUS are handled as well as buttons: an action keyed MENU_ID::OPTION_VALUE is one option's,
+    // a bare MENU_ID is the fallback for any choice, and {picked} carries the option.
+    /** The custom ids a message built from `model` really carries, the defaults `btn_<n>` / `select_<n>` included. */
     function idsOf(model) {
       const out = { buttons: new Set(), menus: new Set() };
       if (!model || typeof model !== 'object') return out;
@@ -1258,18 +1187,9 @@ module.exports = {
       return null;
     }
     /**
-     * Who may use this control, and how often.
-     *
-     * A button whose action is an in-game command runs that command for WHOEVER clicks it — the
-     * editor's own placeholder suggests `#SpawnItem BP_… 1`, so the obvious use is handing something
-     * out. Posted in a public channel that is every member of the server, as many times as they care
-     * to click, and nothing anywhere said so.
-     *
-     * Both limits are OPTIONAL and default to off, because owners already have these buttons
-     * configured and silently locking them would break what they built. What is NOT optional is the
-     * in-flight lock below: pressing a button twice quickly used to run the command twice, which for
-     * a spawn button means two of the item. That one cannot break a legitimate setup — nobody
-     * intends a double-click to count twice.
+     * Who may use this control, and how often. An in-game command runs for WHOEVER clicks; the role and
+     * cooldown limits are OPTIONAL and off by default, so buttons owners already set up keep working.
+     * The in-flight lock is not optional: a double-click must never run a spawn command twice.
      */
     const actionBusy = new Set();      // "user:key" while one is running
     const actionLast = new Map();      // "user:key" → when it last ran
