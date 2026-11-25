@@ -49,7 +49,7 @@
   "pl.raid-window.bridge.switchedOne": "Включена {n} настройка в SSA Bridge",
   "pl.raid-window.bridge.switchedMany": "Включено {n} настроек в SSA Bridge",
   "pl.raid-window.bridge.nothingNeeded": "Менять ничего не пришлось",
-  "pl.raid-window.bridge.cannotRead": "Настройки Bridge не читаются. В «{where}» включи Raid detection и Raid protection control.",
+  "pl.raid-window.bridge.cannotRead": "Настройки Bridge не читаются. В «{where}» включи {raid} и {protect}.",
   "pl.raid-window.bridge.allOn": "Всё, что нужно этому плагину, в SSA Bridge включено.",
   "pl.raid-window.bridge.isOff": "{module}, «{label}» выключено",
   "pl.raid-window.bridge.byHand": "включите «{label}» на карточке {module} в «{where}»",

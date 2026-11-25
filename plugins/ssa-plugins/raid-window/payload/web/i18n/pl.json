@@ -49,7 +49,7 @@
   "pl.raid-window.bridge.switchedOne": "Włączono {n} ustawienie w SSA Bridge",
   "pl.raid-window.bridge.switchedMany": "Włączono ustawienia w SSA Bridge: {n}",
   "pl.raid-window.bridge.nothingNeeded": "Nic nie wymagało zmiany",
-  "pl.raid-window.bridge.cannotRead": "Nie można odczytać ustawień Bridge. W {where} włącz Raid detection i Raid protection control.",
+  "pl.raid-window.bridge.cannotRead": "Nie można odczytać ustawień Bridge. W {where} włącz {raid} i {protect}.",
   "pl.raid-window.bridge.allOn": "Wszystko, czego ta wtyczka potrzebuje, jest włączone w SSA Bridge.",
   "pl.raid-window.bridge.isOff": "{module}, „{label}” jest wyłączone",
   "pl.raid-window.bridge.byHand": "włącz „{label}” na karcie {module} w {where}",

@@ -49,7 +49,7 @@
   "pl.raid-window.bridge.switchedOne": "V Bridge zapnuté {n} nastavenie",
   "pl.raid-window.bridge.switchedMany": "V Bridge zapnutých nastavení: {n}",
   "pl.raid-window.bridge.nothingNeeded": "Nič nebolo treba meniť",
-  "pl.raid-window.bridge.cannotRead": "Nastavenia Bridge sa nedajú prečítať. V {where} zapni Raid detection a Raid protection control.",
+  "pl.raid-window.bridge.cannotRead": "Nastavenia Bridge sa nedajú prečítať. V {where} zapni {raid} a {protect}.",
   "pl.raid-window.bridge.allOn": "Všetko, čo tento plugin potrebuje, je v Bridge zapnuté.",
   "pl.raid-window.bridge.isOff": "{module}, „{label}“ je vypnuté",
   "pl.raid-window.bridge.byHand": "zapni „{label}“ na karte {module} v {where}",

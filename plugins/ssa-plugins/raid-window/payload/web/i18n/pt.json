@@ -49,7 +49,7 @@
   "pl.raid-window.bridge.switchedOne": "Ligada {n} configuração no bridge",
   "pl.raid-window.bridge.switchedMany": "Ligadas {n} configurações no bridge",
   "pl.raid-window.bridge.nothingNeeded": "Nada precisava ser alterado",
-  "pl.raid-window.bridge.cannotRead": "Não é possível ler as definições do Bridge. Em {where}, liga Raid detection e Raid protection control.",
+  "pl.raid-window.bridge.cannotRead": "Não é possível ler as definições do Bridge. Em {where}, liga {raid} e {protect}.",
   "pl.raid-window.bridge.allOn": "Tudo o que este plugin precisa está ligado no bridge.",
   "pl.raid-window.bridge.isOff": "{module}, \"{label}\" está desligado",
   "pl.raid-window.bridge.byHand": "ligue \"{label}\" no cartão {module} em {where}",

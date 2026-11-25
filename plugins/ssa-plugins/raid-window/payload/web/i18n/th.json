@@ -49,7 +49,7 @@
   "pl.raid-window.bridge.switchedOne": "เปิด {n} การตั้งค่าใน bridge แล้ว",
   "pl.raid-window.bridge.switchedMany": "เปิด {n} การตั้งค่าใน bridge แล้ว",
   "pl.raid-window.bridge.nothingNeeded": "ไม่มีอะไรต้องเปลี่ยน",
-  "pl.raid-window.bridge.cannotRead": "อ่านการตั้งค่า bridge ไม่ได้ ใน {where} ให้เปิด Raid detection และ Raid protection control",
+  "pl.raid-window.bridge.cannotRead": "อ่านการตั้งค่า bridge ไม่ได้ ใน {where} ให้เปิด {raid} และ {protect}",
   "pl.raid-window.bridge.allOn": "ทุกอย่างที่ปลั๊กอินนี้ต้องใช้เปิดอยู่ใน bridge แล้ว",
   "pl.raid-window.bridge.isOff": "{module}, \"{label}\" ปิดอยู่",
   "pl.raid-window.bridge.byHand": "เปิด \"{label}\" บนการ์ด {module} ใน {where}",

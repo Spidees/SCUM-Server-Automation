@@ -49,7 +49,7 @@
   "pl.raid-window.bridge.switchedOne": "{n} beállítás bekapcsolva a bridge-ben",
   "pl.raid-window.bridge.switchedMany": "{n} beállítás bekapcsolva a bridge-ben",
   "pl.raid-window.bridge.nothingNeeded": "Semmit sem kellett módosítani",
-  "pl.raid-window.bridge.cannotRead": "A Bridge beállításai nem olvashatók. A(z) {where} alatt kapcsold be: Raid detection és Raid protection control.",
+  "pl.raid-window.bridge.cannotRead": "A Bridge beállításai nem olvashatók. A(z) {where} alatt kapcsold be: {raid} és {protect}.",
   "pl.raid-window.bridge.allOn": "Minden be van kapcsolva a bridge-ben, amire ennek a pluginnak szüksége van.",
   "pl.raid-window.bridge.isOff": "{module}, a „{label}” ki van kapcsolva",
   "pl.raid-window.bridge.byHand": "kapcsold be a „{label}” beállítást a {module} kártyán a {where} alatt",

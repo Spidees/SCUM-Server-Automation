@@ -49,7 +49,7 @@
   "pl.raid-window.bridge.switchedOne": "Bridge'de {n} ayar açıldı",
   "pl.raid-window.bridge.switchedMany": "Bridge'de {n} ayar açıldı",
   "pl.raid-window.bridge.nothingNeeded": "Değiştirilmesi gereken bir şey yoktu",
-  "pl.raid-window.bridge.cannotRead": "Bridge ayarları okunamıyor. {where} içinde Raid detection ve Raid protection control'ü aç.",
+  "pl.raid-window.bridge.cannotRead": "Bridge ayarları okunamıyor. {where} içinde {raid} ve {protect}'ü aç.",
   "pl.raid-window.bridge.allOn": "Bu eklentinin ihtiyaç duyduğu her şey bridge'de açık.",
   "pl.raid-window.bridge.isOff": "{module}, \"{label}\" kapalı",
   "pl.raid-window.bridge.byHand": "{where} altındaki {module} kartında \"{label}\" ayarını aç",

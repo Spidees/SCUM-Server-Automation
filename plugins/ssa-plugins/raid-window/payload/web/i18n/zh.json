@@ -49,7 +49,7 @@
   "pl.raid-window.bridge.switchedOne": "已在 SSA Bridge 中打开 {n} 项设置",
   "pl.raid-window.bridge.switchedMany": "已在 SSA Bridge 中打开 {n} 项设置",
   "pl.raid-window.bridge.nothingNeeded": "没有需要更改的内容",
-  "pl.raid-window.bridge.cannotRead": "无法读取 SSA Bridge 设置。请在「{where}」中打开 Raid detection 和 Raid protection control。",
+  "pl.raid-window.bridge.cannotRead": "无法读取 SSA Bridge 设置。请在「{where}」中打开 {raid} 和 {protect}。",
   "pl.raid-window.bridge.allOn": "本插件需要的所有设置都已在 SSA Bridge 中打开。",
   "pl.raid-window.bridge.isOff": "{module} 的「{label}」已关闭",
   "pl.raid-window.bridge.byHand": "请在「{where}」的 {module} 卡片上打开「{label}」",

@@ -49,7 +49,7 @@
   "pl.raid-window.bridge.switchedOne": "已在 SSA Bridge 中開啟 {n} 項設定",
   "pl.raid-window.bridge.switchedMany": "已在 SSA Bridge 中開啟 {n} 項設定",
   "pl.raid-window.bridge.nothingNeeded": "沒有需要變更的內容",
-  "pl.raid-window.bridge.cannotRead": "無法讀取 SSA Bridge 設定。請在「{where}」中開啟 Raid detection 和 Raid protection control。",
+  "pl.raid-window.bridge.cannotRead": "無法讀取 SSA Bridge 設定。請在「{where}」中開啟 {raid} 和 {protect}。",
   "pl.raid-window.bridge.allOn": "本外掛需要的所有設定都已在 SSA Bridge 中開啟。",
   "pl.raid-window.bridge.isOff": "{module} 的「{label}」已關閉",
   "pl.raid-window.bridge.byHand": "請在「{where}」的 {module} 卡片上開啟「{label}」",

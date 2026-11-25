@@ -12,7 +12,8 @@ module.exports = {
     /**
      * A source that could not answer, as a CODE the tab translates. `text` is the English fallback
      * for an older tab, and for `refused` it is the bridge's own words, which are shown as they are.
-     * `module` is the bridge card's own name, which ships in English on the bridge itself.
+     * `module` is the bridge card's English name and `moduleId` its id, which the tab turns into the
+     * panel's own word for the card.
      */
     function noteFailure(key, q, what) {
       const code = (q && q.code) || 'bridge_off';
@@ -22,7 +23,7 @@ module.exports = {
       else if (code === 'module_off') text = `the bridge's ${shown} module is switched off. The Bridge box on this tab turns it on`;
       else if (code === 'no_module') text = `this server runs an older SSA Bridge with no ${shown} module. Update the bridge`;
       else text = 'the SSA Bridge did not answer';
-      notes[key] = { code, text, module: shown, at: now0() };
+      notes[key] = { code, text, module: shown, moduleId: MODULE_NAME[what] ? what : null, at: now0() };
       if (code === 'bridge_off' || !text) return;
       warnQuietly('note:' + key, `${text}. No new raid evidence can arrive while that is true — nothing is being ended on that account.`);
     }

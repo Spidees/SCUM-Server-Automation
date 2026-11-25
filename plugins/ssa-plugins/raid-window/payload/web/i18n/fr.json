@@ -49,7 +49,7 @@
   "pl.raid-window.bridge.switchedOne": "{n} réglage activé dans le bridge",
   "pl.raid-window.bridge.switchedMany": "{n} réglages activés dans le bridge",
   "pl.raid-window.bridge.nothingNeeded": "Rien n'avait besoin d'être modifié",
-  "pl.raid-window.bridge.cannotRead": "Réglages du Bridge illisibles. Dans {where}, active Raid detection et Raid protection control.",
+  "pl.raid-window.bridge.cannotRead": "Réglages du Bridge illisibles. Dans {where}, active {raid} et {protect}.",
   "pl.raid-window.bridge.allOn": "Tout ce dont ce plugin a besoin est activé dans le bridge.",
   "pl.raid-window.bridge.isOff": "{module}, « {label} » est désactivé",
   "pl.raid-window.bridge.byHand": "activez « {label} » sur la carte {module} dans {where}",

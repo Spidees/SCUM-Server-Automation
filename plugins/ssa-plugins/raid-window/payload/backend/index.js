@@ -601,7 +601,7 @@ module.exports = {
       const m = await protectMaxValue();
       // `limit: null` is "I could not read the card", which is a different fact from a number and
       // must not put one in front of an owner.
-      return { text: said, code: 'range', params: { limit: m.value, setting: m.label, module: m.moduleName } };
+      return { text: said, code: 'range', params: { limit: m.value, setting: m.label, module: m.moduleName, moduleId: 'protect' } };
     }
 
     /**
@@ -702,7 +702,7 @@ module.exports = {
       // `code` is what the tab translates, `cause` the note that explains an unreadable mode, and
       // `text` the English fallback for an older tab.
       if (!canQuery()) {
-        modeInfo = { kind: 'unknown', code: 'unreadable', cause: { code: 'bridge_off', module: MODULE_NAME.protect }, managerClass: null, at: t, text: 'the SSA Bridge did not answer, so the plugin cannot tell which raid protection this server runs. Nothing is pushed until it can' };
+        modeInfo = { kind: 'unknown', code: 'unreadable', cause: { code: 'bridge_off', module: MODULE_NAME.protect, moduleId: 'protect' }, managerClass: null, at: t, text: 'the SSA Bridge did not answer, so the plugin cannot tell which raid protection this server runs. Nothing is pushed until it can' };
         return modeInfo;
       }
       const q = await host.bridge.query('protect', 'manager');
@@ -722,7 +722,8 @@ module.exports = {
       }
       noteFailure('protect', q, 'protect');
       const said = notes.protect && notes.protect.text ? notes.protect.text : 'the SSA Bridge did not answer';
-      const cause = notes.protect ? { code: notes.protect.code, module: notes.protect.module, text: notes.protect.text } : { code: 'bridge_off', module: MODULE_NAME.protect };
+      const cause = notes.protect ? { code: notes.protect.code, module: notes.protect.module, moduleId: notes.protect.moduleId, text: notes.protect.text }
+        : { code: 'bridge_off', module: MODULE_NAME.protect, moduleId: 'protect' };
       modeInfo = { kind: 'unknown', code: 'unreadable', cause, managerClass: null, at: t, text: `${said}, so the plugin cannot tell which raid protection this server runs. Nothing is pushed until it can` };
       return modeInfo;
     }
@@ -815,7 +816,7 @@ module.exports = {
           noteFailure('protect', r, 'protect');
           // Not the bridge's words: the bridge could not be asked. The tab says so from the code.
           code = 'note';
-          params = { note: notes.protect ? notes.protect.code : 'bridge_off', module: MODULE_NAME.protect };
+          params = { note: notes.protect ? notes.protect.code : 'bridge_off', module: MODULE_NAME.protect, moduleId: 'protect' };
           text = (notes.protect && notes.protect.text) || 'the SSA Bridge did not answer';
         }
       } else if (r.changed === true) {

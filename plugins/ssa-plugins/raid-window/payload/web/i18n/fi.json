@@ -49,7 +49,7 @@
   "pl.raid-window.bridge.switchedOne": "Kytkettiin päälle {n} asetus bridgessä",
   "pl.raid-window.bridge.switchedMany": "Kytkettiin päälle {n} asetusta bridgessä",
   "pl.raid-window.bridge.nothingNeeded": "Mitään ei tarvinnut muuttaa",
-  "pl.raid-window.bridge.cannotRead": "Bridgen asetuksia ei voi lukea. Kytke kohdassa {where} päälle Raid detection ja Raid protection control.",
+  "pl.raid-window.bridge.cannotRead": "Bridgen asetuksia ei voi lukea. Kytke kohdassa {where} päälle {raid} ja {protect}.",
   "pl.raid-window.bridge.allOn": "Kaikki, mitä tämä laajennus tarvitsee, on kytketty päälle bridgessä.",
   "pl.raid-window.bridge.isOff": "{module}, ”{label}” on pois päältä",
   "pl.raid-window.bridge.byHand": "kytke ”{label}” päälle {module}-kortilta kohdassa {where}",

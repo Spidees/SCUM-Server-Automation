@@ -49,7 +49,7 @@
   "pl.raid-window.bridge.switchedOne": "Slog på {n} inställning i bridgen",
   "pl.raid-window.bridge.switchedMany": "Slog på {n} inställningar i bridgen",
   "pl.raid-window.bridge.nothingNeeded": "Ingenting behövde ändras",
-  "pl.raid-window.bridge.cannotRead": "Bridge-inställningarna går inte att läsa. Slå på Raid detection och Raid protection control under {where}.",
+  "pl.raid-window.bridge.cannotRead": "Bridge-inställningarna går inte att läsa. Slå på {raid} och {protect} under {where}.",
   "pl.raid-window.bridge.allOn": "Allt det här pluginet behöver är påslaget i bridgen.",
   "pl.raid-window.bridge.isOff": "{module}, ”{label}” är av",
   "pl.raid-window.bridge.byHand": "slå på ”{label}” på kortet {module} under {where}",

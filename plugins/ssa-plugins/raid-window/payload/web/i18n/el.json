@@ -49,7 +49,7 @@
   "pl.raid-window.bridge.switchedOne": "Ενεργοποιήθηκε {n} ρύθμιση στο SSA Bridge",
   "pl.raid-window.bridge.switchedMany": "Ενεργοποιήθηκαν {n} ρυθμίσεις στο SSA Bridge",
   "pl.raid-window.bridge.nothingNeeded": "Δεν χρειάστηκε καμία αλλαγή",
-  "pl.raid-window.bridge.cannotRead": "Δεν διαβάζονται οι ρυθμίσεις του Bridge. Στο {where} ενεργοποίησε Raid detection και Raid protection control.",
+  "pl.raid-window.bridge.cannotRead": "Δεν διαβάζονται οι ρυθμίσεις του Bridge. Στο {where} ενεργοποίησε {raid} και {protect}.",
   "pl.raid-window.bridge.allOn": "Ό,τι χρειάζεται αυτό το πρόσθετο είναι ενεργοποιημένο στο SSA Bridge.",
   "pl.raid-window.bridge.isOff": "{module}, το «{label}» είναι ανενεργό",
   "pl.raid-window.bridge.byHand": "ενεργοποιήστε το «{label}» στην κάρτα {module}, στις «{where}»",

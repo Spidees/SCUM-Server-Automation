@@ -49,7 +49,7 @@
   "pl.raid-window.bridge.switchedOne": "브리지에서 설정 {n}개를 켰습니다",
   "pl.raid-window.bridge.switchedMany": "브리지에서 설정 {n}개를 켰습니다",
   "pl.raid-window.bridge.nothingNeeded": "변경할 것이 없습니다",
-  "pl.raid-window.bridge.cannotRead": "브리지 설정을 읽을 수 없습니다. {where}에서 Raid detection과 Raid protection control을 켜세요.",
+  "pl.raid-window.bridge.cannotRead": "브리지 설정을 읽을 수 없습니다. {where}에서 {raid}과 {protect}을 켜세요.",
   "pl.raid-window.bridge.allOn": "이 플러그인에 필요한 모든 항목이 브리지에서 켜져 있습니다.",
   "pl.raid-window.bridge.isOff": "{module}, \"{label}\" 꺼짐",
   "pl.raid-window.bridge.byHand": "{where}의 {module} 카드에서 \"{label}\" 켜기",
