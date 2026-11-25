@@ -474,14 +474,12 @@ export interface Host {
      * Run an in-game admin command through the SSA Bridge (Premium). Fails by RETURNING `{ ok:
      * false, error }` — a try/catch around it catches nothing.
      *
-     * `opts.executor` is a SteamID to run the command THROUGH that online player, which is required
-     * for commands that have no location argument and land on whoever ran them
-     * (`#SpawnInventoryFullOf`). `opts.hide` (default `true`) keeps the command's own echo out of
-     * the executing player's chat.
+     * `opts.executor` is a SteamID to run the command THROUGH that online player, required for a
+     * command that lands on whoever ran it (`#SpawnInventoryFullOf`). `opts.hide` (default `true`)
+     * keeps the command's own echo out of the executing player's chat.
      *
-     * The bridge's activity log always names the command `plugin:<your-id>`, so an owner can see
-     * which plugin asked. A plugin cannot change that: `opts.caller` is kept for older code and
-     * travels beside it as `label`, a note of your own that does not replace your id.
+     * The bridge's activity log names the command `plugin:<your-id>`; `opts.caller` (kept for older
+     * code) travels beside it as `label` and does not replace your id.
      *
      * When the owner enforces plugin capabilities and your plugin.json declares `capabilities`
      * without this command (`cmd` or `cmd:<Verb>`), the call answers
@@ -494,10 +492,8 @@ export interface Host {
      * and nothing anywhere can say whether the command was accepted, or even recognised. Anything
      * that CHARGES a player for the outcome has to check `confirmed !== false`, not just `ok`.
      *
-     * **And `ok: false` and `confirmed: false` are opposites, so do not report them to a player with
-     * the same sentence.** The first did not run and nothing moved; the second was handed over and
-     * nobody can say. Classify once — refused / unconfirmed / ok — and tell the player what to do
-     * about the middle one.
+     * **`ok: false` and `confirmed: false` are opposites**: the first did not run, the second was
+     * handed over and nobody can say. Classify once (refused / unconfirmed / ok) for the player.
      *
      * **`status` is a third question again: a spawn can be dispatched, confirmed, and have created
      * nothing.** A `SpawnItem` or `SpawnVehicle` result carries the bridge's reading of the game's
@@ -505,12 +501,17 @@ export interface Host {
      * charge and do not retry) or `'unknown'` (it said nothing). It is sent for those two commands
      * only, so treat an absent field the way you treat an absent `confirmed`: it is not a verdict.
      * Never test `status !== 'spawned'` — that refuses on every server that does not send one.
+     *
+     * `as` (a 17-digit Steam ID, no `executor`) runs it as an online admin flying the admin drone,
+     * on that admin's rights; the result carries `as: true`. Refusals: `bad_as`, `as_and_executor`,
+     * `as_not_online`, `as_not_in_drone`, `as_admin_unknown`, `as_not_admin`, `as_limited`,
+     * `as_needs_newer_bridge`. Not yet seen in the game; a manager up to 6.3.0 ignores `as`.
      * @since 5.0.3
      */
-    command(cmd: string, opts?: { executor?: string; caller?: string; hide?: boolean }): Promise<
+    command(cmd: string, opts?: { executor?: string; as?: string; caller?: string; hide?: boolean }): Promise<
       { ok: true; executor: string; output: string[] | null; dispatched?: boolean; confirmed?: boolean;
-        status?: 'spawned' | 'refused' | 'unknown'; item?: string; spawned?: number; requested?: number }
-      | { ok: false; error: string; code?: 'not_permitted'; reason?: string }>;
+        status?: 'spawned' | 'refused' | 'unknown'; item?: string; spawned?: number; requested?: number; as?: boolean }
+      | { ok: false; error: string; code?: 'not_permitted'; reason?: string; reasonCode?: string }>;
     /**
      * SSA Bridge health for a pre-flight check before spawning or charging.
      *
@@ -817,21 +818,14 @@ export interface Host {
      */
     hud(steamId: string | 'all', text: string): Promise<BridgeCommandResult>;
     /**
-     * The coloured warning banner. **THIS ALWAYS REFUSES, on every build, at every setting.**
+     * The old warning banner route. **THIS ALWAYS REFUSES, on every build, at every setting**: this
+     * route builds a banner for nobody, so it says no rather than report a success, and the refusal
+     * `reason` says why. `seconds` and any `#rrggbb:` prefix in `text` are accepted and ignored.
      *
-     * It is kept, and kept documented, because it is the obvious thing to reach for and because a
-     * call that vanishes is worse than one that says no. The reason is not a bug and not a missing
-     * feature: the game's warning banner is drawn by each player's own copy of the game, and the
-     * call that draws it is not one a server can send. A server can ask for it, the call succeeds,
-     * and it builds a banner for nobody — which is exactly why this refuses instead of reporting
-     * the success it would otherwise get. The refusal `reason` says all of this.
-     *
-     * There is no colour anywhere on this route either. What DOES reach a player:
+     * What DOES reach a player:
+     *   - `host.bridge.bannerTo()` / `bannerAll()` — the banner, with a colour and a time.
      *   - `hud()` — a line in the message feed at the left. Plain white, and it scrolls away.
      *   - `killFeedTo()` / `killFeed()` — an entry that STAYS on screen instead of fading.
-     *
-     * `seconds` and any `#rrggbb:` prefix in `text` are accepted and ignored; earlier versions of
-     * this file described the colour prefix as working, and it never did.
      * @since 5.0.3
      */
     warn(steamId: string | 'all', seconds: number, text: string): Promise<BridgeCommandResult>;
@@ -3289,7 +3283,7 @@ export interface Host {
     // break or control character, the call fails rather than delivering something other than what was
     // written. A HUD line and a banner both EXPIRE; only a kill-feed entry persists in the list.
     //
-    // Per-PLAYER messages are `hud()` and `warn()`; this family is broadcast only.
+    // Per-PLAYER messages are `hud()`, `bannerTo()`, `killFeed()` and `killFeedTo()`.
 
     /** Whether the game has a notification manager yet, and what is queued. `{ found: false }` is an
      *  answer, not a refusal.
@@ -3306,17 +3300,19 @@ export interface Host {
      */
     alertAll(text: string): Promise<BridgeCommandResult>;
     /**
-     * The same banner, to everyone. **THIS ALWAYS REFUSES too** — see `warn()` for why.
-     *
-     * Worth knowing: the refusal comes BEFORE the banner switch on the notifications card is
-     * consulted. That is deliberate. Reporting "switched off" would send an owner to a setting that
-     * changes nothing, and they would turn it on and try again.
-     *
-     * `bannerAll()` and `warn()` are the only two calls in this whole interface that cannot work.
-     * For a broadcast that reaches everybody, use `killFeedAll()` or ordinary chat.
+     * The warning banner, to everyone. `seconds` 1 to 120 (empty: 5); `colour` `rrggbb` or a colour
+     * word (white, black, red, green, blue, yellow, cyan, magenta, orange, purple, turquoise; empty:
+     * the game's yellow); anything else is refused. Needs the banner switch on the notifications card;
+     * without the coloured route it sends the game's yellow banner and says so. Not yet confirmed in game.
      * @since 5.1.0
      */
-    bannerAll(seconds: number, colour: string, text: string): Promise<BridgeCommandResult>;
+    bannerAll(seconds: number | null | undefined, colour: string | null | undefined, text: string): Promise<BridgeCommandResult>;
+    /**
+     * The same banner to ONE online player, by Steam ID. No fallback: without the coloured route it
+     * refuses. Not yet confirmed in game. Feature-test: `typeof host.bridge.bannerTo === 'function'`.
+     * @since the release after 6.3.0
+     */
+    bannerTo(steamId: string, seconds: number | null | undefined, colour: string | null | undefined, text: string): Promise<BridgeCommandResult>;
     /**
      * Write one line into a player's kill feed.
      *

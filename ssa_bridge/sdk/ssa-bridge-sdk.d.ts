@@ -303,6 +303,20 @@ export type BridgeErrorCode =
   | 'no ground below that height'
   /** Nobody online to run the command through. `reasonCode` is `needs_player`, `executor_offline`, or `executor_in_drone` (the named player is flying the admin drone and has no prisoner). */
   | 'no_executor'
+  /** `cmd`, `spawn` or `batch` with both `as` and a named `executor`. Send one of them. Nothing ran. */
+  | 'as_and_executor'
+  /** `as` is not a Steam ID (digits only, at most 20). Nothing ran. */
+  | 'bad_as'
+  /** The admin named by `as` is not online. Nothing ran. */
+  | 'as_not_online'
+  /** The admin named by `as` is online with a prisoner, not flying the admin drone. Nothing ran. */
+  | 'as_not_in_drone'
+  /** The game could not be asked whether the player named by `as` is an admin. Nothing ran; retry later. */
+  | 'as_admin_unknown'
+  /** The game says the player named by `as` is not an admin. Nothing ran. */
+  | 'as_not_admin'
+  /** The rules module's `limitedAdmins` lists the admin named by `as`, and the command (`SpawnItem` for `spawn`, every command of a `batch`) is not on their list, or the list cannot be read. Nothing ran. The reason says which. */
+  | 'as_limited'
   /** A `batch` where none of the commands ran. The reason carries the first command's own words, and `result` the counts. */
   | 'nothing_ran'
   /** That player is not on the server or has not spawned. Retry later. */
@@ -400,6 +414,7 @@ export interface PlayerRow {
 
 export interface CmdResult {
   executor: string;
+  as?: boolean; // true when it ran through `as`, on the drone admin's own rights
   output: string[];
   /** Act on this, never on `ok` alone, when the command charges somebody or gives something. */
   confirmed?: boolean;
@@ -516,9 +531,9 @@ export declare class BridgeClient {
   /**
    * One SCUM admin command, without the leading `#` (one is stripped if present). The client sends
    * one admin command at a time: a second call waits for the first reply, even after the first one's
-   * caller was handed `timeout`.
+   * caller was handed `timeout`. `as` (a Steam ID) runs it on that drone admin's own rights (`as_*`).
    */
-  cmd(command: string, opts?: { executor?: string; hide?: boolean } & RequestOptions): Promise<BridgeReply<CmdResult>>;
+  cmd(command: string, opts?: { executor?: string; as?: string; hide?: boolean } & RequestOptions): Promise<BridgeReply<CmdResult>>;
   chat(text: string, opts?: ChatOptions & RequestOptions): Promise<BridgeReply<{ channel: number; delivered: number }>>;
   /**
    * Turns on push events for this connection. Unknown names are dropped: compare the answer. With
@@ -565,7 +580,7 @@ export declare function bareCommand(command: string): string;
 
 // ── GENERATED: the module vocabulary ───────────────────────────────────────────────────────────
 //
-// 51 modules, 226 reads, 287 writes, 34 retired verbs, 393 settings.
+// 51 modules, 226 reads, 288 writes, 34 retired verbs, 394 settings.
 // Produced from the bridge's own source. Do not edit by hand.
 
 /** The words the despawn module's first field accepts. */
@@ -4205,6 +4220,19 @@ export type NotifyWrite_All =
 export type NotifyWrite_Banner =
   | "banner"
   | `banner:${string}`;
+
+/**
+ * - `bannerto`
+ *
+ * Needs: That player online. Acts on the named player, who must be online.
+ * After a restart: Does not apply. Changes nothing that a restart could keep, such as a message or a read.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Server notifications, `module_command`.
+ */
+export type NotifyWrite_Bannerto =
+  | "bannerto"
+  | `bannerto:${string}`;
 
 /**
  * - `killfeed`
@@ -8119,6 +8147,7 @@ export interface ModuleVocabulary {
    * - `alert`
    * - `all`
    * - `banner`
+   * - `bannerto`
    * - `killfeed`
    * - `killfeedall`
    */
@@ -8129,6 +8158,7 @@ export interface ModuleVocabulary {
       | NotifyWrite_Alert
       | NotifyWrite_All
       | NotifyWrite_Banner
+      | NotifyWrite_Bannerto
       | NotifyWrite_Killfeed
       | NotifyWrite_Killfeedall;
     retired: never;
@@ -8412,7 +8442,7 @@ export interface ModuleVocabulary {
     retired: never;
   };
   /**
-   * Action rules · 3 settings · read-only
+   * Action rules · 4 settings · read-only
    *
    * Reads (`module_data`):
    * - `refused:since:<seq>`
@@ -9466,7 +9496,7 @@ export interface ModuleSettingsMap {
     enabled?: boolean;
     /** Announce to everyone. One line of white text low on every player's screen, fading after a few seconds. (default false, applies when `enabled`) */
     broadcast?: boolean;
-    /** Coloured warning banner. The game's big yellow warning across every player's screen, for five seconds. Neither can be changed. (default false, applies when `enabled`) */
+    /** Coloured warning banner. The game's big warning across players' screens, in the sender's colour and time; yellow for five seconds by default. (default false, applies when `enabled`) */
     banner?: boolean;
     /** Write to the kill feed. Adds a three-part kill-feed line, middle part highlighted; newer game builds start it with killed, killedby or suicide. (default false, applies when `enabled`) */
     killfeed?: boolean;
@@ -9608,6 +9638,8 @@ export interface ModuleSettingsMap {
     dialLockDoorsOnly?: boolean;
     /** No destroying storage. Refuses chopping or destroying a chest, wardrobe or other storage, the owner's own too. Vehicle storage is untouched. (default false, applies when `enabled`) */
     noStorageDestroy?: boolean;
+    /** Limited admins. steamid:command,command/action, entries split by ';'. A listed admin may use only those; others are untouched. (default "", applies when `enabled`) */
+    limitedAdmins?: string;
   };
   "settings": {
     /** Read live server settings. Reads a server setting's live value and lists names, types and sections. Change settings in ServerSettings.ini. */
@@ -15461,10 +15493,14 @@ export interface ReadingRespawn_Timers {
  * Keys the Action rules read `refused:since:<seq>` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingRules_Refused {
+  /** Type not readable from the source. */
+  action?: unknown;
   /** Unit: ms. */
   agoMs?: number;
   /** Type not readable from the source. */
   call?: unknown;
+  /** Type not readable from the source. */
+  command?: unknown;
   droppedBeforeDrain?: number;
   /** Absent when the game did not give it. */
   element?: number;
@@ -15484,6 +15520,8 @@ export interface ReadingRules_Refused {
   target?: unknown;
   /** Absent when the game did not give it. Type not readable from the source. */
   type?: unknown;
+  /** Absent when the game did not give it. */
+  unknownCaller?: boolean;
   window?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   would?: unknown;
@@ -15499,23 +15537,25 @@ export interface ReadingRules_Refused {
  * Keys the Action rules read `rules` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingRules_Rules {
+  admins?: number;
   /** On each item of a list. Type not readable from the source. */
   call?: unknown;
   calls?: unknown[];
   droppedBeforeDrain?: number;
-  /** On each item of a list. */
   matched?: number;
-  /** On each item of a list. Type not readable from the source. */
+  /** Type not readable from the source. */
+  notCovered?: unknown;
+  /** Type not readable from the source. */
   on?: unknown;
   refused?: number;
-  /** On each item of a list. Type not readable from the source. */
+  /** Type not readable from the source. */
   rule?: unknown;
   rules?: unknown[];
   /** On each item of a list. */
   seen?: number;
-  /** On each item of a list. Type not readable from the source. */
+  /** Type not readable from the source. */
   state?: unknown;
-  /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
+  /** Absent when the game did not give it. Type not readable from the source. */
   why?: unknown;
 }
 
@@ -15523,10 +15563,14 @@ export interface ReadingRules_Rules {
  * Keys the Action rules read `seen` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingRules_Seen {
+  /** Type not readable from the source. */
+  action?: unknown;
   /** Unit: ms. */
   agoMs?: number;
   /** Type not readable from the source. */
   call?: unknown;
+  /** Type not readable from the source. */
+  command?: unknown;
   /** Absent when the game did not give it. */
   element?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
@@ -15544,6 +15588,8 @@ export interface ReadingRules_Seen {
   target?: unknown;
   /** Absent when the game did not give it. Type not readable from the source. */
   type?: unknown;
+  /** Absent when the game did not give it. */
+  unknownCaller?: boolean;
   window?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   would?: unknown;
@@ -19677,6 +19723,7 @@ export interface ModuleWriteNeeds {
     "alert": { needs: "player-target"; persists: "n-a"; creates: "none" };
     "all": { needs: "player-target"; persists: "n-a"; creates: "none" };
     "banner": { needs: "player-target"; persists: "n-a"; creates: "none" };
+    "bannerto": { needs: "player-target"; persists: "n-a"; creates: "none" };
     "killfeed": { needs: "player-target"; persists: "n-a"; creates: "none" };
     "killfeedall": { needs: "player-target"; persists: "n-a"; creates: "none" };
   };
