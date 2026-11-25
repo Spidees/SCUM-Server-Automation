@@ -493,35 +493,25 @@ export interface Host {
     beforeStart?(fn: (info: { reason: string | null }) => void | Promise<void>): () => void;
     /**
      * Run an in-game admin command through the SSA Bridge (Premium). Fails by RETURNING `{ ok:
-     * false, error }` — a try/catch around it catches nothing.
+     * false, error }`: a try/catch around it catches nothing. `opts.executor` is a SteamID to run it
+     * THROUGH that online player, required for a command that lands on whoever ran it
+     * (`#SpawnInventoryFullOf`); `opts.hide` (default `true`) keeps its echo out of that player's chat.
+     * The bridge's activity log names it `plugin:<your-id>`; `opts.caller` travels beside it as `label`.
+     * Under enforced capabilities without `cmd` or `cmd:<Verb>` declared, it answers
+     * `{ ok: false, code: 'not_permitted', error: 'capability_refused', reason }` and sends nothing.
      *
-     * `opts.executor` is a SteamID to run the command THROUGH that online player, required for a
-     * command that lands on whoever ran it (`#SpawnInventoryFullOf`). `opts.hide` (default `true`)
-     * keeps the command's own echo out of the executing player's chat.
+     * **`ok: true` does not always mean it worked.** `output` is normally the game's reply, but on an
+     * EMPTY server, when the owner switched that on, the bridge dispatches through the game's static
+     * entry point, which returns **void**: the result reads `{ executor: 'none', dispatched: true,
+     * confirmed: false, output: null }` and nothing can say whether the command was accepted. Anything
+     * that CHARGES a player checks `confirmed !== false`, not just `ok`. `ok: false` did not run;
+     * `confirmed: false` was handed over and nobody can say. Classify once (refused / unconfirmed / ok).
      *
-     * The bridge's activity log names the command `plugin:<your-id>`; `opts.caller` (kept for older
-     * code) travels beside it as `label` and does not replace your id.
-     *
-     * When the owner enforces plugin capabilities and your plugin.json declares `capabilities`
-     * without this command (`cmd` or `cmd:<Verb>`), the call answers
-     * `{ ok: false, code: 'not_permitted', error: 'capability_refused', reason }` and nothing is sent.
-     *
-     * **`ok: true` does not always mean it worked.** On a normal run `output` carries the lines the
-     * game printed back. But on an EMPTY server — and only when the owner has switched that on —
-     * the bridge dispatches through the game's static entry point, which returns **void**: the
-     * result then reads `{ executor: 'none', dispatched: true, confirmed: false, output: null }`,
-     * and nothing anywhere can say whether the command was accepted, or even recognised. Anything
-     * that CHARGES a player for the outcome has to check `confirmed !== false`, not just `ok`.
-     *
-     * **`ok: false` and `confirmed: false` are opposites**: the first did not run, the second was
-     * handed over and nobody can say. Classify once (refused / unconfirmed / ok) for the player.
-     *
-     * **`status` is a third question again: a spawn can be dispatched, confirmed, and have created
-     * nothing.** A `SpawnItem` or `SpawnVehicle` result carries the bridge's reading of the game's
-     * own reply — `'spawned'`, `'refused'` (the game declined; `output` has its words, so do not
-     * charge and do not retry) or `'unknown'` (it said nothing). It is sent for those two commands
-     * only, so treat an absent field the way you treat an absent `confirmed`: it is not a verdict.
-     * Never test `status !== 'spawned'` — that refuses on every server that does not send one.
+     * **`status` is a third question: a spawn can be dispatched, confirmed, and have created nothing.**
+     * A `SpawnItem` or `SpawnVehicle` result carries the bridge's reading of the game's reply:
+     * `'spawned'`, `'refused'` (the game declined; `output` has its words, so do not charge or retry)
+     * or `'unknown'`. It is sent for those two only, so an absent field is not a verdict: never test
+     * `status !== 'spawned'`.
      *
      * `as` (a 17-digit Steam ID, no `executor`) runs it as an online admin flying the admin drone,
      * on that admin's rights; the result carries `as: true`. Refusals: `bad_as`, `as_and_executor`,
@@ -1037,26 +1027,19 @@ export interface Host {
      */
     checkPlace(x: number, y: number, z: number): Promise<Record<string, any> | null>;
     /**
-     * MOVE a flag's raid-protection window.
+     * MOVE a flag's raid-protection window. Both arguments are **seconds**: `delay` is the countdown
+     * before the window opens, `duration` how long it then lasts (`forever` is ten years). Only a
+     * window that is armed and has not opened yet: one already running is refused, because moving it
+     * would take protection away from a base that has it. To arm a flag that has none, use
+     * `grantProtection()`. There is no undo, and `resetProtection()` is not one: this decides whether
+     * somebody's base can be raided tonight.
      *
-     * Both arguments are **seconds**: `delay` is the countdown before the window opens, `duration`
-     * is how long it then lasts. `duration` also takes the word `forever`, which is ten years.
-     *
-     * Only a window that is armed and has not opened yet. One already running is refused, because
-     * moving it would take protection away from a base that has it. To arm a flag that has no
-     * window, use `grantProtection()`.
-     *
-     * There is no undo, and `resetProtection()` is not one. What this decides is whether somebody's
-     * base can be raided tonight.
-     *
-     * Read the result back with `protections()` or `flagProtection()`. Two things to know about
-     * what comes back. A **negative `startSeconds` is ordinary**: it means the window opened before
-     * the server started, which on a settled save is most of them. And a window asked for as
-     * `forever` does not read back as the number of seconds you sent, because the game stores these
-     * as 15-bit floats, so test the `forever` flag the payload carries rather than the seconds.
-     *
-     * A restart rebuilds these rather than restoring them: the start is rebased and the duration
-     * comes back as the server's configured maximum, so a shortened window does not survive one.
+     * Read the result back with `protections()` or `flagProtection()`. A **negative `startSeconds` is
+     * ordinary**: the window opened before the server started, as most do on a settled save. A
+     * `forever` window does not read back as the seconds you sent (the game stores 15-bit floats), so
+     * test the `forever` flag the payload carries. A restart rebuilds these rather than restoring
+     * them: the start is rebased and the duration comes back as the server's configured maximum, so a
+     * shortened window does not survive one.
      * @since 5.0.3
      */
     setProtection(flagId: number, delay: number, duration: number | 'forever'): Promise<BridgeCommandResult>;
@@ -3158,26 +3141,19 @@ export interface Host {
     dumpEncounters(): Promise<BridgeCommandResult>;
     /**
      * Every place on the island, which spawn schedule each one runs on, and how many places share
-     * that schedule.
+     * it. SCUM keeps its population plan in one cooked asset the running server re-reads.
+     * `places[]` is `{ i, x, y, z, halfX, halfY, zone }` (a centre and HALF-extents, in centimetres)
+     * and `assets[]` is `{ asset, chancePercent, checkMinSec, checkMaxSec, usedBy, held,
+     * wasChancePercent, holdLeftSec }`: `chancePercent` is a PERCENT (the game authors 0–60), every
+     * interval is real SECONDS, and `usedBy` (how many places run on that schedule) is the cost of
+     * every change, usually far more than one.
      *
-     * SCUM keeps its whole population plan in one cooked asset and the running server re-reads it.
-     * `places[]` is `{ i, x, y, z, halfX, halfY, zone }` — a centre and HALF-extents, in
-     * centimetres — and `assets[]` is `{ asset, chancePercent, checkMinSec, checkMaxSec, usedBy,
-     * held, wasChancePercent, holdLeftSec }`.
-     *
-     * `chancePercent` is a PERCENT (the game authors 0–60) and every interval is real SECONDS.
-     * `usedBy` is how many of the island's places run on that one schedule: it is the cost of every
-     * change, and it is usually far more than one.
-     *
-     * Each asset also carries its `plan` —
-     * `{ count, encounters[], maxBaseAmount, baseAmountAlwaysZero }`, an encounter being
-     * `{ class, weight, baseAmountMin, baseAmountMax, extraPerPlayer, amountCurve }`. **Read
-     * `baseAmountAlwaysZero` before raising a chance.** The chance decides how OFTEN the game
-     * rolls and never how many characters it makes, so a place whose every encounter is authored
-     * to spawn none of them will roll at a hundred percent and stay empty. It is omitted rather
-     * than defaulted when part of the plan could not be read, and a row saying
-     * `spawnsCharacters: false` is a dropship or a cargo drop, which has no character count at all
-     * and is not an empty plan.
+     * Each asset also carries its `plan`: `{ count, encounters[], maxBaseAmount, baseAmountAlwaysZero }`,
+     * an encounter being `{ class, weight, baseAmountMin, baseAmountMax, extraPerPlayer, amountCurve }`.
+     * **Read `baseAmountAlwaysZero` before raising a chance.** The chance decides how OFTEN the game
+     * rolls, never how many characters it makes, so a place whose every encounter spawns none stays
+     * empty at a hundred percent. It is omitted when part of the plan could not be read; a row with
+     * `spawnsCharacters: false` is a dropship or a cargo drop, not an empty plan.
      *
      * A read. It answers with the bridge's "allow changing" switch off, so a screen can be drawn
      * before anything has been turned on.
@@ -4101,7 +4077,9 @@ export interface Host {
      * @since 5.0.3
      */
     readonly js: any;
-    /** @since 5.0.3 */
+    /** The bot's whole discord.js client. Declare `"discord:raw"` in `capabilities`; `"*"` does not cover it.
+     * @since 5.0.3
+     */
     client(): any | null;
     /** @since 5.0.3 */
     enabled(): boolean;
@@ -4352,31 +4330,20 @@ export interface Host {
   };
 
   /**
-   * Time windows — "from when to when is this available".
+   * Time windows: "from when to when is this available". One evaluator for every plugin, for a happy
+   * hour, a weekend kit, a command that stops overnight or an evening price (two plans, one windowed).
    *
-   * One evaluator for every plugin, so a window means the same thing on every tab of the panel. Use
-   * it for a happy hour, a weekend kit, a command that stops overnight, or a price that changes in
-   * the evening (two plans, one windowed).
+   * **It runs on the SERVER'S WALL CLOCK, not the game's day/night cycle**, and every screen you draw
+   * must say so: pass `describe()` straight through. The game's clock has no weekday, runs at a
+   * configurable multiplier and cannot be read while the server is stopped.
    *
-   * **It runs on the SERVER'S WALL CLOCK, not the game's day/night cycle**, and every screen you
-   * draw must say so — pass `describe()` straight through rather than composing your own caption.
-   * The game has a time of day but no day of the week (so "weekend" is inexpressible), its day runs
-   * at a configurable multiplier (so a two-hour window can recur five times a night), and it reads
-   * from the last save (so it is unavailable while the server is stopped, which is exactly when
-   * owners configure things).
-   *
-   * A schedule is an ARRAY of windows and is open when ANY of them is open. **An empty array is
-   * always open**, which is what makes adding this to an existing plugin additive: a config with no
-   * `windows` key behaves exactly as it did.
-   *
-   * Two edges worth knowing. `from` later than `to` crosses midnight and the window belongs to **the
-   * day it starts**, so `{ days: [5], from: '22:00', to: '02:00' }` is Friday night running into
-   * Saturday and is NOT open at 01:00 on Friday. And `from` equal to `to` is REFUSED rather than
-   * guessed — it reads as "all day" to one person and "no time at all" to the next.
+   * A schedule is an ARRAY of windows, open when ANY is open; **an empty array is always open**, so a
+   * config with no `windows` key behaves as it did. `from` later than `to` crosses midnight and belongs
+   * to **the day it starts** (`{ days: [5], from: '22:00', to: '02:00' }` is Friday night and NOT open
+   * at 01:00 on Friday); `from` equal to `to` is REFUSED rather than guessed.
    *
    * Added in manager 5.3.0. Feature-detect it (`host.time && host.time.isOpen`); on an older manager
-   * treat a window that IS configured as closed rather than ignoring it, so a happy-hour price
-   * cannot quietly run all day.
+   * treat a configured window as closed, so a happy-hour price cannot quietly run all day.
    */
   /**
    * Languages: what each player reads, the server's default, and your plugin's own words.
@@ -4472,8 +4439,27 @@ export interface Host {
    */
   premium: { active(): boolean };
 
-  /** @since 5.0.3 */
-  paths: { root: string; serverDir: string; appRoot: string };
+  /** The game's folders are read on each access, `null` while missing, and absent on an older manager.
+   * @since 5.0.3
+   */
+  paths: { root: string; serverDir: string; appRoot: string; /** @since the release after 6.3.0 */ savedDir?: string | null; /** @since the release after 6.3.0 */ demosDir?: string | null; /** @since the release after 6.3.0 */ logsDir?: string | null; /** @since the release after 6.3.0 */ ue4ssModsDir?: string | null };
+
+  /** The game-log lines the manager's feeds already parsed, so you never read a log twice. Only an
+   * `active(kind)` is delivered; a login line has no IP address. Needs no capability.
+   * @since the release after 6.3.0
+   */
+  gameLog: { kinds(): string[]; active(kind: string): boolean; on(kind: string, handler: (line: GameLogLine) => void): () => void };
+
+  /** Your manifest's `permissions`. `has(req | adminId, id)`; `guard(id, handler?)` answers 403 to the rest.
+   * @since the release after 6.3.0
+   */
+  permissions: { list(): Array<{ id: string; key: string; label: string; labelKey: string }>; has(who: any, permId: string): boolean; guard(permId: string, handler?: (req: any, res: any, next?: any) => any): (req: any, res: any, next?: any) => any };
+
+  /** Your plugin's own UE4SS mod, copied from a folder inside your plugin. Needs `"ue4ss:mods"` and the
+   * server stopped; a folder you did not place is refused (`not-ours`). Nothing throws.
+   * @since the release after 6.3.0
+   */
+  ue4ss: { install(modName: string, sourceDir: string): Ue4ssResult; remove(modName: string): Ue4ssResult; enabled(modName: string, on?: boolean): Ue4ssResult | boolean | null; list(): Array<{ name: string; dir: string; present: boolean; enabled: boolean | null }> };
 
   /** @since 5.0.3 */
   provide(name: string, api: any): void;
@@ -4903,6 +4889,10 @@ export type PluginEvent =
 export interface PlayerLinkEvent { discordUserId: string; discordUsername: string | null; steamId: string | null; playerName: string | null; via: 'code' | 'steam' | 'unlink' }
 /** The short kinds `host.discord.feedChannel()` accepts. */
 export type FeedKind = 'kill' | 'login' | 'admin' | 'raid' | 'economy' | 'gameplay' | 'chest' | 'quest' | 'fame' | 'vehicle' | 'violation' | 'eventkill' | 'basebuilding';
+/** A `host.gameLog` line: `time` is its UTC stamp in ms, `event` the feed parser's own object. */
+export interface GameLogLine { kind: string; time: number | null; steamId: string | null; steamIds: string[]; position: { x: number; y: number; z: number } | null; event: any; line: string }
+/** What `host.ue4ss` answers; `code` names a refusal. */
+export type Ue4ssResult = { ok: true; name: string; dir?: string; enabled?: boolean } | { ok: false; code: 'capability' | 'bad-name' | 'server-running' | 'no-ue4ss' | 'bad-source' | 'not-ours' | 'failed'; error: string };
 /** What `host.server.restarts()` returns. */
 export interface ServerRestarts { times: string[]; utcOffsetMinutes: number; next: { unix: number; manual: boolean } | null; skipNext: boolean; pending: { type: string; unix: number }[] }
 /** A world box, in the game's own units. */
@@ -5078,7 +5068,8 @@ export interface PluginManifest {
    * write), `"<module>:read"` or `"<module>:write"`, `"cmd"` for any admin command or
    * `"cmd:<Verb>"` for one, `"chat"`, `"module_data"` / `"module_command"` for any module, or `"*"`.
    * `"save:write"` lets `host.db.scum.write()` change the game save; it is checked in every mode,
-   * `"*"` does not include it, and the owner must also allow it on the plugin's card.
+   * `"*"` does not include it, and the owner must also allow it on the plugin's card. `"ue4ss:mods"`
+   * (for `host.ue4ss`) and `"discord:raw"` (for `host.discord.client()`) are named the same way.
    *
    * Every call still goes through by default; one outside the list is logged once and shown on
    * the plugin's card. When the owner sets `plugins.capabilities` to `enforce`, such a call is
@@ -5097,6 +5088,11 @@ export interface PluginManifest {
    * @since 6.1.0
    */
   capabilities?: string[];
+  /** Your own admin permissions, ticked per admin on the Admins screen and read with `host.permissions`.
+   * `label` is the English when your locale has no `labelKey` (default `pl.<id>.perm.<permId>`). At most 32.
+   * @since the release after 6.3.0
+   */
+  permissions?: Array<{ id: string; label?: string; labelKey?: string }>;
   /**
    * The outside hosts the plugin connects to, as bare host names (`["api.stripe.com", "proxycheck.io"]`):
    * no scheme, port, path or wildcard. The owner reads the list on the plugin's card; a plugin
