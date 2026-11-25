@@ -168,9 +168,8 @@ export interface Host {
      */
     bySteamId(steamId: string): LinkedPlayer | null;
     /**
-     * Every linked account, in the same shape as `linked()`, newest link first. `[]` when nobody has
-     * linked yet. Read it once and keep it current with the `player:linked` and `player:unlinked`
-     * events rather than reading it on every message.
+     * Every linked account, shaped like `linked()`, newest first; `[]` when none. Keep it current with
+     * the `player:linked` / `player:unlinked` events instead of reading it on every message.
      * @since the release after 6.3.0
      */
     links(): LinkedPlayer[];
@@ -308,7 +307,6 @@ export interface Host {
      * @since 5.0.3
      */
     isInOwnerArea(steamId: string, x: number, y: number, margin?: number): boolean | null;
-
     /**
      * Can custom zones be written into the save right now, and if not, why not.
      *
@@ -330,7 +328,6 @@ export interface Host {
       configs?: Array<{ id: number; name: string; index: number }>;
       [k: string]: unknown;
     }>;
-
     /**
      * Write the server's custom zones into `SCUM.db`, **with the game stopped**.
      *
@@ -364,18 +361,12 @@ export interface Host {
      */
     sector(x: number, y: number): Promise<string | null>;
     /**
-     * The island as an image, placed by the same calibration the live map uses. ASYNC; `null` when the
-     * host has no calibration or no map image, or when an area lies wholly off the map.
-     *
-     * - `image()`: the whole map in one image.
-     * - `image({ z, x, y })`: one tile of the map's tile pyramid, with the world box it shows.
-     * - `image({ x, y, radius })` or `image({ minX, maxX, minY, maxY })`, with an optional `z` cap:
-     *   the tiles covering that world box (at most 2 by 2), each with its place on one canvas, and
-     *   `crop`, the box's own pixels on that canvas.
-     *
-     * The tiles are not stitched for you: draw each at `left`/`top`, then cut out `crop`. A world
-     * point lands at `(x - world.minX) / (world.maxX - world.minX) * width` on the returned image,
-     * likewise for y. Every buffer is your own copy.
+     * The island as an image, placed by the live map's calibration. ASYNC. `image()` is the whole map,
+     * `image({ z, x, y })` one tile, and `image({ x, y, radius })` or a world box (optional `z` cap) the
+     * tiles covering it (at most 2 by 2), each at `left`/`top` on one canvas, plus `crop`, the box's own
+     * pixels. The tiles are not stitched. A world x lands at pixel
+     * `(x - world.minX) / (world.maxX - world.minX) * width`, likewise y. Every buffer is your own copy;
+     * `null` without a map or off the map.
      * @since the release after 6.3.0
      */
     image(opts?: MapImageRequest): Promise<MapImage | null>;
@@ -468,12 +459,9 @@ export interface Host {
      */
     info(): { name: string | null; publicIP: string | null; port: number | null; connectPort: number | null; address: string; version: string | null; nextRestartUnix: number | null };
     /**
-     * The restart schedule, read-only. `times` are the owner's daily restart times as `"HH:MM"` on the
-     * manager's own clock, sorted, and `utcOffsetMinutes` is that clock's offset from UTC. `next` is
-     * the restart the scheduler holds (the same moment as `info().nextRestartUnix`), `manual` when an
-     * admin scheduled it. `skipNext` is true when the next scheduled restart will be skipped, and
-     * `pending` lists the manual restarts, stops and updates still waiting. `null` when the schedule
-     * could not be read.
+     * The restart schedule, read-only: the daily `times` (`"HH:MM"` on the manager's clock, which is
+     * `utcOffsetMinutes` from UTC), `next` (as `info().nextRestartUnix`, `manual` when an admin set it),
+     * `skipNext`, and the `pending` manual restarts, stops and updates. `null` when it cannot be read.
      * @since the release after 6.3.0
      */
     restarts(): ServerRestarts | null;
@@ -648,7 +636,6 @@ export interface Host {
      * @since 5.3.0
      */
     needs(): Promise<BridgeNeeds>;
-
     /** Money, gold, fame, vitals and body state per online player — whichever groups the owner enabled.
      * @since 5.0.3
      */
@@ -704,7 +691,6 @@ export interface Host {
      * @since 5.0.3
      */
     raids(includeFinished?: boolean): Promise<Array<Record<string, any>> | null>;
-
     /**
      * Game events: kills, trades, squad joins and leaves, flag takeovers, vehicles destroyed, item
      * pickups and drops. Every plugin sees every event.
@@ -762,7 +748,6 @@ export interface Host {
      * @since 5.7.1
      */
     eventWatches(): Promise<Record<string, any> | null>;
-
     /**
      * Is a vote running, about what, the game's own line for it, and the topics this build holds.
      *
@@ -789,7 +774,6 @@ export interface Host {
      * @since 5.20.0
      */
     lootFiles(): Promise<Array<Record<string, any>> | null>;
-
     /** Bases, the server-wide flag rules, and the flags the game holds a raid-protection entry for.
      * @since 5.0.3
      */
@@ -810,7 +794,6 @@ export interface Host {
      * @since 5.0.3
      */
     protectedFlags(): Promise<number[] | null>;
-
     /**
      * What state a player is in: spawned, god mode, and the body effects they carry by class name.
      *
@@ -820,7 +803,6 @@ export interface Host {
      * @since 5.0.3
      */
     playerState(steamId: string): Promise<Record<string, any> | null>;
-
     /**
      * Do something to an online player: `act(id, 'revive')`, `act(id, 'godmode', 'off')`,
      * `act(id, 'money', '1000')`.
@@ -841,7 +823,6 @@ export interface Host {
      * @since 5.0.3
      */
     act(steamId: string | 'all', verb: BridgeActVerb, value?: string | number): Promise<BridgeCommandResult>;
-
     /**
      * An on-screen HUD message to one player, or to everyone with `'all'`.
      *
@@ -902,7 +883,6 @@ export interface Host {
      * @since 5.0.3
      */
     worldEvents(): Promise<{ cargo?: Array<Record<string, any>>; events?: Array<Record<string, any>> } | null>;
-
     /**
      * The event ledger (SSA Bridge 2.41.0, the world-events module's "Event players and deaths"
      * switch, on by default): every game event that is running or taking sign-ups, and every one that
@@ -929,7 +909,6 @@ export interface Host {
       notificationsSeen: number;
       cost: { polls: number; failedPolls: number; processEvents: number; processEventsLastMinute: number; pollUsAvg: number; pollUsMax: number };
     } | null>;
-
     /**
      * Was this player in play in a running game event, now or at `atMs` (epoch milliseconds)?
      * null when the ledger was not watching at that moment: "nobody can say", never "no".
@@ -940,7 +919,6 @@ export interface Host {
       event?: { id: string; run: number; class: string; name?: string; state?: string };
       matchedBy?: 'steamId' | 'name';
     } | null>;
-
     /**
      * What an ONLINE player is carrying, right now.
      *
@@ -964,7 +942,6 @@ export interface Host {
      * @since 5.0.3
      */
     itemCounts(): Promise<Record<string, number> | null>;
-
     /**
      * Every creature currently alerted or in combat, and what it is on.
      *
@@ -1048,7 +1025,6 @@ export interface Host {
      * @since 5.0.3
      */
     gardens(): Promise<Record<string, any> | null>;
-
     /**
      * Is a world position sane to put something into?
      *
@@ -1060,7 +1036,6 @@ export interface Host {
      * @since 5.0.3
      */
     checkPlace(x: number, y: number, z: number): Promise<Record<string, any> | null>;
-
     /**
      * MOVE a flag's raid-protection window.
      *
@@ -1085,7 +1060,6 @@ export interface Host {
      * @since 5.0.3
      */
     setProtection(flagId: number, delay: number, duration: number | 'forever'): Promise<BridgeCommandResult>;
-
     /**
      * ARM a flag the game is holding no window for, or one whose window has run out.
      *
@@ -1162,12 +1136,10 @@ export interface Host {
      * @since 5.0.3
      */
     resetProtection(flagId: number): Promise<BridgeCommandResult>;
-
     /** Killbox rooms: armed or not, seconds left, and how far the run has got.
      * @since 5.0.3
      */
     killboxes(): Promise<Record<string, any> | null>;
-
     /**
      * The three Apex research facilities and whether a purge is running.
      *
@@ -1188,7 +1160,6 @@ export interface Host {
      * @since 5.1.0
      */
     apexFacilities(): Promise<{ facilities: Array<Record<string, any>>; truncated?: boolean } | null>;
-
     /** How many creatures of each kind exist, and how many are hostile. The cheap summary.
      * @since 5.0.3
      */
@@ -1201,7 +1172,6 @@ export interface Host {
      * @since 5.0.3
      */
     traps(): Promise<Array<Record<string, any>> | null>;
-
     /**
      * A server setting as the RUNNING game holds it — not always what `ServerSettings.ini` says.
      *
@@ -1726,26 +1696,10 @@ export interface Host {
      */
     garden(gardenId: number): Promise<Record<string, any> | null>;
     /**
-     * RETIRED. **Every verb this reaches refuses**, and the method is kept so that a caller is told
-     * why rather than getting a `TypeError`.
-     *
-     * The game's garden writes are all functions on `UDebugRpcChannel`, and nothing in the shipping
-     * build ever constructs one. With no instance the calls land on the class default object, are
-     * ACCEPTED, and change nothing — no fault, no log line, nothing anywhere saying it did not
-     * happen. The bridge refuses them instead, and the refusal names the game's own garden admin
-     * commands, which are AIMED: an admin has to be looking at the bed, and being near it is not
-     * enough.
-     *
-     * There is no server-side HARVEST either, and that is a separate fact: taking the crop is
-     * something a player does at the bed, so it is refused by name rather than mapped onto `clear`,
-     * which destroys the plant and yields nothing.
-     *
-     * The arguments are documented so an existing caller can recognise its own call in the refusal.
-     * `value` was litres for `water`, a stage for `grow`, `organic|industrial` for `fertilize`, an
-     * intensity for `weeds` and a crop for `plant` — which alone also took `steamId`. `clear` and
-     * `kill` over the whole bed took the literal `'CONFIRM'`.
-     *
-     * Reading a garden is untouched: `.gardens()` and the per-bed read work exactly as before.
+     * RETIRED. **Every verb this reaches refuses**; the method stays so a caller is told why rather
+     * than getting a `TypeError`. The game's garden writes do nothing on a server, so the bridge
+     * refuses them and names the game's own garden admin commands, which need an admin looking at the
+     * bed. There is no server-side harvest either. Reading a garden (`.gardens()`, `.garden()`) works.
      * @since 5.1.0
      */
     gardenAction(verb: 'water' | 'grow' | 'clear' | 'kill' | 'fertilize' | 'pesticide' | 'fungicide'
@@ -2807,7 +2761,6 @@ export interface Host {
      * @since 5.1.0
      */
     reshapeZone(name: string, shape: 'circle' | 'rectangle', height?: number): Promise<BridgeCommandResult>;
-
     /**
      * Move a zone within the list: `'up'`, `'down'`, `'top'`, `'bottom'`, or a 0-based position.
      *
@@ -2817,17 +2770,14 @@ export interface Host {
      * @since 5.9.0
      */
     orderZone(name: string, where: 'up' | 'down' | 'top' | 'bottom' | number): Promise<BridgeCommandResult>;
-
     /** Put a zone the GAME ships back the way it shipped it. A zone the owner made is refused.
      * @since 5.9.0
      */
     restoreZone(name: string): Promise<BridgeCommandResult>;
-
     /** Restore every shipped zone at once.
      * @since 5.9.0
      */
     restoreAllZones(): Promise<BridgeCommandResult>;
-
     /** The zones the game ships, each saying whether it is still on the server and under what name.
      * @since 5.9.0
      */
@@ -2848,7 +2798,6 @@ export interface Host {
      * @since 5.1.0
      */
     clearZones(): Promise<BridgeCommandResult>;
-
     /**
      * The guarded zones — where the game's own sentries defend, and the numbers behind how they
      * behave.
@@ -3207,7 +3156,6 @@ export interface Host {
      * @since 5.1.0
      */
     dumpEncounters(): Promise<BridgeCommandResult>;
-
     /**
      * Every place on the island, which spawn schedule each one runs on, and how many places share
      * that schedule.
@@ -3236,7 +3184,6 @@ export interface Host {
      * @since 5.20.0
      */
     encounterPlaces(): Promise<any>;
-
     /**
      * Raise or lower how often the game spawns at one KIND of place, for a bounded time.
      *
@@ -3472,7 +3419,6 @@ export interface Host {
     setGoldPersistent(steamId: string, amount: number): Promise<BridgeCommandResult>;
     /** @since 5.1.0 */
     setFamePersistent(steamId: string, amount: number): Promise<BridgeCommandResult>;
-
     /**
      * The same action to EVERYONE online at once.
      *
@@ -4251,10 +4197,8 @@ export interface Host {
      */
     lastEmbed(kind: EmbedKind): { at: number; embed: EmbedKindInfo['sample']; ctx: any } | null;
     /**
-     * Where one game-log feed posts right now, for reading: the admin channel and the players' channel,
-     * each a channel id or `null` where that side is off or has no channel. `kind` is a short kind
-     * (`'kill'`, `'login'`, `'raid'`...) or the feed's own key (`'KillFeed'`). `null` for a kind the
-     * manager does not have. It never changes where a feed posts.
+     * Where one game-log feed posts, read-only: the admin and players' channel ids, `null` where off.
+     * `kind` is a short kind (`'kill'`, `'raid'`...) or the feed's key (`'KillFeed'`); `null` if unknown.
      * @since the release after 6.3.0
      */
     feedChannel(kind: FeedKind | string): { feed: string; admin: string | null; players: string | null } | null;
@@ -4955,54 +4899,20 @@ export type PluginEvent =
   | 'kill' | 'economy' | 'player:join' | 'player:leave' | 'player:chat' | 'player:intel' | 'raid:alert'
   | 'player:linked' | 'player:unlinked';
 
-/**
- * The payload of `player:linked` and `player:unlinked`: a Discord account was linked to a Steam ID, or
- * the link was removed. `via` says how: `'code'` (the in-game code), `'steam'` (Steam sign-in) or
- * `'unlink'` (an admin or the player removed it). A relink to another character raises
- * `player:unlinked` for the old one first.
- */
-export interface PlayerLinkEvent {
-  discordUserId: string;
-  discordUsername: string | null;
-  steamId: string | null;
-  playerName: string | null;
-  via: 'code' | 'steam' | 'unlink';
-}
-
+/** `player:linked` / `player:unlinked`: `via` is the in-game code, Steam sign-in or a removal. A relink unlinks the old character first. */
+export interface PlayerLinkEvent { discordUserId: string; discordUsername: string | null; steamId: string | null; playerName: string | null; via: 'code' | 'steam' | 'unlink' }
 /** The short kinds `host.discord.feedChannel()` accepts. */
-export type FeedKind = 'kill' | 'login' | 'admin' | 'raid' | 'economy' | 'gameplay' | 'chest' | 'quest'
-  | 'fame' | 'vehicle' | 'violation' | 'eventkill' | 'basebuilding';
-
+export type FeedKind = 'kill' | 'login' | 'admin' | 'raid' | 'economy' | 'gameplay' | 'chest' | 'quest' | 'fame' | 'vehicle' | 'violation' | 'eventkill' | 'basebuilding';
 /** What `host.server.restarts()` returns. */
-export interface ServerRestarts {
-  times: string[];
-  utcOffsetMinutes: number;
-  next: { unix: number; manual: boolean } | null;
-  skipNext: boolean;
-  pending: { type: string; unix: number }[];
-}
-
+export interface ServerRestarts { times: string[]; utcOffsetMinutes: number; next: { unix: number; manual: boolean } | null; skipNext: boolean; pending: { type: string; unix: number }[] }
 /** A world box, in the game's own units. */
 export interface WorldBox { minX: number; maxX: number; minY: number; maxY: number }
-
-/** What `host.map.image()` takes: nothing, one tile, or a world area. */
-export type MapImageRequest =
-  | { z: number; x: number; y: number }
-  | { x: number; y: number; radius: number; z?: number }
-  | (WorldBox & { z?: number });
-
-/** What `host.map.image()` returns. A whole map or one tile has `buf`; an area has `tiles` and `crop`. */
+/** What `host.map.image()` takes: nothing, one tile, or a world area (an optional `z` caps the level). */
+export type MapImageRequest = { z: number; x: number; y: number } | { x: number; y: number; radius: number; z?: number } | (WorldBox & { z?: number });
+/** What `host.map.image()` returns: `buf` for the whole map or a tile, `tiles` and `crop` for an area. `world` is what the image covers. */
 export interface MapImage {
-  type: string;
-  width: number;
-  height: number;
-  /** The world box the returned image (or canvas) covers. */
-  world: WorldBox;
-  calibration: { world: WorldBox; width?: number; height?: number };
-  buf?: Buffer;
-  z?: number | null;
-  x?: number;
-  y?: number;
+  type: string; width: number; height: number; world: WorldBox; calibration: { world: WorldBox; width?: number; height?: number };
+  buf?: Buffer; z?: number | null; x?: number; y?: number;
   tiles?: { buf: Buffer; z: number | null; x: number; y: number; left: number; top: number }[];
   crop?: { left: number; top: number; width: number; height: number };
 }
