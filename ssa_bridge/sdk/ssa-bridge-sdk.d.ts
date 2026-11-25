@@ -580,7 +580,7 @@ export declare function bareCommand(command: string): string;
 
 // ── GENERATED: the module vocabulary ───────────────────────────────────────────────────────────
 //
-// 51 modules, 226 reads, 288 writes, 34 retired verbs, 394 settings.
+// 51 modules, 227 reads, 288 writes, 34 retired verbs, 394 settings.
 // Produced from the bridge's own source. Do not edit by hand.
 
 /** The words the despawn module's first field accepts. */
@@ -651,6 +651,14 @@ export type Kind_despawn =
 // `<name>` is a field to fill in, `<x>,<y>,<z>` is one field of three comma-separated numbers,
 // and `[:<name>]` is an optional field. A wrong request is refused with a sentence that spells
 // the shape it expected.
+
+/**
+ * - `spectate`
+ *
+ * In-game actions, `module_data`.
+ */
+export type ActionsRead_Spectate =
+  | "spectate";
 
 /**
  * `state:<steamid>`
@@ -1290,13 +1298,15 @@ export type ActionsWrite_Spawnscreen =
   | `${string}:spawnscreen:${string}`;
 
 /**
- * `<steamid>:spectate:off`
+ * `<steamid>:spectate:<target>:<mode>`
  *
  * - `steamid`
- * - `off`: the word `off`
+ * - `target`
+ * - `mode`
+ * - also `<steamid>:spectate:off`
  * - also `<steamid>:spectate:<steamid>`
  *
- * Needs: That player online. Acts on the named player, who must be online. Note: the viewer must be a server admin, and the player to watch must be online too.
+ * Needs: That player online. Acts on the named player, who must be online. Note: the viewer must be a server admin, and the player to watch must be online too; an optional :default, :thirdperson or :firstperson after the target sends that camera mode, and the viewer's screen is not read back.
  * After a restart: Does not apply. Changes nothing that a restart could keep, such as a message or a read.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -7361,6 +7371,7 @@ export interface ModuleVocabulary {
    * In-game actions · 19 settings
    *
    * Reads (`module_data`):
+   * - `spectate`
    * - `state:<steamid>`
    *
    * Writes (`module_command`), with the verb in field 2:
@@ -7402,7 +7413,7 @@ export interface ModuleVocabulary {
    * - `<steamid>:silence:<hours>[:<channel>]`
    * - `<steamId>:sneeze:<intensity>`
    * - `<steamId>:spawnscreen:<withLoadout>`
-   * - `<steamid>:spectate:off`
+   * - `<steamid>:spectate:<target>:<mode>`
    * - `<steamId>:squadcreate:<v>`
    * - `<steamId>:squaddemote:<v>`
    * - `<steamId>:squadjoin:<v>`
@@ -7424,6 +7435,7 @@ export interface ModuleVocabulary {
    */
   "actions": {
     data:
+      | ActionsRead_Spectate
       | ActionsRead_State;
     command:
       | ActionsWrite_Ammo
@@ -9892,6 +9904,38 @@ export interface ModuleSettingsMap {
 }
 
 // ── what a read can carry ───────────────────────────────────────────────────────────────────────
+
+/**
+ * Keys the In-game actions read `spectate` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingActions_Spectate {
+  adminCommand?: string;
+  /** Unit: ms. On each item of a list. */
+  ageMs?: number;
+  chat?: Record<string, unknown>;
+  chatMessage?: string;
+  done?: number;
+  dropped?: number;
+  /** On each item of a list. */
+  fails?: number;
+  followMax?: number;
+  following?: unknown[];
+  lost?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  mode?: string;
+  on?: boolean;
+  queued?: number;
+  /** On each item of a list. */
+  reaims?: number;
+  refused?: number;
+  seen?: number;
+  /** On each item of a list. */
+  target?: string;
+  /** On each item of a list. */
+  viewer?: string;
+  /** On each item of a list. */
+  waits?: number;
+}
 
 /**
  * Keys the In-game actions read `state:<steamid>` can carry, at any depth. Not the object's shape.
@@ -18856,6 +18900,7 @@ export interface ReadingZones_Zones {
  */
 export interface ModuleReadings {
   "actions": {
+    "spectate": ReadingActions_Spectate;
     "state": ReadingActions_State;
   };
   "ai": {
@@ -19190,6 +19235,7 @@ export type ReadingOf<M extends keyof ModuleReadings, Q extends keyof ModuleRead
  */
 export interface ModuleReadPairs {
   "actions":
+    | [ActionsRead_Spectate, ReadingActions_Spectate]
     | [ActionsRead_State, ReadingActions_State];
   "ai":
     | [AiRead_Counts, ReadingAi_Counts]

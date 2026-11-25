@@ -839,20 +839,24 @@ export interface Host {
     kick(steamId: string, reason?: string): Promise<BridgeCommandResult>;
     /**
      * Squad membership, server-side — it takes effect without the player doing anything.
-     *
-     * **`join` takes a SQUAD id; `leave`, `promote` and `demote` take a PROFILE id.** That is the
-     * game's own split, and it is worth stating loudly because the two are the same type and the
-     * same order of magnitude — so passing the wrong one is not a type error and used not to be an
-     * error at all: `join` leaves the player's current squad *before* it joins them to the named
-     * one, so a squad id nobody has left them in no squad and still answered `ok`. The first bridge
-     * release after 2.6.0 refuses an unknown squad id and confirms the join off the roster.
-     *
-     * A profile id is the SCUM **user profile id**, never a Steam ID — `host.players.bySteamId()`
-     * resolves one. A squad id is what `host.bridge.squads()` reports.
+     * **`join` takes a SQUAD id** (`host.bridge.squads()`); `leave`, `promote` and `demote` take a
+     * **PROFILE id**, the SCUM user profile id (`host.players.bySteamId()`), never a Steam ID. Both are
+     * numbers, so the wrong one is no type error; bridges after 2.6.0 refuse an unknown squad id.
      * @since 5.0.3
      */
     squad(steamId: string, verb: 'join' | 'leave' | 'promote' | 'demote' | 'create',
           squadOrProfileId?: number | string): Promise<BridgeCommandResult>;
+    /**
+     * Put an admin's camera on another player, kept there by the bridge ('off' puts it back); the admin's
+     * screen is not read back. Needs the spectate switch on the actions card; an older bridge is refused
+     * with `error: 'spectate_needs_newer_bridge'`.
+     * @since the release after 6.3.0
+     */
+    spectate(viewerSteamId: string, targetSteamId: string | 'off', mode?: 'default' | 'thirdperson' | 'firstperson'): Promise<BridgeCommandResult>;
+    /** Who is watching whom: `{ on, followMax, following: [...] }`, or null.
+     * @since the release after 6.3.0
+     */
+    spectating(): Promise<any | null>;
 
     /**
      * What is happening in the world: `{ cargo, events }`.
