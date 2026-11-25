@@ -167,6 +167,13 @@ export interface Host {
      * @since 5.0.3
      */
     bySteamId(steamId: string): LinkedPlayer | null;
+    /**
+     * Every linked account, in the same shape as `linked()`, newest link first. `[]` when nobody has
+     * linked yet. Read it once and keep it current with the `player:linked` and `player:unlinked`
+     * events rather than reading it on every message.
+     * @since the release after 6.3.0
+     */
+    links(): LinkedPlayer[];
     /** @since 5.0.3 */
     stats(steamId: string): any | null;
     /** @since 5.0.3 */
@@ -356,6 +363,22 @@ export interface Host {
      * @since 5.0.3
      */
     sector(x: number, y: number): Promise<string | null>;
+    /**
+     * The island as an image, placed by the same calibration the live map uses. ASYNC; `null` when the
+     * host has no calibration or no map image, or when an area lies wholly off the map.
+     *
+     * - `image()`: the whole map in one image.
+     * - `image({ z, x, y })`: one tile of the map's tile pyramid, with the world box it shows.
+     * - `image({ x, y, radius })` or `image({ minX, maxX, minY, maxY })`, with an optional `z` cap:
+     *   the tiles covering that world box (at most 2 by 2), each with its place on one canvas, and
+     *   `crop`, the box's own pixels on that canvas.
+     *
+     * The tiles are not stitched for you: draw each at `left`/`top`, then cut out `crop`. A world
+     * point lands at `(x - world.minX) / (world.maxX - world.minX) * width` on the returned image,
+     * likewise for y. Every buffer is your own copy.
+     * @since the release after 6.3.0
+     */
+    image(opts?: MapImageRequest): Promise<MapImage | null>;
   };
 
   /**
@@ -444,6 +467,16 @@ export interface Host {
      * @since 5.0.3
      */
     info(): { name: string | null; publicIP: string | null; port: number | null; connectPort: number | null; address: string; version: string | null; nextRestartUnix: number | null };
+    /**
+     * The restart schedule, read-only. `times` are the owner's daily restart times as `"HH:MM"` on the
+     * manager's own clock, sorted, and `utcOffsetMinutes` is that clock's offset from UTC. `next` is
+     * the restart the scheduler holds (the same moment as `info().nextRestartUnix`), `manual` when an
+     * admin scheduled it. `skipNext` is true when the next scheduled restart will be skipped, and
+     * `pending` lists the manual restarts, stops and updates still waiting. `null` when the schedule
+     * could not be read.
+     * @since the release after 6.3.0
+     */
+    restarts(): ServerRestarts | null;
     /** @since 5.0.3 */
     isRunning(): boolean;
     /**
@@ -4218,6 +4251,14 @@ export interface Host {
      */
     lastEmbed(kind: EmbedKind): { at: number; embed: EmbedKindInfo['sample']; ctx: any } | null;
     /**
+     * Where one game-log feed posts right now, for reading: the admin channel and the players' channel,
+     * each a channel id or `null` where that side is off or has no channel. `kind` is a short kind
+     * (`'kill'`, `'login'`, `'raid'`...) or the feed's own key (`'KillFeed'`). `null` for a kind the
+     * manager does not have. It never changes where a feed posts.
+     * @since the release after 6.3.0
+     */
+    feedChannel(kind: FeedKind | string): { feed: string; admin: string | null; players: string | null } | null;
+    /**
      * Turn `:shield:` shortcodes into the glyph Discord will actually show.
      *
      * The send path does this anyway, so you only need it when you are RENDERING text yourself —
@@ -4903,7 +4944,7 @@ export type ChatCommandStatus =
  * Every event the manager raises on the plugin bus. Two more names reach you that no list can hold:
  * `<yourId>:config` (your own config was saved, the payload is the new config; `config.onChange` is
  * the same thing) and anything another plugin `emit()`s as `<itsId>:<name>`.
- * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0.
+ * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `player:linked` the release after 6.3.0, `player:unlinked` the release after 6.3.0.
  */
 export type PluginEvent =
   | 'server:online' | 'server:offline' | 'server:starting' | 'server:loading' | 'server:stopping'
@@ -4911,7 +4952,60 @@ export type PluginEvent =
   | 'performance' | 'admin:alert' | 'status' | 'logline' | 'notification'
   | 'update:available' | 'update:started' | 'update:completed' | 'update:failed'
   | 'backup:started' | 'backup:completed' | 'backup:failed' | 'backup:restored'
-  | 'kill' | 'economy' | 'player:join' | 'player:leave' | 'player:chat' | 'player:intel' | 'raid:alert';
+  | 'kill' | 'economy' | 'player:join' | 'player:leave' | 'player:chat' | 'player:intel' | 'raid:alert'
+  | 'player:linked' | 'player:unlinked';
+
+/**
+ * The payload of `player:linked` and `player:unlinked`: a Discord account was linked to a Steam ID, or
+ * the link was removed. `via` says how: `'code'` (the in-game code), `'steam'` (Steam sign-in) or
+ * `'unlink'` (an admin or the player removed it). A relink to another character raises
+ * `player:unlinked` for the old one first.
+ */
+export interface PlayerLinkEvent {
+  discordUserId: string;
+  discordUsername: string | null;
+  steamId: string | null;
+  playerName: string | null;
+  via: 'code' | 'steam' | 'unlink';
+}
+
+/** The short kinds `host.discord.feedChannel()` accepts. */
+export type FeedKind = 'kill' | 'login' | 'admin' | 'raid' | 'economy' | 'gameplay' | 'chest' | 'quest'
+  | 'fame' | 'vehicle' | 'violation' | 'eventkill' | 'basebuilding';
+
+/** What `host.server.restarts()` returns. */
+export interface ServerRestarts {
+  times: string[];
+  utcOffsetMinutes: number;
+  next: { unix: number; manual: boolean } | null;
+  skipNext: boolean;
+  pending: { type: string; unix: number }[];
+}
+
+/** A world box, in the game's own units. */
+export interface WorldBox { minX: number; maxX: number; minY: number; maxY: number }
+
+/** What `host.map.image()` takes: nothing, one tile, or a world area. */
+export type MapImageRequest =
+  | { z: number; x: number; y: number }
+  | { x: number; y: number; radius: number; z?: number }
+  | (WorldBox & { z?: number });
+
+/** What `host.map.image()` returns. A whole map or one tile has `buf`; an area has `tiles` and `crop`. */
+export interface MapImage {
+  type: string;
+  width: number;
+  height: number;
+  /** The world box the returned image (or canvas) covers. */
+  world: WorldBox;
+  calibration: { world: WorldBox; width?: number; height?: number };
+  buf?: Buffer;
+  z?: number | null;
+  x?: number;
+  y?: number;
+  tiles?: { buf: Buffer; z: number | null; x: number; y: number; left: number; top: number }[];
+  crop?: { left: number; top: number; width: number; height: number };
+}
 
 /** Which kind of death a `kill` event is. */
 export type KillKind = 'player' | 'npc' | 'cause' | 'nokiller' | 'suicide' | 'event';
