@@ -354,8 +354,8 @@ function createMockHost(opts = {}) {
     return a;
   };
 
-  // Player signals as the manager keeps them: one value per player and family, refusals as values, never thrown.
-  const signals = () => {
+  // Player and squad signals as the manager keeps them: one value per subject and family, refusals as values, never thrown.
+  const signals = (rows, ok, bad) => {
     const fams = new Map();
     const no = (code, reason) => ({ ok: false, code, reason });
     const key = (sid, sig) => `${sid}|${sig}`;
@@ -368,23 +368,24 @@ function createMockHost(opts = {}) {
       set: (sid, sig, payload) => {
         const f = fams.get(String(sig));
         if (!f) return no('unknown_signal', `define() "${sig}" first`);
-        if (!/^\d{5,20}$/.test(String(sid))) return no('bad_steam_id', `"${sid}" is not a Steam ID`);
+        if (!ok.test(String(sid))) return no(bad, `"${sid}" is not a ${bad === 'bad_squad_id' ? 'squad id' : 'Steam ID'}`);
         const p = payload !== null && typeof payload === 'object' ? payload : { value: payload };
         const t = { flag: 'boolean', number: 'number', text: 'string' }[f.kind];
         if (typeof p.value !== t) return no('bad_value', `"${sig}" is a ${f.kind}`);
         if (f.enum && !f.enum.some((e) => e.value === p.value)) return no('not_in_enum', `"${p.value}" is not in the enum`);
-        if (p.value === false) { mock.signals.delete(key(sid, sig)); return { ok: true, cleared: true }; }
-        mock.signals.set(key(sid, sig), { id: f.id, ...p, severity: p.severity || f.severity || 'info', steamId: String(sid), updatedAt: Date.now() });
+        if (p.value === false) { rows.delete(key(sid, sig)); return { ok: true, cleared: true }; }
+        rows.set(key(sid, sig), { id: f.id, ...p, severity: p.severity || f.severity || 'info', subject: String(sid), updatedAt: Date.now() });
         return { ok: true };
       },
-      clear: (sid, sig) => ({ ok: true, removed: mock.signals.delete(key(sid, sig)) ? 1 : 0 }),
-      clearAll: (sig) => { let n = 0; for (const [k, v] of mock.signals) if (v.id === sig && mock.signals.delete(k)) n++; return { ok: true, removed: n }; },
-      get: (sid) => [...mock.signals.values()].filter((v) => v.steamId === String(sid)).map(({ steamId, ...v }) => v),
+      clear: (sid, sig) => ({ ok: true, removed: rows.delete(key(sid, sig)) ? 1 : 0 }),
+      clearAll: (sig) => { let n = 0; for (const [k, v] of rows) if (v.id === sig && rows.delete(k)) n++; return { ok: true, removed: n }; },
+      get: (sid) => [...rows.values()].filter((v) => v.subject === String(sid)).map(({ subject, ...v }) => v),
       defined: () => [...fams.values()].map((d) => ({ ...d })),
       limits: () => ({ families: 20, enumValues: 24, label: 48, text: 160, details: 8, writes: 600, windowMs: 10000 }),
     };
   };
   mock.signals = new Map();
+  mock.squadSignals = new Map();
 
   // What this mock acts out, by the name the typings give it.
   const model = {
@@ -438,7 +439,8 @@ function createMockHost(opts = {}) {
     'players.bySteamId': (sid) => ((opts.players || {})[String(sid)] || null),
     'players.onJoin': (fn) => on('player:join', fn, false),
     'players.onLeave': (fn) => on('player:leave', fn, false),
-    'players.signals': signals(),
+    'players.signals': signals(mock.signals, /^\d{5,20}$/, 'bad_steam_id'),
+    'squads.signals': signals(mock.squadSignals, /^[1-9]\d{0,11}$/, 'bad_squad_id'),
 
     'items.name': (code) => ((opts.items || {})[code] || String(code)),
     'items.image': () => null,

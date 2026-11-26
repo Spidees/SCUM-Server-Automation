@@ -47,16 +47,13 @@ export interface OnlinePlayer {
   [column: string]: unknown;
 }
 
-/** A family of player signals your plugin defines once: `flag` filters as bool, `number` as a range, `text` with `enum` as a list. */
+/** A family of player or squad signals your plugin defines once: `flag` filters as bool, `number` as a range, `text` with `enum` as a list. */
 export interface PlayerSignalDef {
-  /** Lower case letters, digits, `-` or `_`, up to 32, starting with a letter. */
-  id: string;
-  /** English, up to 48 characters. `labelKey` (default `pl.<plugin>.signal.<id>`) names its translation in your locales. */
-  label: string; labelKey?: string;
+  /** Lower case letters, digits, `-` or `_`, up to 32, starting with a letter. */ id: string;
+  /** English, up to 48 characters. `labelKey` (default `pl.<plugin>.signal.<id>`, `pl.<plugin>.squadSignal.<id>` for a squad) names its translation in your locales. */ label: string; labelKey?: string;
   kind: 'flag' | 'number' | 'text';
   severity?: 'info' | 'watch' | 'high';
-  /** Set it to give the family a tile and a filter on the Players screen; omit it for a chip and a card line only. */
-  filter?: 'bool' | 'range' | 'enum';
+  /** Set it to give the family a filter on the Players or Squads screen; omit it for a chip and a card line only. */ filter?: 'bool' | 'range' | 'enum';
   enum?: Array<{ value: string; label: string; labelKey?: string }>;
 }
 
@@ -261,19 +258,21 @@ export interface Host {
      * @since 5.0.3
      */
     liveAll(): Promise<Array<Record<string, any>> | null>;
-    /**
-     * What your plugin says about a player, on the Players screen under your plugin's name: a chip in the
-     * roster, a line on the card and, for a family with `filter`, a tile and a filter. The manager stores
-     * it and the roster never calls your plugin. Over a cap a call is refused, never cut to fit; you read
-     * only your own rows; a flag set to `false` is cleared. Limits: `limits()`.
-     * @since the release after 6.3.0
-     */
-    signals: {
+    /** What your plugin says about a player, on the Players screen under your plugin's name: a chip in the roster, a line on the card and, for a family with `filter`, a tile and a filter. The manager stores it and the roster never calls your plugin. Over a cap a call is refused, never cut to fit; you read only your own rows; a flag set to `false` is cleared; `get` on an unreadable store answers `[]` carrying `unavailable`. Limits: `limits()`. */ /** @since the release after 6.3.0 */ signals: {
       define(def: PlayerSignalDef): PlayerSignalResult;
       set(steamId: string, id: string, value: boolean | number | string | PlayerSignalValue): PlayerSignalResult;
       clear(steamId: string, id: string): PlayerSignalResult; clearAll(id: string): PlayerSignalResult;
-      /** Your own live values for one player; an unreadable store answers `[]` carrying `unavailable`. */
       get(steamId: string): Array<PlayerSignalValue & { id: string; updatedAt: number }> & { unavailable?: string };
+      defined(): PlayerSignalDef[]; limits(): Record<string, number>;
+    };
+  };
+
+  /** What your plugin says about a squad, on the Squads screen under your plugin's name: chips under its row, a filter per family with `filter`, and a "From plugins" section on its card. */ /** @since the release after 6.3.0 */ squads: {
+    /** `players.signals` keyed by the squad's id (a positive integer), with the same answers, caps and rate limit. A squad that is gone keeps its rows until they expire or are cleared. */ signals: {
+      define(def: PlayerSignalDef): PlayerSignalResult;
+      set(squadId: number, id: string, value: boolean | number | string | PlayerSignalValue): PlayerSignalResult;
+      clear(squadId: number, id: string): PlayerSignalResult; clearAll(id: string): PlayerSignalResult;
+      get(squadId: number): Array<PlayerSignalValue & { id: string; updatedAt: number }> & { unavailable?: string };
       defined(): PlayerSignalDef[]; limits(): Record<string, number>;
     };
   };
@@ -5097,8 +5096,8 @@ export interface PluginManifest {
    * @since the release after 6.3.0
    */
   permissions?: Array<{ id: string; label?: string; labelKey?: string }>;
-  /** Player signal families defined when the plugin loads, as `host.players.signals.define()` takes them. */
-  signals?: PlayerSignalDef[];
+  /** Player signal families defined when the plugin loads, as `host.players.signals.define()` takes them. */ signals?: PlayerSignalDef[];
+  /** Squad signal families defined when the plugin loads, as `host.squads.signals.define()` takes them. */ squadSignals?: PlayerSignalDef[];
   /**
    * The outside hosts the plugin connects to, as bare host names (`["api.stripe.com", "proxycheck.io"]`):
    * no scheme, port, path or wildcard. The owner reads the list on the plugin's card; a plugin
