@@ -8,6 +8,7 @@
  * release measured, so a call tagged with it may be older still. A member that shares its line with
  * others and has no tag of its own has the version of the namespace it is in.
  */
+/// <reference path="ssa-plugin-sdk.data.d.ts" />
 
 /**
  * One linked account — a Discord user and the SCUM character they registered.
@@ -4892,8 +4893,6 @@ export interface BanEvent { steamId: string; by: string | null; reason: string |
 /** `host.bans`: the game's ban list with the manager's notes (`until` for a timed ban); `add` / `lift` need `"players:ban"` AND the owner's switch, apply by the next restart and answer a `BanResult`. */
 export interface BanEntry { steamId: string; name: string | null; note: string | null; bannedAt: string | null; bannedBy: string | null; until: string | null }
 export type BanResult = { ok: true; steamId: string; until?: string | null; restartRequired: true } | { ok: false; code: string; reason: string };
-/** `host.discord.roles.add/remove`: `changed: false` when the member already was as asked. */
-export type RoleResult = { ok: true; userId: string; roleId: string; changed: boolean } | { ok: false; code: string; reason: string };
 /** The short kinds `host.discord.feedChannel()` accepts. */
 export type FeedKind = 'kill' | 'login' | 'admin' | 'raid' | 'economy' | 'gameplay' | 'chest' | 'quest' | 'fame' | 'vehicle' | 'violation' | 'eventkill' | 'basebuilding';
 /** A `host.gameLog` line: `time` is its UTC stamp in ms, `event` the feed parser's own object. */

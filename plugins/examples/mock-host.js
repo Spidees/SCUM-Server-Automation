@@ -105,14 +105,20 @@ const MEMBER = /^(?:readonly\s+)?([A-Za-z_$][\w$]*)\s*(\?)?\s*(<[^(]*?>)?\s*([:(
  * Answers `{ has(name), isCallable(name), names(prefix), all() }`; `names('')` is the top level.
  */
 function readTypings(file = DEFAULT_TYPINGS) {
-  const src = stripNoise(fs.readFileSync(file, 'utf8'));
+  // The main file and every companion it names on a `/// <reference path="..." />` line; a companion adds
+  // members to the main file's interfaces, so each interface's bodies are merged.
+  const raw = fs.readFileSync(file, 'utf8');
+  const refs = [...raw.matchAll(/^\/\/\/[ \t]*<reference[ \t]+path="([^"]+)"[ \t]*\/>/gm)].map((m) => path.resolve(path.dirname(file), m[1]));
+  const src = stripNoise([raw, ...refs.map((f) => fs.readFileSync(f, 'utf8'))].join('\n\n'));
   const interfaces = new Map();
   const re = /\binterface\s+([A-Za-z_$][\w$]*)\s*(?:<[^{]*?>)?\s*(?:extends\s+[^{]+)?\{/g;
   for (let m = re.exec(src); m; m = re.exec(src)) {
     const open = m.index + m[0].length - 1;
     const end = closing(src, open);
-    if (end > open) interfaces.set(m[1], src.slice(open + 1, end));
+    if (end > open) interfaces.set(m[1], (interfaces.has(m[1]) ? `${interfaces.get(m[1])};\n` : '') + src.slice(open + 1, end));
   }
+  // An interface with a call signature (`(type: string): void`) is a function that also has members.
+  const callableIface = (name) => interfaces.has(name) && splitTop(interfaces.get(name), ';,\n').some((s) => s.startsWith('('));
   if (!interfaces.has('Host')) throw new Error(`${file} has no interface Host`);
   const table = new Map();
   const walk = (body, prefix, level) => {
@@ -123,9 +129,10 @@ function readTypings(file = DEFAULT_TYPINGS) {
       const method = m[4] === '(';
       const type = method ? '' : seg.slice(m[0].length).trim();
       const parts = method ? [] : splitTop(type, '&|');
-      const callable = method || parts.some((p) => /^\(+/.test(p) && p.includes('=>'));
+      const arrow = method || parts.some((p) => /^\(+/.test(p) && p.includes('=>'));
+      const callable = arrow || parts.some((p) => callableIface((/^([A-Za-z_$][\w$]*)/.exec(p) || [])[1]));
       table.set(name, { callable, optional: !!m[2] });
-      if (callable || level >= 3) continue;
+      if (arrow || level >= 3) continue;
       for (const p of parts) {
         if (p.startsWith('{')) walk(p.slice(1, closing(p, 0)), name, level + 1);
         else {
@@ -496,7 +503,8 @@ function createMockHost(opts = {}) {
   /** A namespace that throws on a name the typings do not have. */
   const guard = (target, prefix) => new Proxy(target, {
     get(t, k) {
-      if (typeof k === 'symbol' || QUIET.has(k) || k in Object.prototype || Object.prototype.hasOwnProperty.call(t, k)) return Reflect.get(t, k);
+      if (typeof k === 'symbol' || QUIET.has(k) || k in Object.prototype || Object.prototype.hasOwnProperty.call(t, k)
+        || (typeof t === 'function' && k in Function.prototype)) return Reflect.get(t, k);
       const name = prefix ? `${prefix}.${k}` : k;
       if (without.has(name)) return undefined;
       throw refuse('not_in_host', name, `host.${name} does not exist: the manager has no such name, so a plugin that reads it breaks on every server`);
@@ -529,6 +537,13 @@ function createMockHost(opts = {}) {
       else if (typings.isCallable(name)) ns[k] = notModelled(name);
       else if (typings.names(name).length) ns[k] = build(name);
       else ns[k] = opaque(name);
+      // A callable that also has members (`host.notify(...)`, `host.notify.kind(...)`).
+      if (typeof ns[k] === 'function' && typings.names(name).length && !Object.prototype.hasOwnProperty.call(extend, name)) {
+        const sub = build(name);
+        const fn = ns[k];
+        for (const s of Object.keys(sub)) fn[s] = sub[s];
+        ns[k] = guard(fn, name);
+      }
     }
     return guard(ns, prefix);
   };
