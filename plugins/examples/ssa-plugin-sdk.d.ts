@@ -2853,8 +2853,7 @@ export interface Host {
      * THE LEVEL IS THE ONLY IDENTITY A POST HAS: the actor's single component is an editor-only
      * billboard, stripped from a shipping server build, so it has no position anything can read. A
      * caller holding a coordinate asks the circle form, which translates through the sentries
-     * standing there. An empty `levels` from it means none is standing right now, not that the
-     * place has no posts.
+     * standing there. An empty `levels` from it means none is standing right now, not that the place has no posts.
      *
      * A field that could not be read is omitted rather than defaulted: `respawning` absent and
      * `respawning: 0` are different facts.
@@ -3772,8 +3771,7 @@ export interface Host {
      * THAT type starts with (there is no maximum on the instance). Also what it is nailed to.
      *
      * **Returns `null`, never `[]`, when the walk could not be made.** An empty array is a claim about
-     * the server, and "nobody has barricaded anything" and "the object list could not be read" are
-     * different answers.
+     * the server, and "nobody has barricaded anything" and "the object list could not be read" are different answers.
      *
      * **No owner.** If you need who built it, that is `fortificationsByOwner()`, and only for
      * barricades this module was running to watch.
@@ -3786,8 +3784,7 @@ export interface Host {
                                 fortifications?: Array<Record<string, any>>; count?: number } | null>;
     /**
      * The same walk, filtered to a sphere — the raid-report shape. **All four numbers are required**
-     * and are centimetres; the radius is capped at 100000 and an over-large one is REFUSED rather than
-     * trimmed.
+     * and are centimetres; the radius is capped at 100000 and an over-large one is REFUSED rather than trimmed.
      * @since 5.1.0
      */
     fortificationsNear(x: number, y: number, z: number, radius: number):
@@ -3956,8 +3953,7 @@ export interface Host {
      * A squad that never answers is reported as "not yet", **not** as a failure: whether the game
      * answers at all for a squad the asker is not a member of is not established, and those two look
      * identical from here. `count` is how many the game sent and `members` is as many as fitted;
-     * `truncated` says when they differ. Fame is the number the game sends and its scale is not
-     * established anywhere.
+     * `truncated` says when they differ. Fame is the number the game sends and its scale is not established anywhere.
      * @since 5.1.0
      */
     squadMembers(squadId: number):
@@ -3979,8 +3975,7 @@ export interface Host {
      *
      * The leaderboard identifies a squad by **name and nothing else** — no id comes back with it, so
      * joining a row to a squad means matching the name, and two squads may share one. `position` is
-     * the order the game sent them in. `squadRank` / `squadIndex` answer for `forSquadId` and not
-     * for the list.
+     * the order the game sent them in. `squadRank` / `squadIndex` answer for `forSquadId` and not for the list.
      * @since 5.1.0
      */
     squadLeaderboard():
@@ -4054,8 +4049,7 @@ export interface Host {
      * the last item in a chest leaves the container still believing it holds something. So every
      * destroy records how many items were in there beforehand and the container's own "has entries"
      * flag before and after. **`heldBefore: 1` with `hadEntriesAfter: true` IS that ghost, on the
-     * record, from one command.** Destroy the last item out of a chest and read this; that is the
-     * whole measurement.
+     * record, from one command.** Destroy the last item out of a chest and read this; that is the whole measurement.
      *
      * A flag that could not be read is ABSENT rather than reported as false — "the container says it
      * still has entries" and "this build does not expose that" are the two answers this exists to
@@ -4157,6 +4151,12 @@ export interface Host {
      */
     channels(): Partial<Record<'admin' | 'players' | 'status' | 'playersEmbed' | 'bunkers'
                             | 'leaderboards' | 'economy' | 'accountLinking', string>>;
+    /** Give, take or test one role of one member of the owner's Discord server; needs `"discord:roles"`. Refused with a `code`:
+     * a role at or above the bot's own, @everyone, a managed role, no member, no bot. Audited, naming you; 30 per minute.
+     * @since the release after 6.3.0
+     */
+    roles: { add(userId: string, roleId: string, opts?: { reason?: string }): Promise<RoleResult>; remove(userId: string, roleId: string, opts?: { reason?: string }): Promise<RoleResult>;
+      has(userId: string, roleId: string): Promise<boolean | { ok: false; code: string; reason: string }> };
     /** Add/modify fields on the manager's own embeds. fn may mutate or return an EmbedBuilder.
      * @since 5.0.3
      */
@@ -4685,8 +4685,7 @@ export interface BridgeFailure {
    * appears inside `code: 'refused'`. Switching on the wrong one is the mistake the two names exist to prevent.
    *
    * `mod_protect` sends `unknown_verb`, `no_manager`, `wrong_protection_type`, `already_running`,
-   * `already_armed`, `snapshot_exists`, `switched_off`, `bad_value`; `mod_despawn` sends
-   * `scan_failed`.
+   * `already_armed`, `snapshot_exists`, `switched_off`, `bad_value`; `mod_despawn` sends `scan_failed`.
    *
    * ⚠ **`null` is not a verdict.** It is null on every bridge older than 2.29.1 and on any refusal
    * a module has not named a token for, so fall through to what you did before rather than reading
@@ -4893,6 +4892,8 @@ export interface BanEvent { steamId: string; by: string | null; reason: string |
 /** `host.bans`: the game's ban list with the manager's notes (`until` for a timed ban); `add` / `lift` need `"players:ban"` AND the owner's switch, apply by the next restart and answer a `BanResult`. */
 export interface BanEntry { steamId: string; name: string | null; note: string | null; bannedAt: string | null; bannedBy: string | null; until: string | null }
 export type BanResult = { ok: true; steamId: string; until?: string | null; restartRequired: true } | { ok: false; code: string; reason: string };
+/** `host.discord.roles.add/remove`: `changed: false` when the member already was as asked. */
+export type RoleResult = { ok: true; userId: string; roleId: string; changed: boolean } | { ok: false; code: string; reason: string };
 /** The short kinds `host.discord.feedChannel()` accepts. */
 export type FeedKind = 'kill' | 'login' | 'admin' | 'raid' | 'economy' | 'gameplay' | 'chest' | 'quest' | 'fame' | 'vehicle' | 'violation' | 'eventkill' | 'basebuilding';
 /** A `host.gameLog` line: `time` is its UTC stamp in ms, `event` the feed parser's own object. */
@@ -5420,8 +5421,7 @@ export interface SSA {
    * receives its `/uploads/…` address, which `onChange` gets exactly like a typed one. Pass `input`
    * to add the button to a text box you already drew. If the address goes into a Discord message,
    * send it through `host.discord.send`/`.dm` or `host.discord.attachUploads()` — Discord cannot
-   * fetch the panel. Newer managers only: test `typeof SSA.imageField === 'function'` and keep a
-   * plain box otherwise.
+   * fetch the panel. Newer managers only: test `typeof SSA.imageField === 'function'` and keep a plain box otherwise.
    * @since 5.59.2
    */
   imageField?(opts: {
