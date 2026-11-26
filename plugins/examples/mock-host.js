@@ -275,6 +275,7 @@ function createMockHost(opts = {}) {
     audits: [],
     realtime: [],
     timers: [],
+    beforeHooks: [],
     discord: { buttons: [], slash: [], messages: [], embeds: [] },
     errors: [],
   };
@@ -478,6 +479,15 @@ function createMockHost(opts = {}) {
     'server.isRunning': () => !!opts.serverRunning,
     'server.admins': () => (opts.admins === null ? null : (opts.admins || []).map((a) => ({ steamId: String(a.steamId), flags: (a.flags || []).slice() }))),
     'server.bridge': async () => health(),
+    'server.before': (kind, fn) => {
+      if (!['stop', 'restart', 'update'].includes(kind) || typeof fn !== 'function') return () => {};
+      const e = { kind, fn };
+      mock.beforeHooks.push(e);
+      return unsubscribe(mock.beforeHooks, e);
+    },
+    'server.beforeStop': (fn) => model['server.before']('stop', fn),
+    'server.beforeRestart': (fn) => model['server.before']('restart', fn),
+    'server.beforeUpdate': (fn) => model['server.before']('update', fn),
     'server.command': async (cmd, o) => {
       mock.commandsSent.push({ cmd: String(cmd), opts: o || {} });
       if (!permitted(cmd)) {
@@ -698,6 +708,18 @@ function createMockHost(opts = {}) {
       if (t.kind === 'after') unsubscribe(mock.timers, t)();
       await t.fn();
     }
+  };
+  /**
+   * The manager is about to stop, restart or update the server (`kind` 'stop', 'restart' or 'update'):
+   * run the `server.before()` work for it, all at once, the way the manager awaits it. Answers the count
+   * that ran; a throw lands in `mock.errors` and does not stop the others.
+   */
+  mock.runBefore = async (kind, reason = null) => {
+    const due = mock.beforeHooks.filter((e) => e.kind === kind);
+    await Promise.all(due.map(async (e) => {
+      try { await e.fn({ kind, reason }); } catch (error) { mock.errors.push({ where: `server.before(${kind})`, error }); }
+    }));
+    return due.length;
   };
   /** A service this plugin provided with `host.provide()`. */
   mock.service = (name) => st.providedServices.get(String(name)) || null;

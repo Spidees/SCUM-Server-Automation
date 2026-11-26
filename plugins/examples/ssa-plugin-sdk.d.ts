@@ -516,6 +516,10 @@ export interface Host {
      * @since 5.42.0
      */
     beforeStart?(fn: (info: { reason: string | null }) => void | Promise<void>): () => void;
+    /** @since the release after 6.3.0 */
+    before?(kind: 'stop' | 'restart' | 'update', fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void;
+    /** @since the release after 6.3.0 */
+    beforeStop?(fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void; /** @since the release after 6.3.0 */ beforeRestart?(fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void; /** @since the release after 6.3.0 */ beforeUpdate?(fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void;
     /**
      * Run an in-game admin command through the SSA Bridge (Premium). Fails by RETURNING `{ ok: false,
      * error }`, so a try/catch catches nothing. `opts.executor` (a SteamID) runs it THROUGH that online
