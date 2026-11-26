@@ -201,6 +201,37 @@ function readJson(file) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
 }
 
+// A service version as three numbers, or null. The manager also reads a fourth number and a
+// pre-release; the mock keeps to the shape a plugin normally writes.
+function versionNums(v) {
+  const m = /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/.exec(String(v).trim());
+  return m ? { n: [Number(m[1]), Number(m[2] || 0), Number(m[3] || 0)], given: [m[1], m[2], m[3]].filter((x) => x != null).length } : null;
+}
+const cmpNums = (a, b) => { for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; return 0; };
+
+/** Does `version` fall in `range` (`*`, `^1.2`, `~1.2`, `>=1 <2`, `1.2.3`)? */
+function inRange(version, range) {
+  const v = versionNums(version);
+  if (!v || typeof range !== 'string') return false;
+  for (const part of range.trim().split(/\s+/).filter(Boolean)) {
+    if (part === '*' || part === 'x') continue;
+    const m = /^(\^|~|>=|<=|>|<|=)?(.+)$/.exec(part);
+    const p = versionNums(m[2]);
+    if (!p) return false;
+    const c = cmpNums(v.n, p.n);
+    const op = m[1] || '=';
+    const top = (i) => p.n.map((x, k) => (k < i ? x : k === i ? x + 1 : 0));
+    const below = (i) => cmpNums(v.n, top(i)) < 0;
+    let ok;
+    if (op === '^') ok = c >= 0 && below(p.n[0] > 0 || p.given === 1 ? 0 : p.n[1] > 0 || p.given === 2 ? 1 : 2);
+    else if (op === '~') ok = c >= 0 && below(p.given >= 2 ? 1 : 0);
+    else if (op === '=') ok = p.given < 3 ? c >= 0 && below(p.given - 1) : c === 0;
+    else ok = op === '>=' ? c >= 0 : op === '>' ? c > 0 : op === '<=' ? c <= 0 : c < 0;
+    if (!ok) return false;
+  }
+  return true;
+}
+
 /**
  * Make a mock host. Every option is optional:
  *
@@ -222,7 +253,7 @@ function readJson(file) {
  *   enforceCapabilities  refuse `server.command()` for a verb plugin.json `capabilities` does not cover
  *   chatDelivers default true; false makes `chat.send/dm/broadcast` reject, as with the bridge down
  *   premium      what `premium.active()` answers (default false)
- *   services     other plugins' services for `consume()`: `{ name: api }`
+ *   services     other plugins' services for `consume()`: `{ name: api }`; `serviceVersions` `{ name: '1.2.0' }` (default 1.0.0)
  *   without      documented names to take away, as an older manager lacks them
  *   extend       stand-ins for documented names: `{ 'db.scum.available': () => true }`
  *   typings      another copy of ssa-plugin-sdk.d.ts
@@ -576,8 +607,22 @@ function createMockHost(opts = {}) {
       mock.audits.push({ admin: `plugin:${id}`, action: a, target: target == null ? null : String(target).slice(0, 120), details: details == null ? null : details });
       return { ok: true };
     },
-    provide: (name, api) => { st.providedServices.set(String(name), api); },
-    consume: (name) => ((opts.services || {})[name] || null),
+    // As the manager: a bad name, api or version refused; consume() answers null outside the range.
+    provide: (name, api, o) => {
+      if (typeof name !== 'string' || !/^[A-Za-z0-9._:-]{1,64}$/.test(name)) return { ok: false, code: 'bad_name' };
+      if (!api || (typeof api !== 'object' && typeof api !== 'function')) return { ok: false, code: 'bad_api' };
+      const version = o && o.version != null ? String(o.version) : '1.0.0';
+      if (!versionNums(version)) return { ok: false, code: 'bad_version' };
+      st.providedServices.set(name, api);
+      return { ok: true, name, version };
+    },
+    consume: (name, o) => {
+      const api = (opts.services || {})[name];
+      if (!api) return null;
+      const version = (opts.serviceVersions || {})[name] || '1.0.0';
+      return inRange(version, o && o.range != null ? o.range : '*') ? api : null;
+    },
+    withdraw: (name) => st.providedServices.delete(String(name)),
     onUnload: (fn) => { if (typeof fn === 'function') st.unloadFns.push(fn); },
   };
   for (const scope of ['public', 'player']) {

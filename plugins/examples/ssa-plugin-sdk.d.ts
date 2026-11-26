@@ -4468,11 +4468,14 @@ export interface Host {
    */
   ue4ss: { install(modName: string, sourceDir: string): Ue4ssResult; remove(modName: string): Ue4ssResult; enabled(modName: string, on?: boolean): Ue4ssResult | boolean | null; list(): Array<{ name: string; dir: string; present: boolean; enabled: boolean | null }> };
 
+  /** Offer a named API to other plugins (`"services"`): `version` defaults to 1.0.0 and a name another plugin holds is refused (`taken`). `consume` gives a live handle inside `range` (`^1`, `~1.2`, `>=1 <2`) or null, and it throws `service_gone` while the provider is away. `withdraw` takes a service back and `service:gone` tells its consumers. A throw inside a service counts on the provider's card.
+   * @since 5.0.3
+   */
+  provide(name: string, api: any, opts?: { version?: string }): { ok: boolean; code?: string; reason?: string; name?: string; version?: string };
   /** @since 5.0.3 */
-  provide(name: string, api: any): void;
-  /** @since 5.0.3 */
-  consume<T = any>(name: string): T | null;
-
+  consume<T = any>(name: string, opts?: { range?: string }): T | null;
+  /** @since the release after 6.3.0 */
+  withdraw(name: string): boolean;
   /** @since 5.0.3 */
   onUnload(fn: () => void): void;
 }
@@ -4880,8 +4883,8 @@ export type ChatCommandStatus =
 /**
  * Every event the manager raises on the plugin bus. Two more names reach you that no list can hold:
  * `<yourId>:config` (your own config was saved, the payload is the new config; `config.onChange` is
- * the same thing) and anything another plugin `emit()`s as `<itsId>:<name>`.
- * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `player:linked` the release after 6.3.0, `player:unlinked` the release after 6.3.0.
+ * the same thing) and anything another plugin `emit()`s as `<itsId>:<name>`. `service:back` and `service:gone` carry `{ name, provider, version }`.
+ * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `player:linked` the release after 6.3.0, `player:unlinked` the release after 6.3.0, `service:back` the release after 6.3.0, `service:gone` the release after 6.3.0.
  */
 export type PluginEvent =
   | 'server:online' | 'server:offline' | 'server:starting' | 'server:loading' | 'server:stopping'
@@ -4890,7 +4893,7 @@ export type PluginEvent =
   | 'update:available' | 'update:started' | 'update:completed' | 'update:failed'
   | 'backup:started' | 'backup:completed' | 'backup:failed' | 'backup:restored'
   | 'kill' | 'economy' | 'player:join' | 'player:leave' | 'player:chat' | 'player:intel' | 'raid:alert'
-  | 'player:linked' | 'player:unlinked';
+  | 'player:linked' | 'player:unlinked' | 'service:back' | 'service:gone';
 
 /** `player:linked` / `player:unlinked`: `via` is the in-game code, Steam sign-in or a removal. A relink unlinks the old character first. */
 export interface PlayerLinkEvent { discordUserId: string; discordUsername: string | null; steamId: string | null; playerName: string | null; via: 'code' | 'steam' | 'unlink' }

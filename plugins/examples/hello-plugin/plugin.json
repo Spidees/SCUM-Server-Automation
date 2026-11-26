@@ -11,7 +11,7 @@
   "apiVersion": 1,
   "minManagerVersion": "6.1.0",
   "dependencies": [],
-  "capabilities": ["chat", "cmd:Announce", "cmd:SpawnItem", "live:read"],
+  "capabilities": ["chat", "cmd:Announce", "cmd:SpawnItem", "live:read", "services"],
   "main": "backend/index.js",
   "web": { "script": "web/plugin.js", "style": "web/plugin.css", "i18n": "web/i18n" },
   "fc": { "script": "fc/plugin.js" },
