@@ -128,7 +128,7 @@ export interface Host {
     /**
      * Merge `patch` onto the stored config, save it, tell `onChange` listeners, and return the result.
      * Anything other than an object changes nothing and returns the current config. THROWS when the
-     * save fails, for example when your manifest names no `config` file. A throw means nothing was written.
+     * save fails (no `config` file in your manifest), or with `err.code === 'config_unreadable'` when the stored file cannot be read. A throw means nothing was written.
      * @since 5.0.3
      */
     set<T = Record<string, any>>(patch: Partial<T>): T;
@@ -136,8 +136,7 @@ export interface Host {
     text(): string;
     /** @since 5.0.3 */
     onChange(fn: (cfg: any) => void): () => void;
-    /** A copy of one manager setting from a fixed list (never a credential, URL or address); `null` off the list or
-     * unset. Without a key: the list.
+    /** A copy of one manager setting from a fixed list (never a credential, URL or address); `null` off the list or unset; without a key, the list.
      * @since the release after 6.3.0
      */
     manager(key?: string): any;
@@ -203,9 +202,7 @@ export interface Host {
      * @since the release after 6.3.0
      */
     links(): LinkedPlayer[];
-    /**
-     * Link a Discord account to a character through `/link`'s own code. Needs the strict word `"players:link"`
-     * AND the owner's switch on the plugin card; never overwrites a link (`steam_already_linked`, `discord_already_linked`).
+    /** Link a Discord account to a character through `/link`'s own code. Needs the strict word `"players:link"` AND the owner's switch on the plugin card; never overwrites a link (`steam_already_linked`, `discord_already_linked`).
      * @since the release after 6.3.0
      */
     link(discordId: string, steamId: string, opts?: { source?: string; discordUsername?: string; playerName?: string }): PlayerLinkResult;
@@ -244,11 +241,7 @@ export interface Host {
      */
     lang?(steamId: string): string;
     /** @since 5.0.3 */
-    vehicles(steamId: string): any[];
-    /** @since 5.0.3 */
-    stuff(steamId: string): any | null;
-    /** @since 5.0.3 */
-    weeklyDeltas(steamId: string): any | null;
+    vehicles(steamId: string): any[]; stuff(steamId: string): any | null; weeklyDeltas(steamId: string): any | null;
     /** Player Intelligence (Premium) risk verdict, or null if never assessed. Pair with `player:intel`.
      * @since 5.0.3
      */
@@ -297,13 +290,9 @@ export interface Host {
    */
   items: {
     /** @since 5.0.3 */
-    resolve(id: string): any | null;
+    resolve(id: string): any | null; name(id: string): string | null;
     /** @since 5.0.3 */
-    name(id: string): string | null;
-    /** @since 5.0.3 */
-    image(id: string, variant?: 'vicinity' | string): string | null;
-    /** @since 5.0.3 */
-    imageUrl(file: string): string | null;
+    image(id: string, variant?: 'vicinity' | string): string | null; imageUrl(file: string): string | null;
     /**
      * A world ACTOR's name — what to print for `event.killerName` / `event.victimName`.
      *
@@ -327,11 +316,7 @@ export interface Host {
    */
   map: {
     /** @since 5.0.3 */
-    world(): any | null;
-    /** @since 5.0.3 */
-    container(entityId: any): any | null;
-    /** @since 5.0.3 */
-    vehicleParts(entityId: any): any[];
+    world(): any | null; container(entityId: any): any | null; vehicleParts(entityId: any): any[];
     /** The scheduled abandoned bunkers and their active/locked state. Never the secret ones.
      * @since 5.0.3
      */
@@ -492,20 +477,18 @@ export interface Host {
    */
   store: {
     /** @since 5.0.3 */
-    get<T = any>(key: string, dflt?: T): T | null;
-    /** @since 5.0.3 */
-    set<T = any>(key: string, value: T): T;
-    /** @since 5.0.3 */
-    delete(key: string): void;
-    /** @since 5.0.3 */
-    all(): Record<string, any>;
-    /** @since 5.0.3 */
-    clear(): void;
+    get<T = any>(key: string, dflt?: T): T | null; set<T = any>(key: string, value: T): T; delete(key: string): void; all(): Record<string, any>; clear(): void;
+    /** Bring the data to `version`: the steps after its stamp run once each, in order, on a copy written once with the new
+     * version, so a throw leaves the file as it was. Call it first in register(); its throw refuses the start.
+     * @since the release after 6.3.0
+     */
+    migrate(version: number, steps: MigrationSteps<Record<string, any>>): MigrationResult;
   };
-  /** Open a real better-sqlite3 database in the plugin's dataDir (closed for you on unload).
+  /** Open a real better-sqlite3 database in the plugin's dataDir (closed for you on unload). `migrate` brings it to a version
+   * (PRAGMA user_version): the steps after it run once each, in order, in ONE transaction that also writes the version.
    * @since 5.0.3
    */
-  sqlite(name?: string): any | null;
+  sqlite: ((name?: string) => any | null) & { /** @since the release after 6.3.0 */ migrate(version: number, steps: MigrationSteps<any>, name?: string): MigrationResult & { db: any } };
 
   /** @since 5.0.3 */
   server: {
@@ -548,6 +531,10 @@ export interface Host {
      * @since 5.42.0
      */
     beforeStart?(fn: (info: { reason: string | null }) => void | Promise<void>): () => void;
+    /** @since the release after 6.3.0 */
+    before?(kind: 'stop' | 'restart' | 'update', fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void;
+    /** @since the release after 6.3.0 */
+    beforeStop?(fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void; /** @since the release after 6.3.0 */ beforeRestart?(fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void; /** @since the release after 6.3.0 */ beforeUpdate?(fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void;
     /**
      * Run an in-game admin command through the SSA Bridge (Premium). Fails by RETURNING `{ ok: false,
      * error }`, so a try/catch catches nothing. `opts.executor` (a SteamID) runs it THROUGH that online
@@ -4149,6 +4136,7 @@ export interface Host {
      * Register a slash command and its handler. Guild-scoped when the owner configured a guild
      * (instant), global otherwise (visible everywhere, and up to an hour late). `false` when the
      * bot is not ready. Each description gets ` · <your plugin's name>` (cut to Discord's 100).
+     * bot is not ready. Deleted from Discord when the plugin is switched off, uninstalled or reloaded.
      * @since 5.0.3
      */
     registerSlash(data: any, handler?: (interaction: any) => void): Promise<boolean>;
@@ -4312,7 +4300,7 @@ export interface Host {
     settings(): { dir: string | null; maxBackups: number; compress: boolean; intervalMinutes: number };
   };
 
-  /** Push a notification through the manager's own pipeline (Discord + admin realtime); `notify.kind()` adds a kind of your own.
+  /** Put a notification on the manager's bus with `data.plugin` set to your id: admin realtime and other plugins; Discord only for a routed `admin.alert`. A manager type answers `{ ok: false, code: 'core_type' }`, one past the owner's per-minute limit `{ ok: false, code: 'quota_notify' }`. `notify.kind()` adds a kind of your own.
    * @since 5.0.3
    */
   notify: HostNotify;
@@ -4325,6 +4313,11 @@ export interface Host {
    */
   population: HostPopulation;
 
+  /** Record an action of yours in the manager's admin audit trail, as `plugin:<your id>`; `details` pass the trail's sanitiser (credential-like keys redacted, 4000 characters). Refusals: `bad_action` (not 1 to 80 printable characters), `capability_refused` (the `audit` word, enforce mode), `quota_audit`.
+   * @since the release after 6.3.0
+   */
+  audit(action: string, target?: string | number | null, details?: unknown): { ok: boolean; code?: string };
+
   /** Timers cleared for you on unload. A delay that is not a number, or a `fn` that is not a function, schedules nothing and returns a no-op `off()`.
    * @since 5.0.3
    */
@@ -4333,6 +4326,10 @@ export interface Host {
     every(ms: number, fn: () => void): () => void;
     /** @since 5.0.3 */
     after(ms: number, fn: () => void): () => void;
+    /** A job at a clock time in `tz` ("HH:MM", `{ at, days }` or a one-off date), kept across a restart; a missed run inside `window` minutes runs once at start. A refused call warns and returns a no-op.
+     * @since the release after 6.3.0
+     */
+    at(when: string | { at: string | string[]; days?: Array<number | string> } | Date | number, fn: () => unknown, opts?: { id?: string; tz?: string; retry?: number | { times: number; delayMs?: number }; window?: number }): () => void;
   };
 
   /**
@@ -4467,11 +4464,14 @@ export interface Host {
    */
   ue4ss: { install(modName: string, sourceDir: string): Ue4ssResult; remove(modName: string): Ue4ssResult; enabled(modName: string, on?: boolean): Ue4ssResult | boolean | null; list(): Array<{ name: string; dir: string; present: boolean; enabled: boolean | null }> };
 
+  /** Offer a named API to other plugins (`"services"`): `version` defaults to 1.0.0 and a name another plugin holds is refused (`taken`). `consume` gives a live handle inside `range` (`^1`, `~1.2`, `>=1 <2`) or null, and it throws `service_gone` while the provider is away. `withdraw` takes a service back and `service:gone` tells its consumers. A throw inside a service counts on the provider's card.
+   * @since 5.0.3
+   */
+  provide(name: string, api: any, opts?: { version?: string }): { ok: boolean; code?: string; reason?: string; name?: string; version?: string };
   /** @since 5.0.3 */
-  provide(name: string, api: any): void;
-  /** @since 5.0.3 */
-  consume<T = any>(name: string): T | null;
-
+  consume<T = any>(name: string, opts?: { range?: string }): T | null;
+  /** @since the release after 6.3.0 */
+  withdraw(name: string): boolean;
   /** @since 5.0.3 */
   onUnload(fn: () => void): void;
 }
@@ -4877,8 +4877,8 @@ export type ChatCommandStatus =
 /**
  * Every event the manager raises on the plugin bus. Two more names reach you that no list can hold:
  * `<yourId>:config` (your own config was saved, the payload is the new config; `config.onChange` is
- * the same thing) and anything another plugin `emit()`s as `<itsId>:<name>`.
- * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `player:banned` the release after 6.3.0, `player:linked` the release after 6.3.0, `player:unbanned` the release after 6.3.0, `player:unlinked` the release after 6.3.0.
+ * the same thing) and anything another plugin `emit()`s as `<itsId>:<name>`. `service:back` and `service:gone` carry `{ name, provider, version }`.
+ * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `player:banned` the release after 6.3.0, `player:linked` the release after 6.3.0, `player:unbanned` the release after 6.3.0, `player:unlinked` the release after 6.3.0, `service:back` the release after 6.3.0, `service:gone` the release after 6.3.0.
  */
 export type PluginEvent =
   | 'server:online' | 'server:offline' | 'server:starting' | 'server:loading' | 'server:stopping'
@@ -4887,7 +4887,7 @@ export type PluginEvent =
   | 'update:available' | 'update:started' | 'update:completed' | 'update:failed'
   | 'backup:started' | 'backup:completed' | 'backup:failed' | 'backup:restored'
   | 'kill' | 'economy' | 'player:join' | 'player:leave' | 'player:chat' | 'player:intel' | 'raid:alert'
-  | 'player:linked' | 'player:unlinked' | 'player:banned' | 'player:unbanned';
+  | 'player:linked' | 'player:unlinked' | 'player:banned' | 'player:unbanned' | 'service:back' | 'service:gone';
 
 /** `player:linked` / `player:unlinked`: `via` is the in-game code, Steam sign-in or a removal. A relink unlinks the old character first. */
 export interface PlayerLinkEvent { discordUserId: string; discordUsername: string | null; steamId: string | null; playerName: string | null; via: 'code' | 'steam' | 'unlink' | `plugin:${string}` }
@@ -5022,11 +5022,7 @@ export interface PluginManifest {
    */
   type?: 'manager' | 'ue4ss' | 'ue4ss-runtime';
   /** @since 4.0.2 */
-  description?: string;
-  /** @since 4.0.2 */
-  author?: string;
-  /** @since 4.0.2 */
-  website?: string;
+  description?: string; /** @since 4.0.2 */ author?: string; /** @since 4.0.2 */ website?: string;
   /** Card icon, a file in the plugin folder (1:1 PNG or SVG).
    * @since 4.0.2
    */
@@ -5156,7 +5152,17 @@ export type SaveWriteResult =
 export interface PluginModule {
   register(host: Host): void | Promise<void>;
   unregister?(host: Host): void | Promise<void>;
+  /** Lifecycle hooks, each optional and given 10 s. onInstall / onUpdate run before register() the first time a version starts
+   * here, and a throw refuses the start; onEnable after register() when the owner switches the plugin on; onDisable before a
+   * switch-off; onUninstall before a removal, told whether the owner keeps the data. */
+  onInstall?(ctx: LifecycleContext): void | Promise<void>; onUpdate?(ctx: LifecycleContext & { from: string; to: string }): void | Promise<void>;
+  onEnable?(ctx: LifecycleContext): void | Promise<void>; onDisable?(ctx: LifecycleContext): void | Promise<void>;
+  onUninstall?(ctx: LifecycleContext & { keepData: boolean }): void | Promise<void>;
 }
+export interface LifecycleContext { host: Host }
+/** Migration steps by the version they bring the data to: `{ 1: fn, 2: fn }`, or an array whose index + 1 is that version. */
+export type MigrationSteps<D> = Record<number, (data: D) => D | void> | Array<(data: D) => D | void>;
+export interface MigrationResult { from: number; to: number; ran: number[] }
 
 // ── Admin frontend: window.SSA (payload/web/plugin.js) ───────────────────────
 export interface ActionEntry { label: string; icon?: string; danger?: boolean; disabled?: boolean; run?: () => void; submenu?: any;

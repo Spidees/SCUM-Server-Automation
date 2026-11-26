@@ -34,9 +34,9 @@ declare module './ssa-plugin-sdk' {
     | { ok: true; id: string; channel(): string | null; send(payload: string | Record<string, any>): Promise<{ ok: true; id: string | null } | { ok: false; code: string; reason: string }> }
     | { ok: false; code: string; reason: string };
 
-  /** `host.notify`: call it with a type of the manager's own, or register a kind of yours with `kind()`. */
+  /** `host.notify`: call it with a type of your own (a manager type answers `core_type`), or register a kind of yours with `kind()`. */
   export interface HostNotify {
-    (type: string, data?: Record<string, any>): void;
+    (type: string, data?: Record<string, any>): { ok: boolean; code?: string };
     /** A notification kind of your own, listed under Plugins in Settings, Notifications, where the owner routes or mutes it;
      * needs `"notify:kinds"`. The embed is the manager's, with your plugin's name as its author. Discord only, never game chat.
      * At most 20 kinds per plugin and 30 sends per kind per minute. Refused with a `code`: bad_id, bad_title, bad_route, too_many.

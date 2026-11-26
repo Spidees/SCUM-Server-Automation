@@ -132,7 +132,8 @@ function readTypings(file = DEFAULT_TYPINGS) {
       const arrow = method || parts.some((p) => /^\(+/.test(p) && p.includes('=>'));
       const callable = arrow || parts.some((p) => callableIface((/^([A-Za-z_$][\w$]*)/.exec(p) || [])[1]));
       table.set(name, { callable, optional: !!m[2] });
-      if (arrow || level >= 3) continue;
+      if (level >= 3) continue;
+      // A callable property can carry members too: `((name?: string) => any) & { migrate(…) }`.
       for (const p of parts) {
         if (p.startsWith('{')) walk(p.slice(1, closing(p, 0)), name, level + 1);
         else {
@@ -207,6 +208,37 @@ function readJson(file) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
 }
 
+// A service version as three numbers, or null. The manager also reads a fourth number and a
+// pre-release; the mock keeps to the shape a plugin normally writes.
+function versionNums(v) {
+  const m = /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/.exec(String(v).trim());
+  return m ? { n: [Number(m[1]), Number(m[2] || 0), Number(m[3] || 0)], given: [m[1], m[2], m[3]].filter((x) => x != null).length } : null;
+}
+const cmpNums = (a, b) => { for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; return 0; };
+
+/** Does `version` fall in `range` (`*`, `^1.2`, `~1.2`, `>=1 <2`, `1.2.3`)? */
+function inRange(version, range) {
+  const v = versionNums(version);
+  if (!v || typeof range !== 'string') return false;
+  for (const part of range.trim().split(/\s+/).filter(Boolean)) {
+    if (part === '*' || part === 'x') continue;
+    const m = /^(\^|~|>=|<=|>|<|=)?(.+)$/.exec(part);
+    const p = versionNums(m[2]);
+    if (!p) return false;
+    const c = cmpNums(v.n, p.n);
+    const op = m[1] || '=';
+    const top = (i) => p.n.map((x, k) => (k < i ? x : k === i ? x + 1 : 0));
+    const below = (i) => cmpNums(v.n, top(i)) < 0;
+    let ok;
+    if (op === '^') ok = c >= 0 && below(p.n[0] > 0 || p.given === 1 ? 0 : p.n[1] > 0 || p.given === 2 ? 1 : 2);
+    else if (op === '~') ok = c >= 0 && below(p.given >= 2 ? 1 : 0);
+    else if (op === '=') ok = p.given < 3 ? c >= 0 && below(p.given - 1) : c === 0;
+    else ok = op === '>=' ? c >= 0 : op === '>' ? c > 0 : op === '<=' ? c <= 0 : c < 0;
+    if (!ok) return false;
+  }
+  return true;
+}
+
 /**
  * Make a mock host. Every option is optional:
  *
@@ -214,6 +246,7 @@ function readJson(file) {
  *   config       the owner's config (default: the plugin's payload/config.json, else `{}`)
  *   configSaveFails  `config.set()` throws, as it does when the manager cannot save
  *   store        the key/value store's starting content
+ *   storeVersion the version `store.migrate()` finds the store at (default 0, never migrated)
  *   online       the players online: `[{ steamId, name }]`
  *   players      profiles for `players.bySteamId()`: `{ [steamId]: profile }`
  *   serverLang   default 'en'; `playerLangs` `{ [steamId]: 'cs' }` is each player's own choice
@@ -228,7 +261,7 @@ function readJson(file) {
  *   chatDelivers default true; false makes `chat.send/dm/broadcast` reject, as with the bridge down
  *   premium      what `premium.active()` answers (default false)
  *   populationSwitch  the owner's switch for `population.adjust()` (default off); the adjustment lands in `mock.population`
- *   services     other plugins' services for `consume()`: `{ name: api }`
+ *   services     other plugins' services for `consume()`: `{ name: api }`; `serviceVersions` `{ name: '1.2.0' }` (default 1.0.0)
  *   without      documented names to take away, as an older manager lacks them
  *   extend       stand-ins for documented names: `{ 'db.scum.available': () => true }`
  *   typings      another copy of ssa-plugin-sdk.d.ts
@@ -259,6 +292,7 @@ function createMockHost(opts = {}) {
   const st = {
     config: { ...(opts.config || shipped || {}) },
     store: new Map(Object.entries(opts.store || {})),
+    storeVersion: Number(opts.storeVersion) || 0,
     online: (opts.online || []).map((p) => ({ steamId: String(p.steamId), name: String(p.name || '') })),
     playerLangs: { ...(opts.playerLangs || {}) },
     listeners: [],
@@ -278,8 +312,10 @@ function createMockHost(opts = {}) {
     refusals: [],
     emitted: [],
     notifications: [],
+    audits: [],
     realtime: [],
     timers: [],
+    beforeHooks: [],
     discord: { buttons: [], slash: [], messages: [], embeds: [], feeds: [] },
     population: null,
     errors: [],
@@ -435,8 +471,31 @@ function createMockHost(opts = {}) {
     'store.delete': (k) => { st.store.delete(String(k)); },
     'store.all': () => Object.fromEntries(st.store),
     'store.clear': () => { st.store.clear(); },
+    // As the manager does it: the steps after the stamp run once each, in order, on a copy; a throw keeps the store as it was.
+    'store.migrate': (version, steps) => {
+      const to = Number(version);
+      if (!Number.isInteger(to) || to < 0) throw new Error(`store.migrate: the version must be a whole number, not ${JSON.stringify(version)}`);
+      const from = st.storeVersion;
+      if (from > to) throw new Error(`store.migrate: the data is at version ${from}, newer than this plugin's ${to}; refusing to start on it`);
+      const step = (v) => (Array.isArray(steps) ? steps[v - 1] : (steps && steps[v]));
+      const ran = [];
+      for (let v = from + 1; v <= to; v++) {
+        if (typeof step(v) !== 'function') throw new Error(`store.migrate: no step for version ${v}`);
+        ran.push(v);
+      }
+      let data = structuredClone(Object.fromEntries(st.store));
+      for (const v of ran) {
+        const r = step(v)(data);
+        if (r && typeof r.then === 'function') throw new Error(`store.migrate step ${v} returned a promise; a step is synchronous`);
+        if (r && typeof r === 'object' && !Array.isArray(r)) data = r;
+      }
+      if (ran.length) { st.store = new Map(Object.entries(data)); st.storeVersion = to; }
+      return { from, to, ran };
+    },
 
     sqlite: () => null,
+    // The mock opens no database (`sqlite()` answers null), so this refuses as the manager does when it cannot open one.
+    'sqlite.migrate': () => { throw new Error('sqlite.migrate: the database could not be opened'); },
 
     'db.scum.available': () => false,
     'db.scum.all': () => [],
@@ -461,6 +520,15 @@ function createMockHost(opts = {}) {
     'server.isRunning': () => !!opts.serverRunning,
     'server.admins': () => (opts.admins === null ? null : (opts.admins || []).map((a) => ({ steamId: String(a.steamId), flags: (a.flags || []).slice() }))),
     'server.bridge': async () => health(),
+    'server.before': (kind, fn) => {
+      if (!['stop', 'restart', 'update'].includes(kind) || typeof fn !== 'function') return () => {};
+      const e = { kind, fn };
+      mock.beforeHooks.push(e);
+      return unsubscribe(mock.beforeHooks, e);
+    },
+    'server.beforeStop': (fn) => model['server.before']('stop', fn),
+    'server.beforeRestart': (fn) => model['server.before']('restart', fn),
+    'server.beforeUpdate': (fn) => model['server.before']('update', fn),
     'server.command': async (cmd, o) => {
       mock.commandsSent.push({ cmd: String(cmd), opts: o || {} });
       if (!permitted(cmd)) {
@@ -491,6 +559,14 @@ function createMockHost(opts = {}) {
 
     'schedule.every': timer('every'),
     'schedule.after': timer('after'),
+    // A clock-time job: kept like `every`, so `runTimers()` runs it once per call. A duplicate id is refused.
+    'schedule.at': (when, fn, o) => {
+      const id = String(o && o.id != null ? o.id : JSON.stringify(when));
+      if (typeof fn !== 'function' || when == null || mock.timers.some((t) => t.kind === 'at' && t.id === id)) return () => {};
+      const entry = { kind: 'at', when, id, opts: o || {}, fn };
+      mock.timers.push(entry);
+      return unsubscribe(mock.timers, entry);
+    },
 
     'chat.onCommand': (name, handler, o) => {
       const key = String(name).toLowerCase();
@@ -545,7 +621,14 @@ function createMockHost(opts = {}) {
     'routes.put': route('admin', 'PUT'), 'routes.delete': route('admin', 'DELETE'),
     'realtime.toAdmins': (event, p) => { mock.realtime.push({ event, payload: p }); },
     'premium.active': () => !!opts.premium,
-    notify: (type, data) => { mock.notifications.push({ type, data }); },
+    // As the manager: stamped with the plugin's id, and a manager type (other than admin.alert) refused.
+    notify: (type, data) => {
+      const t = String(type || '');
+      const ns = t.split('.')[0];
+      if (t !== 'admin.alert' && ['server', 'service', 'manager', 'admin', 'update', 'backup', 'performance', 'player', 'crash'].includes(ns)) return { ok: false, code: 'core_type' };
+      mock.notifications.push({ type: t, data: { ...(data || {}), plugin: id } });
+      return { ok: true };
+    },
     // A kind of your own: its sends land in `mock.notifications` under `plugin.<id>.<kind>`.
     'notify.kind': (spec) => {
       const kid = spec && typeof spec.id === 'string' ? spec.id : '';
@@ -568,8 +651,29 @@ function createMockHost(opts = {}) {
     },
     'population.clear': () => { const had = !!mock.population; mock.population = null; return { ok: true, cleared: had }; },
     'population.current': () => (mock.population ? JSON.parse(JSON.stringify(mock.population)) : null),
-    provide: (name, api) => { st.providedServices.set(String(name), api); },
-    consume: (name) => ((opts.services || {})[name] || null),
+    // As the manager: an entry stamped plugin:<id>, a bad action refused. The mock keeps no quota.
+    audit: (action, target, details) => {
+      const a = typeof action === 'string' ? action.trim() : '';
+      if (!a || a.length > 80 || /[\u0000-\u001f\u007f]/.test(a)) return { ok: false, code: 'bad_action' };
+      mock.audits.push({ admin: `plugin:${id}`, action: a, target: target == null ? null : String(target).slice(0, 120), details: details == null ? null : details });
+      return { ok: true };
+    },
+    // As the manager: a bad name, api or version refused; consume() answers null outside the range.
+    provide: (name, api, o) => {
+      if (typeof name !== 'string' || !/^[A-Za-z0-9._:-]{1,64}$/.test(name)) return { ok: false, code: 'bad_name' };
+      if (!api || (typeof api !== 'object' && typeof api !== 'function')) return { ok: false, code: 'bad_api' };
+      const version = o && o.version != null ? String(o.version) : '1.0.0';
+      if (!versionNums(version)) return { ok: false, code: 'bad_version' };
+      st.providedServices.set(name, api);
+      return { ok: true, name, version };
+    },
+    consume: (name, o) => {
+      const api = (opts.services || {})[name];
+      if (!api) return null;
+      const version = (opts.serviceVersions || {})[name] || '1.0.0';
+      return inRange(version, o && o.range != null ? o.range : '*') ? api : null;
+    },
+    withdraw: (name) => st.providedServices.delete(String(name)),
     onUnload: (fn) => { if (typeof fn === 'function') st.unloadFns.push(fn); },
   };
   for (const scope of ['public', 'player']) {
@@ -614,11 +718,12 @@ function createMockHost(opts = {}) {
       else if (typings.isCallable(name)) ns[k] = notModelled(name);
       else if (typings.names(name).length) ns[k] = build(name);
       else ns[k] = opaque(name);
-      // A callable that also has members (`host.notify(...)`, `host.notify.kind(...)`).
+      // A callable that also has members (`host.notify.kind(...)`, `host.sqlite.migrate(...)`) gets them as
+      // properties; a member taken away with `without` stays away.
       if (typeof ns[k] === 'function' && typings.names(name).length && !Object.prototype.hasOwnProperty.call(extend, name)) {
         const sub = build(name);
         const fn = ns[k];
-        for (const s of Object.keys(sub)) fn[s] = sub[s];
+        for (const s of Object.keys(sub)) if (!without.has(`${name}.${s}`)) fn[s] = sub[s];
         ns[k] = guard(fn, name);
       }
     }
@@ -646,6 +751,16 @@ function createMockHost(opts = {}) {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
+  };
+  /**
+   * Run one of the plugin's lifecycle hooks (`onInstall`, `onUpdate`, `onEnable`, `onDisable`, `onUninstall`) the way
+   * the manager does: with `{ host, ...ctx }`. Answers false when the plugin has no such hook; a throw is the hook's.
+   */
+  mock.hook = async (name, ctx = {}) => {
+    if (!mock.plugin) throw new Error('mock.hook() runs after mock.load()');
+    if (typeof mock.plugin[name] !== 'function') return false;
+    await mock.plugin[name]({ ...ctx, host: mock.host });
+    return true;
   };
   /**
    * A player types a line in game. Answers `{ replies, error }`: what the command said back to that
@@ -715,6 +830,18 @@ function createMockHost(opts = {}) {
       if (t.kind === 'after') unsubscribe(mock.timers, t)();
       await t.fn();
     }
+  };
+  /**
+   * The manager is about to stop, restart or update the server (`kind` 'stop', 'restart' or 'update'):
+   * run the `server.before()` work for it, all at once, the way the manager awaits it. Answers the count
+   * that ran; a throw lands in `mock.errors` and does not stop the others.
+   */
+  mock.runBefore = async (kind, reason = null) => {
+    const due = mock.beforeHooks.filter((e) => e.kind === kind);
+    await Promise.all(due.map(async (e) => {
+      try { await e.fn({ kind, reason }); } catch (error) { mock.errors.push({ where: `server.before(${kind})`, error }); }
+    }));
+    return due.length;
   };
   /** A service this plugin provided with `host.provide()`. */
   mock.service = (name) => st.providedServices.get(String(name)) || null;
