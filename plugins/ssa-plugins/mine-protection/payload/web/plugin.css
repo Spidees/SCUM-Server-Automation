@@ -128,6 +128,10 @@ tr:hover .mpr-off-x, .mpr-off-x:focus-visible { opacity: 1; }
 .mpr-danger .ico{width:13px;height:13px}
 .mpr-acts button,.mpr-count-in button{white-space:nowrap}
 .mpr-card td.dim{white-space:nowrap}
+/* On a phone a long caption ("Alle passenden entfernen") wraps inside its own button rather than run past the card. */
+@media (max-width: 480px) {
+  .mpr-count-in > button{white-space:normal;max-width:100%;min-width:0;text-align:center}
+}
 .mpr-tick{width:1.05rem;height:1.05rem;margin:0;cursor:pointer;accent-color:var(--accent,var(--amber,#ff6a1a))}
 @media (max-width: 480px) {
   /* A tick decides what a removal acts on; a chip's ✕ removes an exemption. Both are one glyph,

@@ -613,6 +613,8 @@ small.lz-warn { color: var(--standby); }
 .lz-ovr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; }
 .lz-ovr-label { font-size: 0.86rem; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .lz-ovr .lz-link { flex: 0 0 auto; font-size: 0.82rem; }
+/* "Nastavit pro tohohle strážného" is wider than a guard's row on a phone: it wraps inside the row. */
+.lz-ovr .lz-link { max-width: 100%; white-space: normal; }
 .lz-ovr-from { font-variant-numeric: tabular-nums; }
 /* A guard that does not follow the zone is picked out in the list before anything is opened. */
 .lz-sub.has-own { border-left-color: var(--amber); }
