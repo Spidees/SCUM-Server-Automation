@@ -483,7 +483,14 @@ function createMockHost(opts = {}) {
     'routes.put': route('admin', 'PUT'), 'routes.delete': route('admin', 'DELETE'),
     'realtime.toAdmins': (event, p) => { mock.realtime.push({ event, payload: p }); },
     'premium.active': () => !!opts.premium,
-    notify: (type, data) => { mock.notifications.push({ type, data }); },
+    // As the manager: stamped with the plugin's id, and a manager type (other than admin.alert) refused.
+    notify: (type, data) => {
+      const t = String(type || '');
+      const ns = t.split('.')[0];
+      if (t !== 'admin.alert' && ['server', 'service', 'manager', 'admin', 'update', 'backup', 'performance', 'player', 'crash'].includes(ns)) return { ok: false, code: 'core_type' };
+      mock.notifications.push({ type: t, data: { ...(data || {}), plugin: id } });
+      return { ok: true };
+    },
     provide: (name, api) => { st.providedServices.set(String(name), api); },
     consume: (name) => ((opts.services || {})[name] || null),
     onUnload: (fn) => { if (typeof fn === 'function') st.unloadFns.push(fn); },

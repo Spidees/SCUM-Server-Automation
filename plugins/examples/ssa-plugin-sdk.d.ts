@@ -103,7 +103,7 @@ export interface Host {
     /**
      * Merge `patch` onto the stored config, save it, tell `onChange` listeners, and return the result.
      * Anything other than an object changes nothing and returns the current config. THROWS when the
-     * save fails, for example when your manifest names no `config` file. A throw means nothing was written.
+     * save fails (no `config` file in your manifest), or with `err.code === 'config_unreadable'` when the stored file cannot be read. A throw means nothing was written.
      * @since 5.0.3
      */
     set<T = Record<string, any>>(patch: Partial<T>): T;
@@ -4151,7 +4151,7 @@ export interface Host {
     /**
      * Register a slash command and its handler. Guild-scoped when the owner configured a guild
      * (instant), global otherwise (visible everywhere, and up to an hour late). `false` when the
-     * bot is not ready.
+     * bot is not ready. Deleted from Discord when the plugin is switched off, uninstalled or reloaded.
      * @since 5.0.3
      */
     registerSlash(data: any, handler?: (interaction: any) => void): Promise<boolean>;
@@ -4318,10 +4318,10 @@ export interface Host {
     settings(): { dir: string | null; maxBackups: number; compress: boolean; intervalMinutes: number };
   };
 
-  /** Push a notification through the manager's own pipeline (Discord + admin realtime).
+  /** Put a notification on the manager's bus with `data.plugin` set to your id: admin realtime and other plugins; Discord only for a routed `admin.alert`. A manager type answers `{ ok: false, code: 'core_type' }`.
    * @since 5.0.3
    */
-  notify(type: string, data?: Record<string, any>): void;
+  notify(type: string, data?: Record<string, any>): { ok: boolean; code?: string };
 
   /** Timers cleared for you on unload. A delay that is not a number, or a `fn` that is not a function, schedules nothing and returns a no-op `off()`.
    * @since 5.0.3
