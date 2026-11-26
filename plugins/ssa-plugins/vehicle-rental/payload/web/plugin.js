@@ -243,10 +243,10 @@
     var tmr = null;
     function hide() { menu.style.display = 'none'; menu.innerHTML = ''; }
     function search() {
-      fetch('/api/public/items?domain=vehicles&q=' + encodeURIComponent(input.value.trim()), { credentials: 'same-origin' })
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-          var items = (d && d.items) || [];
+      var q = input.value.trim(), ask = SSA.bridgeNeeds ? SSA.searchItems(q, { domain: 'vehicles', reject: true }) // a refusal is not "no match"
+        : fetch('/api/public/items?domain=vehicles&q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+          .then(function (r) { if (!r.ok) throw new Error('http_' + r.status); return r.json(); }).then(function (d) { return (d && d.items) || []; });
+      ask.then(function (items) { items = items || [];
           menu.innerHTML = '';
           if (!items.length) { hide(); return; }
           items.slice(0, 24).forEach(function (it) {

@@ -46,6 +46,8 @@
   // An address for each screen (`#plugins/p/raid-window/activity`) on a manager that has one. An
   // older manager draws the same screens with no address; nothing else depends on it.
   var route = (SSA.route && typeof SSA.route.client === 'function') ? SSA.route.client() : null;
+  // The manager's own bridge-switch calls, held for the click; an older manager is reached by hand.
+  var needs = (SSA.bridgeNeeds && typeof SSA.bridgeNeeds.client === 'function') ? SSA.bridgeNeeds.client() : null;
 
   /* THE FOUR SCREEN NAMES, IN ONE PLACE. The nav buttons, the first-run note and every sentence that
    * sends an owner to a screen read the SAME key, so the route in a sentence cannot drift from the
@@ -1181,10 +1183,12 @@
         { okLabel: T('pl.raid-window.bridge.confirmOk', 'Turn on') }))
         .then(function (yes) {
           if (!yes) return null;
+          var only = items.map(function (x) { return x.module + '.' + x.key; });
+          if (needs) return needs.apply({ confirm: true, only: only });
           return fetch('/api/plugins/' + PLUGIN + '/bridge-needs/apply', {
             method: 'POST', credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ confirm: true, only: items.map(function (x) { return x.module + '.' + x.key; }) }),
+            body: JSON.stringify({ confirm: true, only: only }),
           }).then(function (r) { return r.json().catch(function () { return { ok: false, error: 'http_' + r.status }; }); })
             .catch(function () { return { ok: false, error: T('pl.raid-window.bridge.unreachable', 'the manager could not be reached') }; });
         })

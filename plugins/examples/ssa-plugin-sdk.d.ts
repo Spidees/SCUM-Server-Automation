@@ -5286,6 +5286,12 @@ export interface SSAMapLayer {
  * Like `SSA.api`, it knows which plugin is asking only while your script runs. From a click handler,
  * a timer or after an `await`, use the object `SSA.map.client()` returned at load.
  */
+export interface SSABridgeNeeds {
+  /** @since the release after 6.3.0 */
+  status(): Promise<{ ok: boolean; error?: string; declared?: boolean; online?: boolean; uiEnabled?: boolean; pending?: number; blocked?: number; groups?: Array<{ module: string; switches: Array<{ key: string; label: string; state: string; block: string | null; ownerMay: boolean }> }> }>;
+  /** @since the release after 6.3.0 */
+  apply(opts?: { only?: string[]; confirm?: boolean }): Promise<{ ok: boolean; error?: string; applied?: Array<{ module: string; keys: string[] }>; skipped?: any[] }>;
+}
 export interface SSAMap {
   /** @since 6.2.0 */
   addLayer(def: SSAMapLayerDef): SSAMapLayer;
@@ -5585,27 +5591,13 @@ export interface SSA {
   pickPlayer(opts?: { title?: string }): Promise<{ steamId: string; name: string } | null>;
 
   /**
-   * Ask the reader for a place on the Live Map. The mirror of `showOnMap`, which could only ever
-   * send somebody somewhere.
-   *
-   * `note` is the sentence the map shows while it waits, already translated by you: only the
-   * plugin knows what it is asking for, so the panel renders it as text and translates nothing.
-   *
-   * Resolves `{ x, y }` in centimetres, or `null` when the reader cancels. CANCELLING IS AN
-   * ANSWER: the banner's Cancel, Escape, a second `pickOnMap`, the reader switching tabs, an
-   * account that may not open the map, and a manager too old to have the picker all resolve
-   * `null`, so a screen can never wait on a promise that does not settle. Feature-detect with
-   * `canPickOnMap()`.
-   *
-   * NO `z`. A map is a picture with two axes, and every height the panel could hand back is
-   * wrong in its own way — the nearest marker's z can be kilometres away, and a trace with no
-   * reference height starts in the sky and stops on the first ROOF. `{ ground: true }` asks for
-   * that trace anyway and puts it in its own box: `{ z, from: "sky" }` when it was read, `null`
-   * when nothing could answer, and the key is absent entirely when it was never asked for.
-   *
-   * ⚠ Going to the map and back is a TAB SWITCH, so your tab is re-rendered. The promise settles
-   * after that re-render: keep the point in your plugin's own state and read it in `render()`,
-   * never in a node you captured before the call.
+   * Ask the reader for a place on the Live Map. `note` is your own, already translated sentence shown
+   * while it waits. Resolves `{ x, y }` in centimetres, or `null` on any cancel (Cancel, Escape, a
+   * second call, a tab switch, no map access, a manager without the picker), so it always settles.
+   * No `z`: `{ ground: true }` adds a trace from the sky as `{ z, from: "sky" }` (it can stop on a
+   * roof), `null` when nothing could read it. Going to the map re-renders your tab and the promise
+   * settles after that: keep the point in plugin state, never a node captured before the call.
+   * Feature-detect with `canPickOnMap()`.
    * @since 5.23.0
    */
   pickOnMap(opts?: { note?: string; ground?: boolean; onPick?: (p: SSAMapPoint) => void; onCancel?: () => void }): Promise<SSAMapPoint | null>;
@@ -5623,7 +5615,9 @@ export interface SSA {
   /** @since 4.0.2 */
   itemInfo(codes: string | string[]): Promise<any[]>;
   /** @since 4.0.2 */
-  searchItems(query: string, opts?: { domain?: 'items' | 'vehicles' }): Promise<any[]>;
+  searchItems(query: string, opts?: { domain?: 'items' | 'vehicles' | 'all' | string; reject?: boolean }): Promise<any[]>;
+  /** @since the release after 6.3.0 */
+  bridgeNeeds: SSABridgeNeeds & { client(): SSABridgeNeeds };
 
   // ── capability flags (feature-detect before wiring an affordance up) ──
   /** @since 4.0.2 */

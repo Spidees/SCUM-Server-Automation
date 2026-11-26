@@ -35,6 +35,7 @@
    * Back leaves the page as it always did.
    */
   var ROUTE = (SSA.route && typeof SSA.route.client === 'function') ? SSA.route.client() : null;
+  var NEEDS = (SSA.bridgeNeeds && typeof SSA.bridgeNeeds.client === 'function') ? SSA.bridgeNeeds.client() : null;
   // Back and Forward inside this page, and an address followed while it is open, draw that screen.
   // The panel leaves the page itself alone for these (it used to open the whole plugin again).
   if (ROUTE) {
@@ -714,11 +715,10 @@
       { lines: lines.join('\n'), where: bridgeWhere() })))
       .then(function (yes) {
         if (!yes) return null;
-        return fetch('/api/plugins/loot-zones/bridge-needs/apply', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ confirm: true, only: items.map(function (x) { return x.module + '.' + x.key; }) }),
-        }).then(function (r) { return r.json(); }).catch(function () { return null; });
+        var only = items.map(function (x) { return x.module + '.' + x.key; });
+        if (NEEDS) return NEEDS.apply({ confirm: true, only: only });
+        return fetch('/api/plugins/loot-zones/bridge-needs/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ confirm: true, only: only }) }).then(function (r) { return r.json(); }).catch(function () { return null; });
       })
       .then(function (r) {
         if (r === null) return;
