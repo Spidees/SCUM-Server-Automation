@@ -5350,6 +5350,7 @@ export interface SSA {
     mount(anchor: string | HTMLElement, render: (el: HTMLElement) => void, opts?: { when?: () => boolean }): () => void;
     /** @since 4.0.2 */
     replace(tabId: string, render: (el: HTMLElement) => void): void;
+    /** A section of data on one of the manager's own screens, drawn under your plugin's name inside the screen's own redraw. `render(anchor)` returns text, `{ title?, rows?, text? }` (as a map card section) or null; at most 3 per plugin per anchor; an unknown anchor is refused with a warning. Returns the unregister. Display, so no capability. */ /** @since the release after 6.3.0 */ section(anchor: 'game-settings' | 'economy' | 'traders', opts: { title?: string; render: (anchor: string) => string | { title?: string; rows?: Array<[string, string | number] | { label: string; value: string | number }>; text?: string } | null | void }): () => void;
   };
   /** @since 4.0.2 */
   actions: {
