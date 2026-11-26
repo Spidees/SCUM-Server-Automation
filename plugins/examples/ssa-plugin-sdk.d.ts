@@ -4146,7 +4146,7 @@ export interface Host {
     /**
      * Register a slash command and its handler. Guild-scoped when the owner configured a guild
      * (instant), global otherwise (visible everywhere, and up to an hour late). `false` when the
-     * bot is not ready.
+     * bot is not ready. Each description gets ` · <your plugin's name>` (cut to Discord's 100).
      * @since 5.0.3
      */
     registerSlash(data: any, handler?: (interaction: any) => void): Promise<boolean>;
