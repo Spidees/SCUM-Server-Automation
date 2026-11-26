@@ -4319,6 +4319,10 @@ export interface Host {
    * @since the release after 6.3.0
    */
   timeline: { add(entry: { severity?: 'info' | 'warn' | 'critical'; message: string; details?: Record<string, string | number | boolean> }): { ok: boolean; id?: number; code?: string; reason?: string } };
+  /** Adjust the player numbers others see; needs `"population:adjust"` and the owner's switch (see `HostPopulation`).
+   * @since the release after 6.3.0
+   */
+  population: HostPopulation;
 
   /** Timers cleared for you on unload. A delay that is not a number, or a `fn` that is not a function, schedules nothing and returns a no-op `off()`.
    * @since 5.0.3

@@ -59,6 +59,29 @@ declare module './ssa-plugin-sdk' {
     | { ok: true; type: string; send(data: string | { description?: string; fields?: { name: string; value: any; inline?: boolean }[] }): { ok: boolean; code?: string; reason?: string } }
     | { ok: false; code: string; reason: string };
 
+  /** `host.population`: one adjustment per plugin, applied inside the manager's own reads; admin views show the real figure.
+   * `clear()` drops it now; `current()` reads it back, or null once it expired or was switched off. */
+  export interface HostPopulation {
+    /** Replace your adjustment: `online` (-1000..1000), up to 200 `players`, 50 `kills` (`at` in epoch ms, the last day), `{ name, value }`
+     * rows on up to 20 manager `boards`, for `ttlMs` (60 s to 24 h, default 10 min); it stops when the owner switches it off.
+     * Refused with a `code`: capability_refused, not_switched_on, rate_limited (60 a minute), bad_online, bad_players, bad_kills, bad_boards, bad_ttl.
+     * @since the release after 6.3.0
+     */
+    adjust(spec: PopulationSpec): { ok: true; until: number } | { ok: false; code: string; reason: string };
+    /** @since the release after 6.3.0 */
+    clear(): { ok: true; cleared: boolean };
+    /** @since the release after 6.3.0 */
+    current(): Record<string, any> | null;
+  }
+
+  export interface PopulationSpec {
+    online?: number;
+    players?: Array<string | { name: string }>;
+    kills?: Array<{ killer: string; victim: string; at?: number; weapon?: string; distance?: number }>;
+    boards?: Record<string, Array<{ name: string; value: number }>>;
+    ttlMs?: number;
+  }
+
   /** `host.discord.roles.add/remove`: `changed: false` when the member already was as asked. */
   export type RoleResult =
     | { ok: true; userId: string; roleId: string; changed: boolean }
