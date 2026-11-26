@@ -145,7 +145,7 @@
   "pl.raid-window.base.id": "id бази {id}",
   "pl.raid-window.badge.capped": "Досягнуто ліміту",
   "pl.raid-window.badge.pushing": "Відсуває",
-  "pl.raid-window.stopPushing": "Зупинити відсування",
+  "pl.raid-window.stopPushing": "Не відсувати",
   "pl.raid-window.live.cappedNote": "Цей рейд досяг «Найбільше відсунень на один рейд». Більше нічого не відсувається, доки він не завершиться.",
   "pl.raid-window.live.noFlag": "У цієї бази немає прапора, тож немає й захисту, який можна відсунути.",
   "pl.raid-window.card.underRaid": "Зараз під рейдом",

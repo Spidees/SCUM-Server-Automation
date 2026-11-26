@@ -236,7 +236,7 @@
   "pl.more-chat-messages.trig.withcard": "Com o anúncio",
   "pl.more-chat-messages.trig.empty": "(vazio, então nada é dito)",
   "pl.more-chat-messages.msg.lead": "Cada linha que os teus jogadores leem. Cada uma tem uma aba por idioma; uma aba vazia envia a linha embutida.",
-  "pl.more-chat-messages.msg.search": "Procura uma mensagem ou as palavras dela",
+  "pl.more-chat-messages.msg.search": "Procurar mensagem ou palavra",
   "pl.more-chat-messages.msg.filter.all": "Todos os anúncios",
   "pl.more-chat-messages.msg.filter.label": "Anúncio",
   "pl.more-chat-messages.msg.state.all": "Ligados e desligados",

@@ -256,7 +256,7 @@
   "pl.raid-window.resume.button": "Siirrä taas",
   "pl.raid-window.card.ended": "Päättyneet viimeisen 7 päivän aikana",
   "pl.raid-window.card.ended.sub": "Ylläpitäjän pysäyttämää raidia voi siirtää taas, kun se on vielä käynnissä.",
-  "pl.raid-window.ids.addBase": "tukikohtien ID:t, esim. 12, 40",
+  "pl.raid-window.ids.addBase": "tukikohdat, esim. 12, 40",
   "pl.raid-window.ids.addFlag": "lippujen ID:t, esim. 540",
   "pl.raid-window.ids.bad": "Ei ole ID: {list}",
   "pl.raid-window.ids.added": "Lisätty {n}. Tallenna, jotta se säilyy.",

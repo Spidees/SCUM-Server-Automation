@@ -240,7 +240,7 @@
   "pl.more-chat-messages.trig.withcard": "Вместе с объявлением",
   "pl.more-chat-messages.trig.empty": "(пусто, поэтому ничего не говорится)",
   "pl.more-chat-messages.msg.lead": "Каждая строка, которую читают игроки. У каждой вкладка на каждый язык; пустая вкладка отправляет встроенную строку.",
-  "pl.more-chat-messages.msg.search": "Найти сообщение или его слова",
+  "pl.more-chat-messages.msg.search": "Поиск сообщения или слов",
   "pl.more-chat-messages.msg.filter.all": "Все объявления",
   "pl.more-chat-messages.msg.filter.label": "Объявление",
   "pl.more-chat-messages.msg.state.all": "Включённые и выключенные",

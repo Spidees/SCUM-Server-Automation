@@ -236,7 +236,7 @@
   "pl.more-chat-messages.trig.withcard": "Con l'annuncio",
   "pl.more-chat-messages.trig.empty": "(vuoto, quindi non si dice nulla)",
   "pl.more-chat-messages.msg.lead": "Ogni riga che leggono i tuoi giocatori. Ognuna ha una scheda per lingua; una scheda vuota invia la riga integrata.",
-  "pl.more-chat-messages.msg.search": "Trova un messaggio o le sue parole",
+  "pl.more-chat-messages.msg.search": "Cerca messaggio o parole",
   "pl.more-chat-messages.msg.filter.all": "Tutti gli annunci",
   "pl.more-chat-messages.msg.filter.label": "Annuncio",
   "pl.more-chat-messages.msg.state.all": "Attivi e disattivati",

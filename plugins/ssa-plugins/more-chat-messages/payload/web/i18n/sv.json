@@ -236,7 +236,7 @@
   "pl.more-chat-messages.trig.withcard": "Med annonsen",
   "pl.more-chat-messages.trig.empty": "(tomt, så inget sägs)",
   "pl.more-chat-messages.msg.lead": "Varje rad dina spelare läser. Varje rad har en flik per språk; en tom flik skickar den inbyggda raden.",
-  "pl.more-chat-messages.msg.search": "Hitta ett meddelande eller dess ord",
+  "pl.more-chat-messages.msg.search": "Sök meddelande eller ord",
   "pl.more-chat-messages.msg.filter.all": "Alla annonser",
   "pl.more-chat-messages.msg.filter.label": "Annons",
   "pl.more-chat-messages.msg.state.all": "På och av",

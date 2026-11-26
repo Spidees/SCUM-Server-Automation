@@ -138,7 +138,7 @@
   "pl.better-squads.card.silenced": "Wyciszone przez graczy",
   "pl.better-squads.card.silenced.sub": "Powiadomienia, które członkowie squadu sami wyłączyli w grze. Zresetuj na prośbę.",
   "pl.better-squads.mute.empty": "Nikt nie jest wyciszony. Wyciszony gracz nie dostaje tych wiadomości i nie może tego cofnąć.",
-  "pl.better-squads.mute.unmute": "Wyłącz wyciszenie",
+  "pl.better-squads.mute.unmute": "Odcisz",
   "pl.better-squads.mute.unmutefailed": "NIE zdjęto wyciszenia z {who} — {why}",
   "pl.better-squads.toast.nopicker": "Wybór gracza niedostępny",
   "pl.better-squads.mute.mutefailed": "{who} NIE został wyciszony — {why}",

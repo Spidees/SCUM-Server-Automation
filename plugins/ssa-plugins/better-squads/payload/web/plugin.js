@@ -1146,7 +1146,7 @@
             render: function (r) { return SSA.cell.player(r.name || r.steamId, r.steamId); } },
           { key: 'squad', label: T('pl.better-squads.col.squad', 'Squad'), render: function (r) { return document.createTextNode(r.squad || '—'); } },
           { key: 'act', label: '', render: function (r) {
-            return h('button', { class: 'secondary', onclick: function () { unmute([r.steamId], r.name || r.steamId); } }, T('pl.better-squads.mute.unmute', 'Unmute'));
+            return h('button', { class: 'secondary bs-unmute', onclick: function () { unmute([r.steamId], r.name || r.steamId); } }, T('pl.better-squads.mute.unmute', 'Unmute'));
           } },
         ],
       });

@@ -622,7 +622,7 @@
   "pl.loot-zones.at.facing": "Розворот",
   "pl.loot-zones.at.facing.cap": "куди дивиться",
   "pl.loot-zones.at.note": "Ваша нотатка",
-  "pl.loot-zones.at.note.ph": "наприклад, вхід у тунель",
+  "pl.loot-zones.at.note.ph": "напр. біля тунелю",
   "pl.loot-zones.at.note.hint": "Для вас, не для гри. Гравці її ніколи не бачать, і вона ніколи не перекладається.",
   "pl.loot-zones.at.check": "Перевірити це місце",
   "pl.loot-zones.at.check.cap": "Питає гру, що там є. Нічого не надсилається й не зберігається.",

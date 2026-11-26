@@ -138,7 +138,7 @@
   "pl.better-squads.card.silenced": "Отключено самими игроками",
   "pl.better-squads.card.silenced.sub": "Оповещения, которые участники сквада отключили себе в игре. Сбросьте по просьбе.",
   "pl.better-squads.mute.empty": "Никто не заглушён. Заглушённый игрок не получает этих сообщений и не может это отменить.",
-  "pl.better-squads.mute.unmute": "Снять заглушение",
+  "pl.better-squads.mute.unmute": "Включить",
   "pl.better-squads.mute.unmutefailed": "С {who} НЕ снято заглушение — {why}",
   "pl.better-squads.toast.nopicker": "Выбор игрока недоступен",
   "pl.better-squads.mute.mutefailed": "{who} НЕ заглушён — {why}",

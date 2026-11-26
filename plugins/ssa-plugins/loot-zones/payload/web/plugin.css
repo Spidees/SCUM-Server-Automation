@@ -162,6 +162,12 @@
 .lz-unit { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
 .lz-colour { width: 3rem; height: 2rem; padding: 0.1rem; cursor: pointer; }
 .lz-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; min-width: 0; }
+/* A picker in a row of chips keeps its word on one line; a phone too narrow for it ends it in an
+   ellipsis and the whole word stays in the wrapper's title. */
+.lz-choose { display: inline-flex; min-width: 0; max-width: 100%; }
+.lz-choose .cdd { min-width: 0; max-width: 100%; }
+.lz-choose .cdd-btn { white-space: nowrap; min-width: 0; max-width: 100%; }
+.lz-choose .cdd-lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .lz-wide { font-family: var(--mono); font-size: 0.8rem; }
 .lz-name { font-weight: 600; }
 
@@ -855,6 +861,8 @@ a.lz-btnlink .ico, a.lz-btnlink svg { width: 1em; height: 1em; }
 @media (max-width: 640px) {
   .lz-vf { grid-template-columns: minmax(0, 1fr); }
 }
+/* A variant is one box more around the same guards, so on a phone it pays like `.lz-zone` does. */
+@media (max-width: 480px) { .lz-vrow { padding: 0.5rem 0.45rem; } }
 @media (max-width: 760px) {
   /* Three tabs, one under the other, each as wide as its word was a ragged staircase. */
   .lz-tabs > .lz-tab { flex: 1 1 auto; justify-content: center; }

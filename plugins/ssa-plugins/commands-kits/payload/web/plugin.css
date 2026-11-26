@@ -121,7 +121,8 @@
 .ck-card-b{padding:14px;display:flex;flex-direction:column;gap:14px;background:var(--bg,#0b0c0e)}
 
 /* fields */
-.ck-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;align-items:start}
+/* 230px: a field's dropdown shows its choice on one line ("Pri dolasku (dobrodošlica)"); a phone gets one column. */
+.ck-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;align-items:start}
 .ck-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ck-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ck-f{display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -440,6 +441,12 @@
    falling into a staircase of boxes, one per line, each at its own width. */
 @media (max-width: 480px) {
   .ck-nav > * { flex: 1 1 auto; }
+  /* Four boxes inside each other left an add button 160px on a 320px phone, too narrow for two words.
+     The outer boxes keep a slimmer frame and a sub-group keeps only its heading. */
+  .ck-sect.card { padding-left: .6rem; padding-right: .6rem; }
+  .ck-card-b { padding: 10px; }
+  .ck-sub { padding: 0; border: 0; background: none; }
+  .ck-var-b { padding: 8px; }
 }
 
 /* The token tip is a sentence and opens with a capital in every language. */

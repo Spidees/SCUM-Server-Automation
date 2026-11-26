@@ -393,10 +393,13 @@
 .mcm-chanrow { padding: 0.45rem 0; border-top: 1px solid var(--line-2); }
 .mcm-chan-t { display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-weight: 600; }
 .mcm-chan-t .ico, .mcm-chan-t svg { width: 1rem; height: 1rem; flex: 0 0 auto; color: var(--amber-hi); }
+/* On a phone the row wraps instead of squeezing: Russian "Глобальный" needs 125px and two columns left it 122. */
 @media (max-width: 640px) {
   .mcm-chanhead { display: none; }
-  .mcm-chanrow { grid-template-columns: minmax(0, 1fr) auto; }
-  .mcm-chan-t { grid-column: 1 / -1; }
+  .mcm-chanrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+  .mcm-chan-t { flex: 1 0 100%; }
+  .mcm-chan-c { flex: 1 1 auto; min-width: min-content; }
+  .mcm-chan-h { flex: none; }
 }
 
 /* ── a thumb, at 320px: the controls this sheet draws itself ─────────────────────────────────────

@@ -236,7 +236,7 @@
   "pl.more-chat-messages.trig.withcard": "Duyuruyla birlikte",
   "pl.more-chat-messages.trig.empty": "(boş, yani hiçbir şey söylenmez)",
   "pl.more-chat-messages.msg.lead": "Oyuncularının okuduğu her satır. Her birinin dil başına bir sekmesi var; boş sekme yerleşik satırı gönderir.",
-  "pl.more-chat-messages.msg.search": "Bir mesaj ya da sözcüklerini bul",
+  "pl.more-chat-messages.msg.search": "Mesaj ya da sözcük ara",
   "pl.more-chat-messages.msg.filter.all": "Tüm duyurular",
   "pl.more-chat-messages.msg.filter.label": "Duyuru",
   "pl.more-chat-messages.msg.state.all": "Açık ve kapalı",

@@ -3605,13 +3605,12 @@
           (function () {
             var alt = routeAlternative(t);
             if (!alt) return h('span', { class: r.cls }, r.badge);
-            return sel(t.route === 'persistent' ? 'persistent' : 'spawn', [
-              ['persistent', T('pl.loot-zones.badge.gameSpawn', 'game spawn')],
-              ['spawn', T('pl.loot-zones.badge.direct', 'gone at restart')],
-            ], function (v) {
-              if (v === (t.route === 'persistent' ? 'persistent' : 'spawn')) return;
+            var cur = t.route === 'persistent' ? 'persistent' : 'spawn';
+            var routeOpts = [['persistent', T('pl.loot-zones.badge.gameSpawn', 'game spawn')], ['spawn', T('pl.loot-zones.badge.direct', 'gone at restart')]];
+            return h('span', { class: 'lz-choose', title: routeOpts[cur === 'persistent' ? 0 : 1][1] }, [sel(cur, routeOpts, function (v) {
+              if (v === cur) return;
               alt.apply(); markDirty();
-            }, T('pl.loot-zones.guard.routeLabel', 'How it spawns'));
+            }, T('pl.loot-zones.guard.routeLabel', 'How it spawns'))]);
           })(),
           h('button', {
             class: 'lz-del', type: 'button', title: T('pl.loot-zones.guard.removeTitle', 'Remove {name}', { name: prettyGuard(t) }),
@@ -3783,7 +3782,7 @@
           },
         }, [icon('users'), T('pl.loot-zones.add.button', 'Add')])
         : txt('', T('pl.loot-zones.add.placeholder', 'spawn name, e.g. BP_Guard_Lvl_5'), function (v) { v = String(v || '').trim(); if (v) add(v, ''); })];
-    rows.push(h('div', { class: 'lz-chips' }, [kindSel].concat(adder)));
+    rows.push(h('div', { class: 'lz-chips' }, [h('span', { class: 'lz-choose', title: addKindLabel(addKind) }, [kindSel])].concat(adder)));
     // What the box above decides, folded. It is four or five sentences and it is the same four or
     // five whichever guard is being added, so it is a thing to read once rather than a thing to
     // scroll past every time.

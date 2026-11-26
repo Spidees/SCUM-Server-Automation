@@ -236,7 +236,7 @@
   "pl.more-chat-messages.trig.withcard": "Μαζί με την ανακοίνωση",
   "pl.more-chat-messages.trig.empty": "(κενό, οπότε δεν λέγεται τίποτα)",
   "pl.more-chat-messages.msg.lead": "Κάθε γραμμή που διαβάζουν οι παίκτες σου. Η καθεμία έχει καρτέλα ανά γλώσσα· μια κενή καρτέλα στέλνει την ενσωματωμένη γραμμή.",
-  "pl.more-chat-messages.msg.search": "Βρες ένα μήνυμα ή τις λέξεις του",
+  "pl.more-chat-messages.msg.search": "Αναζήτηση μηνύματος ή λέξης",
   "pl.more-chat-messages.msg.filter.all": "Κάθε ανακοίνωση",
   "pl.more-chat-messages.msg.filter.label": "Ανακοίνωση",
   "pl.more-chat-messages.msg.state.all": "Ενεργά και ανενεργά",

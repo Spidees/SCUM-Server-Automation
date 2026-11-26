@@ -236,7 +236,7 @@
   "pl.more-chat-messages.trig.withcard": "A bejelentéssel együtt",
   "pl.more-chat-messages.trig.empty": "(üres, így semmi sem hangzik el)",
   "pl.more-chat-messages.msg.lead": "Minden sor, amit a játékosaid olvasnak. Mindegyiknek nyelvenként van füle; az üres fül a beépített sort küldi.",
-  "pl.more-chat-messages.msg.search": "Üzenet vagy szavainak keresése",
+  "pl.more-chat-messages.msg.search": "Üzenet vagy szó keresése",
   "pl.more-chat-messages.msg.filter.all": "Minden bejelentés",
   "pl.more-chat-messages.msg.filter.label": "Bejelentés",
   "pl.more-chat-messages.msg.state.all": "Be- és kikapcsolva",

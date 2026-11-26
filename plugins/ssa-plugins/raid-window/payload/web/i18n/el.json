@@ -256,7 +256,7 @@
   "pl.raid-window.resume.button": "Μετάθεση ξανά",
   "pl.raid-window.card.ended": "Τελείωσαν τις τελευταίες 7 ημέρες",
   "pl.raid-window.card.ended.sub": "Μια επιδρομή που σταμάτησε διαχειριστής μπορεί να μετατεθεί ξανά όσο ακόμη συνεχίζεται.",
-  "pl.raid-window.ids.addBase": "κωδικοί βάσεων, π.χ. 12, 40",
+  "pl.raid-window.ids.addBase": "ID βάσεων, π.χ. 12, 40",
   "pl.raid-window.ids.addFlag": "κωδικοί σημαιών, π.χ. 540",
   "pl.raid-window.ids.bad": "Δεν είναι κωδικός: {list}",
   "pl.raid-window.ids.added": "Προστέθηκαν {n}. Αποθηκεύστε για να μείνουν.",

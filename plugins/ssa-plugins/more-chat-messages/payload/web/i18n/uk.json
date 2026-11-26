@@ -240,7 +240,7 @@
   "pl.more-chat-messages.trig.withcard": "Разом з оголошенням",
   "pl.more-chat-messages.trig.empty": "(порожньо, тож нічого не кажеться)",
   "pl.more-chat-messages.msg.lead": "Кожен рядок, який читають гравці. Кожен має вкладку на кожну мову; порожня вкладка надсилає вбудований рядок.",
-  "pl.more-chat-messages.msg.search": "Знайти повідомлення або його слова",
+  "pl.more-chat-messages.msg.search": "Пошук повідомлення або слів",
   "pl.more-chat-messages.msg.filter.all": "Усі оголошення",
   "pl.more-chat-messages.msg.filter.label": "Оголошення",
   "pl.more-chat-messages.msg.state.all": "Увімкнені й вимкнені",

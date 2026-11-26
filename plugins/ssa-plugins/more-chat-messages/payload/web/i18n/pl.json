@@ -240,7 +240,7 @@
   "pl.more-chat-messages.trig.withcard": "Razem z ogłoszeniem",
   "pl.more-chat-messages.trig.empty": "(puste, więc nic nie jest mówione)",
   "pl.more-chat-messages.msg.lead": "Każdy wiersz, który czytają gracze. Każdy ma kartę dla każdego języka; pusta karta wysyła wiersz wbudowany.",
-  "pl.more-chat-messages.msg.search": "Znajdź wiadomość lub jej słowa",
+  "pl.more-chat-messages.msg.search": "Szukaj wiadomości lub słów",
   "pl.more-chat-messages.msg.filter.all": "Każde ogłoszenie",
   "pl.more-chat-messages.msg.filter.label": "Ogłoszenie",
   "pl.more-chat-messages.msg.state.all": "Włączone i wyłączone",
