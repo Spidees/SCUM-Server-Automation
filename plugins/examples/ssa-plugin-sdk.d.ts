@@ -5609,6 +5609,7 @@ export interface SSA {
    * @since 6.2.0
    */
   map: SSAMap;
+  /** Admin console verbs under your plugin's name: `command()` adds one to the console's catalogue and builder; `run` is your own backend route (path under your plugin), which checks its own permission and answers `{ ok, lines }`. Up to 8 fields, required ones first. Refused with `{ ok: false, code }`: `verb_invalid`, `verb_taken_game`, `verb_taken_plugin`, `args_invalid`, `run_invalid`. Display, so no capability. */ /** @since the release after 6.3.0 */ console: { command(def: { verb: string; label: string; run: string; args?: Array<{ name: string; label?: string; type?: 'text' | 'number' | 'bool' | 'player' | 'item' | 'coords' | 'enum'; options?: string[]; required?: boolean }> }): { ok: boolean; code?: string; reason?: string } };
 
   // ── data helpers (same endpoints the panel uses) ──
   /** @since 4.0.2 */
