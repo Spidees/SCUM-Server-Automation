@@ -385,6 +385,8 @@ export interface Host {
    * @since 5.0.3
    */
   leaderboards: { get(cat: string, limit?: number, span?: boolean | 'all' | 'week' | 'month'): any[]; all(limit?: number, span?: boolean | 'all' | 'week' | 'month'): any; categories(): any[] };
+  /** @since the release after 6.3.0 */
+  bans: { list(): BanEntry[]; add(steamId: string, opts?: { reason?: string; until?: number | string; by?: string }): BanResult; lift(steamId: string, opts?: { reason?: string; by?: string }): BanResult };
   /**
    * Every value the manager knows, addressable as a {token}: server state, a player's gold, a
    * leaderboard, an item image, map counts — and whatever other plugins publish.
@@ -4050,8 +4052,7 @@ export interface Host {
                                                   fromEngine: boolean }> } | null>;
 
     /**
-     * What happened the last time an item was destroyed out of a container — an **instrument, not a
-     * feature.**
+     * What happened the last time an item was destroyed out of a container — an **instrument, not a feature.**
      *
      * There is an open question nobody could settle from the game's own headers: whether destroying
      * the last item in a chest leaves the container still believing it holds something. So every
@@ -4155,8 +4156,7 @@ export interface Host {
     registerSlash(data: any, handler?: (interaction: any) => void): Promise<boolean>;
     /**
      * The channel ids the OWNER configured, by role — not a listing of the channels the bot can
-     * see. Any role the owner left unset is simply absent, so test for the key rather than for an
-     * empty string.
+     * see. Any role the owner left unset is simply absent, so test for the key rather than for an empty string.
      * @since 5.0.3
      */
     channels(): Partial<Record<'admin' | 'players' | 'status' | 'playersEmbed' | 'bunkers'
@@ -4208,8 +4208,7 @@ export interface Host {
      *
      * Command names are GLOBAL across plugins — if another installed plugin registers the same
      * name, the later registration wins and the earlier one silently stops working. And there is no
-     * permission model: any player can type it, so check `ctx.steamId` yourself if it should be
-     * restricted.
+     * permission model: any player can type it, so check `ctx.steamId` yourself if it should be restricted.
      *
      * `opts.status` is how a player finds out where they stand WITHOUT spending an attempt on it.
      * The built-in `/help` calls it for every command that has one. Anything other than the three
@@ -4241,8 +4240,7 @@ export interface Host {
      * REJECTS when nothing was sent, with the code as the message: `bridge_unavailable` (no bridge, or
      * the server is stopped), `empty_message`, `capability_refused` (the owner enforces plugin
      * capabilities and your plugin.json `capabilities` has no `chat`; the error's `reason` says so),
-     * or the bridge's own code. Catch it: an unhandled rejection in a timer is logged as your
-     * plugin's fault.
+     * or the bridge's own code. Catch it: an unhandled rejection in a timer is logged as your plugin's fault.
      */
     /**
      * `text` may be a {@link LocText}: each player then reads their own language. With `targets`
@@ -4684,8 +4682,7 @@ export interface BridgeFailure {
    *
    * ⚠ **Not the same field as `code`.** `code` classifies the whole call four ways and answers
    * *could this even be asked*; `reasonCode` is the module explaining its own no, and only ever
-   * appears inside `code: 'refused'`. Switching on the wrong one is the mistake the two names
-   * exist to prevent.
+   * appears inside `code: 'refused'`. Switching on the wrong one is the mistake the two names exist to prevent.
    *
    * `mod_protect` sends `unknown_verb`, `no_manager`, `wrong_protection_type`, `already_running`,
    * `already_armed`, `snapshot_exists`, `switched_off`, `bad_value`; `mod_despawn` sends
@@ -4876,7 +4873,7 @@ export type ChatCommandStatus =
  * Every event the manager raises on the plugin bus. Two more names reach you that no list can hold:
  * `<yourId>:config` (your own config was saved, the payload is the new config; `config.onChange` is
  * the same thing) and anything another plugin `emit()`s as `<itsId>:<name>`.
- * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `player:linked` the release after 6.3.0, `player:unlinked` the release after 6.3.0.
+ * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `player:banned` the release after 6.3.0, `player:linked` the release after 6.3.0, `player:unbanned` the release after 6.3.0, `player:unlinked` the release after 6.3.0.
  */
 export type PluginEvent =
   | 'server:online' | 'server:offline' | 'server:starting' | 'server:loading' | 'server:stopping'
@@ -4885,12 +4882,17 @@ export type PluginEvent =
   | 'update:available' | 'update:started' | 'update:completed' | 'update:failed'
   | 'backup:started' | 'backup:completed' | 'backup:failed' | 'backup:restored'
   | 'kill' | 'economy' | 'player:join' | 'player:leave' | 'player:chat' | 'player:intel' | 'raid:alert'
-  | 'player:linked' | 'player:unlinked';
+  | 'player:linked' | 'player:unlinked' | 'player:banned' | 'player:unbanned';
 
 /** `player:linked` / `player:unlinked`: `via` is the in-game code, Steam sign-in or a removal. A relink unlinks the old character first. */
 export interface PlayerLinkEvent { discordUserId: string; discordUsername: string | null; steamId: string | null; playerName: string | null; via: 'code' | 'steam' | 'unlink' | `plugin:${string}` }
 /** `host.players.link/unlink/importLinks`: a refusal carries a `code`; an import (a dry run unless `dryRun: false`) lists each row as linked, already or refused. */
 export type PlayerLinkResult = { ok: true; already?: boolean | { discordId: string; steamId: string }[]; unlinked?: { discordId: string; steamId: string | null }; dryRun?: boolean; linked?: { discordId: string; steamId: string }[]; refused?: { discordId: string; steamId: string; code: string; reason: string }[] } | { ok: false; code: string; reason: string };
+/** `player:banned` / `player:unbanned` from any route; `source: 'game'` is a change the game made to its own file. */
+export interface BanEvent { steamId: string; by: string | null; reason: string | null; until: string | null; source: 'plugin' | 'panel' | 'discord' | 'intel' | 'manager' | 'game' }
+/** `host.bans`: the game's ban list with the manager's notes (`until` for a timed ban); `add` / `lift` need `"players:ban"` AND the owner's switch, apply by the next restart and answer a `BanResult`. */
+export interface BanEntry { steamId: string; name: string | null; note: string | null; bannedAt: string | null; bannedBy: string | null; until: string | null }
+export type BanResult = { ok: true; steamId: string; until?: string | null; restartRequired: true } | { ok: false; code: string; reason: string };
 /** The short kinds `host.discord.feedChannel()` accepts. */
 export type FeedKind = 'kill' | 'login' | 'admin' | 'raid' | 'economy' | 'gameplay' | 'chest' | 'quest' | 'fame' | 'vehicle' | 'violation' | 'eventkill' | 'basebuilding';
 /** A `host.gameLog` line: `time` is its UTC stamp in ms, `event` the feed parser's own object. */
@@ -5073,7 +5075,7 @@ export interface PluginManifest {
    * `"cmd:<Verb>"` for one, `"chat"`, `"module_data"` / `"module_command"` for any module, or `"*"`.
    * `"save:write"` lets `host.db.scum.write()` change the game save; it is checked in every mode,
    * `"*"` does not include it, and the owner must also allow it on the plugin's card. `"ue4ss:mods"`
-   * (`host.ue4ss`), `"discord:raw"` (`host.discord.client()`) and `"players:link"` (owner-switched) likewise.
+   * (`host.ue4ss`), `"discord:raw"` (`host.discord.client()`) and `"players:link"` / `"players:ban"` (owner-switched) likewise.
    *
    * Every call still goes through by default; one outside the list is logged once and shown on
    * the plugin's card. When the owner sets `plugins.capabilities` to `enforce`, such a call is
@@ -5473,8 +5475,7 @@ export interface SSA {
   };
   /**
    * One sentence for a rejection, in the order that matters: the route's own `reason` (it is the
-   * only layer that knows which value was over which limit), then the expired-session case, then
-   * the code.
+   * only layer that knows which value was over which limit), then the expired-session case, then the code.
    * @since 5.13.0
    */
   apiError(err: SSAApiError | Error | null, fallback?: string): string;
@@ -5594,8 +5595,7 @@ export interface SSA {
    * Resolves `{ x, y }` in centimetres, or `null` when the reader cancels. CANCELLING IS AN
    * ANSWER: the banner's Cancel, Escape, a second `pickOnMap`, the reader switching tabs, an
    * account that may not open the map, and a manager too old to have the picker all resolve
-   * `null`, so a screen can never wait on a promise that does not settle. Feature-detect with
-   * `canPickOnMap()`.
+   * `null`, so a screen can never wait on a promise that does not settle. Feature-detect with `canPickOnMap()`.
    *
    * NO `z`. A map is a picture with two axes, and every height the panel could hand back is
    * wrong in its own way — the nearest marker's z can be kilometres away, and a trace with no
