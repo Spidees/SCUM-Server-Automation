@@ -14,7 +14,25 @@ declare module './ssa-plugin-sdk' {
       remove(userId: string, roleId: string, opts?: { reason?: string }): Promise<RoleResult>;
       has(userId: string, roleId: string): Promise<boolean | { ok: false; code: string; reason: string }>;
     };
+    /** A Discord feed of your own, listed under Settings, Discord, Plugin feeds with a channel picker; needs `"discord:feeds"`.
+     * It posts nothing until the owner picks a channel. At most 10 feeds per plugin and 20 sends per feed per minute.
+     * Refused with a `code`: bad_id, bad_label, too_many.
+     * @since the release after 6.3.0
+     */
+    feed(spec: DiscordFeedSpec): DiscordFeedResult;
   }
+
+  /** `id`: 1-40 of letters, digits, `_ -`, kept as a config key. `label` and `describe` are what the owner reads. */
+  export interface DiscordFeedSpec {
+    id: string;
+    label: string;
+    describe?: string;
+  }
+
+  /** `send()` answers `off` until a channel is picked, `gone` once the plugin is unloaded, or bot_off, no_channel, send_failed. */
+  export type DiscordFeedResult =
+    | { ok: true; id: string; channel(): string | null; send(payload: string | Record<string, any>): Promise<{ ok: true; id: string | null } | { ok: false; code: string; reason: string }> }
+    | { ok: false; code: string; reason: string };
 
   /** `host.notify`: call it with a type of the manager's own, or register a kind of yours with `kind()`. */
   export interface HostNotify {

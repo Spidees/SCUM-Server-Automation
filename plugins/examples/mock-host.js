@@ -278,7 +278,7 @@ function createMockHost(opts = {}) {
     notifications: [],
     realtime: [],
     timers: [],
-    discord: { buttons: [], slash: [], messages: [], embeds: [] },
+    discord: { buttons: [], slash: [], messages: [], embeds: [], feeds: [] },
     errors: [],
   };
 
@@ -473,6 +473,18 @@ function createMockHost(opts = {}) {
     'discord.registerSlash': async (data, fn) => { mock.discord.slash.push({ data, fn }); return false; },
     'discord.onMessage': (fn) => { const e = { fn }; mock.discord.messages.push(e); return unsubscribe(mock.discord.messages, e); },
     'discord.onEmbed': (kind, fn) => { const e = { kind, fn }; mock.discord.embeds.push(e); return unsubscribe(mock.discord.embeds, e); },
+    // A feed of your own: off until `opts.feedChannels[<feed id>]` names a channel; its posts land in `mock.discord.feeds`.
+    'discord.feed': (spec) => {
+      const fid = spec && typeof spec.id === 'string' ? spec.id : '';
+      if (!/^[a-z0-9][a-z0-9_-]{0,39}$/i.test(fid)) return { ok: false, code: 'bad_id', reason: 'a feed id is 1-40 of letters, digits, _ -, starting with a letter or digit' };
+      if (!spec.label || typeof spec.label !== 'string') return { ok: false, code: 'bad_label', reason: 'a feed needs a label' };
+      const channel = () => ((opts.feedChannels || {})[fid] || null);
+      return { ok: true, id: fid, channel, send: async (payload) => {
+        if (!channel()) return { ok: false, code: 'off', reason: 'no channel is picked for this feed yet' };
+        mock.discord.feeds.push({ feed: fid, channel: channel(), payload });
+        return { ok: true, id: String(mock.discord.feeds.length) };
+      } };
+    },
 
     'schedule.every': timer('every'),
     'schedule.after': timer('after'),
