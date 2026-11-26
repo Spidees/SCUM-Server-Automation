@@ -173,6 +173,14 @@ export interface Host {
      * @since the release after 6.3.0
      */
     links(): LinkedPlayer[];
+    /**
+     * Link a Discord account to a character through `/link`'s own code. Needs the strict word `"players:link"`
+     * AND the owner's switch on the plugin card; never overwrites a link (`steam_already_linked`, `discord_already_linked`).
+     * @since the release after 6.3.0
+     */
+    link(discordId: string, steamId: string, opts?: { source?: string; discordUsername?: string; playerName?: string }): PlayerLinkResult;
+    /** @since the release after 6.3.0 */
+    unlink(discordId: string, opts?: { source?: string }): PlayerLinkResult; /** @since the release after 6.3.0 */ importLinks(rows: { discordId: string; steamId: string; discordUsername?: string; playerName?: string }[], opts?: { dryRun?: boolean; source?: string }): PlayerLinkResult;
     /** @since 5.0.3 */
     stats(steamId: string): any | null;
     /** @since 5.0.3 */
@@ -355,8 +363,7 @@ export interface Host {
     calibration(): Promise<{ world: { minX: number; maxX: number; minY: number; maxY: number }; width?: number; height?: number } | null>;
     /**
      * A world point → its SCUM grid sector ("B3"), or null when uncalibrated. ASYNC.
-     * Uses the same grid the live map draws, so a plugin never invents a second
-     * coordinate system.
+     * Uses the same grid the live map draws, so a plugin never invents a second coordinate system.
      * @since 5.0.3
      */
     sector(x: number, y: number): Promise<string | null>;
@@ -1369,8 +1376,7 @@ export interface Host {
      * Destroy a creature outright.
      *
      * **It leaves no corpse and no loot and counts as nobody's kill.** Killing through the damage
-     * system is unreachable, so this is a removal rather than a death — by construction, not by
-     * oversight.
+     * system is unreachable, so this is a removal rather than a death — by construction, not by oversight.
      * @since 5.1.0
      */
     removeCreature(id: string): Promise<BridgeCommandResult>;
@@ -1400,8 +1406,7 @@ export interface Host {
      *
      * **`elementId` is your problem.** Nothing inside the game process can allocate an id the
      * database has not used, and inventing one that collides means two elements the game believes
-     * are the same. `yaw` is DEGREES about Z; an owner of 0 is what makes an element not
-     * player-owned.
+     * are the same. `yaw` is DEGREES about Z; an owner of 0 is what makes an element not player-owned.
      * @since 5.1.0
      */
     spawnElement(baseId: number, cls: string, x: number, y: number, z: number, yaw: number,
@@ -1877,8 +1882,7 @@ export interface Host {
     setDoorAccess(target: string, level: 'public' | 'private' | 'rank1' | 'rank2' | 'rank3' | 'rank4'): Promise<BridgeCommandResult>;
     /**
      * Set a combination, 0..999999 — a bound this module imposes, because the game declares no digit
-     * count anywhere. **A code cannot be CLEARED**: there is no value meaning "no code" in this
-     * build.
+     * count anywhere. **A code cannot be CLEARED**: there is no value meaning "no code" in this build.
      * @since 5.1.0
      */
     setDoorCode(target: string, combination: number): Promise<BridgeCommandResult>;
@@ -1954,8 +1958,7 @@ export interface Host {
      * **An effect cannot be REMOVED this way.** The game adds and removes by class through native
      * commands that declare no callable function, so this ZEROES rather than deletes, and **whether
      * the game then retires a zero-severity effect is unverified**. Treatment values (a bandage,
-     * disinfectant) are deliberately not zeroed: zeroing the bandage on a wound is the opposite of
-     * curing it.
+     * disinfectant) are deliberately not zeroed: zeroing the bandage on a wound is the opposite of curing it.
      * @since 5.1.0
      */
     cureEffect(steamId: string, selector: string): Promise<BridgeCommandResult>;
@@ -2262,8 +2265,7 @@ export interface Host {
      * deer spawned this way appeared (the animal count went 85 → 86) and was gone on its own inside
      * **thirty seconds** — and even that is an upper bound on when anything looked, not a lifetime:
      * the first check made at thirty seconds already found it missing, the count back to 85 and a
-     * sweep of the area empty. Budget seconds, not minutes. **There is no setting that changes
-     * this.**
+     * sweep of the area empty. Budget seconds, not minutes. **There is no setting that changes this.**
      *
      * `spawnPersistent()` is the only route that lasts — and it reports nothing back.
      * @since 5.1.0
@@ -2591,8 +2593,7 @@ export interface Host {
      * gone. Nothing persists; the list starts empty at every server start.
      *
      * The list is a **ring** — at `max` the OLDEST record is dropped, so a long event can quietly
-     * lose the ability to undo its own first teleports. `count` against `max` is how you see that
-     * coming.
+     * lose the ability to undo its own first teleports. `count` against `max` is how you see that coming.
      * @since 5.1.0
      */
     teleportOrigins(): Promise<Record<string, any> | null>;
@@ -2786,8 +2787,7 @@ export interface Host {
      */
     clearZones(): Promise<BridgeCommandResult>;
     /**
-     * The guarded zones — where the game's own sentries defend, and the numbers behind how they
-     * behave.
+     * The guarded zones — where the game's own sentries defend, and the numbers behind how they behave.
      *
      * Twenty-two zones, one per streaming level: the prison, the airfields, the military base. They
      * share a class AND an actor name, so **the level is the only thing that tells them apart**, and
@@ -2821,8 +2821,7 @@ export interface Host {
      */
     mapBorder(): Promise<Record<string, any> | null>;
     /**
-     * Change one of the guarded zones' shared sentry numbers: `respawn`, `standdown`, `hits`,
-     * `hitsreset`.
+     * Change one of the guarded zones' shared sentry numbers: `respawn`, `standdown`, `hits`, `hitsreset`.
      *
      * This changes the WHOLE island — the game keeps one set for all 22 places — and nothing
      * persists a restart. Out-of-range values are REFUSED, never trimmed. Five more fields are
@@ -3866,8 +3865,7 @@ export interface Host {
      * back at all. Ask it if you need to know.
      *
      * `false` is the wire's word for REFUSED, so every refusal happens before the call and the call
-     * is the last thing on the path: a caller told "refused" for a blast that went out would fire it
-     * again.
+     * is the last thing on the path: a caller told "refused" for a blast that went out would fire it again.
      *
      * The confirmation is **not synthesised here**. The literal `'CONFIRM'` is required, because a
      * confirmation a wrapper supplies on your behalf confirms nothing. Players are a second gate
@@ -4890,7 +4888,9 @@ export type PluginEvent =
   | 'player:linked' | 'player:unlinked';
 
 /** `player:linked` / `player:unlinked`: `via` is the in-game code, Steam sign-in or a removal. A relink unlinks the old character first. */
-export interface PlayerLinkEvent { discordUserId: string; discordUsername: string | null; steamId: string | null; playerName: string | null; via: 'code' | 'steam' | 'unlink' }
+export interface PlayerLinkEvent { discordUserId: string; discordUsername: string | null; steamId: string | null; playerName: string | null; via: 'code' | 'steam' | 'unlink' | `plugin:${string}` }
+/** `host.players.link/unlink/importLinks`: a refusal carries a `code`; an import (a dry run unless `dryRun: false`) lists each row as linked, already or refused. */
+export type PlayerLinkResult = { ok: true; already?: boolean | { discordId: string; steamId: string }[]; unlinked?: { discordId: string; steamId: string | null }; dryRun?: boolean; linked?: { discordId: string; steamId: string }[]; refused?: { discordId: string; steamId: string; code: string; reason: string }[] } | { ok: false; code: string; reason: string };
 /** The short kinds `host.discord.feedChannel()` accepts. */
 export type FeedKind = 'kill' | 'login' | 'admin' | 'raid' | 'economy' | 'gameplay' | 'chest' | 'quest' | 'fame' | 'vehicle' | 'violation' | 'eventkill' | 'basebuilding';
 /** A `host.gameLog` line: `time` is its UTC stamp in ms, `event` the feed parser's own object. */
@@ -5073,7 +5073,7 @@ export interface PluginManifest {
    * `"cmd:<Verb>"` for one, `"chat"`, `"module_data"` / `"module_command"` for any module, or `"*"`.
    * `"save:write"` lets `host.db.scum.write()` change the game save; it is checked in every mode,
    * `"*"` does not include it, and the owner must also allow it on the plugin's card. `"ue4ss:mods"`
-   * (for `host.ue4ss`) and `"discord:raw"` (for `host.discord.client()`) are named the same way.
+   * (`host.ue4ss`), `"discord:raw"` (`host.discord.client()`) and `"players:link"` (owner-switched) likewise.
    *
    * Every call still goes through by default; one outside the list is logged once and shown on
    * the plugin's card. When the owner sets `plugins.capabilities` to `enforce`, such a call is
