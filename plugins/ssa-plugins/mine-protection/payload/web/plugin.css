@@ -71,7 +71,10 @@
 .mpr-keptrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.84rem}
 
 /* ── the Mines screen ── */
-.mpr-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:0 0 10px}
+/* Each filter is as wide as its chosen words and the row wraps, so a long label in any language stays one line. */
+.mpr-filters{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px}
+.mpr-filters>.mpr-f{flex:1 1 auto;max-width:100%}
+.mpr-filters .mpr-hint{contain:inline-size}
 .mpr-count-in{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
 .mpr-count-n{font-size:.84rem;color:var(--text,#f1f3f5);margin-right:auto}
 .mpr-acts{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}
