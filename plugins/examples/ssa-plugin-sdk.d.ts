@@ -4330,6 +4330,10 @@ export interface Host {
     every(ms: number, fn: () => void): () => void;
     /** @since 5.0.3 */
     after(ms: number, fn: () => void): () => void;
+    /** A job at a clock time in `tz` ("HH:MM", `{ at, days }` or a one-off date), kept across a restart; a missed run inside `window` minutes runs once at start. A refused call warns and returns a no-op.
+     * @since the release after 6.3.0
+     */
+    at(when: string | { at: string | string[]; days?: Array<number | string> } | Date | number, fn: () => unknown, opts?: { id?: string; tz?: string; retry?: number | { times: number; delayMs?: number }; window?: number }): () => void;
   };
 
   /**

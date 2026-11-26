@@ -506,6 +506,14 @@ function createMockHost(opts = {}) {
 
     'schedule.every': timer('every'),
     'schedule.after': timer('after'),
+    // A clock-time job: kept like `every`, so `runTimers()` runs it once per call. A duplicate id is refused.
+    'schedule.at': (when, fn, o) => {
+      const id = String(o && o.id != null ? o.id : JSON.stringify(when));
+      if (typeof fn !== 'function' || when == null || mock.timers.some((t) => t.kind === 'at' && t.id === id)) return () => {};
+      const entry = { kind: 'at', when, id, opts: o || {}, fn };
+      mock.timers.push(entry);
+      return unsubscribe(mock.timers, entry);
+    },
 
     'chat.onCommand': (name, handler, o) => {
       const key = String(name).toLowerCase();
