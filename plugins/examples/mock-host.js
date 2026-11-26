@@ -241,7 +241,6 @@ function inRange(version, range) {
 
 /**
  * Make a mock host. Every option is optional:
- *
  *   plugin       the plugin folder (holds plugin.json); gives `info`, the shipped config and the locales
  *   config       the owner's config (default: the plugin's payload/config.json, else `{}`)
  *   configSaveFails  `config.set()` throws, as it does when the manager cannot save
