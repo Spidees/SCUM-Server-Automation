@@ -47,6 +47,30 @@ export interface OnlinePlayer {
   [column: string]: unknown;
 }
 
+/** A family of player signals your plugin defines once: `flag` filters as bool, `number` as a range, `text` with `enum` as a list. */
+export interface PlayerSignalDef {
+  /** Lower case letters, digits, `-` or `_`, up to 32, starting with a letter. */
+  id: string;
+  /** English, up to 48 characters. `labelKey` (default `pl.<plugin>.signal.<id>`) names its translation in your locales. */
+  label: string; labelKey?: string;
+  kind: 'flag' | 'number' | 'text';
+  severity?: 'info' | 'watch' | 'high';
+  /** Set it to give the family a tile and a filter on the Players screen; omit it for a chip and a card line only. */
+  filter?: 'bool' | 'range' | 'enum';
+  enum?: Array<{ value: string; label: string; labelKey?: string }>;
+}
+
+/** One player's value of one family, with what the card shows beside it. `expiresAt` is a future time; past it the value is not shown. */
+export interface PlayerSignalValue {
+  value: boolean | number | string;
+  severity?: 'info' | 'watch' | 'high'; text?: string | null;
+  details?: Array<{ label: string; value: string | number }> | null;
+  expiresAt?: number | string | Date | null;
+}
+
+/** Every signal call answers this and never throws. `code` names a refusal (`unknown_signal`, `rate_limited`, `too_many_families`, …). */
+export type PlayerSignalResult = { ok: true; id?: string; cleared?: boolean; removed?: number } | { ok: false; code: string; reason: string };
+
 /** One finished backup, as `host.backups.list()` returns it. */
 export interface BackupInfo {
   /** The file (or, for an uncompressed backup, folder) name inside the backup folder. */
@@ -233,6 +257,21 @@ export interface Host {
      * @since 5.0.3
      */
     liveAll(): Promise<Array<Record<string, any>> | null>;
+    /**
+     * What your plugin says about a player, on the Players screen under your plugin's name: a chip in the
+     * roster, a line on the card and, for a family with `filter`, a tile and a filter. The manager stores
+     * it and the roster never calls your plugin. Over a cap a call is refused, never cut to fit; you read
+     * only your own rows; a flag set to `false` is cleared. Limits: `limits()`.
+     * @since the release after 6.3.0
+     */
+    signals: {
+      define(def: PlayerSignalDef): PlayerSignalResult;
+      set(steamId: string, id: string, value: boolean | number | string | PlayerSignalValue): PlayerSignalResult;
+      clear(steamId: string, id: string): PlayerSignalResult; clearAll(id: string): PlayerSignalResult;
+      /** Your own live values for one player; an unreadable store answers `[]` carrying `unavailable`. */
+      get(steamId: string): Array<PlayerSignalValue & { id: string; updatedAt: number }> & { unavailable?: string };
+      defined(): PlayerSignalDef[]; limits(): Record<string, number>;
+    };
   };
 
   /** Game-code database — items AND vehicles/animals/zombies/NPCs by class code. Images are Premium.
@@ -478,29 +517,19 @@ export interface Host {
      */
     beforeStart?(fn: (info: { reason: string | null }) => void | Promise<void>): () => void;
     /**
-     * Run an in-game admin command through the SSA Bridge (Premium). Fails by RETURNING `{ ok:
-     * false, error }`: a try/catch around it catches nothing. `opts.executor` is a SteamID to run it
-     * THROUGH that online player, required for a command that lands on whoever ran it
-     * (`#SpawnInventoryFullOf`); `opts.hide` (default `true`) keeps its echo out of that player's chat.
-     * The bridge's activity log names it `plugin:<your-id>`; `opts.caller` travels beside it as `label`.
-     * Under enforced capabilities without `cmd` or `cmd:<Verb>` declared, it answers
+     * Run an in-game admin command through the SSA Bridge (Premium). Fails by RETURNING `{ ok: false,
+     * error }`, so a try/catch catches nothing. `opts.executor` (a SteamID) runs it THROUGH that online
+     * player, needed where a command lands on whoever ran it (`#SpawnInventoryFullOf`); `opts.hide`
+     * (default `true`) keeps its echo out of their chat. The bridge logs it as `plugin:<your-id>`, with
+     * `opts.caller` as `label`. Without `cmd` / `cmd:<Verb>` under enforced capabilities it answers
      * `{ ok: false, code: 'not_permitted', error: 'capability_refused', reason }` and sends nothing.
-     *
-     * **`ok: true` does not always mean it worked.** `output` is normally the game's reply, but on an
-     * EMPTY server, when the owner switched that on, the bridge dispatches through the game's static
-     * entry point, which returns **void**: the result reads `{ executor: 'none', dispatched: true,
-     * confirmed: false, output: null }` and nothing can say whether the command was accepted. Anything
-     * that CHARGES a player checks `confirmed !== false`, not just `ok`. `ok: false` did not run;
-     * `confirmed: false` was handed over and nobody can say. Classify once (refused / unconfirmed / ok).
-     *
-     * **`status` is a third question: a spawn can be dispatched, confirmed, and have created nothing.**
-     * A `SpawnItem` or `SpawnVehicle` result carries the bridge's reading of the game's reply:
-     * `'spawned'`, `'refused'` (the game declined; `output` has its words, so do not charge or retry)
-     * or `'unknown'`. It is sent for those two only, so an absent field is not a verdict: never test
-     * `status !== 'spawned'`.
-     *
-     * `as` (a 17-digit Steam ID, no `executor`) runs it as an online admin flying the admin drone,
-     * on that admin's rights; the result carries `as: true`. Refusals: `bad_as`, `as_and_executor`,
+     * **`ok: true` is not always success.** On an EMPTY server (owner's switch) the game's entry point
+     * returns void: `{ executor: 'none', dispatched: true, confirmed: false, output: null }`. Anything
+     * that CHARGES checks `confirmed !== false`: `ok: false` did not run, `confirmed: false` was handed
+     * over and nobody can say. **`status`** (SpawnItem / SpawnVehicle only, so absence is no verdict and
+     * `status !== 'spawned'` is the wrong test): `'spawned'`, `'refused'` (the game declined; do not
+     * charge or retry) or `'unknown'`. `as` (a 17-digit Steam ID, no `executor`) runs it as an online
+     * admin in the admin drone, on their rights, answering `as: true`; refusals `bad_as`, `as_and_executor`,
      * `as_not_online`, `as_not_in_drone`, `as_admin_unknown`, `as_not_admin`, `as_limited`,
      * `as_needs_newer_bridge`. Not yet seen in the game; a manager up to 6.3.0 ignores `as`.
      * @since 5.0.3
@@ -2257,12 +2286,10 @@ export interface Host {
     spawnAt(kind: 'creature' | 'boss' | 'vehicle' | 'actor' | (string & {}),
             x: number, y: number, z: number, yaw: number, pitch: number, roll: number,
             classPath: string): Promise<Record<string, any> | null>;
-    /**
-     * Spawn through one of SCUM's own admin commands, at a chosen point — the only PERSISTENT route.
+    /** Spawn through one of SCUM's own admin commands, at a chosen point — the only PERSISTENT route.
      *
-     * **No admin spawn command has a rotation argument**, so a persistent spawn cannot be rotated;
-     * that is the game's shape, not a gap here. And the command reports nothing back, so success
-     * means dispatched.
+     *  **No admin spawn command has a rotation argument**, so a persistent spawn cannot be rotated; that is the
+     *  game's shape, not a gap here. And the command reports nothing back, so success means dispatched.
      * @since 5.1.0
      */
     spawnPersistent(kind: string, x: number, y: number, z: number, count: number,
@@ -2283,22 +2310,20 @@ export interface Host {
      */
     squadOfProfile(profileId: number): Promise<Record<string, any> | null>;
     /** Disband a squad, member by member. Works with the whole squad offline. */
-    /**
-     * Disband a squad, member by member. Works with the whole squad offline.
+    /** Disband a squad, member by member. Works with the whole squad offline.
      *
-     * **Permanent.** A squad disbanded this way has no `squad` row and no `squad_member` rows in
-     * the save, across every restart since. Nothing puts them back.
+     *  **Permanent.** A squad disbanded this way has no `squad` row and no `squad_member` rows in the save, across
+     *  every restart since. Nothing puts them back.
      *
-     * **Pass `{ confirm: true }`.** The bridge gates the verb behind a confirmation, as its ten
-     * destructive siblings already were. The one-argument form still works, so nothing that ships
-     * today breaks — but it is logged as unconfirmed and the reply carries `confirmed: false`.
+     *  **Pass `{ confirm: true }`.** The bridge gates the verb behind a confirmation, as its ten destructive
+     *  siblings already were. The one-argument form still works, so nothing that ships today breaks — but it is
+     *  logged as unconfirmed and the reply carries `confirmed: false`.
      * @since 5.1.0
      */
     disbandSquad(squadId: number, opts?: { confirm?: boolean }): Promise<BridgeCommandResult & { confirmed: boolean }>;
-    /**
-     * Put a profile into a squad without asking anyone's permission — an owner conscripting somebody,
-     * not the player accepting a place, which is `bridge.squad(id, 'join', …)`. Needs the prisoner
-     * online, because the call takes one.
+    /** Put a profile into a squad without asking anyone's permission — an owner conscripting somebody, not the
+     *  player accepting a place, which is `bridge.squad(id, 'join', …)`. Needs the prisoner online, because the
+     *  call takes one.
      * @since 5.1.0
      */
     addSquadMember(squadId: number, profileId: number): Promise<BridgeCommandResult>;
@@ -2338,8 +2363,7 @@ export interface Host {
      * @since 5.1.0
      */
     playerStatsBySteamId(steamId: string): Promise<Record<string, any> | null>;
-    /** A player's live skill sheet, and the skill names this build actually has — the read-back for a
-     *  write.
+    /** A player's live skill sheet, and the skill names this build actually has — the read-back for a write.
      * @since 5.1.0
      */
     playerSkills(steamId: string): Promise<Record<string, any> | null>;
@@ -2361,11 +2385,10 @@ export interface Host {
      * @since 5.1.0
      */
     refreshStats(profileId?: number): Promise<BridgeCommandResult>;
-    /**
-     * Forget every captured counter.
+    /** Forget every captured counter.
      *
-     * **The only way back is a refresh sweep, which can only reach whoever is online right now** — so
-     * anybody who has logged off since is simply gone until they return.
+     *  **The only way back is a refresh sweep, which can only reach whoever is online right now** — so anybody who
+     *  has logged off since is simply gone until they return.
      * @since 5.1.0
      */
     clearStats(): Promise<BridgeCommandResult>;
@@ -2379,20 +2402,18 @@ export interface Host {
      * @since 5.1.0
      */
     setSkill(steamId: string, skill: string, points: number): Promise<BridgeCommandResult>;
-    /**
-     * Set a skill's LEVEL outright -- the only route that can LOWER one.
+    /** Set a skill's LEVEL outright -- the only route that can LOWER one.
      *
-     * `awardSkill()` and `setSkill()` move experience, and the game discards a negative, so neither
-     * can take a skill down. This runs the game's own SetSkillLevel, which writes a level and an
-     * absolute experience in either direction; the module reads both back and refuses when the level
-     * did not arrive.
+     *  `awardSkill()` and `setSkill()` move experience, and the game discards a negative, so neither can take a
+     *  skill down. This runs the game's own SetSkillLevel, which writes a level and an absolute experience in
+     *  either direction; the module reads both back and refuses when the level did not arrive.
      *
-     * `skill` is the DISPLAY name, spaces and all -- 'Melee Weapons', not 'MeleeWeapons', both of
-     * which the game answers with "Skill not found." And `experience` is required: omitted from the
-     * game's command it writes zero, silently emptying the skill you were only re-levelling.
+     *  `skill` is the DISPLAY name, spaces and all -- 'Melee Weapons', not 'MeleeWeapons', both of which the game
+     *  answers with "Skill not found." And `experience` is required: omitted from the game's command it writes
+     *  zero, silently emptying the skill you were only re-levelling.
      *
-     * Behind its own switch, separate from the two above because this one can empty a skill. Needs
-     * the bridge's admin switch as well, and the executing player must have elevated status.
+     *  Behind its own switch, separate from the two above because this one can empty a skill. Needs the bridge's
+     *  admin switch as well, and the executing player must have elevated status.
      * @since 5.9.0
      */
     setSkillLevel(steamId: string, skill: string, level: number, experience: number): Promise<BridgeCommandResult>;
@@ -2517,6 +2538,20 @@ export interface Host {
      * @since 5.44.0
      */
     setEventCooldown(steamId: string, seconds: number): Promise<any>;
+    /** Event borders (module `worldevents`; a write needs the owner's `borderWrites`): the wall the bridge spawns and owns,
+     *  at most 16, radius 100 to 200,000 cm, `seconds` 0 to 600. `borderCreate`'s note has the id (123-4), state `on` unless
+     *  named. A refusal is the bridge's own code (bad_radius, off_map, too_many, not_ours, game_owned, gone, unresolved).
+     * @since the release after 6.3.0
+     */
+    borders(): Promise<any>; /** @since the release after 6.3.0 */ borderClass(): Promise<any>;
+    /** @since the release after 6.3.0 */
+    borderCreate(at: { x: number; y: number; z: number; radius: number; state?: 'off' | 'on' | 'bright' }): Promise<any>;
+    /** @since the release after 6.3.0 */
+    borderArea(id: string, radius: number, at?: { x: number; y: number; z: number } | null, seconds?: number): Promise<any>;
+    /** @since the release after 6.3.0 */
+    borderState(id: string, state: 'off' | 'on' | 'bright', seconds?: number): Promise<any>;
+    /** @since the release after 6.3.0 */
+    borderCollide(id: string, on: boolean): Promise<any>; /** @since the release after 6.3.0 */ borderRemove(id: string | 'all'): Promise<any>;
     /** Send a creature walking to a point; its own AI may turn back after.
      * @since 5.44.0
      */
@@ -2532,11 +2567,10 @@ export interface Host {
     // it raises only the arrival Z, and nothing searches for a nearby place that fits, because
     // silently relocating somebody to a different place from the one asked for is worse than refusing.
 
-    /**
-     * Move a player to another player, arriving facing the way the TARGET faces.
+    /** Move a player to another player, arriving facing the way the TARGET faces.
      *
-     * That facing is the whole reason this is not `#TeleportTo`, which has no argument for it. A
-     * facing that cannot be read refuses rather than inventing one.
+     *  That facing is the whole reason this is not `#TeleportTo`, which has no argument for it. A facing that
+     *  cannot be read refuses rather than inventing one.
      * @since 5.1.0
      */
     teleportToPlayer(steamId: string, targetSteamId: string, dropCm?: number): Promise<BridgeCommandResult>;
@@ -2551,12 +2585,11 @@ export interface Host {
      * @since 5.1.0
      */
     teleportSquad(squadId: number, x: number, y: number, z: number, yaw: number, dropCm?: number): Promise<BridgeCommandResult>;
-    /**
-     * Put a player back where this module last moved them from.
+    /** Put a player back where this module last moved them from.
      *
-     * Memory only, 512 entries, **lost on a restart**, and it replaces rather than stacks: `back`
-     * means "undo the last one", so calling it twice returns the player to where the first `back`
-     * took them from. Read `teleportOrigin()` first — the record may be hours old.
+     *  Memory only, 512 entries, **lost on a restart**, and it replaces rather than stacks: `back` means "undo the
+     *  last one", so calling it twice returns the player to where the first `back` took them from. Read
+     *  `teleportOrigin()` first — the record may be hours old.
      * @since 5.1.0
      */
     teleportBack(steamId: string): Promise<BridgeCommandResult>;
@@ -2582,20 +2615,18 @@ export interface Host {
      * @since 5.1.0
      */
     teleportOrigins(): Promise<Record<string, any> | null>;
-    /** Every prisoner corpse in the world with the name written on it. Not a convenience:
-     *  `moveCorpse()` addresses a body BY that name, so this is the only way to know what names exist
-     *  and whether one is duplicated.
+    /** Every prisoner corpse in the world with the name written on it. Not a convenience: `moveCorpse()` addresses
+     *  a body BY that name, so this is the only way to know what names exist and whether one is duplicated.
      * @since 5.1.0
      */
     corpses(): Promise<Record<string, any> | null>;
-    /**
-     * Move a body, addressed by the name written on it.
+    /** Move a body, addressed by the name written on it.
      *
-     * **Two bodies with the same name are REFUSED, not guessed between.** The name is whatever the
-     * game put in that field — expected to be the dead prisoner's name and NOT confirmed on a running
-     * server. Vehicle wrecks are not covered at all: nothing on one distinguishes it from another.
+     *  **Two bodies with the same name are REFUSED, not guessed between.** The name is whatever the game put in
+     *  that field — expected to be the dead prisoner's name and NOT confirmed on a running server. Vehicle wrecks
+     *  are not covered at all: nothing on one distinguishes it from another.
      *
-     * `force` skips the engine's fit test and puts it exactly where asked, including inside a hill.
+     *  `force` skips the engine's fit test and puts it exactly where asked, including inside a hill.
      * @since 5.1.0
      */
     moveCorpse(displayName: string, x: number, y: number, z: number, yaw: number,
@@ -2636,26 +2667,24 @@ export interface Host {
      * @since 5.1.0
      */
     itemPrices(text?: string): Promise<Record<string, any> | null>;
-    /**
-     * Set one live economy setting. One key per call, deliberately: a batch would have to decide what
-     * to do when the third of five writes is refused, and a partial economy change is a state nobody
-     * chose and nobody can name afterwards. The write is CONFIRMED by reading the property back.
+    /** Set one live economy setting. One key per call, deliberately: a batch would have to decide what to do when
+     *  the third of five writes is refused, and a partial economy change is a state nobody chose and nobody can
+     *  name afterwards. The write is CONFIRMED by reading the property back.
      *
-     * **Nothing here persists** — a restart rebuilds the economy actor. And the keys split by
-     * replication: unlimited funds, unlimited stock and the fame requirement reach clients, while the
-     * gold base price and the sale modifier do not, so the server computes with the new value
-     * immediately while an already-open shop shows the old one.
+     *  **Nothing here persists** — a restart rebuilds the economy actor. And the keys split by replication:
+     *  unlimited funds, unlimited stock and the fame requirement reach clients, while the gold base price and the
+     *  sale modifier do not, so the server computes with the new value immediately while an already-open shop shows
+     *  the old one.
      * @since 5.1.0
      */
     setEconomy(key: string, value: string | number | boolean): Promise<BridgeCommandResult>;
 
     // ── cargo drops and competitive events ───────────────────────────────────────────────────────
-    // `cls` is the event CLASS as `worldEvents()` spells it (`BP_DeathmatchGameEvent_C`), matched
-    // exactly first and then as a substring — and a substring hitting more than one class is refused
-    // and names them. The optional point narrows several events of the same class to the nearest;
-    // WITHOUT it, several candidates are refused rather than picked from, because ten deathmatch
-    // locations are ten different places and starting one on the wrong side of the island is not
-    // recoverable by cancelling it.
+    // `cls` is the event CLASS as `worldEvents()` spells it (`BP_DeathmatchGameEvent_C`), matched exactly first and
+    // then as a substring — and a substring hitting more than one class is refused and names them. The optional
+    // point narrows several events of the same class to the nearest; WITHOUT it, several candidates are refused
+    // rather than picked from, because ten deathmatch locations are ten different places and starting one on the
+    // wrong side of the island is not recoverable by cancelling it.
 
     /** Start the announce → round → end cycle for one event.
      * @since 5.1.0
@@ -2724,22 +2753,20 @@ export interface Host {
      */
     resizeZone(name: string, width: number, height: number): Promise<BridgeCommandResult>;
     /** Change a zone between a circle and a rectangle. */
-    /**
-     * Change a zone's shape. `height` is REQUIRED going circle -> rectangle.
+    /** Change a zone's shape. `height` is REQUIRED going circle -> rectangle.
      *
-     * The save has no shape column: the loader reads the shape off the stored height, where zero
-     * means circle. A rectangle stored without one therefore comes back as a circle after the next
-     * restart, with a different test for what is inside it and nothing logged. A circle carries no
-     * height to inherit, so that direction is refused without one; the other way it is dropped.
+     *  The save has no shape column: the loader reads the shape off the stored height, where zero means circle. A
+     *  rectangle stored without one therefore comes back as a circle after the next restart, with a different test
+     *  for what is inside it and nothing logged. A circle carries no height to inherit, so that direction is
+     *  refused without one; the other way it is dropped.
      * @since 5.1.0
      */
     reshapeZone(name: string, shape: 'circle' | 'rectangle', height?: number): Promise<BridgeCommandResult>;
-    /**
-     * Move a zone within the list: `'up'`, `'down'`, `'top'`, `'bottom'`, or a 0-based position.
+    /** Move a zone within the list: `'up'`, `'down'`, `'top'`, `'bottom'`, or a 0-based position.
      *
-     * Where two zones overlap, a DAMAGE rule is answered by the EARLIER of them and no later zone
-     * overrides it. Event rules are resolved a different way and reordering does not affect them.
-     * The reply names the full new order.
+     *  Where two zones overlap, a DAMAGE rule is answered by the EARLIER of them and no later zone overrides it.
+     *  Event rules are resolved a different way and reordering does not affect them. The reply names the full new
+     *  order.
      * @since 5.9.0
      */
     orderZone(name: string, where: 'up' | 'down' | 'top' | 'bottom' | number): Promise<BridgeCommandResult>;
@@ -2826,27 +2853,15 @@ export interface Host {
     setSentryTuning(field: 'respawn' | 'standdown' | 'hits' | 'hitsreset',
                     value: number): Promise<BridgeCommandResult>;
     /**
-     * Every sentry POST the island still has an actor for, grouped by the level it belongs to — or,
-     * given a circle, the levels of the sentries STANDING in it.
-     *
-     * THIS IS A READING AND THERE IS NOTHING TO WRITE TO BEHIND IT. A sentry spawner copies what it
-     * carries into its guarded place's own private record and then deletes itself during BeginPlay,
-     * so the actor is a loader rather than a live handle. There is no write verb here.
-     *
-     * WHICH IS ALSO WHY `found` DECAYS TO ZERO. It counts the actors that have not deleted
-     * themselves yet, so it answers in the window after a level loads and not afterwards: measured
-     * as 94 shortly after a boot, then 10, then 0, with eleven sentries still standing. `found: 0`
-     * is not an island with no posts. Treat this as "where the game put posts, when it last told
-     * us", never as a live inventory.
-     *
-     * THE LEVEL IS THE ONLY IDENTITY A POST HAS: the actor's single component is an editor-only
-     * billboard, stripped from a shipping server build, so it has no position anything can read. A
-     * caller holding a coordinate asks the circle form, which translates through the sentries
-     * standing there. An empty `levels` from it means none is standing right now, not that the
-     * place has no posts.
-     *
-     * A field that could not be read is omitted rather than defaulted: `respawning` absent and
-     * `respawning: 0` are different facts.
+     * Every sentry POST the island still has an actor for, grouped by level, or, given a circle, the
+     * levels of the sentries STANDING in it. A READING with nothing to write behind it: a spawner copies
+     * its data into its place's private record and deletes itself during BeginPlay. So `found` DECAYS
+     * TO ZERO (measured 94 after a boot, then 10, then 0, with eleven sentries standing): `found: 0` is
+     * not an island without posts; read it as "where the game put posts when it last told us".
+     * THE LEVEL IS A POST'S ONLY IDENTITY (its one component is an editor-only billboard, stripped from
+     * a server build, so it has no position); the circle form translates a coordinate through the
+     * sentries standing there, and an empty `levels` means none stands now, not that there are no posts.
+     * An unreadable field is omitted, not defaulted: `respawning` absent and `respawning: 0` differ.
      * @since 5.16.0
      */
     sentrySpawners(x?: number, y?: number, radius?: number): Promise<{
@@ -3842,28 +3857,17 @@ export interface Host {
     // server you can restart.
 
     /**
-     * Set off an explosion at a coordinate. `radiusCm` is centimetres; both it and `damage` are
-     * capped by the owner and an over-large one is REFUSED, never quietly shrunk.
-     *
-     * **`true` means ACCEPTED, not done.** The game's call returns nothing, so nothing can confirm
-     * the blast from the call itself. What the module does instead is read the health of everything
-     * it can see in the blast immediately before and after; `damageLast()` then reports one of three
-     * answers — something lost health, witnesses were read and none moved, or nothing could be read
-     * back at all. Ask it if you need to know.
-     *
-     * `false` is the wire's word for REFUSED, so every refusal happens before the call and the call
-     * is the last thing on the path: a caller told "refused" for a blast that went out would fire it
-     * again.
-     *
-     * The confirmation is **not synthesised here**. The literal `'CONFIRM'` is required, because a
-     * confirmation a wrapper supplies on your behalf confirms nothing. Players are a second gate
-     * again: `players: true` sends a second literal word, and without it a blast with anybody inside
-     * it is refused — as is one that cannot tell, because an unreadable position and a truncated
-     * sweep both count as "there is somebody in there".
-     *
-     * **Unverified on a live game.** Call `damagePreview()` first.
-     *
-     * Needs the `damage` module on and its `explode` switch on beneath it.
+     * Set off an explosion at a coordinate. `radiusCm` (centimetres) and `damage` are capped by the
+     * owner; an over-large one is REFUSED, never quietly shrunk.
+     * **`true` means ACCEPTED, not done**: the game's call returns nothing, so the module reads the
+     * health of everything it can see in the blast before and after, and `damageLast()` says which
+     * of three it was (something lost health, witnesses read and none moved, nothing readable).
+     * `false` is REFUSED, and every refusal happens before the call, so a refused blast never went out.
+     * The literal `'CONFIRM'` is required (a wrapper that supplies it confirms nothing), and
+     * `players: true` is a second word: without it a blast with anybody inside is refused, as is one
+     * that cannot tell (an unreadable position or a truncated sweep counts as somebody there).
+     * **Unverified on a live game.** Call `damagePreview()` first. Needs the `damage` module and its
+     * `explode` switch on.
      * @since 5.1.0
      */
     explodeAt(x: number, y: number, z: number, radiusCm: number, damage: number,
@@ -4443,7 +4447,7 @@ export interface Host {
    * `active(kind)` is delivered; a login line has no IP address. Needs no capability.
    * @since the release after 6.3.0
    */
-  gameLog: { kinds(): string[]; active(kind: string): boolean; on(kind: string, handler: (line: GameLogLine) => void): () => void };
+  gameLog: { kinds(): string[]; active(kind: string): boolean; on(kind: string, handler: (line: GameLogLine) => void): () => void; read(kind: string, opts?: { since?: number | Date; sinceStart?: boolean; max?: number; cursor?: GameLogCursor | null }): Promise<GameLogPage> };
 
   /** Your manifest's `permissions`. `has(req | adminId, id)`; `guard(id, handler?)` answers 403 to the rest.
    * @since the release after 6.3.0
@@ -4884,8 +4888,9 @@ export type PluginEvent =
 export interface PlayerLinkEvent { discordUserId: string; discordUsername: string | null; steamId: string | null; playerName: string | null; via: 'code' | 'steam' | 'unlink' }
 /** The short kinds `host.discord.feedChannel()` accepts. */
 export type FeedKind = 'kill' | 'login' | 'admin' | 'raid' | 'economy' | 'gameplay' | 'chest' | 'quest' | 'fame' | 'vehicle' | 'violation' | 'eventkill' | 'basebuilding';
-/** A `host.gameLog` line: `time` is its UTC stamp in ms, `event` the feed parser's own object. */
-export interface GameLogLine { kind: string; time: number | null; steamId: string | null; steamIds: string[]; position: { x: number; y: number; z: number } | null; event: any; line: string }
+/** A `host.gameLog` line: `time` is its UTC stamp in ms, `event` the feed parser's own object (null and `parsed: false` when no parser read it), `run` the server start in ms. A `read()` page: pass `cursor` back for the next until `done`. */
+export interface GameLogLine { kind: string; time: number | null; steamId: string | null; steamIds: string[]; position: { x: number; y: number; z: number } | null; event: any; line: string; parsed: boolean; file: string | null; run: number | null }
+export interface GameLogCursor { file: string; pos: number; time: number | null } export interface GameLogPage { run: number | null; file: string | null; events: GameLogLine[]; cursor: GameLogCursor | null; done: boolean }
 /** What `host.ue4ss` answers; `code` names a refusal. */
 export type Ue4ssResult = { ok: true; name: string; dir?: string; enabled?: boolean } | { ok: false; code: 'capability' | 'bad-name' | 'server-running' | 'no-ue4ss' | 'bad-source' | 'not-ours' | 'failed'; error: string };
 /** What `host.server.restarts()` returns. */
@@ -5060,22 +5065,16 @@ export interface PluginManifest {
    * `"cmd:<Verb>"` for one, `"chat"`, `"module_data"` / `"module_command"` for any module, or `"*"`.
    * `"save:write"` lets `host.db.scum.write()` change the game save; it is checked in every mode,
    * `"*"` does not include it, and the owner must also allow it on the plugin's card. `"ue4ss:mods"`
-   * (for `host.ue4ss`) and `"discord:raw"` (for `host.discord.client()`) are named the same way.
-   *
-   * Every call still goes through by default; one outside the list is logged once and shown on
-   * the plugin's card. When the owner sets `plugins.capabilities` to `enforce`, such a call is
-   * refused with `code: 'not_permitted'` (a chat call rejects with `capability_refused`). A
-   * plugin without this key counts as declaring nothing: in the default mode its calls go through
-   * and its card says it declares none, and under `enforce` they are refused like any undeclared
-   * call. Older managers ignore the key.
-   *
-   * `"backups:write"` lets `host.backups.create()` take a backup. Listing backups and reading the
-   * backup settings need no word.
-   *
-   * This limits what a plugin may ask the manager and the bridge to do. It does not limit Node: a
-   * plugin backend runs inside the manager's own process with the manager's rights and can read
-   * files, start programs and open connections without going through `host`. Owners install only
-   * plugins they trust, and the list tells them what a plugin means to do, not what it is unable to do.
+   * (for `host.ue4ss`), `"discord:raw"` (for `host.discord.client()`) and `"backups:write"` (for
+   * `host.backups.create()`; listing and reading the settings need no word) are named the same way.
+   * `"players:intel"` (risk verdicts and the `player:intel` event) and `"players:ip"` (addresses) name
+   * the player data a plugin reads; an undeclared read still answers, logged once and named on the card,
+   * and a later version will withhold it.
+   * Every call goes through by default; one outside the list is logged once and shown on the card.
+   * With `plugins.capabilities` set to `enforce` it is refused with `code: 'not_permitted'` (a chat
+   * call rejects with `capability_refused`). No key counts as declaring nothing. Older managers ignore it.
+   * This limits what a plugin asks the manager and the bridge, not Node: a backend runs in the manager's
+   * process with its rights. Owners install plugins they trust; the list says what a plugin means to do.
    * @since 6.1.0
    */
   capabilities?: string[];
@@ -5084,6 +5083,8 @@ export interface PluginManifest {
    * @since the release after 6.3.0
    */
   permissions?: Array<{ id: string; label?: string; labelKey?: string }>;
+  /** Player signal families defined when the plugin loads, as `host.players.signals.define()` takes them. */
+  signals?: PlayerSignalDef[];
   /**
    * The outside hosts the plugin connects to, as bare host names (`["api.stripe.com", "proxycheck.io"]`):
    * no scheme, port, path or wildcard. The owner reads the list on the plugin's card; a plugin
@@ -5582,27 +5583,17 @@ export interface SSA {
   pickPlayer(opts?: { title?: string }): Promise<{ steamId: string; name: string } | null>;
 
   /**
-   * Ask the reader for a place on the Live Map. The mirror of `showOnMap`, which could only ever
-   * send somebody somewhere.
-   *
-   * `note` is the sentence the map shows while it waits, already translated by you: only the
-   * plugin knows what it is asking for, so the panel renders it as text and translates nothing.
-   *
-   * Resolves `{ x, y }` in centimetres, or `null` when the reader cancels. CANCELLING IS AN
-   * ANSWER: the banner's Cancel, Escape, a second `pickOnMap`, the reader switching tabs, an
-   * account that may not open the map, and a manager too old to have the picker all resolve
-   * `null`, so a screen can never wait on a promise that does not settle. Feature-detect with
-   * `canPickOnMap()`.
-   *
-   * NO `z`. A map is a picture with two axes, and every height the panel could hand back is
-   * wrong in its own way — the nearest marker's z can be kilometres away, and a trace with no
-   * reference height starts in the sky and stops on the first ROOF. `{ ground: true }` asks for
-   * that trace anyway and puts it in its own box: `{ z, from: "sky" }` when it was read, `null`
-   * when nothing could answer, and the key is absent entirely when it was never asked for.
-   *
-   * ⚠ Going to the map and back is a TAB SWITCH, so your tab is re-rendered. The promise settles
-   * after that re-render: keep the point in your plugin's own state and read it in `render()`,
-   * never in a node you captured before the call.
+   * Ask the reader for a place on the Live Map (the mirror of `showOnMap`). `note` is the sentence
+   * the map shows while it waits, already translated by you; the panel shows it as text.
+   * Resolves `{ x, y }` in centimetres, or `null` when the reader cancels. CANCELLING IS AN ANSWER:
+   * Cancel, Escape, a second `pickOnMap`, a tab switch, an account that may not open the map and a
+   * manager without the picker all resolve `null`, so no promise is left unsettled. Feature-detect
+   * with `canPickOnMap()`. NO `z`: every height the panel could give is wrong in its own way (the
+   * nearest marker can be kilometres off, a trace from the sky stops on the first ROOF);
+   * `{ ground: true }` asks for that trace in its own box: `{ z, from: "sky" }`, `null` when nothing
+   * answered, absent when not asked.
+   * ⚠ Going to the map and back is a TAB SWITCH that re-renders your tab before the promise settles:
+   * keep the point in your plugin's state and read it in `render()`, not in a node captured earlier.
    * @since 5.23.0
    */
   pickOnMap(opts?: { note?: string; ground?: boolean; onPick?: (p: SSAMapPoint) => void; onCancel?: () => void }): Promise<SSAMapPoint | null>;
