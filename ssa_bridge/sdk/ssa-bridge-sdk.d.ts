@@ -580,7 +580,7 @@ export declare function bareCommand(command: string): string;
 
 // ── GENERATED: the module vocabulary ───────────────────────────────────────────────────────────
 //
-// 51 modules, 227 reads, 288 writes, 34 retired verbs, 394 settings.
+// 51 modules, 229 reads, 293 writes, 34 retired verbs, 396 settings.
 // Produced from the bridge's own source. Do not edit by hand.
 
 /** The words the despawn module's first field accepts. */
@@ -6769,6 +6769,22 @@ export type WorldWrite_Unstream =
   | "unstream";
 
 /**
+ * - `borderclass`
+ *
+ * Live world events, `module_data`.
+ */
+export type WorldeventsRead_Borderclass =
+  | "borderclass";
+
+/**
+ * - `borders`
+ *
+ * Live world events, `module_data`.
+ */
+export type WorldeventsRead_Borders =
+  | "borders";
+
+/**
  * - `events`
  *
  * Live world events, `module_data`.
@@ -6791,6 +6807,75 @@ export type WorldeventsRead_Ledger =
   | `ledger:${string}`
   | `ledger:at:${string}`
   | `ledger:player:${string}`;
+
+/**
+ * - `borderarea`
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
+ * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * Not kept on request: a border is an actor of this session the bridge placed, not a setting it can re-apply; borderRestore re-creates the remembered borders instead, off by default.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Live world events, `module_command`.
+ */
+export type WorldeventsWrite_Borderarea =
+  | "borderarea"
+  | `borderarea:${string}`;
+
+/**
+ * - `bordercollide`
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
+ * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * Not kept on request: a border is an actor of this session the bridge placed, not a setting it can re-apply; borderRestore re-creates the remembered borders instead, off by default.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Live world events, `module_command`.
+ */
+export type WorldeventsWrite_Bordercollide =
+  | "bordercollide"
+  | `bordercollide:${string}`;
+
+/**
+ * - `bordercreate`
+ *
+ * Needs: Needs a condition. Works with nobody online, but only once the condition its note names holds. Note: borderWrites on, and the border Blueprint class already resident on the server (read worldevents borderclass); it is never loaded on demand.
+ * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * Not kept on request: a border is an actor of this session the bridge placed, not a setting it can re-apply; borderRestore re-creates the remembered borders instead, off by default.
+ * Creates: Not registered. No route in the game registers it: it has no entity id and no save row, and the reply says so. Note: the engine builds the ring with no game event owning it and no save row; the bridge keeps it in its own ledger, worldevents-borders.txt.
+ *
+ * Live world events, `module_command`.
+ */
+export type WorldeventsWrite_Bordercreate =
+  | "bordercreate"
+  | `bordercreate:${string}`;
+
+/**
+ * - `borderremove`
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
+ * After a restart: Does not apply. Changes nothing that a restart could keep, such as a message or a read.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Live world events, `module_command`.
+ */
+export type WorldeventsWrite_Borderremove =
+  | "borderremove"
+  | `borderremove:${string}`;
+
+/**
+ * - `borderstate`
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
+ * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * Not kept on request: a border is an actor of this session the bridge placed, not a setting it can re-apply; borderRestore re-creates the remembered borders instead, off by default.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Live world events, `module_command`.
+ */
+export type WorldeventsWrite_Borderstate =
+  | "borderstate"
+  | `borderstate:${string}`;
 
 /**
  * - `cancel`
@@ -8896,13 +8981,20 @@ export interface ModuleVocabulary {
     retired: never;
   };
   /**
-   * Live world events · 9 settings
+   * Live world events · 11 settings
    *
    * Reads (`module_data`):
+   * - `borderclass`
+   * - `borders`
    * - `events`
    * - `ledger:at:<steamId>:<ms>`
    *
    * Writes (`module_command`):
+   * - `borderarea`
+   * - `bordercollide`
+   * - `bordercreate`
+   * - `borderremove`
+   * - `borderstate`
    * - `cancel`
    * - `cancelforce`
    * - `cargodetonate`
@@ -8920,9 +9012,16 @@ export interface ModuleVocabulary {
    */
   "worldevents": {
     data:
+      | WorldeventsRead_Borderclass
+      | WorldeventsRead_Borders
       | WorldeventsRead_Events
       | WorldeventsRead_Ledger;
     command:
+      | WorldeventsWrite_Borderarea
+      | WorldeventsWrite_Bordercollide
+      | WorldeventsWrite_Bordercreate
+      | WorldeventsWrite_Borderremove
+      | WorldeventsWrite_Borderstate
       | WorldeventsWrite_Cancel
       | WorldeventsWrite_Cancelforce
       | WorldeventsWrite_Cargodetonate
@@ -9886,6 +9985,10 @@ export interface ModuleSettingsMap {
     bunkers?: boolean;
     /** Allow events to be started and stopped. Lets events be run, not only watched: schedule, cancel or reset one, zero its scores, set player minimum, and move, re-target, resize or detonate a cargo drop. Player verbs need them online. */
     writes?: boolean;
+    /** Allow borders to be placed. Lets the bridge place its own event rings, resize, light or remove them. Rings the game runs are never touched. (default false) */
+    borderWrites?: boolean;
+    /** Put borders back after a restart. Places the remembered rings again once the world has loaded, unless unknown rings are already standing. (default false, applies when `borderWrites`) */
+    borderRestore?: boolean;
   };
   "zones": {
     /** Read the server's custom zones. Reads every custom zone in priority order with its shape, colour, rules and damage table, plus the shipped zones. */
@@ -18416,6 +18519,74 @@ export interface ReadingWorld_Summary {
 }
 
 /**
+ * Keys the Live world events read `borderclass` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingWorldevents_Borderclass {
+  /** Absent when the game did not give it. */
+  blueprintAsset?: string;
+  /** Type not readable from the source. */
+  blueprintClass?: unknown;
+  functions?: Record<string, unknown>;
+  /** Type not readable from the source. */
+  nativeClass?: unknown;
+  /** Absent when the game did not give it. */
+  properties?: null | Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  propertiesNote?: "no border exists to read them from";
+  /** On each item of a list. Type not readable from the source. */
+  replicated?: unknown;
+  /** On each item of a list. */
+  saved?: boolean;
+}
+
+/**
+ * Keys the Live world events read `borders` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingWorldevents_Borders {
+  /** Absent when the game did not give it. */
+  actorAt?: Record<string, unknown>;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  blocksPlayers?: unknown;
+  borders?: unknown[];
+  /** Absent when the game did not give it. Type not readable from the source. */
+  collision?: unknown;
+  /** Absent when the game did not give it. */
+  gameBorders?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  gone?: boolean;
+  /** On each item of a list. */
+  id?: string;
+  max?: number;
+  /** Absent when the game did not give it. */
+  measured?: boolean;
+  /** Absent when the game did not give it. */
+  note?: string;
+  persistence?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  recreateFailed?: number;
+  /** Absent when the game did not give it. */
+  recreated?: number;
+  /** Absent when the game did not give it. */
+  rememberedAtBoot?: number;
+  /** Absent when the game did not give it. */
+  state?: string;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  survivedRestart?: unknown;
+  /** Absent when the game did not give it. */
+  unowned?: number;
+  /** Absent when the game did not give it. */
+  unownedAtBoot?: number;
+  /** Type not readable from the source. */
+  writes?: unknown;
+  /** Absent when the game did not give it. */
+  x?: number;
+  /** Absent when the game did not give it. */
+  y?: number;
+  /** Absent when the game did not give it. */
+  z?: number;
+}
+
+/**
  * Keys the Live world events read `events` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingWorldevents_Events {
@@ -19210,6 +19381,8 @@ export interface ModuleReadings {
     "summary": ReadingWorld_Summary;
   };
   "worldevents": {
+    "borderclass": ReadingWorldevents_Borderclass;
+    "borders": ReadingWorldevents_Borders;
     "events": ReadingWorldevents_Events;
     "ledger": ReadingWorldevents_Ledger;
   };
@@ -19496,6 +19669,8 @@ export interface ModuleReadPairs {
     | [WorldRead_Managers, ReadingWorld_Managers]
     | [WorldRead_Summary, ReadingWorld_Summary];
   "worldevents":
+    | [WorldeventsRead_Borderclass, ReadingWorldevents_Borderclass]
+    | [WorldeventsRead_Borders, ReadingWorldevents_Borders]
     | [WorldeventsRead_Events, ReadingWorldevents_Events]
     | [WorldeventsRead_Ledger, ReadingWorldevents_Ledger];
   "zones":
@@ -19902,6 +20077,11 @@ export interface ModuleWriteNeeds {
     "unstream": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
   };
   "worldevents": {
+    "borderarea": { needs: "loaded-target"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "bordercollide": { needs: "loaded-target"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "bordercreate": { needs: "condition"; persists: "unmeasured"; creates: "unregistered"; persistable: false };
+    "borderremove": { needs: "loaded-target"; persists: "n-a"; creates: "none" };
+    "borderstate": { needs: "loaded-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "cancel": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
     "cancelforce": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
     "cargodetonate": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
