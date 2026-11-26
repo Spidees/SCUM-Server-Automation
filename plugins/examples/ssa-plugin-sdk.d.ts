@@ -4465,6 +4465,7 @@ export interface Host {
    */
   ue4ss: { install(modName: string, sourceDir: string): Ue4ssResult; remove(modName: string): Ue4ssResult; enabled(modName: string, on?: boolean): Ue4ssResult | boolean | null; list(): Array<{ name: string; dir: string; present: boolean; enabled: boolean | null }> };
 
+  /** Dashboard tiles the manager draws under your plugin's name: 3 tiles and 2 ready rows each, 24 tiles in all, 20 calls in 10 s; a refusal is `{ ok: false, code }`. Display, so no capability. */ /** @since the release after 6.3.0 */ dashboard: { set(id: string, tile: { label: string; labelKey?: string; value: number | string; severity?: 'ok' | 'info' | 'warn' | 'bad'; href?: string }): { ok: boolean; code?: string; reason?: string }; clear(id?: string): { ok: true }; ready(id: string, row: { label: string; labelKey?: string; done?: boolean; hint?: string; href?: string } | null): { ok: boolean; code?: string; reason?: string } };
   /** @since 5.0.3 */
   provide(name: string, api: any): void;
   /** @since 5.0.3 */
