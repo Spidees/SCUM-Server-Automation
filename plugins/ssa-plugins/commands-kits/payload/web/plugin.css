@@ -286,7 +286,7 @@
   --hov-fg: var(--text, #e8edf2);
 }
 .tw-day.on:hover { background: var(--hov-bg); color: var(--hov-fg); }
-.tw-times { display: flex; align-items: center; gap: 5px; font-size: .78rem; color: var(--muted, #9aa3ad); }
+.tw-times { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: .78rem; color: var(--muted, #9aa3ad); }
 .tw-t { width: auto; max-width: 100%; min-width: 0; font-size: .8rem; padding: 4px 6px; }
 .tw-del {
   margin-left: auto; font-size: .9rem; line-height: 1; padding: 4px 8px; border-radius: 6px;
@@ -420,6 +420,8 @@
   /* The odds wrap under the name instead of squeezing it: the name is what somebody is looking
      for and the percentage is what they are checking, and a phone has room for one line each. */
   .ck-varodds { flex: 1 1 100%; white-space: normal; }
+  /* An item's amount, Pick and Remove wrap inside the group instead of pushing Remove past it. */
+  .ck-item-ctl { flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
   .ck-varhead { row-gap: 6px; }
   .ck-link { min-width: 44px; }
 }
