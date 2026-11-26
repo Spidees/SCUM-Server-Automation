@@ -382,9 +382,11 @@ export interface Host {
   /**
    * `span`: `true` is this week; `false` (or nothing) is the overall board, which the owner may run
    * per month; `'all'`, `'week'` or `'month'` asks for that span outright, so `'all'` is always all time.
+   * `category(def)` declares a board of your own ("leaderboards:provide"; up to 8) and `setScores(id, rows)` pushes its rows
+   * (up to 100): shown with the others under your plugin's name, overall only, never scored into Top Players.
    * @since 5.0.3
    */
-  leaderboards: { get(cat: string, limit?: number, span?: boolean | 'all' | 'week' | 'month'): any[]; all(limit?: number, span?: boolean | 'all' | 'week' | 'month'): any; categories(): any[] };
+  leaderboards: { get(cat: string, limit?: number, span?: boolean | 'all' | 'week' | 'month'): any[]; all(limit?: number, span?: boolean | 'all' | 'week' | 'month'): any; categories(): any[]; /** @since the release after 6.3.0 */ category(def: { id: string; label: string; unit?: string; order?: 'desc' | 'asc' }): { ok: boolean; key?: string; code?: string; reason?: string }; /** @since the release after 6.3.0 */ setScores(id: string, rows: Array<{ name: string; value: number }>): { ok: boolean; count?: number; code?: string; reason?: string } };
   /** @since the release after 6.3.0 */
   bans: { list(): BanEntry[]; add(steamId: string, opts?: { reason?: string; until?: number | string; by?: string }): BanResult; lift(steamId: string, opts?: { reason?: string; by?: string }): BanResult };
   /**
@@ -1064,8 +1066,7 @@ export interface Host {
      * a window is already running or about to start.
      *
      * Same arguments and the same units, `forever` included. An owner logging in clears what this
-     * grants, exactly as it clears any other protection, so a permanent window lasts until somebody
-     * comes back.
+     * grants, exactly as it clears any other protection, so a permanent window lasts until somebody comes back.
      * @since 5.21.0
      */
     grantProtection(flagId: number, delay: number, duration: number | 'forever'): Promise<BridgeCommandResult>;
@@ -1926,8 +1927,7 @@ export interface Host {
      * an admin command. It changes nothing. Not merged into `medicalPlayer()` on purpose: different
      * route, different failure mode, and it costs an admin dispatch against a shared rate limit.
      *
-     * `count: 0` with `fieldsNotUnderstood` set means the output format moved, not that the player
-     * is healthy.
+     * `count: 0` with `fieldsNotUnderstood` set means the output format moved, not that the player is healthy.
      * @since 5.9.0
      */
     medicalSeverities(steamId: string): Promise<Record<string, any> | null>;
