@@ -5327,6 +5327,7 @@ export interface SSAMap {
    * @since 6.2.0
    */
   canPickPosition(): boolean;
+  /** A section of your own in the card and popover of every marker of one kind, under your plugin's name, kept across redraws. `fn(marker, kind)` gets a copy of the marker and returns text, `{ title?, rows?, text? }` (rows as `[label, value]` or `{ label, value }`, at most 12; text up to 500 characters) or null for none. A section that throws shows a quiet "could not be shown". Returns the unregister. Display, so no capability. */ /** @since the release after 6.3.0 */ cardSection(kind: 'players' | 'vehicles' | 'bases' | 'bunkers' | 'cargo' | 'chests' | 'corpses' | 'gameevents' | 'gardens' | 'resources' | 'storage' | 'traps' | 'turrets', fn: (marker: any, kind: string) => string | { title?: string; rows?: Array<[string, string | number] | { label: string; value: string | number }>; text?: string } | null | void): () => void;
   /** This object bound to your plugin. Take it at load and use it from asynchronous code.
    * @since 6.2.0
    */
@@ -5586,6 +5587,7 @@ export interface SSA {
   // ── native pickers (Promise; also accept opts.onPick / opts.onCancel) ──
   /** @since 4.0.2 */
   pickItem(opts?: { domain?: 'items' | 'vehicles'; category?: string; title?: string; onPick?: (it: any) => void; onCancel?: () => void }): Promise<{ id: string; code: string; name: string; image: string | null } | null>;
+  /** `multi: true` keeps the picker up and resolves every pick in order when it is closed; `cart: true` gathers the picks with a count each (a repeat pick adds to it, a chip takes one out) and resolves the cart on Done, or null when it is put down. */ /** @since 4.0.2 */ pickItem(opts: { domain?: 'items' | 'vehicles'; category?: string; title?: string; multi?: boolean; cart?: boolean; count?: boolean; onPick?: (it: any) => void; onDone?: (items: Array<{ id: string; code: string; name: string; image: string | null; count: number }>) => void; onCancel?: () => void }): Promise<Array<{ id: string; code: string; name: string; image: string | null; count: number }> | null>;
   /** @since 4.0.2 */
   pickVehicle(opts?: any): Promise<{ id: string; code: string; name: string; image: string | null } | null>;
   /** @since 4.0.2 */
