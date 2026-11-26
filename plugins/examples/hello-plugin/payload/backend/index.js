@@ -236,11 +236,15 @@ module.exports = {
     host.schedule.after(5000, () => host.logger.debug(`premium is ${host.premium.active() ? 'active' : 'off'}`));
 
     // ── 14) Services between plugins ─────────────────────────────────────────
-    // Another plugin calls host.consume('hello').greet(name). consume() answers null when that plugin
-    // is absent, which is what "optionalDependencies" relies on.
-    host.provide('hello', { greet: (name) => `${cfg.greeting}, ${name}!` });
-    const embeds = host.consume('discord-embeds');
-    if (embeds) host.logger.debug('discord-embeds is installed');
+    // Another plugin calls host.consume('hello', { range: '^2' }).greet(name). consume() answers null
+    // when no plugin provides that name in that range, which is what "optionalDependencies" relies on.
+    // A throw inside greet() is counted on THIS plugin's card, not on the caller's.
+    host.provide('hello', { greet: (name) => `${cfg.greeting}, ${name}!` }, { version: '2.0.0' });
+    const editor = host.consume('embed-editor', { range: '^1' });
+    if (editor) host.logger.debug('the embed editor is installed');
+    // A newer manager also announces a service that arrives later, or leaves, as the events
+    // 'service:back' and 'service:gone'. Listening for them needs that manager as minManagerVersion,
+    // so this example, which runs on 6.1.0, reads consume() once at load.
 
     // ── 15) Cleanup for anything you made OUTSIDE host.* ─────────────────────
     host.onUnload(() => host.logger.debug('onUnload ran'));
