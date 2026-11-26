@@ -4072,7 +4072,7 @@ export interface Host {
   };
 
   /** @since 5.0.3 */
-  discord: {
+  discord: HostDiscordData & {
     /** The entire discord.js module (EmbedBuilder, ButtonBuilder, ActionRowBuilder, ButtonStyle, …).
      * @since 5.0.3
      */
@@ -4158,12 +4158,6 @@ export interface Host {
      */
     channels(): Partial<Record<'admin' | 'players' | 'status' | 'playersEmbed' | 'bunkers'
                             | 'leaderboards' | 'economy' | 'accountLinking', string>>;
-    /** Give, take or test one role of one member of the owner's Discord server; needs `"discord:roles"`. Refused with a `code`:
-     * a role at or above the bot's own, @everyone, a managed role, no member, no bot. Audited, naming you; 30 per minute.
-     * @since the release after 6.3.0
-     */
-    roles: { add(userId: string, roleId: string, opts?: { reason?: string }): Promise<RoleResult>; remove(userId: string, roleId: string, opts?: { reason?: string }): Promise<RoleResult>;
-      has(userId: string, roleId: string): Promise<boolean | { ok: false; code: string; reason: string }> };
     /** Add/modify fields on the manager's own embeds. fn may mutate or return an EmbedBuilder.
      * @since 5.0.3
      */
