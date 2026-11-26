@@ -242,8 +242,9 @@ module.exports = {
     host.provide('hello', { greet: (name) => `${cfg.greeting}, ${name}!` }, { version: '2.0.0' });
     const editor = host.consume('embed-editor', { range: '^1' });
     if (editor) host.logger.debug('the embed editor is installed');
-    // A service that arrives later, or leaves, is announced on the event bus.
-    host.events.on('service:back', (s) => { if (s.name === 'embed-editor') host.logger.debug(`embed-editor ${s.version} is back`); });
+    // A newer manager also announces a service that arrives later, or leaves, as the events
+    // 'service:back' and 'service:gone'. Listening for them needs that manager as minManagerVersion,
+    // so this example, which runs on 6.1.0, reads consume() once at load.
 
     // ── 15) Cleanup for anything you made OUTSIDE host.* ─────────────────────
     host.onUnload(() => host.logger.debug('onUnload ran'));
