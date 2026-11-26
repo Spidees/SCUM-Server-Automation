@@ -111,6 +111,11 @@ export interface Host {
     text(): string;
     /** @since 5.0.3 */
     onChange(fn: (cfg: any) => void): () => void;
+    /** A copy of one manager setting from a fixed list (never a credential, URL or address); `null` off the list or
+     * unset. Without a key: the list.
+     * @since the release after 6.3.0
+     */
+    manager(key?: string): any;
   };
 
   /** @since 5.0.3 */
@@ -801,8 +806,7 @@ export interface Host {
      */
     playerState(steamId: string): Promise<Record<string, any> | null>;
     /**
-     * Do something to an online player: `act(id, 'revive')`, `act(id, 'godmode', 'off')`,
-     * `act(id, 'money', '1000')`.
+     * Do something to an online player: `act(id, 'revive')`, `act(id, 'godmode', 'off')`, `act(id, 'money', '1000')`.
      *
      * WRITES to live player state, which the game then saves. The verbs are grouped into families
      * (revive, currency, fame, flags, messages, kick, gear, squads, effects, …), each its own owner
@@ -1137,8 +1141,7 @@ export interface Host {
      * The three Apex research facilities and whether a purge is running.
      *
      * State (locked, unlocked, counting down, ending, clearing up), both raw clock values, the span
-     * between them, the designed durations, and where each facility is — addressed by LEVEL, the way
-     * a killbox is.
+     * between them, the designed durations, and where each facility is — addressed by LEVEL, the way a killbox is.
      *
      * **The clocks have no established origin.** Nothing in this build says what they count from, so
      * the raw pair is useful only for comparing one reading against the next, and the number worth
@@ -1298,8 +1301,7 @@ export interface Host {
     /**
      * Set how wet a player is, as a ratio 0..1. Omit `part` to set all four.
      *
-     * A write is REFUSED rather than made in the wrong unit when the game's own maximum for that
-     * part cannot be read.
+     * A write is REFUSED rather than made in the wrong unit when the game's own maximum for that part cannot be read.
      * @since 5.1.0
      */
     setWetness(steamId: string, ratio: number,
@@ -1490,8 +1492,7 @@ export interface Host {
      *
      * **A `resimulated` knob is undone within a second.** Measured, not feared: fog set to 0.95
      * landed (read back at 204 ms) and the game's own controller had put it back to 0.38 inside one
-     * second. For those, narrow that channel's roll range or set its interpolation speed small
-     * and non-zero.
+     * second. For those, narrow that channel's roll range or set its interpolation speed small and non-zero.
      * `timeSpeed` HOLDS — also measured. `climate()` says which is which.
      *
      * A value outside the knob's range is REFUSED, never clamped. Clock values are given as hours
@@ -1541,8 +1542,7 @@ export interface Host {
      * last call. With `{ since: n }` (or a bare number): the cursor shape,
      * {@link BridgeEventsSince}, with a `seq` on every event. An older manager ignores the argument.
      *
-     * `slotId: -1` is never emitted, so an absent key means the event has no slot — a different
-     * thing from slot 0.
+     * `slotId: -1` is never emitted, so an absent key means the event has no slot — a different thing from slot 0.
      * @since 5.1.0
      */
     craftEvents(): Promise<Record<string, any> | null>;
