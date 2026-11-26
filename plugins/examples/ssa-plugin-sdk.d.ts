@@ -458,10 +458,11 @@ export interface Host {
      * @since 5.0.3
      */
     renderDeep<T>(obj: T, ctx?: DataCtx): T;
-    /** Publish your own tokens; keys are namespaced with your plugin id. Returns the final keys.
+    /** Publish your own tokens; keys are namespaced with your plugin id. Returns the final keys. They are announcement tokens too:
+     * a send never waits, so a slow (25 ms) or pending getter gives its last value; `example` shows until the first one.
      * @since 5.0.3
      */
-    provide(tokens: Array<{ key: string; label?: string; group?: string; get(ctx: DataCtx): unknown }>): string[];
+    provide(tokens: Array<{ key: string; label?: string; group?: string; example?: string; get(ctx: DataCtx): unknown | Promise<unknown> }>): string[];
   };
   /** @since 5.0.3 */
   economy: {
