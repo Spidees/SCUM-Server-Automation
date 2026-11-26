@@ -600,8 +600,7 @@ export interface Host {
      *
      * A module whose `data()` always returns something cannot refuse the way the others do — the
      * bridge only turns a refusal into a failed reply when the payload is EMPTY. So `spawn` and
-     * `despawn` refuse INSIDE a successful one, and `query()` answers `ok: true` because the read
-     * really did succeed:
+     * `despawn` refuse INSIDE a successful one, and `query()` answers `ok: true` because the read really did succeed:
      *
      *     const r = await host.bridge.query('spawn', `spawn:${kind}:…`);
      *     const no = r.ok && host.bridge.refusalIn(r.data);
@@ -611,8 +610,7 @@ export interface Host {
      * the game has to make one of these first and the next round will work; `not_spawned` means the
      * engine turned the spot down. Both answer `spawned:false` and both carry a sentence.
      *
-     * Synchronous, and it makes no call. `null` for an array, a number, `null`, and anything with
-     * no `error` on it.
+     * Synchronous, and it makes no call. `null` for an array, a number, `null`, and anything with no `error` on it.
      * @since 5.23.0
      */
     refusalIn(payload: any): { error: string; reason: string | null } | null;
@@ -701,11 +699,9 @@ export interface Host {
      *
      * With `{ since: n }` (or a bare number): the cursor shape, {@link BridgeEventsSince}. Keep
      * `latest` and pass it next time; `0` takes everything the manager still holds. An older
-     * manager ignores the argument and answers the array, so test `Array.isArray(r)` before
-     * reading `r.latest`.
+     * manager ignores the argument and answers the array, so test `Array.isArray(r)` before reading `r.latest`.
      *
-     * Several have no log line at all: trades, squad changes, and a flag changing hands are
-     * invisible to `SCUM.log`.
+     * Several have no log line at all: trades, squad changes, and a flag changing hands are invisible to `SCUM.log`.
      *
      * Every slot but `kind` and `agoMs` is optional: a kind carries only some of them, and a slot
      * is left out when the read could not be made. Read `eventKinds()` for what each kind puts where.
@@ -4318,6 +4314,10 @@ export interface Host {
    * @since 5.0.3
    */
   notify(type: string, data?: Record<string, any>): void;
+  /** A row of your own on the Events timeline, stamped with your plugin's id, under the timeline's burst guard and budget.
+   * @since the release after 6.3.0
+   */
+  timeline: { add(entry: { severity?: 'info' | 'warn' | 'critical'; message: string; details?: Record<string, string | number | boolean> }): { ok: boolean; id?: number; code?: string; reason?: string } };
 
   /** Timers cleared for you on unload. A delay that is not a number, or a `fn` that is not a function, schedules nothing and returns a no-op `off()`.
    * @since 5.0.3
