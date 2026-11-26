@@ -2271,12 +2271,10 @@ export interface Host {
     spawnAt(kind: 'creature' | 'boss' | 'vehicle' | 'actor' | (string & {}),
             x: number, y: number, z: number, yaw: number, pitch: number, roll: number,
             classPath: string): Promise<Record<string, any> | null>;
-    /**
-     * Spawn through one of SCUM's own admin commands, at a chosen point — the only PERSISTENT route.
+    /** Spawn through one of SCUM's own admin commands, at a chosen point — the only PERSISTENT route.
      *
-     * **No admin spawn command has a rotation argument**, so a persistent spawn cannot be rotated;
-     * that is the game's shape, not a gap here. And the command reports nothing back, so success
-     * means dispatched.
+     *  **No admin spawn command has a rotation argument**, so a persistent spawn cannot be rotated; that is the
+     *  game's shape, not a gap here. And the command reports nothing back, so success means dispatched.
      * @since 5.1.0
      */
     spawnPersistent(kind: string, x: number, y: number, z: number, count: number,
@@ -2297,22 +2295,20 @@ export interface Host {
      */
     squadOfProfile(profileId: number): Promise<Record<string, any> | null>;
     /** Disband a squad, member by member. Works with the whole squad offline. */
-    /**
-     * Disband a squad, member by member. Works with the whole squad offline.
+    /** Disband a squad, member by member. Works with the whole squad offline.
      *
-     * **Permanent.** A squad disbanded this way has no `squad` row and no `squad_member` rows in
-     * the save, across every restart since. Nothing puts them back.
+     *  **Permanent.** A squad disbanded this way has no `squad` row and no `squad_member` rows in the save, across
+     *  every restart since. Nothing puts them back.
      *
-     * **Pass `{ confirm: true }`.** The bridge gates the verb behind a confirmation, as its ten
-     * destructive siblings already were. The one-argument form still works, so nothing that ships
-     * today breaks — but it is logged as unconfirmed and the reply carries `confirmed: false`.
+     *  **Pass `{ confirm: true }`.** The bridge gates the verb behind a confirmation, as its ten destructive
+     *  siblings already were. The one-argument form still works, so nothing that ships today breaks — but it is
+     *  logged as unconfirmed and the reply carries `confirmed: false`.
      * @since 5.1.0
      */
     disbandSquad(squadId: number, opts?: { confirm?: boolean }): Promise<BridgeCommandResult & { confirmed: boolean }>;
-    /**
-     * Put a profile into a squad without asking anyone's permission — an owner conscripting somebody,
-     * not the player accepting a place, which is `bridge.squad(id, 'join', …)`. Needs the prisoner
-     * online, because the call takes one.
+    /** Put a profile into a squad without asking anyone's permission — an owner conscripting somebody, not the
+     *  player accepting a place, which is `bridge.squad(id, 'join', …)`. Needs the prisoner online, because the
+     *  call takes one.
      * @since 5.1.0
      */
     addSquadMember(squadId: number, profileId: number): Promise<BridgeCommandResult>;
@@ -2352,8 +2348,7 @@ export interface Host {
      * @since 5.1.0
      */
     playerStatsBySteamId(steamId: string): Promise<Record<string, any> | null>;
-    /** A player's live skill sheet, and the skill names this build actually has — the read-back for a
-     *  write.
+    /** A player's live skill sheet, and the skill names this build actually has — the read-back for a write.
      * @since 5.1.0
      */
     playerSkills(steamId: string): Promise<Record<string, any> | null>;
@@ -2375,11 +2370,10 @@ export interface Host {
      * @since 5.1.0
      */
     refreshStats(profileId?: number): Promise<BridgeCommandResult>;
-    /**
-     * Forget every captured counter.
+    /** Forget every captured counter.
      *
-     * **The only way back is a refresh sweep, which can only reach whoever is online right now** — so
-     * anybody who has logged off since is simply gone until they return.
+     *  **The only way back is a refresh sweep, which can only reach whoever is online right now** — so anybody who
+     *  has logged off since is simply gone until they return.
      * @since 5.1.0
      */
     clearStats(): Promise<BridgeCommandResult>;
@@ -2393,20 +2387,18 @@ export interface Host {
      * @since 5.1.0
      */
     setSkill(steamId: string, skill: string, points: number): Promise<BridgeCommandResult>;
-    /**
-     * Set a skill's LEVEL outright -- the only route that can LOWER one.
+    /** Set a skill's LEVEL outright -- the only route that can LOWER one.
      *
-     * `awardSkill()` and `setSkill()` move experience, and the game discards a negative, so neither
-     * can take a skill down. This runs the game's own SetSkillLevel, which writes a level and an
-     * absolute experience in either direction; the module reads both back and refuses when the level
-     * did not arrive.
+     *  `awardSkill()` and `setSkill()` move experience, and the game discards a negative, so neither can take a
+     *  skill down. This runs the game's own SetSkillLevel, which writes a level and an absolute experience in
+     *  either direction; the module reads both back and refuses when the level did not arrive.
      *
-     * `skill` is the DISPLAY name, spaces and all -- 'Melee Weapons', not 'MeleeWeapons', both of
-     * which the game answers with "Skill not found." And `experience` is required: omitted from the
-     * game's command it writes zero, silently emptying the skill you were only re-levelling.
+     *  `skill` is the DISPLAY name, spaces and all -- 'Melee Weapons', not 'MeleeWeapons', both of which the game
+     *  answers with "Skill not found." And `experience` is required: omitted from the game's command it writes
+     *  zero, silently emptying the skill you were only re-levelling.
      *
-     * Behind its own switch, separate from the two above because this one can empty a skill. Needs
-     * the bridge's admin switch as well, and the executing player must have elevated status.
+     *  Behind its own switch, separate from the two above because this one can empty a skill. Needs the bridge's
+     *  admin switch as well, and the executing player must have elevated status.
      * @since 5.9.0
      */
     setSkillLevel(steamId: string, skill: string, level: number, experience: number): Promise<BridgeCommandResult>;
@@ -2531,6 +2523,20 @@ export interface Host {
      * @since 5.44.0
      */
     setEventCooldown(steamId: string, seconds: number): Promise<any>;
+    /** Event borders (module `worldevents`; a write needs the owner's `borderWrites`): the wall the bridge spawns and owns,
+     *  at most 16, radius 100 to 200,000 cm, `seconds` 0 to 600. `borderCreate`'s note has the id (123-4), state `on` unless
+     *  named. A refusal is the bridge's own code (bad_radius, off_map, too_many, not_ours, game_owned, gone, unresolved).
+     * @since the release after 6.3.0
+     */
+    borders(): Promise<any>; /** @since the release after 6.3.0 */ borderClass(): Promise<any>;
+    /** @since the release after 6.3.0 */
+    borderCreate(at: { x: number; y: number; z: number; radius: number; state?: 'off' | 'on' | 'bright' }): Promise<any>;
+    /** @since the release after 6.3.0 */
+    borderArea(id: string, radius: number, at?: { x: number; y: number; z: number } | null, seconds?: number): Promise<any>;
+    /** @since the release after 6.3.0 */
+    borderState(id: string, state: 'off' | 'on' | 'bright', seconds?: number): Promise<any>;
+    /** @since the release after 6.3.0 */
+    borderCollide(id: string, on: boolean): Promise<any>; /** @since the release after 6.3.0 */ borderRemove(id: string | 'all'): Promise<any>;
     /** Send a creature walking to a point; its own AI may turn back after.
      * @since 5.44.0
      */
@@ -2546,11 +2552,10 @@ export interface Host {
     // it raises only the arrival Z, and nothing searches for a nearby place that fits, because
     // silently relocating somebody to a different place from the one asked for is worse than refusing.
 
-    /**
-     * Move a player to another player, arriving facing the way the TARGET faces.
+    /** Move a player to another player, arriving facing the way the TARGET faces.
      *
-     * That facing is the whole reason this is not `#TeleportTo`, which has no argument for it. A
-     * facing that cannot be read refuses rather than inventing one.
+     *  That facing is the whole reason this is not `#TeleportTo`, which has no argument for it. A facing that
+     *  cannot be read refuses rather than inventing one.
      * @since 5.1.0
      */
     teleportToPlayer(steamId: string, targetSteamId: string, dropCm?: number): Promise<BridgeCommandResult>;
@@ -2565,12 +2570,11 @@ export interface Host {
      * @since 5.1.0
      */
     teleportSquad(squadId: number, x: number, y: number, z: number, yaw: number, dropCm?: number): Promise<BridgeCommandResult>;
-    /**
-     * Put a player back where this module last moved them from.
+    /** Put a player back where this module last moved them from.
      *
-     * Memory only, 512 entries, **lost on a restart**, and it replaces rather than stacks: `back`
-     * means "undo the last one", so calling it twice returns the player to where the first `back`
-     * took them from. Read `teleportOrigin()` first — the record may be hours old.
+     *  Memory only, 512 entries, **lost on a restart**, and it replaces rather than stacks: `back` means "undo the
+     *  last one", so calling it twice returns the player to where the first `back` took them from. Read
+     *  `teleportOrigin()` first — the record may be hours old.
      * @since 5.1.0
      */
     teleportBack(steamId: string): Promise<BridgeCommandResult>;
@@ -2596,20 +2600,18 @@ export interface Host {
      * @since 5.1.0
      */
     teleportOrigins(): Promise<Record<string, any> | null>;
-    /** Every prisoner corpse in the world with the name written on it. Not a convenience:
-     *  `moveCorpse()` addresses a body BY that name, so this is the only way to know what names exist
-     *  and whether one is duplicated.
+    /** Every prisoner corpse in the world with the name written on it. Not a convenience: `moveCorpse()` addresses
+     *  a body BY that name, so this is the only way to know what names exist and whether one is duplicated.
      * @since 5.1.0
      */
     corpses(): Promise<Record<string, any> | null>;
-    /**
-     * Move a body, addressed by the name written on it.
+    /** Move a body, addressed by the name written on it.
      *
-     * **Two bodies with the same name are REFUSED, not guessed between.** The name is whatever the
-     * game put in that field — expected to be the dead prisoner's name and NOT confirmed on a running
-     * server. Vehicle wrecks are not covered at all: nothing on one distinguishes it from another.
+     *  **Two bodies with the same name are REFUSED, not guessed between.** The name is whatever the game put in
+     *  that field — expected to be the dead prisoner's name and NOT confirmed on a running server. Vehicle wrecks
+     *  are not covered at all: nothing on one distinguishes it from another.
      *
-     * `force` skips the engine's fit test and puts it exactly where asked, including inside a hill.
+     *  `force` skips the engine's fit test and puts it exactly where asked, including inside a hill.
      * @since 5.1.0
      */
     moveCorpse(displayName: string, x: number, y: number, z: number, yaw: number,
@@ -2650,26 +2652,24 @@ export interface Host {
      * @since 5.1.0
      */
     itemPrices(text?: string): Promise<Record<string, any> | null>;
-    /**
-     * Set one live economy setting. One key per call, deliberately: a batch would have to decide what
-     * to do when the third of five writes is refused, and a partial economy change is a state nobody
-     * chose and nobody can name afterwards. The write is CONFIRMED by reading the property back.
+    /** Set one live economy setting. One key per call, deliberately: a batch would have to decide what to do when
+     *  the third of five writes is refused, and a partial economy change is a state nobody chose and nobody can
+     *  name afterwards. The write is CONFIRMED by reading the property back.
      *
-     * **Nothing here persists** — a restart rebuilds the economy actor. And the keys split by
-     * replication: unlimited funds, unlimited stock and the fame requirement reach clients, while the
-     * gold base price and the sale modifier do not, so the server computes with the new value
-     * immediately while an already-open shop shows the old one.
+     *  **Nothing here persists** — a restart rebuilds the economy actor. And the keys split by replication:
+     *  unlimited funds, unlimited stock and the fame requirement reach clients, while the gold base price and the
+     *  sale modifier do not, so the server computes with the new value immediately while an already-open shop shows
+     *  the old one.
      * @since 5.1.0
      */
     setEconomy(key: string, value: string | number | boolean): Promise<BridgeCommandResult>;
 
     // ── cargo drops and competitive events ───────────────────────────────────────────────────────
-    // `cls` is the event CLASS as `worldEvents()` spells it (`BP_DeathmatchGameEvent_C`), matched
-    // exactly first and then as a substring — and a substring hitting more than one class is refused
-    // and names them. The optional point narrows several events of the same class to the nearest;
-    // WITHOUT it, several candidates are refused rather than picked from, because ten deathmatch
-    // locations are ten different places and starting one on the wrong side of the island is not
-    // recoverable by cancelling it.
+    // `cls` is the event CLASS as `worldEvents()` spells it (`BP_DeathmatchGameEvent_C`), matched exactly first and
+    // then as a substring — and a substring hitting more than one class is refused and names them. The optional
+    // point narrows several events of the same class to the nearest; WITHOUT it, several candidates are refused
+    // rather than picked from, because ten deathmatch locations are ten different places and starting one on the
+    // wrong side of the island is not recoverable by cancelling it.
 
     /** Start the announce → round → end cycle for one event.
      * @since 5.1.0
@@ -2738,22 +2738,20 @@ export interface Host {
      */
     resizeZone(name: string, width: number, height: number): Promise<BridgeCommandResult>;
     /** Change a zone between a circle and a rectangle. */
-    /**
-     * Change a zone's shape. `height` is REQUIRED going circle -> rectangle.
+    /** Change a zone's shape. `height` is REQUIRED going circle -> rectangle.
      *
-     * The save has no shape column: the loader reads the shape off the stored height, where zero
-     * means circle. A rectangle stored without one therefore comes back as a circle after the next
-     * restart, with a different test for what is inside it and nothing logged. A circle carries no
-     * height to inherit, so that direction is refused without one; the other way it is dropped.
+     *  The save has no shape column: the loader reads the shape off the stored height, where zero means circle. A
+     *  rectangle stored without one therefore comes back as a circle after the next restart, with a different test
+     *  for what is inside it and nothing logged. A circle carries no height to inherit, so that direction is
+     *  refused without one; the other way it is dropped.
      * @since 5.1.0
      */
     reshapeZone(name: string, shape: 'circle' | 'rectangle', height?: number): Promise<BridgeCommandResult>;
-    /**
-     * Move a zone within the list: `'up'`, `'down'`, `'top'`, `'bottom'`, or a 0-based position.
+    /** Move a zone within the list: `'up'`, `'down'`, `'top'`, `'bottom'`, or a 0-based position.
      *
-     * Where two zones overlap, a DAMAGE rule is answered by the EARLIER of them and no later zone
-     * overrides it. Event rules are resolved a different way and reordering does not affect them.
-     * The reply names the full new order.
+     *  Where two zones overlap, a DAMAGE rule is answered by the EARLIER of them and no later zone overrides it.
+     *  Event rules are resolved a different way and reordering does not affect them. The reply names the full new
+     *  order.
      * @since 5.9.0
      */
     orderZone(name: string, where: 'up' | 'down' | 'top' | 'bottom' | number): Promise<BridgeCommandResult>;
@@ -4452,7 +4450,7 @@ export interface Host {
    * `active(kind)` is delivered; a login line has no IP address. Needs no capability.
    * @since the release after 6.3.0
    */
-  gameLog: { kinds(): string[]; active(kind: string): boolean; on(kind: string, handler: (line: GameLogLine) => void): () => void };
+  gameLog: { kinds(): string[]; active(kind: string): boolean; on(kind: string, handler: (line: GameLogLine) => void): () => void; read(kind: string, opts?: { since?: number | Date; sinceStart?: boolean; max?: number; cursor?: GameLogCursor | null }): Promise<GameLogPage> };
 
   /** Your manifest's `permissions`. `has(req | adminId, id)`; `guard(id, handler?)` answers 403 to the rest.
    * @since the release after 6.3.0
@@ -4893,8 +4891,9 @@ export type PluginEvent =
 export interface PlayerLinkEvent { discordUserId: string; discordUsername: string | null; steamId: string | null; playerName: string | null; via: 'code' | 'steam' | 'unlink' }
 /** The short kinds `host.discord.feedChannel()` accepts. */
 export type FeedKind = 'kill' | 'login' | 'admin' | 'raid' | 'economy' | 'gameplay' | 'chest' | 'quest' | 'fame' | 'vehicle' | 'violation' | 'eventkill' | 'basebuilding';
-/** A `host.gameLog` line: `time` is its UTC stamp in ms, `event` the feed parser's own object. */
-export interface GameLogLine { kind: string; time: number | null; steamId: string | null; steamIds: string[]; position: { x: number; y: number; z: number } | null; event: any; line: string }
+/** A `host.gameLog` line: `time` is its UTC stamp in ms, `event` the feed parser's own object (null and `parsed: false` when no parser read it), `run` the server start in ms. A `read()` page: pass `cursor` back for the next until `done`. */
+export interface GameLogLine { kind: string; time: number | null; steamId: string | null; steamIds: string[]; position: { x: number; y: number; z: number } | null; event: any; line: string; parsed: boolean; file: string | null; run: number | null }
+export interface GameLogCursor { file: string; pos: number; time: number | null } export interface GameLogPage { run: number | null; file: string | null; events: GameLogLine[]; cursor: GameLogCursor | null; done: boolean }
 /** What `host.ue4ss` answers; `code` names a refusal. */
 export type Ue4ssResult = { ok: true; name: string; dir?: string; enabled?: boolean } | { ok: false; code: 'capability' | 'bad-name' | 'server-running' | 'no-ue4ss' | 'bad-source' | 'not-ours' | 'failed'; error: string };
 /** What `host.server.restarts()` returns. */
