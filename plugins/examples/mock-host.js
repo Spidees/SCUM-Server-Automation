@@ -263,6 +263,7 @@ function createMockHost(opts = {}) {
     playerLangs: { ...(opts.playerLangs || {}) },
     listeners: [],
     commands: new Map(),
+    relayHooks: [],
     routes: [],
     unloadFns: [],
     providedServices: new Map(),
@@ -497,6 +498,13 @@ function createMockHost(opts = {}) {
       return () => { st.commands.delete(key); };
     },
     'chat.prefix': () => '/',
+    // Drive it with `mock.relay(line)`: what the Discord relay would post, or null when a hook held it back.
+    'chat.onBeforeRelay': (fn) => {
+      if (typeof fn !== 'function') return { ok: false, error: 'bad_args', reason: 'onBeforeRelay(fn) takes a function.' };
+      const e = { fn };
+      st.relayHooks.push(e);
+      return unsubscribe(st.relayHooks, e);
+    },
     'chat.send': (text, o) => deliver('send', text, o, o && Array.isArray(o.targets) && o.targets.length === 1 ? o.targets[0] : null),
     'chat.dm': (steamId, text, o) => deliver('dm', text, o, String(steamId)),
     'chat.broadcast': (text, o) => deliver('broadcast', text, o, null),
@@ -682,6 +690,20 @@ function createMockHost(opts = {}) {
     return entry.opts.status({ steamId: String(steamId || '') });
   };
   mock.commandNames = () => [...st.commands.keys()].sort();
+  /** A game chat line reaches the Discord relay: the text it would post, or null when a hook held it back. */
+  mock.relay = (line) => {
+    let text = String((line && line.message) || '');
+    for (const { fn } of st.relayHooks.slice()) {
+      const view = Object.freeze({ type: 'global', steamId: '', nickname: '', timestamp: '', ...line, message: text });
+      let v;
+      try { v = fn(view); } catch (e) { mock.errors.push({ where: 'chat.onBeforeRelay', error: e }); continue; }
+      if (v && typeof v.then === 'function') { mock.errors.push({ where: 'chat.onBeforeRelay', error: new Error('a relay hook must not return a promise') }); continue; }
+      if (v === false || (v && v.drop === true)) return null;
+      const next = typeof v === 'string' ? v : (v && typeof v.text === 'string' ? v.text : null);
+      if (next !== null) text = next.slice(0, 500);
+    }
+    return text;
+  };
   /** A player joins or leaves; `onJoin` and `player:join` listeners hear it. */
   mock.join = (player) => { st.online.push({ steamId: String(player.steamId), name: String(player.playerName || player.name || '') }); fire('player:join', player); };
   mock.leave = (player) => { st.online = st.online.filter((p) => p.steamId !== String(player.steamId)); fire('player:leave', player); };

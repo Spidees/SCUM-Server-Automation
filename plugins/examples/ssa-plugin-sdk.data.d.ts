@@ -82,6 +82,27 @@ declare module './ssa-plugin-sdk' {
     ttlMs?: number;
   }
 
+  /** Members of `host.chat` declared in this file. */
+  export interface HostChatData {
+    /** See a game chat line before the Discord relay posts it; needs `"chat:moderate"`. Return false or `{ drop: true }`
+     * to hold it back, a string or `{ text }` (500 characters) to post it edited. Synchronous: a throw, a promise
+     * or over 25 ms passes the line. Audited, naming you. Removed at unload; returns `off()`.
+     * @since the release after 6.3.0
+     */
+    onBeforeRelay(fn: (line: RelayLine) => RelayVerdict): (() => void) | { ok: false; error: string; reason: string };
+  }
+
+  /** A game chat line as the relay would post it, read only. `type` is the channel: global, local, squad, admin. */
+  export interface RelayLine {
+    readonly type: string;
+    readonly steamId: string;
+    readonly nickname: string;
+    readonly message: string;
+    readonly timestamp: string;
+  }
+
+  export type RelayVerdict = boolean | string | { drop: true } | { text: string } | null | undefined | void;
+
   /** `host.discord.roles.add/remove`: `changed: false` when the member already was as asked. */
   export type RoleResult =
     | { ok: true; userId: string; roleId: string; changed: boolean }

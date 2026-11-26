@@ -4199,7 +4199,7 @@ export interface Host {
    * word. Never let that reach an event handler unawaited.
    * @since 5.0.3
    */
-  chat: {
+  chat: HostChatData & {
     /**
      * Register a `/command`. The bridge hides the line in-game and it never reaches the Discord
      * relay or the Field Console; `ctx.reply()` answers the sender and nobody else.
