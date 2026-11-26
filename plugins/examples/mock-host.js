@@ -272,6 +272,7 @@ function createMockHost(opts = {}) {
     refusals: [],
     emitted: [],
     notifications: [],
+    audits: [],
     realtime: [],
     timers: [],
     discord: { buttons: [], slash: [], messages: [], embeds: [] },
@@ -515,6 +516,13 @@ function createMockHost(opts = {}) {
       const ns = t.split('.')[0];
       if (t !== 'admin.alert' && ['server', 'service', 'manager', 'admin', 'update', 'backup', 'performance', 'player', 'crash'].includes(ns)) return { ok: false, code: 'core_type' };
       mock.notifications.push({ type: t, data: { ...(data || {}), plugin: id } });
+      return { ok: true };
+    },
+    // As the manager: an entry stamped plugin:<id>, a bad action refused. The mock keeps no quota.
+    audit: (action, target, details) => {
+      const a = typeof action === 'string' ? action.trim() : '';
+      if (!a || a.length > 80 || /[\u0000-\u001f\u007f]/.test(a)) return { ok: false, code: 'bad_action' };
+      mock.audits.push({ admin: `plugin:${id}`, action: a, target: target == null ? null : String(target).slice(0, 120), details: details == null ? null : details });
       return { ok: true };
     },
     provide: (name, api) => { st.providedServices.set(String(name), api); },

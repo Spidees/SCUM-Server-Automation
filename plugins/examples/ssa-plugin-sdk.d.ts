@@ -4304,10 +4304,15 @@ export interface Host {
     settings(): { dir: string | null; maxBackups: number; compress: boolean; intervalMinutes: number };
   };
 
-  /** Put a notification on the manager's bus with `data.plugin` set to your id: admin realtime and other plugins; Discord only for a routed `admin.alert`. A manager type answers `{ ok: false, code: 'core_type' }`.
+  /** Put a notification on the manager's bus with `data.plugin` set to your id: admin realtime and other plugins; Discord only for a routed `admin.alert`. A manager type answers `{ ok: false, code: 'core_type' }`, one past the owner's per-minute limit `{ ok: false, code: 'quota_notify' }`.
    * @since 5.0.3
    */
   notify(type: string, data?: Record<string, any>): { ok: boolean; code?: string };
+
+  /** Record an action of yours in the manager's admin audit trail, as `plugin:<your id>`; `details` pass the trail's sanitiser (credential-like keys redacted, 4000 characters). Refusals: `bad_action` (not 1 to 80 printable characters), `capability_refused` (the `audit` word, enforce mode), `quota_audit`.
+   * @since the release after 6.3.0
+   */
+  audit(action: string, target?: string | number | null, details?: unknown): { ok: boolean; code?: string };
 
   /** Timers cleared for you on unload. A delay that is not a number, or a `fn` that is not a function, schedules nothing and returns a no-op `off()`.
    * @since 5.0.3
@@ -5000,11 +5005,7 @@ export interface PluginManifest {
    */
   type?: 'manager' | 'ue4ss' | 'ue4ss-runtime';
   /** @since 4.0.2 */
-  description?: string;
-  /** @since 4.0.2 */
-  author?: string;
-  /** @since 4.0.2 */
-  website?: string;
+  description?: string; /** @since 4.0.2 */ author?: string; /** @since 4.0.2 */ website?: string;
   /** Card icon, a file in the plugin folder (1:1 PNG or SVG).
    * @since 4.0.2
    */
