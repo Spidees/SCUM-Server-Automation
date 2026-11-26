@@ -206,11 +206,7 @@ export interface Host {
      */
     lang?(steamId: string): string;
     /** @since 5.0.3 */
-    vehicles(steamId: string): any[];
-    /** @since 5.0.3 */
-    stuff(steamId: string): any | null;
-    /** @since 5.0.3 */
-    weeklyDeltas(steamId: string): any | null;
+    vehicles(steamId: string): any[]; stuff(steamId: string): any | null; weeklyDeltas(steamId: string): any | null;
     /** Player Intelligence (Premium) risk verdict, or null if never assessed. Pair with `player:intel`.
      * @since 5.0.3
      */
@@ -244,13 +240,9 @@ export interface Host {
    */
   items: {
     /** @since 5.0.3 */
-    resolve(id: string): any | null;
+    resolve(id: string): any | null; name(id: string): string | null;
     /** @since 5.0.3 */
-    name(id: string): string | null;
-    /** @since 5.0.3 */
-    image(id: string, variant?: 'vicinity' | string): string | null;
-    /** @since 5.0.3 */
-    imageUrl(file: string): string | null;
+    image(id: string, variant?: 'vicinity' | string): string | null; imageUrl(file: string): string | null;
     /**
      * A world ACTOR's name — what to print for `event.killerName` / `event.victimName`.
      *
@@ -274,11 +266,7 @@ export interface Host {
    */
   map: {
     /** @since 5.0.3 */
-    world(): any | null;
-    /** @since 5.0.3 */
-    container(entityId: any): any | null;
-    /** @since 5.0.3 */
-    vehicleParts(entityId: any): any[];
+    world(): any | null; container(entityId: any): any | null; vehicleParts(entityId: any): any[];
     /** The scheduled abandoned bunkers and their active/locked state. Never the secret ones.
      * @since 5.0.3
      */
@@ -435,20 +423,18 @@ export interface Host {
    */
   store: {
     /** @since 5.0.3 */
-    get<T = any>(key: string, dflt?: T): T | null;
-    /** @since 5.0.3 */
-    set<T = any>(key: string, value: T): T;
-    /** @since 5.0.3 */
-    delete(key: string): void;
-    /** @since 5.0.3 */
-    all(): Record<string, any>;
-    /** @since 5.0.3 */
-    clear(): void;
+    get<T = any>(key: string, dflt?: T): T | null; set<T = any>(key: string, value: T): T; delete(key: string): void; all(): Record<string, any>; clear(): void;
+    /** Bring the data to `version`: the steps after its stamp run once each, in order, on a copy written once with the new
+     * version, so a throw leaves the file as it was. Call it first in register(); its throw refuses the start.
+     * @since the release after 6.3.0
+     */
+    migrate(version: number, steps: MigrationSteps<Record<string, any>>): MigrationResult;
   };
-  /** Open a real better-sqlite3 database in the plugin's dataDir (closed for you on unload).
+  /** Open a real better-sqlite3 database in the plugin's dataDir (closed for you on unload). `migrate` brings it to a version
+   * (PRAGMA user_version): the steps after it run once each, in order, in ONE transaction that also writes the version.
    * @since 5.0.3
    */
-  sqlite(name?: string): any | null;
+  sqlite: ((name?: string) => any | null) & { /** @since the release after 6.3.0 */ migrate(version: number, steps: MigrationSteps<any>, name?: string): MigrationResult & { db: any } };
 
   /** @since 5.0.3 */
   server: {
@@ -5151,7 +5137,17 @@ export type SaveWriteResult =
 export interface PluginModule {
   register(host: Host): void | Promise<void>;
   unregister?(host: Host): void | Promise<void>;
+  /** Lifecycle hooks, each optional and given 10 s. onInstall / onUpdate run before register() the first time a version starts
+   * here, and a throw refuses the start; onEnable after register() when the owner switches the plugin on; onDisable before a
+   * switch-off; onUninstall before a removal, told whether the owner keeps the data. */
+  onInstall?(ctx: LifecycleContext): void | Promise<void>; onUpdate?(ctx: LifecycleContext & { from: string; to: string }): void | Promise<void>;
+  onEnable?(ctx: LifecycleContext): void | Promise<void>; onDisable?(ctx: LifecycleContext): void | Promise<void>;
+  onUninstall?(ctx: LifecycleContext & { keepData: boolean }): void | Promise<void>;
 }
+export interface LifecycleContext { host: Host }
+/** Migration steps by the version they bring the data to: `{ 1: fn, 2: fn }`, or an array whose index + 1 is that version. */
+export type MigrationSteps<D> = Record<number, (data: D) => D | void> | Array<(data: D) => D | void>;
+export interface MigrationResult { from: number; to: number; ran: number[] }
 
 // ── Admin frontend: window.SSA (payload/web/plugin.js) ───────────────────────
 export interface ActionEntry { label: string; icon?: string; danger?: boolean; disabled?: boolean; run?: () => void; submenu?: any;

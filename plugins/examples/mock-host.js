@@ -125,7 +125,8 @@ function readTypings(file = DEFAULT_TYPINGS) {
       const parts = method ? [] : splitTop(type, '&|');
       const callable = method || parts.some((p) => /^\(+/.test(p) && p.includes('=>'));
       table.set(name, { callable, optional: !!m[2] });
-      if (callable || level >= 3) continue;
+      if (level >= 3) continue;
+      // A callable property can carry members too: `((name?: string) => any) & { migrate(…) }`.
       for (const p of parts) {
         if (p.startsWith('{')) walk(p.slice(1, closing(p, 0)), name, level + 1);
         else {
@@ -207,6 +208,7 @@ function readJson(file) {
  *   config       the owner's config (default: the plugin's payload/config.json, else `{}`)
  *   configSaveFails  `config.set()` throws, as it does when the manager cannot save
  *   store        the key/value store's starting content
+ *   storeVersion the version `store.migrate()` finds the store at (default 0, never migrated)
  *   online       the players online: `[{ steamId, name }]`
  *   players      profiles for `players.bySteamId()`: `{ [steamId]: profile }`
  *   serverLang   default 'en'; `playerLangs` `{ [steamId]: 'cs' }` is each player's own choice
@@ -251,6 +253,7 @@ function createMockHost(opts = {}) {
   const st = {
     config: { ...(opts.config || shipped || {}) },
     store: new Map(Object.entries(opts.store || {})),
+    storeVersion: Number(opts.storeVersion) || 0,
     online: (opts.online || []).map((p) => ({ steamId: String(p.steamId), name: String(p.name || '') })),
     playerLangs: { ...(opts.playerLangs || {}) },
     listeners: [],
@@ -393,8 +396,31 @@ function createMockHost(opts = {}) {
     'store.delete': (k) => { st.store.delete(String(k)); },
     'store.all': () => Object.fromEntries(st.store),
     'store.clear': () => { st.store.clear(); },
+    // As the manager does it: the steps after the stamp run once each, in order, on a copy; a throw keeps the store as it was.
+    'store.migrate': (version, steps) => {
+      const to = Number(version);
+      if (!Number.isInteger(to) || to < 0) throw new Error(`store.migrate: the version must be a whole number, not ${JSON.stringify(version)}`);
+      const from = st.storeVersion;
+      if (from > to) throw new Error(`store.migrate: the data is at version ${from}, newer than this plugin's ${to}; refusing to start on it`);
+      const step = (v) => (Array.isArray(steps) ? steps[v - 1] : (steps && steps[v]));
+      const ran = [];
+      for (let v = from + 1; v <= to; v++) {
+        if (typeof step(v) !== 'function') throw new Error(`store.migrate: no step for version ${v}`);
+        ran.push(v);
+      }
+      let data = structuredClone(Object.fromEntries(st.store));
+      for (const v of ran) {
+        const r = step(v)(data);
+        if (r && typeof r.then === 'function') throw new Error(`store.migrate step ${v} returned a promise; a step is synchronous`);
+        if (r && typeof r === 'object' && !Array.isArray(r)) data = r;
+      }
+      if (ran.length) { st.store = new Map(Object.entries(data)); st.storeVersion = to; }
+      return { from, to, ran };
+    },
 
     sqlite: () => null,
+    // The mock opens no database (`sqlite()` answers null), so this refuses as the manager does when it cannot open one.
+    'sqlite.migrate': () => { throw new Error('sqlite.migrate: the database could not be opened'); },
 
     'db.scum.available': () => false,
     'db.scum.all': () => [],
@@ -536,6 +562,11 @@ function createMockHost(opts = {}) {
       else if (typings.isCallable(name)) ns[k] = notModelled(name);
       else if (typings.names(name).length) ns[k] = build(name);
       else ns[k] = opaque(name);
+      // A function with members of its own (`host.sqlite.migrate`) gets them as properties.
+      if (typeof ns[k] === 'function' && typings.isCallable(name) && typings.names(name).length) {
+        const sub = build(name);
+        for (const m of typings.names(name)) if (!without.has(`${name}.${m}`)) ns[k][m] = sub[m];
+      }
     }
     return guard(ns, prefix);
   };
@@ -561,6 +592,16 @@ function createMockHost(opts = {}) {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
+  };
+  /**
+   * Run one of the plugin's lifecycle hooks (`onInstall`, `onUpdate`, `onEnable`, `onDisable`, `onUninstall`) the way
+   * the manager does: with `{ host, ...ctx }`. Answers false when the plugin has no such hook; a throw is the hook's.
+   */
+  mock.hook = async (name, ctx = {}) => {
+    if (!mock.plugin) throw new Error('mock.hook() runs after mock.load()');
+    if (typeof mock.plugin[name] !== 'function') return false;
+    await mock.plugin[name]({ ...ctx, host: mock.host });
+    return true;
   };
   /**
    * A player types a line in game. Answers `{ replies, error }`: what the command said back to that
