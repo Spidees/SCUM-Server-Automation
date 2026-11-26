@@ -4311,10 +4311,10 @@ export interface Host {
     settings(): { dir: string | null; maxBackups: number; compress: boolean; intervalMinutes: number };
   };
 
-  /** Push a notification through the manager's own pipeline (Discord + admin realtime).
+  /** Push a notification through the manager's own pipeline (Discord + admin realtime); `notify.kind()` adds a kind of your own.
    * @since 5.0.3
    */
-  notify(type: string, data?: Record<string, any>): void;
+  notify: HostNotify;
   /** A row of your own on the Events timeline, stamped with your plugin's id, under the timeline's burst guard and budget.
    * @since the release after 6.3.0
    */

@@ -16,6 +16,31 @@ declare module './ssa-plugin-sdk' {
     };
   }
 
+  /** `host.notify`: call it with a type of the manager's own, or register a kind of yours with `kind()`. */
+  export interface HostNotify {
+    (type: string, data?: Record<string, any>): void;
+    /** A notification kind of your own, listed under Plugins in Settings, Notifications, where the owner routes or mutes it;
+     * needs `"notify:kinds"`. The embed is the manager's, with your plugin's name as its author. Discord only, never game chat.
+     * At most 20 kinds per plugin and 30 sends per kind per minute. Refused with a `code`: bad_id, bad_title, bad_route, too_many.
+     * @since the release after 6.3.0
+     */
+    kind(spec: NotifyKindSpec): NotifyKindResult;
+  }
+
+  /** `id`: 1-40 of letters, digits, `_ . -`. `color`: a number, `#rrggbb` or a colour name. `defaultRoute` until the owner chooses. */
+  export interface NotifyKindSpec {
+    id: string;
+    title: string;
+    color?: number | string;
+    defaultRoute?: 'admin' | 'players' | 'both' | 'off';
+    describe?: string;
+  }
+
+  /** `type` is `plugin.<your id>.<kind id>`; `send()` answers `gone` once the plugin is unloaded. */
+  export type NotifyKindResult =
+    | { ok: true; type: string; send(data: string | { description?: string; fields?: { name: string; value: any; inline?: boolean }[] }): { ok: boolean; code?: string; reason?: string } }
+    | { ok: false; code: string; reason: string };
+
   /** `host.discord.roles.add/remove`: `changed: false` when the member already was as asked. */
   export type RoleResult =
     | { ok: true; userId: string; roleId: string; changed: boolean }

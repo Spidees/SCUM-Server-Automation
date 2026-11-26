@@ -524,6 +524,15 @@ function createMockHost(opts = {}) {
     'realtime.toAdmins': (event, p) => { mock.realtime.push({ event, payload: p }); },
     'premium.active': () => !!opts.premium,
     notify: (type, data) => { mock.notifications.push({ type, data }); },
+    // A kind of your own: its sends land in `mock.notifications` under `plugin.<id>.<kind>`.
+    'notify.kind': (spec) => {
+      const kid = spec && typeof spec.id === 'string' ? spec.id : '';
+      if (!/^[a-z0-9][a-z0-9_.-]{0,39}$/i.test(kid)) return { ok: false, code: 'bad_id', reason: 'a kind id is 1-40 of letters, digits, _ . -, starting with a letter or digit' };
+      if (!spec.title || typeof spec.title !== 'string') return { ok: false, code: 'bad_title', reason: 'a kind needs a title' };
+      if (spec.defaultRoute != null && !['admin', 'players', 'both', 'off'].includes(spec.defaultRoute)) return { ok: false, code: 'bad_route', reason: 'defaultRoute is admin, players, both or off' };
+      const type = `plugin.${id}.${kid}`;
+      return { ok: true, type, send: (data) => { mock.notifications.push({ type, data }); return { ok: true }; } };
+    },
     provide: (name, api) => { st.providedServices.set(String(name), api); },
     consume: (name) => ((opts.services || {})[name] || null),
     onUnload: (fn) => { if (typeof fn === 'function') st.unloadFns.push(fn); },
