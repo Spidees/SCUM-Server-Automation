@@ -10,7 +10,7 @@ Copy one, make it yours, and upload it under the kind in the second column.
 | [`server-pak-example`](server-pak-example) | Server pak | How to cook, pack and publish a `.pak` the dedicated server loads. |
 | [`client-pak-example`](client-pak-example) | Client pak | How to cook, pack and publish a `.pak` a player's game loads, and what players need the SCUMSA Launcher for. |
 | [`zone-list-tool`](zone-list-tool) | Tool | A Python script that lists the custom zones in a server's save, read-only. |
-| [`ssa-plugin-sdk.d.ts`](ssa-plugin-sdk.d.ts) | | TypeScript typings for the plugin `host`, `SSA` and `FC` APIs, for editor autocomplete. |
+| [`ssa-plugin-sdk.d.ts`](ssa-plugin-sdk.d.ts) | | TypeScript typings for the plugin `host`, `SSA` and `FC` APIs, for editor autocomplete. It reads its companion [`ssa-plugin-sdk.data.d.ts`](ssa-plugin-sdk.data.d.ts), so copy both files together. |
 | [`mock-host.js`](mock-host.js) | | A stand-in for the plugin `host`, so a backend can be tested with plain Node. [`test-hello-plugin.js`](test-hello-plugin.js) is the example plugin's tests written on it. |
 
 The pak examples hold no pak: a real one comes from your own cooked content.
