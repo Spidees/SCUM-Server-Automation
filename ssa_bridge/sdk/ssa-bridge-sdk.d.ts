@@ -15704,6 +15704,16 @@ export interface ReadingRules_Rules {
   state?: unknown;
   /** Absent when the game did not give it. Type not readable from the source. */
   why?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  whyArg?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  whyCalls?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  whyCode?: unknown;
+  /** Absent when the game did not give it. */
+  whyEveryone?: boolean;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  whyParse?: unknown;
 }
 
 /**
