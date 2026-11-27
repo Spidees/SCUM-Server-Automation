@@ -4,12 +4,10 @@
 // State the entry owns is read and set through `shared`, so there is one copy of it:
 // _warnedNoTimeApi, _warnedWhereOff, actIns, actSeq, actWrites.
 
-const alerts = require('./alerts');
-
 module.exports = {
   make(host, deps, shared) {
     const {
-      db, fill, txt,
+      adminAlert, db, fill, txt,
     } = deps;
 
     // ── time windows ──
@@ -229,7 +227,7 @@ module.exports = {
             const row = db.prepare('SELECT steamId, playerName, vehName FROM rentals WHERE id=?').get(rentalId) || {};
             logAct({ action: 'rent', result: 'problem', code: 'notCaptured', steamId: row.steamId, playerName: row.playerName, rentalId, vehName: row.vehName, via: 'game' });
           } catch (e) { /* the warning above stands */ }
-          alerts.send(host, 'problem', 'Vehicle rental #' + rentalId + ': the spawned vehicle could not be found. Check the spawn code is still valid — a game update moves blueprint ids, and the player is charged either way.', 'warning');
+          adminAlert('problem', 'Vehicle rental #' + rentalId + ': the spawned vehicle could not be found. Check the spawn code is still valid — a game update moves blueprint ids, and the player is charged either way.');
           return '';
         }
         try { db.prepare('UPDATE rentals SET vehId=? WHERE id=? AND active=1').run(vehId, rentalId); } catch (e) { host.logger.warn('rental #' + rentalId + ': could not record the vehicle id: ' + e.message); }

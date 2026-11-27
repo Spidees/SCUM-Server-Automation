@@ -48,7 +48,6 @@
 const messages = require('./lib/messages');
 const live = require('./lib/live');
 const routes = require('./lib/routes');
-const alerts = require('./lib/alerts');
 
 /** Store version 1: `seen` became `handled` (+ `seeded`), `warned` became `offenses` (one each, already warned). */
 function pre14Keys(d) {
@@ -264,7 +263,14 @@ module.exports = {
   async register(host) {
     // ── what the offender reads, in their own language (lib/messages.js) ──────────────────────
     const { playerText, textDefaults } = messages.make(host, { DEFAULTS, cleanI18n });
-    alerts.register(host, [{ id: 'mines-removed', title: 'Mines removed', describe: 'Mines removed outside every flag or left at a fallen flag.' }]);
+    // The removal alert is a notification kind of this plugin's own (with a timeline row) where the manager has kinds.
+    let minesKind = null;
+    try {
+      if (typeof host.notify.kind === 'function' && host.timeline && typeof host.timeline.add === 'function') {
+        const k = host.notify.kind({ id: 'mines-removed', title: 'Mines removed', describe: 'Mines removed outside every flag or left at a fallen flag.' });
+        if (k && k.ok) minesKind = k;
+      }
+    } catch (e) { /* an older manager: admin.alert */ }
 
     // The config is held in memory. The heartbeat below runs every second, and reading it from the
     // store there parsed the plugin's whole store file once a second, enabled or not. It is re-read
@@ -877,7 +883,12 @@ module.exports = {
       const field = kind === 'orphan' ? 'orphanMessage' : 'fallenFlagMessage';
       if (alert) {
         const what = kind === 'orphan' ? `outside every flag${a.sector ? ` in ${a.sector}` : ''}` : `left at fallen flag ${ffLabel(a)}`;
-        alerts.send(host, 'mines-removed', `Mine Protection: removed ${removed} mine(s) ${what}.`, 'info');
+        const message = `Mine Protection: removed ${removed} mine(s) ${what}.`;
+        if (!minesKind) { try { host.notify('admin.alert', { message, severity: 'info' }); } catch (e) { /* optional */ } }
+        else {
+          try { minesKind.send({ description: message }); } catch (e) { /* the bus is down */ }
+          try { if (host.timeline && typeof host.timeline.add === 'function') host.timeline.add({ severity: 'info', message }); } catch (e) { /* optional */ }
+        }
       }
       if (announce) {
         const vars = { count: removed };

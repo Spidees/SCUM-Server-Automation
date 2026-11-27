@@ -10,7 +10,6 @@ const rentals = require('./lib/rent');
 const discord = require('./lib/discord');
 const commands = require('./lib/commands');
 const routes = require('./lib/routes');
-const alerts = require('./lib/alerts');
 
 const OPEN = 'vr:open', VEH = 'vr:veh', OPT = 'vr:opt', EXT = 'vr:ext';
 
@@ -213,10 +212,23 @@ module.exports = {
     const EPHEMERAL = (() => {
       try { return { flags: host.discord.js.MessageFlags.Ephemeral }; } catch { return { flags: 64 }; }
     })();
-    alerts.register(host, [
-      { id: 'rented', title: 'Vehicle rented', describe: 'A player rented a vehicle.' },
-      { id: 'problem', title: 'Rental problem', describe: 'A spawn the game refused, or a rented vehicle that could not be identified.' },
-    ]);
+    // A rental and a rental problem (a warning) are notification kinds of this plugin's own, with a timeline row,
+    // on a manager that has kinds; an older manager gets them as admin.alert.
+    const kinds = {};
+    try {
+      if (typeof host.notify.kind === 'function' && host.timeline && typeof host.timeline.add === 'function') {
+        for (const s of [
+          { id: 'rented', title: 'Vehicle rented', describe: 'A player rented a vehicle.' },
+          { id: 'problem', title: 'Rental problem', describe: 'A spawn the game refused, or a rented vehicle that could not be identified.' },
+        ]) { const k = host.notify.kind(s); if (k && k.ok) kinds[s.id] = k; }
+      }
+    } catch (e) { /* an older manager: admin.alert below */ }
+    const adminAlert = (id, message) => {
+      const warn = id === 'problem';
+      if (!kinds[id]) { try { host.notify('admin.alert', { message, severity: warn ? 'warning' : 'info' }); } catch (e) { /* optional */ } return; }
+      try { kinds[id].send({ description: message }); } catch (e) { /* the bus is down */ }
+      try { if (host.timeline && typeof host.timeline.add === 'function') host.timeline.add({ severity: warn ? 'warn' : 'info', message }); } catch (e) { /* optional */ }
+    };
     const db = host.sqlite('rentals.db');
     if (db) db.exec('CREATE TABLE IF NOT EXISTS rentals (id INTEGER PRIMARY KEY AUTOINCREMENT, discordId TEXT, steamId TEXT, playerName TEXT, vehIdx TEXT, vehName TEXT, vehId TEXT, optIdx INTEGER, startedAt INTEGER, expiresAt INTEGER, reminded INTEGER DEFAULT 0, extensions INTEGER DEFAULT 0, active INTEGER DEFAULT 1)');
     // best-effort migrations for older DBs
@@ -443,7 +455,7 @@ module.exports = {
       liveVehicles, logAct, normalizeWindows, offered, offeredPlan, offerList, pendingCapture, playerLoc,
       spawnedIdFrom, vars, vehicleIdSet, vehicleOf, vehIdOf, windowError, windowOpen,
     } = world.make(host, {
-      db, fill, txt,
+      adminAlert, db, fill, txt,
     }, shared);
 
     const {
@@ -455,7 +467,7 @@ module.exports = {
     const {
       endRental, planOf, rent, rentalVars, renting, say, vehicleExists,
     } = rentals.make(host, {
-      affordCode, affordError, captureLater, captureVehicleId, cfg, charge, db, durWords, fill, fmtDur, fmtLeft,
+      adminAlert, affordCode, affordError, captureLater, captureVehicleId, cfg, charge, db, durWords, fill, fmtDur, fmtLeft,
       forLang, isOnline, limitsWhy, liveVehicles, logAct, money, offered, offeredPlan, planMinutes, playerLang,
       playerLoc, ran, spawnedIdFrom, spawnSaid, spawnVerdict, txt, vars, vehicleIdSet, vehIdOf, vehWord, windowError,
     }, shared);
@@ -600,7 +612,7 @@ module.exports = {
         if (orphans.length) {
           const who = orphans.map((r) => '#' + r.id + ' ' + (r.vehName || 'vehicle') + ' (' + (r.playerName || r.steamId) + ')').join(', ');
           host.logger.warn(`${orphans.length} active rental(s) have no identified vehicle, so those vehicles will NOT be removed when they expire: ${who}. This happens when the game's reply did not name the vehicle and the manager restarted in the ~16s after the spawn. End them from the panel and remove the vehicle by hand if it is still there.`);
-          alerts.send(host, 'problem', `Vehicle rental: ${orphans.length} active rental(s) have no identified vehicle and will not be cleaned up automatically. See the manager log for which.`, 'warning');
+          adminAlert('problem', `Vehicle rental: ${orphans.length} active rental(s) have no identified vehicle and will not be cleaned up automatically. See the manager log for which.`);
         }
       } catch (e) { host.logger.warn('could not check for rentals with no identified vehicle: ' + e.message); }
     }

@@ -14,7 +14,6 @@ const delivery = require('./lib/delivery');
 const commands = require('./lib/commands');
 const discord = require('./lib/discord');
 const routes = require('./lib/routes');
-const alerts = require('./lib/alerts');
 
 const DEFAULT_ITEM_CMD = '#SpawnItem {item} {count} Location {steamid}';
 const DEFAULT_VEH_CMD  = '#SpawnVehicle {code} {count} Location {steamid}';
@@ -226,10 +225,22 @@ module.exports = {
     // Never the raw file: the shipped floor is merged in (see DEFAULTS).
     const cfg = () => withDefaults(host.config.get());
     const packId = (p, i) => String((p && (p.id || p.command || p.name)) || ('pack' + i));
-    alerts.register(host, [
-      { id: 'spawn-refused', title: 'Pack delivered nothing', describe: 'The game refused every spawn in a pack; nobody was charged.' },
-      { id: 'charge-failed', title: 'Charge failed', describe: 'A player got a pack or command whose charge failed or was not confirmed.' },
-    ]);
+    // A refused pack and a failed charge are warnings of this plugin's own kinds (the owner routes or mutes them on
+    // Settings -> Notifications, with a timeline row) on a manager that has kinds, and admin.alert on an older one.
+    const kinds = {};
+    try {
+      if (typeof host.notify.kind === 'function' && host.timeline && typeof host.timeline.add === 'function') {
+        for (const s of [
+          { id: 'spawn-refused', title: 'Pack delivered nothing', describe: 'The game refused every spawn in a pack; nobody was charged.' },
+          { id: 'charge-failed', title: 'Charge failed', describe: 'A player got a pack or command whose charge failed or was not confirmed.' },
+        ]) { const k = host.notify.kind(s); if (k && k.ok) kinds[s.id] = k; }
+      }
+    } catch (e) { /* an older manager: admin.alert below */ }
+    const adminAlert = (id, message) => {
+      if (!kinds[id]) { try { host.notify('admin.alert', { message, severity: 'warning' }); } catch (e) { /* optional */ } return; }
+      try { kinds[id].send({ description: message }); } catch (e) { /* the bus is down */ }
+      try { if (host.timeline && typeof host.timeline.add === 'function') host.timeline.add({ severity: 'warn', message }); } catch (e) { /* optional */ }
+    };
 
     // ── channels ──────────────────────────────────────────────────────────────
     // The five channels the bridge accepts for a chat line; anything else falls back to the default.
@@ -327,7 +338,7 @@ module.exports = {
       affordGate, atOf, charge, cmdOutcome, curWord, isPaid, K, ledger, nameOf, poolEn, reportUnpaid, shortVars,
       WELCOME_MIN_GAP_MS,
     } = wallet.make(host, {
-      msgText,
+      adminAlert, msgText,
     }, shared);
 
     const {
@@ -371,7 +382,7 @@ module.exports = {
     const {
       deliver, persistStats, runActions, statusSnapshot,
     } = delivery.make(host, {
-      advanceVariant, affordGate, cfg, charge, cmdOutcome, curWord, DEFAULT_ITEM_CMD, DEFAULT_VEH_CMD, dmLine, fill,
+      adminAlert, advanceVariant, affordGate, cfg, charge, cmdOutcome, curWord, DEFAULT_ITEM_CMD, DEFAULT_VEH_CMD, dmLine, fill,
       invCmd, isPaid, langOf, ledger, msgText, packId, pickVariant, playerLoc, playerLocNow, poolEn, prettyCode,
       qWait, recordUse, replyChannelFor, reportUnpaid, resolvePack, RETRY_BACKOFF_MS, spawnGap, spawnTries,
       splitLines, substLive, textFor, USES_POS,

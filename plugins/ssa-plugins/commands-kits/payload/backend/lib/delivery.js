@@ -4,12 +4,10 @@
 // State the entry owns is read and set through `shared`, so there is one copy of it:
 // currentJob, recent, recentDirty, spawnBusy, spawnQueue, stats, statsDirty.
 
-const alerts = require('./alerts');
-
 module.exports = {
   make(host, deps, shared) {
     const {
-      advanceVariant, affordGate, cfg, charge, cmdOutcome, curWord, DEFAULT_ITEM_CMD, DEFAULT_VEH_CMD, dmLine, fill,
+      adminAlert, advanceVariant, affordGate, cfg, charge, cmdOutcome, curWord, DEFAULT_ITEM_CMD, DEFAULT_VEH_CMD, dmLine, fill,
       invCmd, isPaid, langOf, ledger, msgText, packId, pickVariant, playerLoc, playerLocNow, poolEn, prettyCode,
       qWait, recordUse, replyChannelFor, reportUnpaid, resolvePack, RETRY_BACKOFF_MS, spawnGap, spawnTries,
       splitLines, substLive, textFor, USES_POS,
@@ -302,7 +300,7 @@ module.exports = {
         // honest about what to do next.
         if (spawnReport.gameRefused.length) {
           host.logger.warn(`"${pack.name || id}" delivered nothing to ${name || steamId}: the game refused ${spawnReport.gameRefused.join(', ')}. Nothing was charged; check those spawn codes.`);
-          alerts.send(host, 'spawn-refused', `Commands & Kits: the game refused every spawn in "${pack.name || id}" (${spawnReport.gameRefused.join(', ')}). Nobody was charged; check the spawn codes.`, 'warning');
+          adminAlert('spawn-refused', `Commands & Kits: the game refused every spawn in "${pack.name || id}" (${spawnReport.gameRefused.join(', ')}). Nobody was charged; check the spawn codes.`);
           return { ok: false, reason: 'spawnRefused' };
         }
         return { ok: false, reason: 'spawnFailed' };
