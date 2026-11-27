@@ -808,8 +808,6 @@ module.exports = {
       }
     }
     host.schedule.every(60000, schedulePass);
-    // A message that waited for the bot goes out as it connects, not on the next minute's pass.
-    if (host.events && typeof host.events.on === 'function') host.events.on('discord:ready', () => { schedulePass().catch(() => {}); });
 
     host.routes.get('/history', (req, res) => res.json(history()));
     host.routes.post('/history/clear', (req, res) => { host.store.set('history', []); res.json({ ok: true }); });
