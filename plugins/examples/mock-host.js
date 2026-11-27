@@ -549,6 +549,19 @@ function createMockHost(opts = {}) {
     'discord.registerSlash': async (data, fn) => { mock.discord.slash.push({ data, fn }); return false; },
     'discord.onMessage': (fn) => { const e = { fn }; mock.discord.messages.push(e); return unsubscribe(mock.discord.messages, e); },
     'discord.onEmbed': (kind, fn) => { const e = { kind, fn }; mock.discord.embeds.push(e); return unsubscribe(mock.discord.embeds, e); },
+    // The Discord server's lists: `opts.discordGuild = { id, name, channels, roles }`, or the bot is offline.
+    'discord.guild.channels': async (o) => {
+      const g = opts.discordGuild;
+      if (!g) return { ok: false, code: 'bot_offline', reason: 'The Discord bot is not running.', guild: null, channels: [] };
+      const types = o && Array.isArray(o.types) && o.types.length ? o.types.map(Number) : null;
+      const rows = (g.channels || []).filter((c) => !types || types.includes(c.type)).map((c) => ({ ...c }));
+      return { ok: true, guild: { id: String(g.id || '1'), name: String(g.name || '') }, channels: rows };
+    },
+    'discord.guild.roles': async () => {
+      const g = opts.discordGuild;
+      if (!g) return { ok: false, code: 'bot_offline', reason: 'The Discord bot is not running.', guild: null, roles: [] };
+      return { ok: true, guild: { id: String(g.id || '1'), name: String(g.name || '') }, roles: (g.roles || []).map((r) => ({ ...r })) };
+    },
     // A feed of your own: off until `opts.feedChannels[<feed id>]` names a channel; its posts land in `mock.discord.feeds`.
     'discord.feed': (spec) => {
       const fid = spec && typeof spec.id === 'string' ? spec.id : '';

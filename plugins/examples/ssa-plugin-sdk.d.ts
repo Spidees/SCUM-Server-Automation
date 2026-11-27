@@ -4308,6 +4308,23 @@ export interface Host {
      */
     feedChannel(kind: FeedKind | string): { feed: string; admin: string | null; players: string | null } | null;
     /**
+     * The owner's Discord server's channels and roles as plain data, the same lists the panel's own
+     * pickers show, cached 15 s, 30 calls a minute. Never throws: a refusal is `{ ok: false, code }`
+     * with an empty list (`bot_offline`, `no_guild`, `discord_failed`, `rate_limited`). Declare
+     * `discord:read` (informational).
+     * @since the release after 6.3.0
+     */
+    guild: {
+      /** Text (0), announcement (5) and forum (15) channels, by category then name; `types` narrows the list. */
+      channels(opts?: { types?: Array<0 | 5 | 15> }): Promise<{ ok: boolean; code?: string; reason?: string;
+        guild: { id: string; name: string } | null;
+        channels: Array<{ id: string; name: string; type: number; position: number | null; parent: string | null; canPost: boolean | null }> }>;
+      /** Roles highest first, @everyone left out; `assignable` is below the bot's highest role and not managed. */
+      roles(): Promise<{ ok: boolean; code?: string; reason?: string;
+        guild: { id: string; name: string } | null;
+        roles: Array<{ id: string; name: string; color: string | null; position: number; managed: boolean; assignable: boolean | null }> }>;
+    };
+    /**
      * Turn `:shield:` shortcodes into the glyph Discord will actually show.
      *
      * The send path does this anyway, so you only need it when you are RENDERING text yourself —

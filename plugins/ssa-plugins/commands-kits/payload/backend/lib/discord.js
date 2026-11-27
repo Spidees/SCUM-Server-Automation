@@ -205,6 +205,14 @@ module.exports = {
       } catch (e) { res.json({ ok: false, error: e.message }); }
     });
     host.routes.get('/discord-channels', async (req, res) => {
+      // A manager with host.discord.guild hands over the list as plain data; an older one gets the client.
+      const gl = host.discord.guild;
+      if (gl && typeof gl.channels === 'function') {
+        try {
+          const r = await gl.channels({ types: [0] });
+          return res.json((r && r.ok ? r.channels : []).map((c) => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name)));
+        } catch (e) { return res.json([]); }
+      }
       const cl = host.discord.client();
       if (!cl) return res.json([]);
       try {
