@@ -1306,7 +1306,7 @@ export type ActionsWrite_Spawnscreen =
  * - also `<steamid>:spectate:off`
  * - also `<steamid>:spectate:<steamid>`
  *
- * Needs: That player online. Acts on the named player, who must be online. Note: the viewer must be a server admin, and the player to watch must be online too; an optional :default, :thirdperson or :firstperson after the target sends that camera mode, and the viewer's screen is not read back.
+ * Needs: That player online. Acts on the named player, who must be online. Note: the viewer must be a server admin and the player to watch online too; the optional mode is default, thirdperson or firstperson, and what the viewer then sees is not checked.
  * After a restart: Does not apply. Changes nothing that a restart could keep, such as a message or a read.
  * Creates: Nothing. Creates nothing new in the world.
  *
