@@ -351,7 +351,7 @@ function createMockHost(opts = {}) {
     realtime: [],
     timers: [],
     beforeHooks: [],
-    discord: { buttons: [], slash: [], messages: [], embeds: [], feeds: [], feedButtons: [] },
+    discord: { buttons: [], slash: [], messages: [], embeds: [], feeds: [], feedButtons: [], ready: !!opts.discordReady },
     population: null,
     errors: [],
   };
@@ -579,6 +579,8 @@ function createMockHost(opts = {}) {
     },
 
     'discord.enabled': () => false,
+    // Whether the bot is connected: `opts.discordReady`, then `mock.setDiscordReady()`.
+    'discord.ready': () => !!mock.discord.ready,
     'discord.client': () => null,
     'discord.send': async () => false,
     'discord.onButton': (customId, fn) => { const e = { customId, fn }; mock.discord.buttons.push(e); return unsubscribe(mock.discord.buttons, e); },
@@ -633,6 +635,15 @@ function createMockHost(opts = {}) {
           if (!m) return { ok: false, code: 'not_mine', reason: 'this plugin did not send that message' };
           m.removed = true;
           return { ok: true, id: m.id };
+        },
+        // A message this plugin sent is there or not; a removed or deleted one answers exists: false.
+        exists: async (messageId) => {
+          const mid = String(messageId == null ? '' : messageId).trim();
+          if (!/^\d{1,25}$/.test(mid)) return { ok: false, code: 'bad_message', reason: 'a message id is the id send() answered' };
+          if (off()) return off();
+          const m = mock.discord.feeds.find((x) => x.id === mid && x.feed === fid);
+          if (!m) return { ok: false, code: 'not_mine', reason: 'this plugin did not send that message' };
+          return { ok: true, id: mid, exists: !m.removed };
         },
         onButton: (buttonId, fn) => {
           if (typeof fn !== 'function' || !/^[a-z0-9][a-z0-9_-]{0,39}$/i.test(String(buttonId))) return { ok: false, code: 'bad_button_id', reason: 'onButton takes a button id and a function' };
@@ -909,6 +920,25 @@ function createMockHost(opts = {}) {
   mock.leave = (player) => { st.online = st.online.filter((p) => p.steamId !== String(player.steamId)); fire('player:leave', player); };
   /** The manager raises an event on the plugin bus (`kill`, `server:online`, …). */
   mock.emit = (evt, p) => fire(String(evt), p);
+  /** The bot connects (`true`) or drops (`false`): `discord.ready()` follows and `discord:ready` or `discord:gone` fires once per change. */
+  mock.setDiscordReady = (up, reason) => {
+    const next = !!up;
+    if (next === !!mock.discord.ready) return false;
+    mock.discord.ready = next;
+    fire(next ? 'discord:ready' : 'discord:gone', { reason: reason || (next ? 'connected' : 'disconnected'), at: Date.now() });
+    return true;
+  };
+  /**
+   * Somebody deletes a feed message in Discord. Only a message this plugin sent is heard, once, as
+   * `discord:messageDeleted` `{ channelId, messageId, feedId }`; answers whether it fired.
+   */
+  mock.deleteMessage = (messageId) => {
+    const m = mock.discord.feeds.find((x) => x.id === String(messageId) && !x.removed);
+    if (!m) return false;
+    m.removed = true;
+    fire('discord:messageDeleted', { channelId: m.channel, messageId: m.id, feedId: m.feed });
+    return true;
+  };
   /** Run every scheduled function once; an `after` timer is spent by it. */
   mock.runTimers = async () => {
     for (const t of mock.timers.slice()) {

@@ -4209,6 +4209,11 @@ export interface Host {
     client(): any | null;
     /** @since 5.0.3 */
     enabled(): boolean;
+    /** Whether the bot is connected right now; true at once for a plugin loaded while it is up.
+     * `discord:ready` and `discord:gone` announce the settled changes, a few seconds after them.
+     * @since the release after 6.3.0
+     */
+    ready(): boolean;
     /** The admin's configured live-embed image URLs (any may be null).
      * @since 5.0.3
      */
@@ -4752,6 +4757,8 @@ export interface DiscordFeedButtons {
   edit(messageId: string, payload: DiscordFeedMessage | string | Record<string, any>): Promise<DiscordFeedSent>;
   /** Delete a message this plugin sent; refused with not_mine, no_message, bad_message, remove_failed. */
   remove(messageId: string): Promise<DiscordFeedSent>;
+  /** Whether a message this plugin sent is still there, one id per call; refused with not_mine, bad_message, off, rate_limited. */
+  exists(messageId: string): Promise<{ ok: true; id: string; exists: boolean } | { ok: false; code: string; reason: string }>;
   /** Handle a press of one of this plugin's buttons, also on a message posted before a restart. Acknowledge it
    * (`i.reply`, `i.update`, `i.deferUpdate`) within 3 seconds: the host does not. Returns an unsubscribe function,
    * or `{ ok: false, code: 'bad_button_id' }`. */
@@ -5238,7 +5245,7 @@ export type ChatCommandStatus =
  * Every event the manager raises on the plugin bus. Two more names reach you that no list can hold:
  * `<yourId>:config` (your own config was saved, the payload is the new config; `config.onChange` is
  * the same thing) and anything another plugin `emit()`s as `<itsId>:<name>`. `service:back` and `service:gone` carry `{ name, provider, version }`.
- * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `player:banned` the release after 6.3.0, `player:linked` the release after 6.3.0, `player:unbanned` the release after 6.3.0, `player:unlinked` the release after 6.3.0, `service:back` the release after 6.3.0, `service:gone` the release after 6.3.0.
+ * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `discord:gone` the release after 6.3.0, `discord:messageDeleted` the release after 6.3.0, `discord:ready` the release after 6.3.0, `player:banned` the release after 6.3.0, `player:linked` the release after 6.3.0, `player:unbanned` the release after 6.3.0, `player:unlinked` the release after 6.3.0, `service:back` the release after 6.3.0, `service:gone` the release after 6.3.0.
  */
 export type PluginEvent =
   | 'server:online' | 'server:offline' | 'server:starting' | 'server:loading' | 'server:stopping'
@@ -5247,7 +5254,14 @@ export type PluginEvent =
   | 'update:available' | 'update:started' | 'update:completed' | 'update:failed'
   | 'backup:started' | 'backup:completed' | 'backup:failed' | 'backup:restored'
   | 'kill' | 'economy' | 'player:join' | 'player:leave' | 'player:chat' | 'player:intel' | 'raid:alert'
-  | 'player:linked' | 'player:unlinked' | 'player:banned' | 'player:unbanned' | 'service:back' | 'service:gone';
+  | 'player:linked' | 'player:unlinked' | 'player:banned' | 'player:unbanned' | 'service:back' | 'service:gone'
+  | 'discord:ready' | 'discord:gone' | 'discord:messageDeleted';
+
+/** `discord:ready` / `discord:gone`: the bot's connection changed and held for a few seconds, so a quick resume says nothing. */
+export interface DiscordLifeEvent { reason: 'connected' | 'reconnected' | 'disconnected' | 'stopped'; at: number }
+/** `discord:messageDeleted`: a message your plugin sent this run (a feed's or `host.discord.send`'s) was deleted, ids only.
+ * Nobody else hears it; after a manager restart nothing is remembered, so an older message's deletion is not reported. */
+export interface DiscordMessageDeletedEvent { channelId: string | null; messageId: string; feedId?: string }
 
 /** `player:linked` / `player:unlinked`: `via` is the in-game code, Steam sign-in or a removal. A relink unlinks the old character first. */
 export interface PlayerLinkEvent { discordUserId: string; discordUsername: string | null; steamId: string | null; playerName: string | null; via: 'code' | 'steam' | 'unlink' | `plugin:${string}` }
