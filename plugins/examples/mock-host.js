@@ -265,6 +265,42 @@ function inRange(version, range) {
  *   typings      another copy of ssa-plugin-sdk.d.ts
  *   verbose      print the plugin's log lines as they happen
  */
+
+// A feed payload's `buttons` checked as the manager does (5 a row, 5 rows, labels up to 80), flattened.
+function feedButtons(pid, payload) {
+  const no = (code, reason) => ({ ok: false, code, reason });
+  if (!payload || typeof payload !== 'object' || payload.buttons == null) return { ok: true, buttons: [] };
+  const list = payload.buttons;
+  if (!Array.isArray(list)) return no('bad_buttons', 'buttons is a list');
+  const nested = list.length > 0 && list.every(Array.isArray);
+  if (!nested && list.some(Array.isArray)) return no('bad_buttons', 'buttons is a list of buttons or a list of rows, not both');
+  if (nested && list.length > 5) return no('too_many_rows', 'at most 5 rows of buttons');
+  if (nested && list.some((r) => r.length > 5)) return no('row_too_long', 'at most 5 buttons in a row');
+  if (!nested && list.length > 25) return no('too_many_buttons', 'at most 25 buttons');
+  const rows = nested ? list : Array.from({ length: Math.ceil(list.length / 5) }, (_, k) => list.slice(k * 5, k * 5 + 5));
+  const out = [];
+  const seen = new Set();
+  for (let r = 0; r < rows.length; r++) {
+    for (const b of rows[r]) {
+      if (!b || typeof b !== 'object') return no('bad_button', 'a button is an object with an id and a label');
+      if (!/^[a-z0-9][a-z0-9_-]{0,39}$/i.test(String(b.id == null ? '' : b.id))) return no('bad_button_id', 'a button id is 1-40 letters, digits, _ or -');
+      const state = b.state == null ? '' : String(b.state);
+      if (!/^[A-Za-z0-9_.-]{0,40}$/.test(state)) return no('bad_state', 'a state is up to 40 letters, digits, _ . or -');
+      const customId = `${pid}:${b.id}${state ? `:${state}` : ''}`;
+      if (customId.length > 100) return no('custom_id_too_long', 'plugin id, button id and state come to more than 100 characters');
+      if (seen.has(customId)) return no('duplicate_button', 'two buttons on one message carry the same id and state');
+      seen.add(customId);
+      const label = b.label == null ? '' : String(b.label).trim();
+      if (label.length > 80) return no('label_too_long', 'a button label is at most 80 characters');
+      if (!label && !b.emoji) return no('bad_label', 'a button needs a label or an emoji');
+      const style = b.style == null ? 'primary' : String(b.style).toLowerCase();
+      if (!['primary', 'secondary', 'success', 'danger'].includes(style)) return no('bad_style', 'a style is primary, secondary, success or danger');
+      out.push({ customId, id: String(b.id), label, style, state: state || null, row: r, disabled: b.disabled === true });
+    }
+  }
+  return { ok: true, buttons: out };
+}
+
 function createMockHost(opts = {}) {
   const typings = readTypings(opts.typings || DEFAULT_TYPINGS);
   const without = new Set(opts.without || []);
@@ -315,7 +351,7 @@ function createMockHost(opts = {}) {
     realtime: [],
     timers: [],
     beforeHooks: [],
-    discord: { buttons: [], slash: [], messages: [], embeds: [], feeds: [] },
+    discord: { buttons: [], slash: [], messages: [], embeds: [], feeds: [], feedButtons: [], ready: !!opts.discordReady },
     population: null,
     errors: [],
   };
@@ -543,23 +579,79 @@ function createMockHost(opts = {}) {
     },
 
     'discord.enabled': () => false,
+    // Whether the bot is connected: `opts.discordReady`, then `mock.setDiscordReady()`.
+    'discord.ready': () => !!mock.discord.ready,
     'discord.client': () => null,
     'discord.send': async () => false,
     'discord.onButton': (customId, fn) => { const e = { customId, fn }; mock.discord.buttons.push(e); return unsubscribe(mock.discord.buttons, e); },
     'discord.registerSlash': async (data, fn) => { mock.discord.slash.push({ data, fn }); return false; },
     'discord.onMessage': (fn) => { const e = { fn }; mock.discord.messages.push(e); return unsubscribe(mock.discord.messages, e); },
     'discord.onEmbed': (kind, fn) => { const e = { kind, fn }; mock.discord.embeds.push(e); return unsubscribe(mock.discord.embeds, e); },
-    // A feed of your own: off until `opts.feedChannels[<feed id>]` names a channel; its posts land in `mock.discord.feeds`.
+    // The Discord server's lists: `opts.discordGuild = { id, name, channels, roles }`, or the bot is offline.
+    'discord.guild.channels': async (o) => {
+      const g = opts.discordGuild;
+      if (!g) return { ok: false, code: 'bot_offline', reason: 'The Discord bot is not running.', guild: null, channels: [] };
+      const types = o && Array.isArray(o.types) && o.types.length ? o.types.map(Number) : null;
+      const rows = (g.channels || []).filter((c) => !types || types.includes(c.type)).map((c) => ({ ...c }));
+      return { ok: true, guild: { id: String(g.id || '1'), name: String(g.name || '') }, channels: rows };
+    },
+    'discord.guild.roles': async () => {
+      const g = opts.discordGuild;
+      if (!g) return { ok: false, code: 'bot_offline', reason: 'The Discord bot is not running.', guild: null, roles: [] };
+      return { ok: true, guild: { id: String(g.id || '1'), name: String(g.name || '') }, roles: (g.roles || []).map((r) => ({ ...r })) };
+    },
+    // A feed of your own: off until `opts.feedChannels[<feed id>]` names a channel; its posts land in
+    // `mock.discord.feeds` with their `buttons` (custom ids as the manager writes them); `mock.pressButton()` presses one.
     'discord.feed': (spec) => {
       const fid = spec && typeof spec.id === 'string' ? spec.id : '';
       if (!/^[a-z0-9][a-z0-9_-]{0,39}$/i.test(fid)) return { ok: false, code: 'bad_id', reason: 'a feed id is 1-40 of letters, digits, _ -, starting with a letter or digit' };
       if (!spec.label || typeof spec.label !== 'string') return { ok: false, code: 'bad_label', reason: 'a feed needs a label' };
       const channel = () => ((opts.feedChannels || {})[fid] || null);
-      return { ok: true, id: fid, channel, send: async (payload) => {
-        if (!channel()) return { ok: false, code: 'off', reason: 'no channel is picked for this feed yet' };
-        mock.discord.feeds.push({ feed: fid, channel: channel(), payload });
-        return { ok: true, id: String(mock.discord.feeds.length) };
-      } };
+      const off = () => (channel() ? null : { ok: false, code: 'off', reason: 'no channel is picked for this feed yet' });
+      const own = (mid) => mock.discord.feeds.find((m) => m.id === String(mid) && !m.removed) || null;
+      return {
+        ok: true, id: fid, channel,
+        send: async (payload) => {
+          const b = feedButtons(id, payload);
+          if (!b.ok) return b;
+          if (off()) return off();
+          const msg = { id: String(mock.discord.feeds.length + 1), feed: fid, channel: channel(), payload, buttons: b.buttons, removed: false };
+          mock.discord.feeds.push(msg);
+          return { ok: true, id: msg.id };
+        },
+        edit: async (messageId, payload) => {
+          const b = feedButtons(id, payload);
+          if (!b.ok) return b;
+          if (off()) return off();
+          const m = own(messageId);
+          if (!m) return { ok: false, code: 'not_mine', reason: 'this plugin did not send that message' };
+          m.payload = payload;
+          if (payload && typeof payload === 'object' && 'buttons' in payload) m.buttons = b.buttons;
+          return { ok: true, id: m.id };
+        },
+        remove: async (messageId) => {
+          if (off()) return off();
+          const m = own(messageId);
+          if (!m) return { ok: false, code: 'not_mine', reason: 'this plugin did not send that message' };
+          m.removed = true;
+          return { ok: true, id: m.id };
+        },
+        // A message this plugin sent is there or not; a removed or deleted one answers exists: false.
+        exists: async (messageId) => {
+          const mid = String(messageId == null ? '' : messageId).trim();
+          if (!/^\d{1,25}$/.test(mid)) return { ok: false, code: 'bad_message', reason: 'a message id is the id send() answered' };
+          if (off()) return off();
+          const m = mock.discord.feeds.find((x) => x.id === mid && x.feed === fid);
+          if (!m) return { ok: false, code: 'not_mine', reason: 'this plugin did not send that message' };
+          return { ok: true, id: mid, exists: !m.removed };
+        },
+        onButton: (buttonId, fn) => {
+          if (typeof fn !== 'function' || !/^[a-z0-9][a-z0-9_-]{0,39}$/i.test(String(buttonId))) return { ok: false, code: 'bad_button_id', reason: 'onButton takes a button id and a function' };
+          const e = { buttonId: String(buttonId), fn };
+          mock.discord.feedButtons.push(e);
+          return unsubscribe(mock.discord.feedButtons, e);
+        },
+      };
     },
 
     'schedule.every': timer('every'),
@@ -828,6 +920,25 @@ function createMockHost(opts = {}) {
   mock.leave = (player) => { st.online = st.online.filter((p) => p.steamId !== String(player.steamId)); fire('player:leave', player); };
   /** The manager raises an event on the plugin bus (`kill`, `server:online`, …). */
   mock.emit = (evt, p) => fire(String(evt), p);
+  /** The bot connects (`true`) or drops (`false`): `discord.ready()` follows and `discord:ready` or `discord:gone` fires once per change. */
+  mock.setDiscordReady = (up, reason) => {
+    const next = !!up;
+    if (next === !!mock.discord.ready) return false;
+    mock.discord.ready = next;
+    fire(next ? 'discord:ready' : 'discord:gone', { reason: reason || (next ? 'connected' : 'disconnected'), at: Date.now() });
+    return true;
+  };
+  /**
+   * Somebody deletes a feed message in Discord. Only a message this plugin sent is heard, once, as
+   * `discord:messageDeleted` `{ channelId, messageId, feedId }`; answers whether it fired.
+   */
+  mock.deleteMessage = (messageId) => {
+    const m = mock.discord.feeds.find((x) => x.id === String(messageId) && !x.removed);
+    if (!m) return false;
+    m.removed = true;
+    fire('discord:messageDeleted', { channelId: m.channel, messageId: m.id, feedId: m.feed });
+    return true;
+  };
   /** Run every scheduled function once; an `after` timer is spent by it. */
   mock.runTimers = async () => {
     for (const t of mock.timers.slice()) {
@@ -846,6 +957,35 @@ function createMockHost(opts = {}) {
       try { await e.fn({ kind, reason }); } catch (error) { mock.errors.push({ where: `server.before(${kind})`, error }); }
     }));
     return due.length;
+  };
+  /**
+   * Somebody pressing a feed button: `customId` (as `mock.discord.feeds[n].buttons[k].customId` holds it), or
+   * `{ messageId, buttonId }`. Runs the `feed.onButton()` handler the way the manager routes it, with no memory
+   * of the message needed. Answers `{ handled, interaction, result }`; `interaction.replies` holds what it answered.
+   */
+  mock.pressButton = async (target, { userId = '100000000000000001' } = {}) => {
+    let customId = typeof target === 'string' ? target : null;
+    let messageId = null;
+    if (!customId && target && typeof target === 'object') {
+      const m = mock.discord.feeds.find((x) => x.id === String(target.messageId) && !x.removed);
+      const b = m && m.buttons.find((x) => x.id === String(target.buttonId));
+      if (!b) return { handled: false, interaction: null, result: undefined };
+      customId = b.customId; messageId = m.id;
+    }
+    const parts = String(customId).split(':');
+    const replies = [];
+    const answer = (kind) => async (p) => { replies.push({ kind, payload: p }); interaction.replied = true; };
+    const interaction = {
+      customId, user: { id: userId }, message: { id: messageId }, replied: false, replies,
+      isButton: () => true, reply: answer('reply'), update: answer('update'), deferUpdate: answer('deferUpdate'), deferReply: answer('deferReply'),
+    };
+    if (parts[0] !== id || parts.length < 2 || parts.length > 3) return { handled: false, interaction, result: undefined };
+    const due = mock.discord.feedButtons.filter((e) => e.buttonId === parts[1]);
+    let result;
+    for (const e of due) {
+      try { result = await e.fn(interaction, { buttonId: parts[1], state: parts[2] || null, messageId }); } catch (error) { mock.errors.push({ where: `feed.onButton(${parts[1]})`, error }); }
+    }
+    return { handled: due.length > 0, interaction, result };
   };
   /** A service this plugin provided with `host.provide()`. */
   mock.service = (name) => st.providedServices.get(String(name)) || null;

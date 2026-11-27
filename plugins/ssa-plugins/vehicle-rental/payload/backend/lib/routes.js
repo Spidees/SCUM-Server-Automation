@@ -277,6 +277,14 @@ module.exports = {
       res.json({ enabled });
     });
     host.routes.get('/channels', async function (req, res) {
+      // A manager with host.discord.guild hands over the list as plain data; an older one gets the client.
+      const gl = host.discord.guild;
+      if (gl && typeof gl.channels === 'function') {
+        try {
+          const r = await gl.channels({ types: [0] });
+          return res.json((r && r.ok ? r.channels : []).map(function (ch) { return { id: ch.id, name: ch.name }; }).sort(function (a, b) { return a.name.localeCompare(b.name); }));
+        } catch (e) { return res.json([]); }
+      }
       const c = host.discord.client(); if (!c) return res.json([]);
       try { const g = c.guilds.cache.first(); if (!g) return res.json([]); const all = await g.channels.fetch(); const out = []; all.forEach(function (ch) { if (ch && ch.type === 0) out.push({ id: ch.id, name: ch.name }); }); out.sort(function (a, b) { return a.name.localeCompare(b.name); }); res.json(out); }
       catch (e) { res.json([]); }

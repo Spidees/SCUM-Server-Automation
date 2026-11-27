@@ -344,7 +344,20 @@ module.exports = {
       },
     });
 
+    // A manager with host.discord.guild hands the channels and roles over as plain data; an older one
+    // gets the client, below. Both answer [{ id, name }] sorted by name.
+    async function guildList(key, opts) {
+      const gl = host.discord.guild;
+      if (!gl || typeof gl[key] !== 'function') return null;
+      try {
+        const r = await gl[key](opts);
+        return (r && r.ok ? r[key] : []).map((x) => ({ id: x.id, name: x.name })).sort((a, b) => a.name.localeCompare(b.name));
+      } catch (e) { return []; }
+    }
+
     host.routes.get('/channels', async (req, res) => {
+      const viaHost = await guildList('channels', { types: [0] });
+      if (viaHost) return res.json(viaHost);
       const c = host.discord.client();
       if (!c) return res.json([]);
       try {
@@ -361,6 +374,8 @@ module.exports = {
     // to go and copy out of Discord's developer mode. `@everyone` is filtered out: it is every member
     // and therefore the same as no restriction, and offering it would read as a restriction.
     host.routes.get('/roles', async (req, res) => {
+      const viaHost = await guildList('roles');
+      if (viaHost) return res.json(viaHost);
       const c = host.discord.client();
       if (!c) return res.json([]);
       try {
