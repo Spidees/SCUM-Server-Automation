@@ -613,6 +613,12 @@ function createMockHost(opts = {}) {
     // Whether the bot is connected: `opts.discordReady`, then `mock.setDiscordReady()`.
     'discord.ready': () => !!mock.discord.ready,
     'discord.client': () => null,
+    // The bot's identity while it is connected: `opts.discordBot`, then `mock.setDiscordBot()`; never a token.
+    'discord.bot': () => {
+      const b = mock.discord.bot || opts.discordBot || { id: '1', name: 'Mock Bot' };
+      if (!mock.discord.ready) return { ok: false, code: 'bot_offline', reason: 'The Discord bot is not running.', bot: null };
+      return { ok: true, bot: { id: String(b.id || '1'), name: String(b.name || ''), avatarUrl: b.avatarUrl || null } };
+    },
     'discord.send': async () => false,
     'discord.onButton': (customId, fn) => { const e = { customId, fn }; mock.discord.buttons.push(e); return unsubscribe(mock.discord.buttons, e); },
     'discord.registerSlash': async (data, fn) => { mock.discord.slash.push({ data, fn }); return false; },
@@ -970,6 +976,8 @@ function createMockHost(opts = {}) {
   };
   /** The owner adds or removes server emojis: the list `discord.guild.emojis()` answers from now on (`null` goes back to `opts`). */
   mock.setDiscordEmojis = (list) => { mock.discord.emojis = Array.isArray(list) ? list.map((e) => ({ ...e })) : null; };
+  /** The bot's identity `{ id, name, avatarUrl? }` that `discord.bot()` answers while it is ready (`null` goes back to `opts`). */
+  mock.setDiscordBot = (b) => { mock.discord.bot = b && typeof b === 'object' ? { ...b } : null; };
   /**
    * Somebody deletes a feed message in Discord. Only a message this plugin sent is heard, once, as
    * `discord:messageDeleted` `{ channelId, messageId, feedId }`; answers whether it fired.

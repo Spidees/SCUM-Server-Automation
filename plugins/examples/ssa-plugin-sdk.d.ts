@@ -4233,6 +4233,11 @@ export interface Host {
      * @since the release after 6.3.0
      */
     ready(): boolean;
+    /** The bot's own identity, never its token. `bot` is null with `code: 'bot_offline'` while the bot is down.
+     * Declares `"discord:read"` (informational). Newer managers only: test `typeof host.discord.bot === 'function'`.
+     * @since the release after 6.3.0
+     */
+    bot?(): { ok: boolean; code?: string; reason?: string; bot: { id: string; name: string; avatarUrl: string | null } | null };
     /** The admin's configured live-embed image URLs (any may be null).
      * @since 5.0.3
      */

@@ -898,12 +898,16 @@ module.exports = {
     host.routes.post('/activity/clear', (req, res) => { activity = []; activityDirty = true; flushActivity(); res.json({ ok: true }); });
 
     // ── the header every screen draws: is the bot there, is the game running, what is going on ──
+    // A newer manager names the bot itself; an older one is read off the raw client.
+    const hostBot = host.discord && typeof host.discord.bot === 'function' ? host.discord.bot : null;
     host.routes.get('/status', async (req, res) => {
       const s = settings();
       const c = botClient();
       const bot = { connected: !!c, ready: botUp(), tag: '', guild: null, channels: null };
       try {
-        if (c && c.user) bot.tag = String(c.user.tag || c.user.username || '');
+        const me = hostBot ? hostBot() : null;
+        if (me && me.ok && me.bot) bot.tag = String(me.bot.name || '');
+        else if (!hostBot && c && c.user) bot.tag = String(c.user.tag || c.user.username || '');
         const g = c && c.guilds && c.guilds.cache && typeof c.guilds.cache.first === 'function' ? c.guilds.cache.first() : null;
         if (g) {
           bot.guild = { id: String(g.id), name: String(g.name || '') };
