@@ -4776,6 +4776,23 @@ export interface DiscordFeedMessage {
   embed?: any;
   embeds?: any[];
   buttons?: DiscordFeedButton[] | DiscordFeedButton[][];
+  /** Select menus, each on a row of its own below the buttons; buttons and selects share the 5 rows. Newer managers only:
+   * test `typeof feed.onSelect === 'function'`. Refused with a `code`: too_many_rows, no_options, too_many_options,
+   * option_too_long, placeholder_too_long, duplicate_option, duplicate_select, bad_min_max, bad_option, bad_select,
+   * bad_select_id, bad_selects. */
+  selects?: DiscordFeedSelect[];
+}
+
+/** One select menu: `id` and `state` as for a button (the custom id is `<plugin id>:<id>[:<state>]`). 1-25 options,
+ * value, label and description at most 100 each, placeholder at most 150; `min` 0-25 and `max` 1-25 (both default 1). */
+export interface DiscordFeedSelect {
+  id: string;
+  state?: string;
+  placeholder?: string;
+  min?: number;
+  max?: number;
+  disabled?: boolean;
+  options: { value: string; label: string; description?: string; emoji?: string | { id?: string; name?: string; animated?: boolean }; default?: boolean }[];
 }
 
 /** `id` is the Discord message id, for `edit()` and `remove()`. */
@@ -4784,7 +4801,8 @@ export type DiscordFeedSent = { ok: true; id: string | null } | { ok: false; cod
 /** Members of a feed for its buttons and its own messages; they share the feed's 20 per minute and answer `off` alike.
  */
 export interface DiscordFeedButtons {
-  /** Replace the text, embed or buttons of a message this plugin sent (`buttons: []` takes them off). Another message: not_mine. */
+  /** Replace the text, embed, buttons or selects of a message this plugin sent; naming either replaces every component
+   * (`buttons: []` takes them off). Another message: not_mine. */
   edit(messageId: string, payload: DiscordFeedMessage | string | Record<string, any>): Promise<DiscordFeedSent>;
   /** Delete a message this plugin sent; refused with not_mine, no_message, bad_message, remove_failed. */
   remove(messageId: string): Promise<DiscordFeedSent>;
@@ -4794,6 +4812,10 @@ export interface DiscordFeedButtons {
    * (`i.reply`, `i.update`, `i.deferUpdate`) within 3 seconds: the host does not. Returns an unsubscribe function,
    * or `{ ok: false, code: 'bad_button_id' }`. */
   onButton(buttonId: string, fn: (i: any, ctx: { buttonId: string; state: string | null; messageId: string | null }) => any): (() => void) | { ok: false; code: string; reason: string };
+  /** Handle a choice in one of this plugin's select menus: one a feed sent, or any menu whose custom id is
+   * `<plugin id>:<id>[:<state>]` (an ephemeral reply's too), also after a restart. Acknowledge it within 3 seconds as
+   * for a button. A throw is recorded against the plugin. Newer managers only: test `typeof feed.onSelect === 'function'`. */
+  onSelect?(selectId: string, fn: (i: any, ctx: { selectId: string; state: string | null; values: string[]; messageId: string | null }) => any): (() => void) | { ok: false; code: string; reason: string };
 }
 
 /** `host.notify`: call it with a type of your own (a manager type answers `core_type`), or register a kind of yours with `kind()`. */
