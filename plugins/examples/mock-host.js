@@ -259,7 +259,6 @@ function inRange(version, range) {
  *   enforceCapabilities  refuse `server.command()` for a verb plugin.json `capabilities` does not cover
  *   chatDelivers default true; false makes `chat.send/dm/broadcast` reject, as with the bridge down
  *   premium      what `premium.active()` answers (default false)
- *   populationSwitch  the owner's switch for `population.adjust()` (default off); the adjustment lands in `mock.population`
  *   services     other plugins' services for `consume()`: `{ name: api }`; `serviceVersions` `{ name: '1.2.0' }` (default 1.0.0)
  *   without      documented names to take away, as an older manager lacks them
  *   extend       stand-ins for documented names: `{ 'db.scum.available': () => true }`
@@ -637,9 +636,8 @@ function createMockHost(opts = {}) {
       const type = `plugin.${id}.${kid}`;
       return { ok: true, type, send: (data) => { mock.notifications.push({ type, data }); return { ok: true }; } };
     },
-    // Your adjustment lands in `mock.population`; it answers `not_switched_on` unless `opts.populationSwitch` is true.
+    // Your adjustment lands in `mock.population`. There is no owner switch, as in the manager.
     'population.adjust': (spec) => {
-      if (!opts.populationSwitch) return { ok: false, code: 'not_switched_on', reason: 'the owner has not switched on "population:adjust" for this plugin' };
       const s = spec && typeof spec === 'object' ? spec : {};
       const online = s.online == null ? (Array.isArray(s.players) ? s.players.length : 0) : s.online;
       if (!Number.isInteger(online) || Math.abs(online) > 1000) return { ok: false, code: 'bad_online', reason: 'online is a whole number from -1000 to 1000' };

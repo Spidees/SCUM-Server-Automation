@@ -202,7 +202,7 @@ export interface Host {
      * @since the release after 6.3.0
      */
     links(): LinkedPlayer[];
-    /** Link a Discord account to a character through `/link`'s own code. Needs the strict word `"players:link"` AND the owner's switch on the plugin card; never overwrites a link (`steam_already_linked`, `discord_already_linked`).
+    /** Link a Discord account to a character through `/link`'s own code. Declare `"players:link"` so your card names it (an undeclared call works and is marked there); never overwrites a link (`steam_already_linked`, `discord_already_linked`).
      * @since the release after 6.3.0
      */
     link(discordId: string, steamId: string, opts?: { source?: string; discordUsername?: string; playerName?: string }): PlayerLinkResult;
@@ -4308,7 +4308,7 @@ export interface Host {
    * @since the release after 6.3.0
    */
   timeline: { add(entry: { severity?: 'info' | 'warn' | 'critical'; message: string; details?: Record<string, string | number | boolean> }): { ok: boolean; id?: number; code?: string; reason?: string } };
-  /** Adjust the player numbers others see; needs `"population:adjust"` and the owner's switch (see `HostPopulation`).
+  /** Adjust the player numbers others see; declare `"population:adjust"` so your card names it (see `HostPopulation`).
    * @since the release after 6.3.0
    */
   population: HostPopulation;
@@ -4895,7 +4895,7 @@ export interface PlayerLinkEvent { discordUserId: string; discordUsername: strin
 export type PlayerLinkResult = { ok: true; already?: boolean | { discordId: string; steamId: string }[]; unlinked?: { discordId: string; steamId: string | null }; dryRun?: boolean; linked?: { discordId: string; steamId: string }[]; refused?: { discordId: string; steamId: string; code: string; reason: string }[] } | { ok: false; code: string; reason: string };
 /** `player:banned` / `player:unbanned` from any route; `source: 'game'` is a change the game made to its own file. */
 export interface BanEvent { steamId: string; by: string | null; reason: string | null; until: string | null; source: 'plugin' | 'panel' | 'discord' | 'intel' | 'manager' | 'game' }
-/** `host.bans`: the game's ban list with the manager's notes (`until` for a timed ban); `add` / `lift` need `"players:ban"` AND the owner's switch, apply by the next restart and answer a `BanResult`. */
+/** `host.bans`: the game's ban list with the manager's notes (`until` for a timed ban); declare `"players:ban"` so your card names `add` / `lift` (an undeclared call works and is marked); they apply by the next restart and answer a `BanResult`. */
 export interface BanEntry { steamId: string; name: string | null; note: string | null; bannedAt: string | null; bannedBy: string | null; until: string | null }
 export type BanResult = { ok: true; steamId: string; until?: string | null; restartRequired: true } | { ok: false; code: string; reason: string };
 /** The short kinds `host.discord.feedChannel()` accepts. */
@@ -5079,7 +5079,7 @@ export interface PluginManifest {
    * `"*"` does not include it, and the owner must also allow it on the plugin's card. `"ue4ss:mods"`
    * (for `host.ue4ss`), `"discord:raw"` (for `host.discord.client()`) and `"backups:write"` (for
    * `host.backups.create()`; listing and reading the settings need no word) are named the same way, and so are
-   * the strict data words (`"players:link"`, `"players:ban"`, `"discord:roles"`), the first two also owner-switched.
+   * the strict data words (`"players:link"`, `"players:ban"`, `"population:adjust"`, `"discord:roles"`; an undeclared call to the first three works, marked on the card).
    * `"players:intel"` (risk verdicts and the `player:intel` event) and `"players:ip"` (addresses) name
    * the player data a plugin reads; an undeclared read still answers, logged once and named on the card,
    * and a later version will withhold it.
