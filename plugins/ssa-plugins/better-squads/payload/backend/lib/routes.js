@@ -164,8 +164,12 @@ module.exports = {
           quietHours: c.quietHours,
           rate: { used: inWindow ? shared.rateCount : 0, limit: Number(c.maxPerMinute) || 0,
             resetsIn: inWindow ? Math.max(0, Math.round((60000 - (now - shared.rateWindow)) / 1000)) : 0 },
-          roster: { running: !!shared.rosterTimer, last: shared.rosterLast || null, every: Math.max(5, Number(c.rosterPollSeconds) || 60),
-            watched: shared.rosters.size },
+          // `via`: the manager's squad events, or this plugin's own poll on an older manager. The events
+          // cover every squad; the count is the squads someone online can hear a line in.
+          roster: shared.rosterVia === 'events'
+            ? { running: !!shared.rosterTimer, via: 'events', last: shared.rosterLast || null, every: Math.round((shared.rosterEveryMs || 30000) / 1000), watched: seen.size }
+            : { running: !!shared.rosterTimer, via: 'poll', last: shared.rosterLast || null, every: Math.max(5, Number(c.rosterPollSeconds) || 60),
+              watched: shared.rosters.size },
           liveReads: c.liveReads,
           muted: (c.mutedSteamIds || []).length,
           silenced: Object.keys(prefs).filter((k) => prefs[k] && (prefs[k].off || Object.keys(prefs[k].muted || {}).length)).length,

@@ -302,6 +302,10 @@ export interface Host {
       defined(): PlayerSignalDef[];
       limits(): Record<string, number>;
     };
+    /** The squad event names this manager raises (`squad:joined`, `squad:left`, `squad:created`, `squad:disbanded`). Absent on an older manager, which never raises them: feature-detect the events with it.
+     * @since the release after 6.3.0
+     */
+    events: readonly PluginEvent[];
   };
 
   /** Game-code database — items AND vehicles/animals/zombies/NPCs by class code. Images are Premium.
@@ -583,6 +587,21 @@ export interface Host {
      * @since 6.2.0
      */
     admins(): Array<{ steamId: string; flags: string[] }> | null;
+    /**
+     * The game server's `ServerSettings.ini`, read-only, through the manager's own reader: `True`/`False` are
+     * booleans, numbers are numbers, the rest strings. Declare `"server:settings"` (informational: an undeclared
+     * call still answers and is marked on the card). Never throws. A missing or unreadable file answers
+     * `ok: false` with a `code`, never the last good values. `modifiedAt` is the file's mtime and `readAt` when
+     * the manager parsed it (ms). The join password is never handed out (`secret_withheld`). Hear the manager's
+     * own saves of the file as `server:settingsChanged`. Feature-detect: `typeof host.server.settings?.get`.
+     * @since the release after 6.3.0
+     */
+    settings?: {
+      /** One setting, by `scum.MaxAllowedNPCs`, `MaxAllowedNPCs` or `Section||scum.MaxAllowedNPCs`. */
+      get(key: string): ServerSettingResult;
+      /** Every setting by its bare key, with the section each sits in and the keys withheld. */
+      all(): ServerSettingsAll;
+    };
     /** @since 5.0.3 */
     start(reason?: string): Promise<boolean>;
     /** @since 5.0.3 */
@@ -4214,6 +4233,11 @@ export interface Host {
      * @since the release after 6.3.0
      */
     ready(): boolean;
+    /** The bot's own identity, never its token. `bot` is null with `code: 'bot_offline'` while the bot is down.
+     * Declares `"discord:read"` (informational). Newer managers only: test `typeof host.discord.bot === 'function'`.
+     * @since the release after 6.3.0
+     */
+    bot?(): { ok: boolean; code?: string; reason?: string; bot: { id: string; name: string; avatarUrl: string | null } | null };
     /** The admin's configured live-embed image URLs (any may be null).
      * @since 5.0.3
      */
@@ -4312,7 +4336,7 @@ export interface Host {
      */
     feedChannel(kind: FeedKind | string): { feed: string; admin: string | null; players: string | null } | null;
     /**
-     * The owner's Discord server's channels and roles as plain data, the same lists the panel's own
+     * The owner's Discord server's channels, roles and emojis as plain data, the same lists the panel's own
      * pickers show, cached 15 s, 30 calls a minute. Never throws: a refusal is `{ ok: false, code }`
      * with an empty list (`bot_offline`, `no_guild`, `discord_failed`, `rate_limited`). Declare
      * `discord:read` (informational).
@@ -4327,6 +4351,13 @@ export interface Host {
       roles(): Promise<{ ok: boolean; code?: string; reason?: string;
         guild: { id: string; name: string } | null;
         roles: Array<{ id: string; name: string; color: string | null; position: number; managed: boolean; assignable: boolean | null }> }>;
+      /** The server's own emojis by name; `text` (`<:name:id>`, `<a:name:id>` when animated) is what a message carries
+       * to show one. `available: false` is an emoji Discord has switched off (a lost boost). Newer managers only: test
+       * `typeof host.discord.guild.emojis === 'function'`.
+       */
+      emojis?(): Promise<{ ok: boolean; code?: string; reason?: string;
+        guild: { id: string; name: string } | null;
+        emojis: Array<{ id: string; name: string; animated: boolean; available: boolean; text: string }> }>;
     };
     /**
      * Turn `:shield:` shortcodes into the glyph Discord will actually show.
@@ -4745,6 +4776,23 @@ export interface DiscordFeedMessage {
   embed?: any;
   embeds?: any[];
   buttons?: DiscordFeedButton[] | DiscordFeedButton[][];
+  /** Select menus, each on a row of its own below the buttons; buttons and selects share the 5 rows. Newer managers only:
+   * test `typeof feed.onSelect === 'function'`. Refused with a `code`: too_many_rows, no_options, too_many_options,
+   * option_too_long, placeholder_too_long, duplicate_option, duplicate_select, bad_min_max, bad_option, bad_select,
+   * bad_select_id, bad_selects. */
+  selects?: DiscordFeedSelect[];
+}
+
+/** One select menu: `id` and `state` as for a button (the custom id is `<plugin id>:<id>[:<state>]`). 1-25 options,
+ * value, label and description at most 100 each, placeholder at most 150; `min` 0-25 and `max` 1-25 (both default 1). */
+export interface DiscordFeedSelect {
+  id: string;
+  state?: string;
+  placeholder?: string;
+  min?: number;
+  max?: number;
+  disabled?: boolean;
+  options: { value: string; label: string; description?: string; emoji?: string | { id?: string; name?: string; animated?: boolean }; default?: boolean }[];
 }
 
 /** `id` is the Discord message id, for `edit()` and `remove()`. */
@@ -4753,7 +4801,8 @@ export type DiscordFeedSent = { ok: true; id: string | null } | { ok: false; cod
 /** Members of a feed for its buttons and its own messages; they share the feed's 20 per minute and answer `off` alike.
  */
 export interface DiscordFeedButtons {
-  /** Replace the text, embed or buttons of a message this plugin sent (`buttons: []` takes them off). Another message: not_mine. */
+  /** Replace the text, embed, buttons or selects of a message this plugin sent; naming either replaces every component
+   * (`buttons: []` takes them off). Another message: not_mine. */
   edit(messageId: string, payload: DiscordFeedMessage | string | Record<string, any>): Promise<DiscordFeedSent>;
   /** Delete a message this plugin sent; refused with not_mine, no_message, bad_message, remove_failed. */
   remove(messageId: string): Promise<DiscordFeedSent>;
@@ -4763,6 +4812,10 @@ export interface DiscordFeedButtons {
    * (`i.reply`, `i.update`, `i.deferUpdate`) within 3 seconds: the host does not. Returns an unsubscribe function,
    * or `{ ok: false, code: 'bad_button_id' }`. */
   onButton(buttonId: string, fn: (i: any, ctx: { buttonId: string; state: string | null; messageId: string | null }) => any): (() => void) | { ok: false; code: string; reason: string };
+  /** Handle a choice in one of this plugin's select menus: one a feed sent, or any menu whose custom id is
+   * `<plugin id>:<id>[:<state>]` (an ephemeral reply's too), also after a restart. Acknowledge it within 3 seconds as
+   * for a button. A throw is recorded against the plugin. Newer managers only: test `typeof feed.onSelect === 'function'`. */
+  onSelect?(selectId: string, fn: (i: any, ctx: { selectId: string; state: string | null; values: string[]; messageId: string | null }) => any): (() => void) | { ok: false; code: string; reason: string };
 }
 
 /** `host.notify`: call it with a type of your own (a manager type answers `core_type`), or register a kind of yours with `kind()`. */
@@ -5245,7 +5298,7 @@ export type ChatCommandStatus =
  * Every event the manager raises on the plugin bus. Two more names reach you that no list can hold:
  * `<yourId>:config` (your own config was saved, the payload is the new config; `config.onChange` is
  * the same thing) and anything another plugin `emit()`s as `<itsId>:<name>`. `service:back` and `service:gone` carry `{ name, provider, version }`.
- * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `discord:gone` the release after 6.3.0, `discord:messageDeleted` the release after 6.3.0, `discord:ready` the release after 6.3.0, `player:banned` the release after 6.3.0, `player:linked` the release after 6.3.0, `player:unbanned` the release after 6.3.0, `player:unlinked` the release after 6.3.0, `service:back` the release after 6.3.0, `service:gone` the release after 6.3.0.
+ * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `discord:gone` the release after 6.3.0, `discord:messageDeleted` the release after 6.3.0, `discord:ready` the release after 6.3.0, `player:banned` the release after 6.3.0, `player:linked` the release after 6.3.0, `player:unbanned` the release after 6.3.0, `player:unlinked` the release after 6.3.0, `server:settingsChanged` the release after 6.3.0, `service:back` the release after 6.3.0, `service:gone` the release after 6.3.0, `squad:created` the release after 6.3.0, `squad:disbanded` the release after 6.3.0, `squad:joined` the release after 6.3.0, `squad:left` the release after 6.3.0.
  */
 export type PluginEvent =
   | 'server:online' | 'server:offline' | 'server:starting' | 'server:loading' | 'server:stopping'
@@ -5255,7 +5308,13 @@ export type PluginEvent =
   | 'backup:started' | 'backup:completed' | 'backup:failed' | 'backup:restored'
   | 'kill' | 'economy' | 'player:join' | 'player:leave' | 'player:chat' | 'player:intel' | 'raid:alert'
   | 'player:linked' | 'player:unlinked' | 'player:banned' | 'player:unbanned' | 'service:back' | 'service:gone'
-  | 'discord:ready' | 'discord:gone' | 'discord:messageDeleted';
+  | 'discord:ready' | 'discord:gone' | 'discord:messageDeleted' | 'server:settingsChanged'
+  | 'squad:joined' | 'squad:left' | 'squad:created' | 'squad:disbanded';
+
+/** `squad:joined` / `squad:left`: one player's squad membership changed between two reads of the save, at most 30 s apart. A switch is `left` then `joined`. */
+export interface SquadMemberEvent { steamId: string; squadId: number; squadName: string | null; at: number }
+/** `squad:created` / `squad:disbanded`: a squad id appeared in or vanished from the save between two reads; `members` are its Steam ids at that read. */
+export interface SquadLifeEvent { squadId: number; squadName: string | null; members: string[]; at: number }
 
 /** `discord:ready` / `discord:gone`: the bot's connection changed and held for a few seconds, so a quick resume says nothing. */
 export interface DiscordLifeEvent { reason: 'connected' | 'reconnected' | 'disconnected' | 'stopped'; at: number }
@@ -5310,6 +5369,20 @@ export type Ue4ssResult = { ok: true; name: string; dir?: string; enabled?: bool
 };
 /** What `host.server.restarts()` returns. */
 export interface ServerRestarts { times: string[]; utcOffsetMinutes: number; next: { unix: number; manual: boolean } | null; skipNext: boolean; pending: { type: string; unix: number }[] }
+/** `server:settingsChanged`: the manager saved or undid `ServerSettings.ini`; `keys` are the bare keys whose value changed. A hand edit outside the manager raises nothing. */
+export interface ServerSettingsChangedEvent { keys: string[]; at: number }
+/** A value of `ServerSettings.ini`, typed as the panel types it. */
+export type ServerSettingValue = string | number | boolean;
+/** Why `host.server.settings` could not answer. */
+export type ServerSettingsCode = 'bad_key' | 'unknown_key' | 'secret_withheld' | 'no_server_dir' | 'no_file' | 'read_failed' | 'capability_refused';
+/** What `host.server.settings.get()` answers. */
+export type ServerSettingResult =
+  | { ok: true; key: string; section: string; value: ServerSettingValue; modifiedAt: number; readAt: number }
+  | { ok: false; code: ServerSettingsCode; reason: string; value: null; modifiedAt?: number; readAt?: number };
+/** What `host.server.settings.all()` answers. */
+export type ServerSettingsAll =
+  | { ok: true; settings: Record<string, ServerSettingValue>; sections: Record<string, string>; withheld: string[]; modifiedAt: number; readAt: number }
+  | { ok: false; code: ServerSettingsCode; reason: string; settings: {}; sections: {}; withheld: string[] };
 /** A world box, in the game's own units. */
 export interface WorldBox { minX: number; maxX: number; minY: number; maxY: number }
 /** What `host.map.image()` takes: nothing, one tile, or a world area (an optional `z` caps the level). */

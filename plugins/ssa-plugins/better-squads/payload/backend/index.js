@@ -263,6 +263,8 @@ module.exports = {
       get rosters() { return rosters; }, set rosters(v) { rosters = v; },
       get rosterTimer() { return rosterTimer; }, set rosterTimer(v) { rosterTimer = v; },
       get rosterLast() { return rosterLast; }, set rosterLast(v) { rosterLast = v; },
+      rosterVia: null,       // 'events' (the manager's squad events) or 'poll', set by startRosterPoll
+      rosterEveryMs: 0,
     };
 
     const {

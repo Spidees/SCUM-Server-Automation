@@ -252,6 +252,7 @@ function inRange(version, range) {
  *   items        game names for `items.name()`: `{ Weapon_M1911: 'M1911' }`
  *   serverRunning  what `server.isRunning()` answers (default false)
  *   admins       what `server.admins()` answers: `[{ steamId, flags: [] }]` (default none), or `null` for an unreadable file
+ *   serverSettings  `server.settings` values: `{ 'scum.MaxAllowedNPCs': 60 }` or `{ 'World||scum.X': 1 }`; `null` = no file yet
  *   bridgeOnline what `bridge.available()` answers (default true)
  *   commands     what the game answers to `server.command()`: a function `(cmd, opts) => answer`, or
  *                `{ SpawnItem: answer }` by the command's first word, where an answer may be a function
@@ -262,8 +263,7 @@ function inRange(version, range) {
  *   services     other plugins' services for `consume()`: `{ name: api }`; `serviceVersions` `{ name: '1.2.0' }` (default 1.0.0)
  *   without      documented names to take away, as an older manager lacks them
  *   extend       stand-ins for documented names: `{ 'db.scum.available': () => true }`
- *   typings      another copy of ssa-plugin-sdk.d.ts
- *   verbose      print the plugin's log lines as they happen
+ *   typings      another copy of ssa-plugin-sdk.d.ts; `verbose` prints the plugin's log lines as they happen
  */
 
 // A feed payload's `buttons` checked as the manager does (5 a row, 5 rows, labels up to 80), flattened.
@@ -299,6 +299,58 @@ function feedButtons(pid, payload) {
     }
   }
   return { ok: true, buttons: out };
+}
+
+// A feed payload's `selects` checked as the manager does: a row each within the 5 shared with buttons, 25 options.
+function feedSelects(pid, payload, buttons) {
+  const no = (code, reason) => ({ ok: false, code, reason });
+  if (!payload || typeof payload !== 'object' || payload.selects == null) return { ok: true, selects: [] };
+  const list = payload.selects;
+  if (!Array.isArray(list)) return no('bad_selects', 'selects is a list');
+  const buttonRows = buttons.length ? Math.max(...buttons.map((b) => b.row)) + 1 : 0;
+  if (buttonRows + list.length > 5) return no('too_many_rows', 'buttons and selects share at most 5 rows, a select takes one');
+  const seen = new Set(buttons.map((b) => b.customId));
+  const out = [];
+  for (const s of list) {
+    if (!s || typeof s !== 'object') return no('bad_select', 'a select is an object with an id and options');
+    if (!/^[a-z0-9][a-z0-9_-]{0,39}$/i.test(String(s.id == null ? '' : s.id))) return no('bad_select_id', 'a select id is 1-40 letters, digits, _ or -');
+    const state = s.state == null ? '' : String(s.state);
+    if (!/^[A-Za-z0-9_.-]{0,40}$/.test(state)) return no('bad_state', 'a state is up to 40 letters, digits, _ . or -');
+    const customId = `${pid}:${s.id}${state ? `:${state}` : ''}`;
+    if (customId.length > 100) return no('custom_id_too_long', 'plugin id, select id and state come to more than 100 characters');
+    if (seen.has(customId)) return no('duplicate_select', 'two components on one message carry the same id and state');
+    seen.add(customId);
+    const opts = Array.isArray(s.options) ? s.options : [];
+    if (!opts.length) return no('no_options', 'a select needs 1 or more options');
+    if (opts.length > 25) return no('too_many_options', 'a select holds at most 25 options');
+    const values = new Set();
+    for (const o of opts) {
+      const value = o && o.value != null ? String(o.value) : '';
+      const label = o && o.label != null ? String(o.label).trim() : '';
+      if (!value || !label) return no('bad_option', 'an option needs a value and a label');
+      if ([value, label, o.description == null ? '' : String(o.description)].some((t) => t.length > 100)) return no('option_too_long', 'an option value, label and description are at most 100 characters');
+      if (values.has(value)) return no('duplicate_option', 'two options carry the same value');
+      values.add(value);
+    }
+    if (s.placeholder != null && String(s.placeholder).trim().length > 150) return no('placeholder_too_long', 'a placeholder is at most 150 characters');
+    const min = s.min == null ? 1 : s.min;
+    const max = s.max == null ? 1 : s.max;
+    if (!Number.isInteger(min) || !Number.isInteger(max) || min < 0 || max < 1 || min > max || max > opts.length) return no('bad_min_max', 'min is not above max, and max is 1 up to the option count');
+    out.push({ customId, id: String(s.id), state: state || null, values: [...values], min, max, disabled: s.disabled === true });
+  }
+  return { ok: true, selects: out };
+}
+
+// Buttons and selects of one payload, checked together; a raw `components` beside either is refused.
+function feedComponents(pid, payload) {
+  const b = feedButtons(pid, payload);
+  if (!b.ok) return b;
+  const s = feedSelects(pid, payload, b.buttons);
+  if (!s.ok) return s;
+  if (payload && typeof payload === 'object' && payload.components != null && (payload.buttons != null || payload.selects != null)) {
+    return { ok: false, code: 'bad_payload', reason: 'buttons or selects, or a raw components list, not both' };
+  }
+  return { ok: true, buttons: b.buttons, selects: s.selects };
 }
 
 function createMockHost(opts = {}) {
@@ -351,7 +403,7 @@ function createMockHost(opts = {}) {
     realtime: [],
     timers: [],
     beforeHooks: [],
-    discord: { buttons: [], slash: [], messages: [], embeds: [], feeds: [], feedButtons: [], ready: !!opts.discordReady },
+    discord: { buttons: [], slash: [], messages: [], embeds: [], feeds: [], feedButtons: [], feedSelects: [], ready: !!opts.discordReady },
     population: null,
     errors: [],
   };
@@ -413,6 +465,20 @@ function createMockHost(opts = {}) {
   const health = () => (opts.bridgeOnline === false
     ? { available: false, licensed: false, players: 0, error: 'bridge_off' }
     : { available: true, licensed: true, players: st.online.length, version: 'mock' });
+  // The settings file as the manager reads it: bare keys, their sections, passwords withheld by name.
+  let settingsFile = opts.serverSettings === undefined ? {} : opts.serverSettings;
+  let settingsTime = Date.now();
+  const readSettings = () => {
+    if (!settingsFile) return { ok: false, code: 'no_file', reason: 'ServerSettings.ini does not exist yet. Start the server once.' };
+    const settings = {}; const sections = {}; const withheld = [];
+    for (const [k, v] of Object.entries(settingsFile)) {
+      const bare = k.split('||').pop();
+      if (/password/i.test(bare)) { withheld.push(bare); continue; }
+      settings[bare] = v;
+      sections[bare] = k.includes('||') ? k.split('||')[0] : 'General';
+    }
+    return { ok: true, settings, sections, withheld, modifiedAt: settingsTime, readAt: Date.now() };
+  };
 
   const permitted = (cmd) => {
     if (!opts.enforceCapabilities) return true;
@@ -549,6 +615,7 @@ function createMockHost(opts = {}) {
     'players.onLeave': (fn) => on('player:leave', fn, false),
     'players.signals': signals(mock.signals, /^\d{5,20}$/, 'bad_steam_id'),
     'squads.signals': signals(mock.squadSignals, /^[1-9]\d{0,11}$/, 'bad_squad_id'),
+    'squads.events': Object.freeze(['squad:joined', 'squad:left', 'squad:created', 'squad:disbanded']),
 
     'items.name': (code) => ((opts.items || {})[code] || String(code)),
     'items.image': () => null,
@@ -560,6 +627,22 @@ function createMockHost(opts = {}) {
 
     'server.isRunning': () => !!opts.serverRunning,
     'server.admins': () => (opts.admins === null ? null : (opts.admins || []).map((a) => ({ steamId: String(a.steamId), flags: (a.flags || []).slice() }))),
+    // ServerSettings.ini, read-only: `opts.serverSettings`, changed by `mock.setServerSettings()`.
+    'server.settings.get': (key) => {
+      const r = readSettings();
+      if (!r.ok) return { ok: false, code: r.code, reason: r.reason, value: null };
+      if (typeof key !== 'string' || !key.trim()) return { ok: false, code: 'bad_key', reason: 'Name a setting.', value: null };
+      const want = key.split('||').pop();
+      const hit = [want, `scum.${want}`].find((k) => Object.prototype.hasOwnProperty.call(r.settings, k) || r.withheld.includes(k));
+      if (!hit) return { ok: false, code: 'unknown_key', reason: `ServerSettings.ini has no ${want}.`, value: null, modifiedAt: r.modifiedAt, readAt: r.readAt };
+      if (r.withheld.includes(hit)) return { ok: false, code: 'secret_withheld', reason: 'A password is never handed to a plugin.', value: null };
+      return { ok: true, key: hit, section: r.sections[hit], value: r.settings[hit], modifiedAt: r.modifiedAt, readAt: r.readAt };
+    },
+    'server.settings.all': () => {
+      const r = readSettings();
+      if (!r.ok) return { ok: false, code: r.code, reason: r.reason, settings: {}, sections: {}, withheld: [] };
+      return { ok: true, settings: { ...r.settings }, sections: { ...r.sections }, withheld: r.withheld.slice(), modifiedAt: r.modifiedAt, readAt: r.readAt };
+    },
     'server.bridge': async () => health(),
     'server.before': (kind, fn) => {
       if (!['stop', 'restart', 'update'].includes(kind) || typeof fn !== 'function') return () => {};
@@ -582,6 +665,12 @@ function createMockHost(opts = {}) {
     // Whether the bot is connected: `opts.discordReady`, then `mock.setDiscordReady()`.
     'discord.ready': () => !!mock.discord.ready,
     'discord.client': () => null,
+    // The bot's identity while it is connected: `opts.discordBot`, then `mock.setDiscordBot()`; never a token.
+    'discord.bot': () => {
+      const b = mock.discord.bot || opts.discordBot || { id: '1', name: 'Mock Bot' };
+      if (!mock.discord.ready) return { ok: false, code: 'bot_offline', reason: 'The Discord bot is not running.', bot: null };
+      return { ok: true, bot: { id: String(b.id || '1'), name: String(b.name || ''), avatarUrl: b.avatarUrl || null } };
+    },
     'discord.send': async () => false,
     'discord.onButton': (customId, fn) => { const e = { customId, fn }; mock.discord.buttons.push(e); return unsubscribe(mock.discord.buttons, e); },
     'discord.registerSlash': async (data, fn) => { mock.discord.slash.push({ data, fn }); return false; },
@@ -600,8 +689,18 @@ function createMockHost(opts = {}) {
       if (!g) return { ok: false, code: 'bot_offline', reason: 'The Discord bot is not running.', guild: null, roles: [] };
       return { ok: true, guild: { id: String(g.id || '1'), name: String(g.name || '') }, roles: (g.roles || []).map((r) => ({ ...r })) };
     },
+    // `opts.discordGuild.emojis`, or `mock.setDiscordEmojis()`: `{ id, name, animated?, available? }`, sorted by name here.
+    'discord.guild.emojis': async () => {
+      const g = opts.discordGuild;
+      if (!g) return { ok: false, code: 'bot_offline', reason: 'The Discord bot is not running.', guild: null, emojis: [] };
+      const rows = (mock.discord.emojis || g.emojis || []).filter((e) => e && e.id && e.name)
+        .map((e) => ({ id: String(e.id), name: String(e.name), animated: !!e.animated, available: e.available !== false, text: `<${e.animated ? 'a' : ''}:${e.name}:${e.id}>` }))
+        .sort((x, y) => (x.name < y.name ? -1 : x.name > y.name ? 1 : 0));
+      return { ok: true, guild: { id: String(g.id || '1'), name: String(g.name || '') }, emojis: rows };
+    },
     // A feed of your own: off until `opts.feedChannels[<feed id>]` names a channel; its posts land in
-    // `mock.discord.feeds` with their `buttons` (custom ids as the manager writes them); `mock.pressButton()` presses one.
+    // `mock.discord.feeds` with their `buttons` and `selects` (custom ids as the manager writes them);
+    // `mock.pressButton()` presses one, `mock.chooseSelect()` picks from a menu.
     'discord.feed': (spec) => {
       const fid = spec && typeof spec.id === 'string' ? spec.id : '';
       if (!/^[a-z0-9][a-z0-9_-]{0,39}$/i.test(fid)) return { ok: false, code: 'bad_id', reason: 'a feed id is 1-40 of letters, digits, _ -, starting with a letter or digit' };
@@ -612,21 +711,22 @@ function createMockHost(opts = {}) {
       return {
         ok: true, id: fid, channel,
         send: async (payload) => {
-          const b = feedButtons(id, payload);
+          const b = feedComponents(id, payload);
           if (!b.ok) return b;
           if (off()) return off();
-          const msg = { id: String(mock.discord.feeds.length + 1), feed: fid, channel: channel(), payload, buttons: b.buttons, removed: false };
+          const msg = { id: String(mock.discord.feeds.length + 1), feed: fid, channel: channel(), payload, buttons: b.buttons, selects: b.selects, removed: false };
           mock.discord.feeds.push(msg);
           return { ok: true, id: msg.id };
         },
         edit: async (messageId, payload) => {
-          const b = feedButtons(id, payload);
+          const b = feedComponents(id, payload);
           if (!b.ok) return b;
           if (off()) return off();
           const m = own(messageId);
           if (!m) return { ok: false, code: 'not_mine', reason: 'this plugin did not send that message' };
           m.payload = payload;
-          if (payload && typeof payload === 'object' && 'buttons' in payload) m.buttons = b.buttons;
+          // naming buttons or selects replaces every component, as the manager does
+          if (payload && typeof payload === 'object' && ('buttons' in payload || 'selects' in payload)) { m.buttons = b.buttons; m.selects = b.selects; }
           return { ok: true, id: m.id };
         },
         remove: async (messageId) => {
@@ -650,6 +750,12 @@ function createMockHost(opts = {}) {
           const e = { buttonId: String(buttonId), fn };
           mock.discord.feedButtons.push(e);
           return unsubscribe(mock.discord.feedButtons, e);
+        },
+        onSelect: (selectId, fn) => {
+          if (typeof fn !== 'function' || !/^[a-z0-9][a-z0-9_-]{0,39}$/i.test(String(selectId))) return { ok: false, code: 'bad_select_id', reason: 'onSelect takes a select id and a function' };
+          const e = { selectId: String(selectId), fn };
+          mock.discord.feedSelects.push(e);
+          return unsubscribe(mock.discord.feedSelects, e);
         },
       };
     },
@@ -928,6 +1034,10 @@ function createMockHost(opts = {}) {
     fire(next ? 'discord:ready' : 'discord:gone', { reason: reason || (next ? 'connected' : 'disconnected'), at: Date.now() });
     return true;
   };
+  /** The owner adds or removes server emojis: the list `discord.guild.emojis()` answers from now on (`null` goes back to `opts`). */
+  mock.setDiscordEmojis = (list) => { mock.discord.emojis = Array.isArray(list) ? list.map((e) => ({ ...e })) : null; };
+  /** The bot's identity `{ id, name, avatarUrl? }` that `discord.bot()` answers while it is ready (`null` goes back to `opts`). */
+  mock.setDiscordBot = (b) => { mock.discord.bot = b && typeof b === 'object' ? { ...b } : null; };
   /**
    * Somebody deletes a feed message in Discord. Only a message this plugin sent is heard, once, as
    * `discord:messageDeleted` `{ channelId, messageId, feedId }`; answers whether it fired.
@@ -938,6 +1048,30 @@ function createMockHost(opts = {}) {
     m.removed = true;
     fire('discord:messageDeleted', { channelId: m.channel, messageId: m.id, feedId: m.feed });
     return true;
+  };
+  /**
+   * The owner saves the Server settings screen: `values` (keys as in `opts.serverSettings`) are merged in, or
+   * `null` takes the file away. `server:settingsChanged` `{ keys, at }` fires when a value changed; answers the keys.
+   */
+  mock.setServerSettings = (values) => {
+    const before = readSettings();
+    settingsFile = values === null ? null : { ...(settingsFile || {}), ...(values || {}) };
+    settingsTime = Date.now();
+    const after = readSettings();
+    if (!before.ok || !after.ok) return [];
+    const keys = Object.keys(after.settings).filter((k) => before.settings[k] !== after.settings[k]);
+    if (keys.length) fire('server:settingsChanged', { keys, at: settingsTime });
+    return keys;
+  };
+  /**
+   * A squad change the manager saw in the save: `kind` is 'joined', 'left', 'created' or 'disbanded', and
+   * `squad:<kind>` fires with `payload` plus `at`. Pass `without: ['squads.events']` to play an older manager.
+   */
+  mock.squadChange = (kind, payload) => {
+    if (!['joined', 'left', 'created', 'disbanded'].includes(kind)) throw new Error(`squadChange: no squad event '${kind}'`);
+    const e = { squadName: null, at: Date.now(), ...(payload || {}) };
+    fire(`squad:${kind}`, e);
+    return e;
   };
   /** Run every scheduled function once; an `after` timer is spent by it. */
   mock.runTimers = async () => {
@@ -984,6 +1118,35 @@ function createMockHost(opts = {}) {
     let result;
     for (const e of due) {
       try { result = await e.fn(interaction, { buttonId: parts[1], state: parts[2] || null, messageId }); } catch (error) { mock.errors.push({ where: `feed.onButton(${parts[1]})`, error }); }
+    }
+    return { handled: due.length > 0, interaction, result };
+  };
+  /**
+   * Somebody picking from a select menu: `customId` (a feed select's, or `<plugin id>:<select id>` on a menu the
+   * plugin built itself) or `{ messageId, selectId }`, and the `values` chosen. Runs the `feed.onSelect()` handlers
+   * the way the manager routes them. Answers `{ handled, interaction, result }`.
+   */
+  mock.chooseSelect = async (target, values, { userId = '100000000000000001', messageId: mid = null } = {}) => {
+    let customId = typeof target === 'string' ? target : null;
+    let messageId = mid;
+    if (!customId && target && typeof target === 'object') {
+      const m = mock.discord.feeds.find((x) => x.id === String(target.messageId) && !x.removed);
+      const s = m && (m.selects || []).find((x) => x.id === String(target.selectId));
+      if (!s) return { handled: false, interaction: null, result: undefined };
+      customId = s.customId; messageId = m.id;
+    }
+    const parts = String(customId).split(':');
+    const replies = [];
+    const answer = (kind) => async (p) => { replies.push({ kind, payload: p }); interaction.replied = true; };
+    const interaction = {
+      customId, values: (Array.isArray(values) ? values : [values]).map(String), user: { id: userId }, message: { id: messageId }, replied: false, replies,
+      isButton: () => false, isStringSelectMenu: () => true, reply: answer('reply'), update: answer('update'), deferUpdate: answer('deferUpdate'), deferReply: answer('deferReply'),
+    };
+    if (parts[0] !== id || parts.length < 2 || parts.length > 3) return { handled: false, interaction, result: undefined };
+    const due = mock.discord.feedSelects.filter((e) => e.selectId === parts[1]);
+    let result;
+    for (const e of due) {
+      try { result = await e.fn(interaction, { selectId: parts[1], state: parts[2] || null, values: interaction.values, messageId }); } catch (error) { mock.errors.push({ where: `feed.onSelect(${parts[1]})`, error }); }
     }
     return { handled: due.length > 0, interaction, result };
   };

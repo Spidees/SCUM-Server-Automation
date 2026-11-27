@@ -119,6 +119,11 @@ module.exports = {
       if (isSel && i.customId === D_PICK) return await answer(i, false);
     });
     if (panelFeed) panelFeed.onButton('open', (i) => answer(i, true));
+    // A manager with feed select menus routes the private menu as `commands-kits:pick`; an older one,
+    // and a menu opened before an update, still carries `ck:pick` and is answered above.
+    const pickFeed = panelFeed && typeof panelFeed.onSelect === 'function' ? panelFeed : null;
+    if (pickFeed) pickFeed.onSelect('pick', (i) => answer(i, false));
+    const pickId = pickFeed ? 'commands-kits:pick' : D_PICK;
 
     /** One press on the panel's button (`isBtn`) or one pick from its private menu. */
     async function answer(i, isBtn) {
@@ -174,7 +179,7 @@ module.exports = {
               value: (idx + '.' + packSig(pack, id)).slice(0, 100),
             };
           });
-          const menu = new B.StringSelectMenuBuilder().setCustomId(D_PICK).setPlaceholder(String(msgText('discordChoose', lang)).slice(0, 150)).addOptions(opts);
+          const menu = new B.StringSelectMenuBuilder().setCustomId(pickId).setPlaceholder(String(msgText('discordChoose', lang)).slice(0, 150)).addOptions(opts);
           return await i.reply({ content: msgText('discordPick', lang), components: [host.discord.row(menu)], ...EPHEMERAL });
         }
 

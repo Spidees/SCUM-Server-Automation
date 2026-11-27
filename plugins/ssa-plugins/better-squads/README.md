@@ -14,8 +14,10 @@ is online, where they are and how far away. Nobody outside the squad sees any of
   *"340 m NE of you."*
 - **Sectors and directions** use the same map calibration as the manager's live map, so they match
   what players see on their map.
-- **Squad joins and leaves** are found by checking the roster on a timer, only for squads with someone
-  online. A squad seen for the first time is only recorded, so a restart never floods anyone.
+- **Squad joins and leaves** come from the manager, which compares every squad in the save every 30
+  seconds. On an older manager that does not report them, the plugin checks the roster on a timer
+  itself, only for squads with someone online. Either way a squad seen for the first time is only
+  recorded, so a restart never floods anyone.
 - **Volume is capped:** above a set number of recipients a reader-relative line is sent once to
   everyone, and a per-minute ceiling stops any burst. Each limit has its own switch.
 - **Everything is logged:** every alert, command and admin action is a row in the Activity screen, with
@@ -82,7 +84,8 @@ The plugin's own switch is beside *Save* on every screen.
 - *Reached nobody* in the header counts alerts that were sent but delivered to no one. *Held back*
   counts the ones quiet hours, a cooldown or the ceiling kept from somebody who would have heard them.
 - The squad score is the manager's own: choose what counts under *Settings → Leaderboards*.
-- *Joined squad* and *Left squad* are read from the saved roster, so they arrive after the game saves.
+- *Joined squad* and *Left squad* are read from the saved roster, so they arrive after the game saves
+  (and up to 30 seconds after that). A leave is told to the squad only while one of its members is online.
   With the plugin switched off the roster check does not run and the command word is free.
 - Players who are not in a squad generate no alerts. Quiet hours use the server's clock.
 - Every setting can be written with the server stopped. Only the counters, the squad list and the log
