@@ -59,7 +59,9 @@ module.exports = {
     });
     // A message deleted in Discord should come back on its next refresh, not ten minutes later, so
     // the bot's own delete event drops what was remembered about it. Attached once, when the bot is
-    // up, and taken off again when the plugin unloads.
+    // up, and taken off again when the plugin unloads. It listens on the bot itself: the host's
+    // `discord:messageDeleted` only knows messages it sent since the manager started, and a live
+    // message is posted once and then edited across restarts.
     let deleteWatch = null;
     function watchDeletes() {
       if (deleteWatch) return;
