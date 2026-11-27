@@ -563,6 +563,7 @@ function createMockHost(opts = {}) {
     'players.onLeave': (fn) => on('player:leave', fn, false),
     'players.signals': signals(mock.signals, /^\d{5,20}$/, 'bad_steam_id'),
     'squads.signals': signals(mock.squadSignals, /^[1-9]\d{0,11}$/, 'bad_squad_id'),
+    'squads.events': Object.freeze(['squad:joined', 'squad:left', 'squad:created', 'squad:disbanded']),
 
     'items.name': (code) => ((opts.items || {})[code] || String(code)),
     'items.image': () => null,
@@ -982,6 +983,16 @@ function createMockHost(opts = {}) {
     const keys = Object.keys(after.settings).filter((k) => before.settings[k] !== after.settings[k]);
     if (keys.length) fire('server:settingsChanged', { keys, at: settingsTime });
     return keys;
+  };
+  /**
+   * A squad change the manager saw in the save: `kind` is 'joined', 'left', 'created' or 'disbanded', and
+   * `squad:<kind>` fires with `payload` plus `at`. Pass `without: ['squads.events']` to play an older manager.
+   */
+  mock.squadChange = (kind, payload) => {
+    if (!['joined', 'left', 'created', 'disbanded'].includes(kind)) throw new Error(`squadChange: no squad event '${kind}'`);
+    const e = { squadName: null, at: Date.now(), ...(payload || {}) };
+    fire(`squad:${kind}`, e);
+    return e;
   };
   /** Run every scheduled function once; an `after` timer is spent by it. */
   mock.runTimers = async () => {

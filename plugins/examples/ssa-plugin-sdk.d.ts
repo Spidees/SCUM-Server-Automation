@@ -302,6 +302,10 @@ export interface Host {
       defined(): PlayerSignalDef[];
       limits(): Record<string, number>;
     };
+    /** The squad event names this manager raises (`squad:joined`, `squad:left`, `squad:created`, `squad:disbanded`). Absent on an older manager, which never raises them: feature-detect the events with it.
+     * @since the release after 6.3.0
+     */
+    events: readonly PluginEvent[];
   };
 
   /** Game-code database — items AND vehicles/animals/zombies/NPCs by class code. Images are Premium.
@@ -5260,7 +5264,7 @@ export type ChatCommandStatus =
  * Every event the manager raises on the plugin bus. Two more names reach you that no list can hold:
  * `<yourId>:config` (your own config was saved, the payload is the new config; `config.onChange` is
  * the same thing) and anything another plugin `emit()`s as `<itsId>:<name>`. `service:back` and `service:gone` carry `{ name, provider, version }`.
- * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `discord:gone` the release after 6.3.0, `discord:messageDeleted` the release after 6.3.0, `discord:ready` the release after 6.3.0, `player:banned` the release after 6.3.0, `player:linked` the release after 6.3.0, `player:unbanned` the release after 6.3.0, `player:unlinked` the release after 6.3.0, `server:settingsChanged` the release after 6.3.0, `service:back` the release after 6.3.0, `service:gone` the release after 6.3.0.
+ * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `discord:gone` the release after 6.3.0, `discord:messageDeleted` the release after 6.3.0, `discord:ready` the release after 6.3.0, `player:banned` the release after 6.3.0, `player:linked` the release after 6.3.0, `player:unbanned` the release after 6.3.0, `player:unlinked` the release after 6.3.0, `server:settingsChanged` the release after 6.3.0, `service:back` the release after 6.3.0, `service:gone` the release after 6.3.0, `squad:created` the release after 6.3.0, `squad:disbanded` the release after 6.3.0, `squad:joined` the release after 6.3.0, `squad:left` the release after 6.3.0.
  */
 export type PluginEvent =
   | 'server:online' | 'server:offline' | 'server:starting' | 'server:loading' | 'server:stopping'
@@ -5270,7 +5274,13 @@ export type PluginEvent =
   | 'backup:started' | 'backup:completed' | 'backup:failed' | 'backup:restored'
   | 'kill' | 'economy' | 'player:join' | 'player:leave' | 'player:chat' | 'player:intel' | 'raid:alert'
   | 'player:linked' | 'player:unlinked' | 'player:banned' | 'player:unbanned' | 'service:back' | 'service:gone'
-  | 'discord:ready' | 'discord:gone' | 'discord:messageDeleted' | 'server:settingsChanged';
+  | 'discord:ready' | 'discord:gone' | 'discord:messageDeleted' | 'server:settingsChanged'
+  | 'squad:joined' | 'squad:left' | 'squad:created' | 'squad:disbanded';
+
+/** `squad:joined` / `squad:left`: one player's squad membership changed between two reads of the save, at most 30 s apart. A switch is `left` then `joined`. */
+export interface SquadMemberEvent { steamId: string; squadId: number; squadName: string | null; at: number }
+/** `squad:created` / `squad:disbanded`: a squad id appeared in or vanished from the save between two reads; `members` are its Steam ids at that read. */
+export interface SquadLifeEvent { squadId: number; squadName: string | null; members: string[]; at: number }
 
 /** `discord:ready` / `discord:gone`: the bot's connection changed and held for a few seconds, so a quick resume says nothing. */
 export interface DiscordLifeEvent { reason: 'connected' | 'reconnected' | 'disconnected' | 'stopped'; at: number }

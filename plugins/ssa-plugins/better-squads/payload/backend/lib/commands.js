@@ -13,7 +13,7 @@ module.exports = {
     } = deps;
 
     // ── squad roster changes ─────────────────────────────────────────────────
-    // There is no event for "joined/left a squad", so diff the membership of squads that have
+    // The fallback for a manager with no squad events: diff the membership of squads that have
     // someone online. Only those: polling every squad on a big server would be pointless work.
 
     const ROSTER_TTL_MS = 15 * 60 * 1000;
@@ -73,8 +73,44 @@ module.exports = {
         for (const [id, snap] of shared.rosters) if (stamp - snap.at > ROSTER_TTL_MS) shared.rosters.delete(id);
       } catch (e) { host.logger.debug(`roster poll: ${e && e.message}`); }
     }
-    // `rosterTimer` holds the STOP function of the running poll. `wire()` clears `offs` before it
-    // calls this, which stops the old one; stopping it here as well covers any other caller.
+    // ── the manager's squad events, which replace the poll above where the manager has them ──
+    // The manager diffs the whole save on its own cadence and raises `squad:joined` / `squad:left`.
+    // An older manager has no `host.squads.events`, and there the poll stays.
+    const EVENTS_MS = 30 * 1000;   // the manager's cadence, shown as the status line's interval
+    // An online member still in `squadId`, other than `skip`: the line about a leaver goes through them.
+    function anchorIn(squadId, skip) {
+      const handled = new Set([String(skip)]);
+      for (const sid of onlineIndex().keys()) {
+        if (handled.has(sid)) continue;
+        const sq = squadOf(sid, true);
+        if (!sq) { handled.add(sid); continue; }
+        sq.members.forEach((m) => handled.add(m.steamId));
+        if (Number(sq.id) === Number(squadId)) return { sq, sid };
+      }
+      return null;
+    }
+    function onJoined(ev) {
+      if (!ev || !ev.steamId) return;
+      shared.rosterLast = Date.now();
+      const sid = String(ev.steamId);
+      squadCache.delete(sid);
+      const sq = squadOf(sid, true);
+      if (sq) sq.members.forEach((m) => squadCache.delete(m.steamId));
+      announce('squadJoin', sid, { player: displayName(sid) });
+    }
+    function onLeft(ev) {
+      if (!ev || !ev.steamId) return;
+      shared.rosterLast = Date.now();
+      const sid = String(ev.steamId);
+      squadCache.delete(sid);
+      const hit = anchorIn(ev.squadId, sid);
+      if (!hit) return;   // nobody of that squad is online to read it
+      hit.sq.members.forEach((m) => squadCache.delete(m.steamId));
+      announce('squadLeave', hit.sid, { player: displayName(sid) }, null, sid);
+    }
+
+    // `rosterTimer` holds the STOP function of the running poll or subscription. `wire()` clears `offs`
+    // before it calls this, which stops the old one; stopping it here as well covers any other caller.
     function startRosterPoll() {
       if (shared.rosterTimer) { shared.rosterTimer(); shared.rosterTimer = null; }
       const c = cfg();
@@ -83,7 +119,19 @@ module.exports = {
       // The master switch too: with the plugin off, every sweep read the save for nothing, because
       // each line it found was then dropped by `announce`. A change of config re-wires this.
       if (!anyOn || !c.enabled) return;
-      const stop = every(secs * 1000, pollRosters);
+      let stop;
+      const names = (host.squads && host.squads.events) || [];
+      const hasEvents = Array.isArray(names) && names.includes('squad:joined') && names.includes('squad:left');
+      if (hasEvents) {
+        const subs = [host.events.on('squad:joined', onJoined), host.events.on('squad:left', onLeft)];
+        stop = () => subs.forEach((off) => { if (typeof off === 'function') off(); });
+        shared.rosterVia = 'events';
+        shared.rosterEveryMs = EVENTS_MS;
+      } else {
+        stop = every(secs * 1000, pollRosters);
+        shared.rosterVia = 'poll';
+        shared.rosterEveryMs = secs * 1000;
+      }
       shared.rosterTimer = stop;
       offs.push(() => { stop(); if (shared.rosterTimer === stop) shared.rosterTimer = null; });
     }
