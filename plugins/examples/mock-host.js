@@ -284,6 +284,7 @@ function createMockHost(opts = {}) {
   const st = {
     config: { ...(opts.config || shipped || {}) },
     store: new Map(Object.entries(opts.store || {})),
+    credentials: new Map(Object.entries(opts.credentials || {}).filter(([, v]) => typeof v === 'string' && v !== '')),
     storeVersion: Number(opts.storeVersion) || 0,
     online: (opts.online || []).map((p) => ({ steamId: String(p.steamId), name: String(p.name || '') })),
     playerLangs: { ...(opts.playerLangs || {}) },
@@ -456,6 +457,10 @@ function createMockHost(opts = {}) {
       return next;
     },
     'config.onChange': (fn) => on(`${id}:config`, fn, false),
+
+    // What the owner typed into a `credential` field: never in config.json, read back only by this plugin.
+    'credentials.get': (name) => (st.credentials.has(String(name)) ? st.credentials.get(String(name)) : null),
+    'credentials.has': (name) => st.credentials.has(String(name)),
 
     'store.get': (k, dflt) => (st.store.has(String(k)) ? st.store.get(String(k)) : (dflt === undefined ? null : dflt)),
     'store.set': (k, v) => { st.store.set(String(k), v); return v; },
@@ -780,6 +785,11 @@ function createMockHost(opts = {}) {
   mock.service = (name) => st.providedServices.get(String(name)) || null;
   mock.config = () => JSON.parse(JSON.stringify(st.config));
   mock.store = () => Object.fromEntries(st.store);
+  // The owner pressing Replace (a string) or Clear (null) on a credential field.
+  mock.setCredential = (name, value) => {
+    if (typeof value === 'string' && value !== '') st.credentials.set(String(name), value);
+    else st.credentials.delete(String(name));
+  };
   /**
    * Call one of the plugin's HTTP routes. `scope` is 'admin' (default, `routes.*`), 'public' or
    * 'player'. Answers `{ status, body }`.

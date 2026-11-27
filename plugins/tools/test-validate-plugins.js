@@ -180,6 +180,10 @@ const cases = [
     fs.mkdirSync(P(d, 'dist')); const f = P(d, 'dist', `${ID}-${readJson(P(d, 'plugin.json')).version}.zip`);
     writeZip(f, packOf(d)); const b = fs.readFileSync(f); b[40] ^= 0xff; fs.writeFileSync(f, b);
   }, 1, 'cannot be read'],
+  ['a credential field passes', (d) => manifest(d, (m) => { m.settings = { fields: [{ key: 'apiKey', type: 'credential', label: 'API key', maxLength: 200 }] }; }), 0, 'valid: 1 plugin(s)'],
+  ['a credential with a default', (d) => manifest(d, (m) => { m.settings = { fields: [{ key: 'apiKey', type: 'credential', label: 'API key', default: 'example-value' }] }; }), 1, 'takes no default'],
+  ['a credential longer than the cap', (d) => manifest(d, (m) => { m.settings = { fields: [{ key: 'apiKey', type: 'credential', label: 'API key', maxLength: 5000 }] }; }), 1, '1 to 4096 characters'],
+  ['a field shown by a credential', (d) => manifest(d, (m) => { m.settings = { fields: [{ key: 'apiKey', type: 'credential', label: 'API key' }, { key: 'mode', type: 'text', label: 'Mode', showIf: { key: 'apiKey', equals: 'x' } }] }; }), 1, 'depends on a credential'],
 ];
 
 let failed = 0;

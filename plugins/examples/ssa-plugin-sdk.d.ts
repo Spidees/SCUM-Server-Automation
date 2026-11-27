@@ -90,7 +90,7 @@ export interface Host {
    * before you use one that is newer than your `minManagerVersion`: `if (host.time && host.time.isOpen)`.
    * @since 5.0.3
    */
-  info: { id: string; dir: string; libDir: string; dataDir: string; version: string; apiVersion: number };
+  info: { id: string; dir: string; libDir: string; dataDir: string; version: string; apiVersion: number }; /** @since the release after 6.3.0 */ credentials?: { get(name: string): string | null; has(name: string): boolean };
 
   /** @since 5.0.3 */
   logger: { info(m: string): void; warn(m: string): void; error(m: string): void; debug(m: string): void };

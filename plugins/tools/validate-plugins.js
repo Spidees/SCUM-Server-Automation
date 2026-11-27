@@ -495,7 +495,8 @@ function checkNet(r, man) {
 }
 
 // The settings form the manager draws for a plugin: the same shape rules the manager refuses at install.
-const FIELD_KINDS = ['text', 'multiline', 'number', 'toggle', 'select', 'multiselect', 'list', 'player', 'item', 'channel', 'role', 'timeWindow', 'colour'];
+const FIELD_KINDS = ['text', 'multiline', 'number', 'toggle', 'select', 'multiselect', 'list', 'player', 'item', 'channel', 'role', 'timeWindow', 'colour', 'credential'];
+const CREDENTIAL_CAP = 4096;
 const FIELD_KEY = /^[A-Za-z_$][\w$-]*(\.[A-Za-z_$][\w$-]*)*$/;
 const FIELDS_MAX = 200;
 function checkSettings(r, man) {
@@ -512,6 +513,13 @@ function checkSettings(r, man) {
     if (!FIELD_KINDS.includes(f.type)) r.err(`${at} ("${f.key}") uses a field kind the manager does not know; use one of ${FIELD_KINDS.join(', ')}`);
     if (seen.has(f.key)) r.err(`${at} repeats the key "${f.key}"`);
     seen.add(f.key);
+    if (f.type === 'credential') {
+      if (f.default !== undefined) r.err(`${at} ("${f.key}") is a credential, which takes no default`);
+      if (f.maxLength !== undefined && !(Number.isInteger(f.maxLength) && f.maxLength >= 1 && f.maxLength <= CREDENTIAL_CAP)) r.err(`${at} ("${f.key}") allows 1 to ${CREDENTIAL_CAP} characters at most`);
+    }
+  });
+  s.fields.forEach((f, i) => {
+    if (isObj(f) && isObj(f.showIf) && s.fields.some((x) => isObj(x) && x.type === 'credential' && x.key === f.showIf.key)) r.err(`"settings" field ${i + 1} ("${f.key}") depends on a credential, whose value the form never holds`);
   });
 }
 
