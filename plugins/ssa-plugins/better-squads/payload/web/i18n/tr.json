@@ -340,6 +340,8 @@
   "pl.better-squads.live.roster": "Ekibe katılma ve ayrılma denetimi",
   "pl.better-squads.live.rosteroff": "Çalışmıyor: iki ekip uyarısı da kapalı",
   "pl.better-squads.live.rosterlast": "Her {s} sn, son: {ago}, {n} ekip izleniyor",
+  "pl.better-squads.live.rosterevents": "Ekip değişikliklerini anında izler, son değişiklik: {ago}, {n} ekip izleniyor",
+  "pl.better-squads.live.rostereventswait": "Ekip değişikliklerini anında izler, henüz değişiklik yok",
   "pl.better-squads.live.rosterwait": "Her {s} sn, ilk denetim bekleniyor",
   "pl.better-squads.live.positions": "Konumlar",
   "pl.better-squads.live.membership": "Ekip üyeliği",

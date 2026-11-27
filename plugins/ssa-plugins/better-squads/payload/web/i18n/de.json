@@ -340,6 +340,8 @@
   "pl.better-squads.live.roster": "Prüfung auf Squad-Beitritt und -Austritt",
   "pl.better-squads.live.rosteroff": "Läuft nicht: beide Squad-Meldungen sind aus",
   "pl.better-squads.live.rosterlast": "Alle {s}s, zuletzt {ago}, {n} Squads beobachtet",
+  "pl.better-squads.live.rosterevents": "Folgt Squad-Änderungen, sobald sie passieren, letzte Änderung {ago}, {n} Squads beobachtet",
+  "pl.better-squads.live.rostereventswait": "Folgt Squad-Änderungen, sobald sie passieren, noch keine Änderung",
   "pl.better-squads.live.rosterwait": "Alle {s}s, erste Prüfung steht aus",
   "pl.better-squads.live.positions": "Positionen",
   "pl.better-squads.live.membership": "Squad-Zugehörigkeit",

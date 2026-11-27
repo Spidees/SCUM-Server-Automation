@@ -340,6 +340,8 @@
   "pl.better-squads.live.roster": "Controllo di entrate e uscite dalla squadra",
   "pl.better-squads.live.rosteroff": "Fermo: entrambi gli avvisi di squadra sono disattivati",
   "pl.better-squads.live.rosterlast": "Ogni {s} s, ultimo {ago}, {n} squadre seguite",
+  "pl.better-squads.live.rosterevents": "Segue i cambi delle squadre appena avvengono, ultimo cambio {ago}, {n} squadre seguite",
+  "pl.better-squads.live.rostereventswait": "Segue i cambi delle squadre appena avvengono, nessun cambio finora",
   "pl.better-squads.live.rosterwait": "Ogni {s} s, primo controllo in attesa",
   "pl.better-squads.live.positions": "Posizioni",
   "pl.better-squads.live.membership": "Composizione delle squadre",

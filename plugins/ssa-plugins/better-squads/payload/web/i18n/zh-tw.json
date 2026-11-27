@@ -340,6 +340,8 @@
   "pl.better-squads.live.roster": "加入與離開小隊檢查",
   "pl.better-squads.live.rosteroff": "未執行：兩個小隊提醒都已關閉",
   "pl.better-squads.live.rosterlast": "每 {s} 秒，上次 {ago}，監看 {n} 個小隊",
+  "pl.better-squads.live.rosterevents": "即時追蹤小隊變動，上次變動 {ago}，監看 {n} 個小隊",
+  "pl.better-squads.live.rostereventswait": "即時追蹤小隊變動，尚無變動",
   "pl.better-squads.live.rosterwait": "每 {s} 秒，等待首次檢查",
   "pl.better-squads.live.positions": "位置",
   "pl.better-squads.live.membership": "小隊成員",

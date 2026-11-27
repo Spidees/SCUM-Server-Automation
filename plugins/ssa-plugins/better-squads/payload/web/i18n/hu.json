@@ -340,6 +340,8 @@
   "pl.better-squads.live.roster": "Osztagba belépés és kilépés ellenőrzése",
   "pl.better-squads.live.rosteroff": "Nem fut: mindkét osztagriasztás ki van kapcsolva",
   "pl.better-squads.live.rosterlast": "{s} mp-enként, utoljára {ago}, {n} osztag figyelve",
+  "pl.better-squads.live.rosterevents": "Követi az osztagok változásait, amint megtörténnek, utolsó változás {ago}, {n} osztag figyelve",
+  "pl.better-squads.live.rostereventswait": "Követi az osztagok változásait, amint megtörténnek, még nem volt változás",
   "pl.better-squads.live.rosterwait": "{s} mp-enként, az első ellenőrzés még hátravan",
   "pl.better-squads.live.positions": "Pozíciók",
   "pl.better-squads.live.membership": "Osztagtagság",

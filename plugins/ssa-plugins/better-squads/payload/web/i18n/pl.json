@@ -342,6 +342,8 @@
   "pl.better-squads.live.roster": "Sprawdzanie dołączeń i odejść z drużyn",
   "pl.better-squads.live.rosteroff": "Nie działa: oba powiadomienia o drużynie są wyłączone",
   "pl.better-squads.live.rosterlast": "Co {s}s, ostatnio {ago}, obserwowane drużyny: {n}",
+  "pl.better-squads.live.rosterevents": "Śledzi zmiany w drużynach na bieżąco, ostatnia zmiana {ago}, obserwowane drużyny: {n}",
+  "pl.better-squads.live.rostereventswait": "Śledzi zmiany w drużynach na bieżąco, na razie bez zmian",
   "pl.better-squads.live.rosterwait": "Co {s}s, pierwsze sprawdzenie w toku",
   "pl.better-squads.live.positions": "Pozycje",
   "pl.better-squads.live.membership": "Skład drużyn",

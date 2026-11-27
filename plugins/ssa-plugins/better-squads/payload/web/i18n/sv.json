@@ -340,6 +340,8 @@
   "pl.better-squads.live.roster": "Kontroll av gick med och lämnade squad",
   "pl.better-squads.live.rosteroff": "Körs inte: båda squadvarningarna är av",
   "pl.better-squads.live.rosterlast": "Var {s}s, senast {ago}, {n} squads bevakas",
+  "pl.better-squads.live.rosterevents": "Följer squad-ändringar när de sker, senaste ändring {ago}, {n} squads bevakas",
+  "pl.better-squads.live.rostereventswait": "Följer squad-ändringar när de sker, ingen ändring än",
   "pl.better-squads.live.rosterwait": "Var {s}s, första kontrollen väntar",
   "pl.better-squads.live.positions": "Positioner",
   "pl.better-squads.live.membership": "Squadmedlemskap",

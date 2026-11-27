@@ -932,7 +932,10 @@
       var ro = n.roster || {};
       box.appendChild(liveRow(T('pl.better-squads.live.roster', 'Joined and left squad check'),
         !ro.running ? T('pl.better-squads.live.rosteroff', 'Not running: both squad alerts are off')
-          : (ro.last ? T('pl.better-squads.live.rosterlast', 'Every {s}s, last {ago}, {n} squads watched', { s: ro.every, ago: agoS(ro.last), n: ro.watched || 0 })
+          : ro.via === 'events' ? (ro.last
+            ? T('pl.better-squads.live.rosterevents', 'Follows squad changes as they happen, last change {ago}, {n} squads watched', { ago: agoS(ro.last), n: ro.watched || 0 })
+            : T('pl.better-squads.live.rostereventswait', 'Follows squad changes as they happen, no change yet'))
+          : (ro.last ?T('pl.better-squads.live.rosterlast', 'Every {s}s, last {ago}, {n} squads watched', { s: ro.every, ago: agoS(ro.last), n: ro.watched || 0 })
             : T('pl.better-squads.live.rosterwait', 'Every {s}s, first check pending', { s: ro.every })),
         ro.running ? 'ok' : 'off'));
       var lr = n.liveReads || {};

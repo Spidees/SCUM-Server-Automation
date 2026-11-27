@@ -342,6 +342,8 @@
   "pl.better-squads.live.roster": "Проверка вступлений и выходов из отрядов",
   "pl.better-squads.live.rosteroff": "Не работает: оба оповещения об отряде выключены",
   "pl.better-squads.live.rosterlast": "Каждые {s} с, последняя {ago}, отрядов под наблюдением: {n}",
+  "pl.better-squads.live.rosterevents": "Следит за изменениями отрядов сразу, как они происходят, последнее изменение {ago}, отрядов под наблюдением: {n}",
+  "pl.better-squads.live.rostereventswait": "Следит за изменениями отрядов сразу, как они происходят, пока без изменений",
   "pl.better-squads.live.rosterwait": "Каждые {s} с, первая проверка ещё впереди",
   "pl.better-squads.live.positions": "Позиции",
   "pl.better-squads.live.membership": "Состав отрядов",

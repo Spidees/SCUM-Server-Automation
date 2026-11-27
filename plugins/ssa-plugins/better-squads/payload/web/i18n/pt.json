@@ -340,6 +340,8 @@
   "pl.better-squads.live.roster": "Verificação de entradas e saídas do esquadrão",
   "pl.better-squads.live.rosteroff": "Parada: os dois alertas de esquadrão estão desligados",
   "pl.better-squads.live.rosterlast": "A cada {s}s, última {ago}, {n} esquadrões observados",
+  "pl.better-squads.live.rosterevents": "Acompanha as mudanças de esquadrão assim que acontecem, última mudança {ago}, {n} esquadrões observados",
+  "pl.better-squads.live.rostereventswait": "Acompanha as mudanças de esquadrão assim que acontecem, ainda sem mudanças",
   "pl.better-squads.live.rosterwait": "A cada {s}s, primeira verificação pendente",
   "pl.better-squads.live.positions": "Posições",
   "pl.better-squads.live.membership": "Composição dos esquadrões",

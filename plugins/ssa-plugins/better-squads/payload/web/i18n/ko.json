@@ -340,6 +340,8 @@
   "pl.better-squads.live.roster": "스쿼드 가입·탈퇴 확인",
   "pl.better-squads.live.rosteroff": "실행 안 함: 스쿼드 알림 두 개가 모두 꺼짐",
   "pl.better-squads.live.rosterlast": "{s}초마다, 마지막 {ago}, 스쿼드 {n}개 감시 중",
+  "pl.better-squads.live.rosterevents": "스쿼드 변경이 생기는 즉시 반영, 마지막 변경 {ago}, 스쿼드 {n}개 감시 중",
+  "pl.better-squads.live.rostereventswait": "스쿼드 변경이 생기는 즉시 반영, 아직 변경 없음",
   "pl.better-squads.live.rosterwait": "{s}초마다, 첫 확인 대기 중",
   "pl.better-squads.live.positions": "위치",
   "pl.better-squads.live.membership": "스쿼드 구성원",

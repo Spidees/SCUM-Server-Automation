@@ -340,6 +340,8 @@
   "pl.better-squads.live.roster": "Έλεγχος εισόδου και αποχώρησης από ομάδα",
   "pl.better-squads.live.rosteroff": "Δεν τρέχει: και οι δύο ειδοποιήσεις ομάδας είναι κλειστές",
   "pl.better-squads.live.rosterlast": "Κάθε {s}s, τελευταία {ago}, {n} ομάδες υπό παρακολούθηση",
+  "pl.better-squads.live.rosterevents": "Παρακολουθεί τις αλλαγές των ομάδων τη στιγμή που γίνονται, τελευταία αλλαγή {ago}, {n} ομάδες υπό παρακολούθηση",
+  "pl.better-squads.live.rostereventswait": "Παρακολουθεί τις αλλαγές των ομάδων τη στιγμή που γίνονται, καμία αλλαγή ακόμα",
   "pl.better-squads.live.rosterwait": "Κάθε {s}s, ο πρώτος έλεγχος εκκρεμεί",
   "pl.better-squads.live.positions": "Θέσεις",
   "pl.better-squads.live.membership": "Σύνθεση ομάδων",

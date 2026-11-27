@@ -340,6 +340,8 @@
   "pl.better-squads.live.roster": "Ryhmään liittymisen ja lähtemisen tarkistus",
   "pl.better-squads.live.rosteroff": "Ei käynnissä: molemmat ryhmäilmoitukset ovat pois",
   "pl.better-squads.live.rosterlast": "{s}s välein, viimeksi {ago}, {n} ryhmää seurannassa",
+  "pl.better-squads.live.rosterevents": "Seuraa ryhmien muutoksia heti niiden tapahtuessa, viimeisin muutos {ago}, {n} ryhmää seurannassa",
+  "pl.better-squads.live.rostereventswait": "Seuraa ryhmien muutoksia heti niiden tapahtuessa, ei vielä muutoksia",
   "pl.better-squads.live.rosterwait": "{s}s välein, ensimmäinen tarkistus odottaa",
   "pl.better-squads.live.positions": "Sijainnit",
   "pl.better-squads.live.membership": "Ryhmäjäsenyys",

@@ -342,6 +342,8 @@
   "pl.better-squads.live.roster": "Перевірка приєднання до загону та виходу з нього",
   "pl.better-squads.live.rosteroff": "Не працює: обидва сповіщення загону вимкнено",
   "pl.better-squads.live.rosterlast": "Кожні {s} с, остання {ago}, під наглядом загонів: {n}",
+  "pl.better-squads.live.rosterevents": "Стежить за змінами загонів одразу, як вони стаються, остання зміна {ago}, під наглядом загонів: {n}",
+  "pl.better-squads.live.rostereventswait": "Стежить за змінами загонів одразу, як вони стаються, поки без змін",
   "pl.better-squads.live.rosterwait": "Кожні {s} с, перша перевірка ще попереду",
   "pl.better-squads.live.positions": "Позиції",
   "pl.better-squads.live.membership": "Склад загонів",

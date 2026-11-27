@@ -340,6 +340,8 @@
   "pl.better-squads.live.roster": "Vérification des arrivées et départs d'escouade",
   "pl.better-squads.live.rosteroff": "À l'arrêt : les deux alertes d'escouade sont désactivées",
   "pl.better-squads.live.rosterlast": "Toutes les {s} s, dernière {ago}, {n} escouades suivies",
+  "pl.better-squads.live.rosterevents": "Suit les changements d’escouade dès qu’ils arrivent, dernier changement {ago}, {n} escouades suivies",
+  "pl.better-squads.live.rostereventswait": "Suit les changements d’escouade dès qu’ils arrivent, aucun changement pour l’instant",
   "pl.better-squads.live.rosterwait": "Toutes les {s} s, première vérification en attente",
   "pl.better-squads.live.positions": "Positions",
   "pl.better-squads.live.membership": "Composition des escouades",

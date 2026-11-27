@@ -340,6 +340,8 @@
   "pl.better-squads.live.roster": "ตรวจการเข้าและออกจากหมู่รบ",
   "pl.better-squads.live.rosteroff": "ไม่ได้ทำงาน: การแจ้งเตือนหมู่รบทั้งสองปิดอยู่",
   "pl.better-squads.live.rosterlast": "ทุก {s} วินาที ล่าสุด {ago} เฝ้าดู {n} หมู่รบ",
+  "pl.better-squads.live.rosterevents": "ติดตามการเปลี่ยนแปลงของหมู่รบทันทีที่เกิดขึ้น เปลี่ยนล่าสุด {ago} เฝ้าดู {n} หมู่รบ",
+  "pl.better-squads.live.rostereventswait": "ติดตามการเปลี่ยนแปลงของหมู่รบทันทีที่เกิดขึ้น ยังไม่มีการเปลี่ยนแปลง",
   "pl.better-squads.live.rosterwait": "ทุก {s} วินาที รอการตรวจครั้งแรก",
   "pl.better-squads.live.positions": "ตำแหน่ง",
   "pl.better-squads.live.membership": "สมาชิกหมู่รบ",
