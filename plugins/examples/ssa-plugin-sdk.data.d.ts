@@ -31,8 +31,45 @@ declare module './ssa-plugin-sdk' {
 
   /** `send()` answers `off` until a channel is picked, `gone` once the plugin is unloaded, or bot_off, no_channel, send_failed. */
   export type DiscordFeedResult =
-    | { ok: true; id: string; channel(): string | null; send(payload: string | Record<string, any>): Promise<{ ok: true; id: string | null } | { ok: false; code: string; reason: string }> }
+    | ({ ok: true; id: string; channel(): string | null; send(payload: string | Record<string, any> | DiscordFeedMessage): Promise<DiscordFeedSent> } & DiscordFeedButtons)
     | { ok: false; code: string; reason: string };
+
+  /** One button: `id` is 1-40 of letters, digits, `_ -`; `state` up to 40 of letters, digits, `_ . -`, handed back on a press.
+   * The custom id is `<plugin id>:<id>[:<state>]`, at most 100 characters. `label` at most 80; a label or an emoji is needed. */
+  export interface DiscordFeedButton {
+    id: string;
+    label?: string;
+    style?: 'primary' | 'secondary' | 'success' | 'danger';
+    emoji?: string | { id?: string; name?: string; animated?: boolean };
+    disabled?: boolean;
+    state?: string;
+  }
+
+  /** `buttons` is a flat list (cut into rows of 5, at most 25) or a list of at most 5 rows of at most 5.
+   * Refused with a `code`: too_many_buttons, too_many_rows, row_too_long, label_too_long, custom_id_too_long, duplicate_button,
+   * bad_button, bad_button_id, bad_state, bad_label, bad_style, bad_buttons, bad_payload. */
+  export interface DiscordFeedMessage {
+    text?: string;
+    embed?: any;
+    embeds?: any[];
+    buttons?: DiscordFeedButton[] | DiscordFeedButton[][];
+  }
+
+  /** `id` is the Discord message id, for `edit()` and `remove()`. */
+  export type DiscordFeedSent = { ok: true; id: string | null } | { ok: false; code: string; reason: string };
+
+  /** Members of a feed for its buttons and its own messages; they share the feed's 20 per minute and answer `off` alike.
+   */
+  export interface DiscordFeedButtons {
+    /** Replace the text, embed or buttons of a message this plugin sent (`buttons: []` takes them off). Another message: not_mine. */
+    edit(messageId: string, payload: DiscordFeedMessage | string | Record<string, any>): Promise<DiscordFeedSent>;
+    /** Delete a message this plugin sent; refused with not_mine, no_message, bad_message, remove_failed. */
+    remove(messageId: string): Promise<DiscordFeedSent>;
+    /** Handle a press of one of this plugin's buttons, also on a message posted before a restart. Acknowledge it
+     * (`i.reply`, `i.update`, `i.deferUpdate`) within 3 seconds: the host does not. Returns an unsubscribe function,
+     * or `{ ok: false, code: 'bad_button_id' }`. */
+    onButton(buttonId: string, fn: (i: any, ctx: { buttonId: string; state: string | null; messageId: string | null }) => any): (() => void) | { ok: false; code: string; reason: string };
+  }
 
   /** `host.notify`: call it with a type of your own (a manager type answers `core_type`), or register a kind of yours with `kind()`. */
   export interface HostNotify {

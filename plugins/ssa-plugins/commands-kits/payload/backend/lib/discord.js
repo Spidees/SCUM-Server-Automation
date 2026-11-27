@@ -65,11 +65,23 @@ module.exports = {
       ? `${Math.abs(Number(pack.cost.amount) || 0)} ${curWord(pack.cost.currency, lang)}`
       : msgText('discordFree', lang));
 
+    // A manager with plugin feeds lists the panel under Settings, Discord, Plugin feeds. A channel picked
+    // there wins; with none picked (or an older manager) the panel posts to this tab's channel as before.
+    // The feed's button is `commands-kits:open` and survives a restart; `ck:open` keeps old panels working.
+    const panelFeed = (() => {
+      if (typeof host.discord.feed !== 'function') return null;
+      try {
+        const f = host.discord.feed({ id: 'claim-panel', label: 'Kit claim panel', describe: 'The kit claim panel with its button.' });
+        return f && f.ok && typeof f.send === 'function' && typeof f.onButton === 'function' ? f : null;
+      } catch { return null; }
+    })();
+
     async function postPanel(channelId) {
       const c = cfg();
       const d = c.discord || {};
+      const feedChannel = panelFeed ? panelFeed.channel() : null;
       const chId = String(channelId || d.channelId || '');
-      if (!chId) return { ok: false, code: 'noChannel', error: 'no channel is set for the Discord panel' };
+      if (!chId && !feedChannel) return { ok: false, code: 'noChannel', error: 'no channel is set for the Discord panel' };
       if (!discordPacks(c).length) return { ok: false, code: 'noKits', error: 'no kit is marked "claimable from Discord" yet' };
       const B = host.discord.js;
       // Clamped. These come straight from owner config, and discord.js validates at the SETTER — an
@@ -82,28 +94,39 @@ module.exports = {
         .setTitle(cut(d.title || claimDefault(), 256))
         .setDescription(cut(d.description || 'Click below to claim a kit. It is delivered in game, exactly as if you had typed the command yourself.', 4096))
         .setColor(0xff6a1a);
+      const label = String(d.buttonLabel || claimDefault()).slice(0, 80);
+      if (feedChannel) {
+        const sent = await panelFeed.send({ embed: e, buttons: [{ id: 'open', label, style: 'success' }] });
+        if (sent && sent.ok) return { ok: true, via: 'feed', channelId: feedChannel, id: sent.id };
+        // A refusal (rate limit, bot off) is said as it is; only a feed with no channel falls back.
+        if (!sent || sent.code !== 'off') return { ok: false, code: 'postFailed', error: (sent && sent.reason) || 'the bot could not post the panel' };
+        if (!chId) return { ok: false, code: 'noChannel', error: 'no channel is set for the Discord panel' };
+      }
       const row = host.discord.row(
-        new B.ButtonBuilder().setCustomId(D_OPEN).setLabel(String(d.buttonLabel || claimDefault()).slice(0, 80)).setStyle(B.ButtonStyle.Success),
+        new B.ButtonBuilder().setCustomId(D_OPEN).setLabel(label).setStyle(B.ButtonStyle.Success),
       );
       const msg = await host.discord.send(chId, { embeds: [e], components: [row] });
       // `host.discord.send` RETURNS false rather than throwing, so "nothing happened" has to be
       // checked for — the panel would otherwise report a post that never existed.
       if (!msg) return { ok: false, code: 'postFailed', error: 'the bot could not post there (missing channel or permission)' };
-      return { ok: true };
+      return { ok: true, via: 'channel', channelId: chId };
     }
 
     host.discord.onInteraction(async (i) => {
+      const isBtn = !!(i && i.isButton && i.isButton());
+      const isSel = !!(i && i.isStringSelectMenu && i.isStringSelectMenu());
+      if (isBtn && i.customId === D_OPEN) return await answer(i, true);   // a panel posted before plugin feeds
+      if (isSel && i.customId === D_PICK) return await answer(i, false);
+    });
+    if (panelFeed) panelFeed.onButton('open', (i) => answer(i, true));
+
+    /** One press on the panel's button (`isBtn`) or one pick from its private menu. */
+    async function answer(i, isBtn) {
       // Every branch below `await`s before returning. `return somePromise()` inside a try does
       // NOT route its rejection through the catch — the function returns first and the rejection
       // escapes unhandled, which made the error handler at the bottom unreachable. The player then
       // saw Discord's own "This interaction failed" instead of the message written for them.
       try {
-        const isBtn = !!(i.isButton && i.isButton());
-        const isSel = !!(i.isStringSelectMenu && i.isStringSelectMenu());
-        if (!isBtn && !isSel) return;
-        if (isBtn && i.customId !== D_OPEN) return;                 // not ours
-        if (isSel && i.customId !== D_PICK) return;
-
         const c = cfg();
         const prof = host.players.linked(i.user.id);
         if (!prof || !prof.steamId) {
@@ -193,7 +216,7 @@ module.exports = {
         host.logger.error('discord interaction: ' + e.message);
         try { if (i && !i.replied && i.reply) await i.reply({ content: msgText('discordError', i ? discordLang(i) : null), ...EPHEMERAL }); } catch (x) { /* nothing left to say */ }
       }
-    });
+    }
 
     // ── admin API ─────────────────────────────────────────────────────────────────
     host.routes.post('/post-panel', async (req, res) => {

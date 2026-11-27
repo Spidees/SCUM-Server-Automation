@@ -116,6 +116,10 @@ position (`{location}`, `{x}`, `{saved_x}`) and command arguments (`{args}`, `{a
   does not change what arrives.
 - **The item picker stays open.** Pick as many as you like in one go, with the quantity in the
   picker's own footer, and press Done.
+- **The Discord claim panel can have its own feed channel.** On a manager with plugin feeds it is
+  listed as *Kit claim panel* under Settings, Discord, Plugin feeds. A channel picked there is where
+  the panel is posted; with none picked it goes to the channel on this tab, as before. Panels you
+  posted earlier keep working.
 - **Each player reads the server in their own language**, chosen with **/lang** in game, on the Field
   Console or on Discord. A language tab left empty sends the Default text, and the built-in messages
   and the shipped replies arrive translated until you change them.
