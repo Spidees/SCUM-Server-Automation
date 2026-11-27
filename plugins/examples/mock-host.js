@@ -252,6 +252,7 @@ function inRange(version, range) {
  *   items        game names for `items.name()`: `{ Weapon_M1911: 'M1911' }`
  *   serverRunning  what `server.isRunning()` answers (default false)
  *   admins       what `server.admins()` answers: `[{ steamId, flags: [] }]` (default none), or `null` for an unreadable file
+ *   serverSettings  `server.settings` values: `{ 'scum.MaxAllowedNPCs': 60 }` or `{ 'World||scum.X': 1 }`; `null` = no file yet
  *   bridgeOnline what `bridge.available()` answers (default true)
  *   commands     what the game answers to `server.command()`: a function `(cmd, opts) => answer`, or
  *                `{ SpawnItem: answer }` by the command's first word, where an answer may be a function
@@ -262,8 +263,7 @@ function inRange(version, range) {
  *   services     other plugins' services for `consume()`: `{ name: api }`; `serviceVersions` `{ name: '1.2.0' }` (default 1.0.0)
  *   without      documented names to take away, as an older manager lacks them
  *   extend       stand-ins for documented names: `{ 'db.scum.available': () => true }`
- *   typings      another copy of ssa-plugin-sdk.d.ts
- *   verbose      print the plugin's log lines as they happen
+ *   typings      another copy of ssa-plugin-sdk.d.ts; `verbose` prints the plugin's log lines as they happen
  */
 
 // A feed payload's `buttons` checked as the manager does (5 a row, 5 rows, labels up to 80), flattened.
@@ -413,6 +413,20 @@ function createMockHost(opts = {}) {
   const health = () => (opts.bridgeOnline === false
     ? { available: false, licensed: false, players: 0, error: 'bridge_off' }
     : { available: true, licensed: true, players: st.online.length, version: 'mock' });
+  // The settings file as the manager reads it: bare keys, their sections, passwords withheld by name.
+  let settingsFile = opts.serverSettings === undefined ? {} : opts.serverSettings;
+  let settingsTime = Date.now();
+  const readSettings = () => {
+    if (!settingsFile) return { ok: false, code: 'no_file', reason: 'ServerSettings.ini does not exist yet. Start the server once.' };
+    const settings = {}; const sections = {}; const withheld = [];
+    for (const [k, v] of Object.entries(settingsFile)) {
+      const bare = k.split('||').pop();
+      if (/password/i.test(bare)) { withheld.push(bare); continue; }
+      settings[bare] = v;
+      sections[bare] = k.includes('||') ? k.split('||')[0] : 'General';
+    }
+    return { ok: true, settings, sections, withheld, modifiedAt: settingsTime, readAt: Date.now() };
+  };
 
   const permitted = (cmd) => {
     if (!opts.enforceCapabilities) return true;
@@ -560,6 +574,22 @@ function createMockHost(opts = {}) {
 
     'server.isRunning': () => !!opts.serverRunning,
     'server.admins': () => (opts.admins === null ? null : (opts.admins || []).map((a) => ({ steamId: String(a.steamId), flags: (a.flags || []).slice() }))),
+    // ServerSettings.ini, read-only: `opts.serverSettings`, changed by `mock.setServerSettings()`.
+    'server.settings.get': (key) => {
+      const r = readSettings();
+      if (!r.ok) return { ok: false, code: r.code, reason: r.reason, value: null };
+      if (typeof key !== 'string' || !key.trim()) return { ok: false, code: 'bad_key', reason: 'Name a setting.', value: null };
+      const want = key.split('||').pop();
+      const hit = [want, `scum.${want}`].find((k) => Object.prototype.hasOwnProperty.call(r.settings, k) || r.withheld.includes(k));
+      if (!hit) return { ok: false, code: 'unknown_key', reason: `ServerSettings.ini has no ${want}.`, value: null, modifiedAt: r.modifiedAt, readAt: r.readAt };
+      if (r.withheld.includes(hit)) return { ok: false, code: 'secret_withheld', reason: 'A password is never handed to a plugin.', value: null };
+      return { ok: true, key: hit, section: r.sections[hit], value: r.settings[hit], modifiedAt: r.modifiedAt, readAt: r.readAt };
+    },
+    'server.settings.all': () => {
+      const r = readSettings();
+      if (!r.ok) return { ok: false, code: r.code, reason: r.reason, settings: {}, sections: {}, withheld: [] };
+      return { ok: true, settings: { ...r.settings }, sections: { ...r.sections }, withheld: r.withheld.slice(), modifiedAt: r.modifiedAt, readAt: r.readAt };
+    },
     'server.bridge': async () => health(),
     'server.before': (kind, fn) => {
       if (!['stop', 'restart', 'update'].includes(kind) || typeof fn !== 'function') return () => {};
@@ -938,6 +968,20 @@ function createMockHost(opts = {}) {
     m.removed = true;
     fire('discord:messageDeleted', { channelId: m.channel, messageId: m.id, feedId: m.feed });
     return true;
+  };
+  /**
+   * The owner saves the Server settings screen: `values` (keys as in `opts.serverSettings`) are merged in, or
+   * `null` takes the file away. `server:settingsChanged` `{ keys, at }` fires when a value changed; answers the keys.
+   */
+  mock.setServerSettings = (values) => {
+    const before = readSettings();
+    settingsFile = values === null ? null : { ...(settingsFile || {}), ...(values || {}) };
+    settingsTime = Date.now();
+    const after = readSettings();
+    if (!before.ok || !after.ok) return [];
+    const keys = Object.keys(after.settings).filter((k) => before.settings[k] !== after.settings[k]);
+    if (keys.length) fire('server:settingsChanged', { keys, at: settingsTime });
+    return keys;
   };
   /** Run every scheduled function once; an `after` timer is spent by it. */
   mock.runTimers = async () => {

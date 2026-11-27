@@ -583,6 +583,21 @@ export interface Host {
      * @since 6.2.0
      */
     admins(): Array<{ steamId: string; flags: string[] }> | null;
+    /**
+     * The game server's `ServerSettings.ini`, read-only, through the manager's own reader: `True`/`False` are
+     * booleans, numbers are numbers, the rest strings. Declare `"server:settings"` (informational: an undeclared
+     * call still answers and is marked on the card). Never throws. A missing or unreadable file answers
+     * `ok: false` with a `code`, never the last good values. `modifiedAt` is the file's mtime and `readAt` when
+     * the manager parsed it (ms). The join password is never handed out (`secret_withheld`). Hear the manager's
+     * own saves of the file as `server:settingsChanged`. Feature-detect: `typeof host.server.settings?.get`.
+     * @since the release after 6.3.0
+     */
+    settings?: {
+      /** One setting, by `scum.MaxAllowedNPCs`, `MaxAllowedNPCs` or `Section||scum.MaxAllowedNPCs`. */
+      get(key: string): ServerSettingResult;
+      /** Every setting by its bare key, with the section each sits in and the keys withheld. */
+      all(): ServerSettingsAll;
+    };
     /** @since 5.0.3 */
     start(reason?: string): Promise<boolean>;
     /** @since 5.0.3 */
@@ -5245,7 +5260,7 @@ export type ChatCommandStatus =
  * Every event the manager raises on the plugin bus. Two more names reach you that no list can hold:
  * `<yourId>:config` (your own config was saved, the payload is the new config; `config.onChange` is
  * the same thing) and anything another plugin `emit()`s as `<itsId>:<name>`. `service:back` and `service:gone` carry `{ name, provider, version }`.
- * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `discord:gone` the release after 6.3.0, `discord:messageDeleted` the release after 6.3.0, `discord:ready` the release after 6.3.0, `player:banned` the release after 6.3.0, `player:linked` the release after 6.3.0, `player:unbanned` the release after 6.3.0, `player:unlinked` the release after 6.3.0, `service:back` the release after 6.3.0, `service:gone` the release after 6.3.0.
+ * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `discord:gone` the release after 6.3.0, `discord:messageDeleted` the release after 6.3.0, `discord:ready` the release after 6.3.0, `player:banned` the release after 6.3.0, `player:linked` the release after 6.3.0, `player:unbanned` the release after 6.3.0, `player:unlinked` the release after 6.3.0, `server:settingsChanged` the release after 6.3.0, `service:back` the release after 6.3.0, `service:gone` the release after 6.3.0.
  */
 export type PluginEvent =
   | 'server:online' | 'server:offline' | 'server:starting' | 'server:loading' | 'server:stopping'
@@ -5255,7 +5270,7 @@ export type PluginEvent =
   | 'backup:started' | 'backup:completed' | 'backup:failed' | 'backup:restored'
   | 'kill' | 'economy' | 'player:join' | 'player:leave' | 'player:chat' | 'player:intel' | 'raid:alert'
   | 'player:linked' | 'player:unlinked' | 'player:banned' | 'player:unbanned' | 'service:back' | 'service:gone'
-  | 'discord:ready' | 'discord:gone' | 'discord:messageDeleted';
+  | 'discord:ready' | 'discord:gone' | 'discord:messageDeleted' | 'server:settingsChanged';
 
 /** `discord:ready` / `discord:gone`: the bot's connection changed and held for a few seconds, so a quick resume says nothing. */
 export interface DiscordLifeEvent { reason: 'connected' | 'reconnected' | 'disconnected' | 'stopped'; at: number }
@@ -5310,6 +5325,20 @@ export type Ue4ssResult = { ok: true; name: string; dir?: string; enabled?: bool
 };
 /** What `host.server.restarts()` returns. */
 export interface ServerRestarts { times: string[]; utcOffsetMinutes: number; next: { unix: number; manual: boolean } | null; skipNext: boolean; pending: { type: string; unix: number }[] }
+/** `server:settingsChanged`: the manager saved or undid `ServerSettings.ini`; `keys` are the bare keys whose value changed. A hand edit outside the manager raises nothing. */
+export interface ServerSettingsChangedEvent { keys: string[]; at: number }
+/** A value of `ServerSettings.ini`, typed as the panel types it. */
+export type ServerSettingValue = string | number | boolean;
+/** Why `host.server.settings` could not answer. */
+export type ServerSettingsCode = 'bad_key' | 'unknown_key' | 'secret_withheld' | 'no_server_dir' | 'no_file' | 'read_failed' | 'capability_refused';
+/** What `host.server.settings.get()` answers. */
+export type ServerSettingResult =
+  | { ok: true; key: string; section: string; value: ServerSettingValue; modifiedAt: number; readAt: number }
+  | { ok: false; code: ServerSettingsCode; reason: string; value: null; modifiedAt?: number; readAt?: number };
+/** What `host.server.settings.all()` answers. */
+export type ServerSettingsAll =
+  | { ok: true; settings: Record<string, ServerSettingValue>; sections: Record<string, string>; withheld: string[]; modifiedAt: number; readAt: number }
+  | { ok: false; code: ServerSettingsCode; reason: string; settings: {}; sections: {}; withheld: string[] };
 /** A world box, in the game's own units. */
 export interface WorldBox { minX: number; maxX: number; minY: number; maxY: number }
 /** What `host.map.image()` takes: nothing, one tile, or a world area (an optional `z` caps the level). */

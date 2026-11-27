@@ -820,15 +820,15 @@ module.exports = {
      * set to 0: a guard sent 120, 162 and 173 m from the player stayed; one sent 177, 196, 201, 222 and
      * 252 m away was destroyed by the game three to four seconds after it appeared, wherever it stood.
      * So on such a server a guard can only ever be where somebody is, and sending one further out makes
-     * players watch it pop in and out. Read off the ini the game itself reads, re-read when it changes.
+     * players watch it pop in and out. Read through the manager's reader (`host.server.settings`), else the ini.
      */
     let npcLimitSeen = { mtimeMs: -1, value: null };
     function npcLimit() {
+      const hs = (host.server && host.server.settings && typeof host.server.settings.get === 'function') ? host.server.settings.get('scum.MaxAllowedNPCs') : null;
+      if (hs && hs.ok) return Number.isFinite(Number(hs.value)) ? Number(hs.value) : null;
       if (!serverDir) return null;
       const f = path.join(serverDir, 'SCUM', 'Saved', 'Config', 'WindowsServer', 'ServerSettings.ini');
-      try {
-        const st = fs.statSync(f);
-        if (st.mtimeMs === npcLimitSeen.mtimeMs) return npcLimitSeen.value;
+      try { const st = fs.statSync(f); if (st.mtimeMs === npcLimitSeen.mtimeMs) return npcLimitSeen.value;
         const m = /^\s*scum\.MaxAllowedNPCs\s*=\s*(-?\d+)/im.exec(fs.readFileSync(f, 'utf8'));
         npcLimitSeen = { mtimeMs: st.mtimeMs, value: m ? Number(m[1]) : null };
         return npcLimitSeen.value;
