@@ -61,7 +61,8 @@ export interface PlayerSignalDef {
 /** One player's value of one family, with what the card shows beside it. `expiresAt` is a future time; past it the value is not shown. */
 export interface PlayerSignalValue {
   value: boolean | number | string;
-  severity?: 'info' | 'watch' | 'high'; text?: string | null;
+  severity?: 'info' | 'watch' | 'high';
+  text?: string | null;
   details?: Array<{ label: string; value: string | number }> | null;
   expiresAt?: number | string | Date | null;
 }
@@ -91,7 +92,12 @@ export interface Host {
    * before you use one that is newer than your `minManagerVersion`: `if (host.time && host.time.isOpen)`.
    * @since 5.0.3
    */
-  info: { id: string; dir: string; libDir: string; dataDir: string; version: string; apiVersion: number }; /** @since the release after 6.3.0 */ credentials?: { get(name: string): string | null; has(name: string): boolean };
+  info: { id: string; dir: string; libDir: string; dataDir: string; version: string; apiVersion: number };
+  /**
+   * This plugin's own `credential` settings values: `get(name)` a string or `null`, `has(name)`. Backend only.
+   * @since the release after 6.3.0
+   */
+  credentials?: { get(name: string): string | null; has(name: string): boolean };
 
   /** @since 5.0.3 */
   logger: { info(m: string): void; warn(m: string): void; error(m: string): void; debug(m: string): void };
@@ -204,7 +210,14 @@ export interface Host {
      */
     link(discordId: string, steamId: string, opts?: { source?: string; discordUsername?: string; playerName?: string }): PlayerLinkResult;
     /** @since the release after 6.3.0 */
-    unlink(discordId: string, opts?: { source?: string }): PlayerLinkResult; /** @since the release after 6.3.0 */ importLinks(rows: { discordId: string; steamId: string; discordUsername?: string; playerName?: string }[], opts?: { dryRun?: boolean; source?: string }): PlayerLinkResult;
+    unlink(discordId: string, opts?: { source?: string }): PlayerLinkResult;
+    /** @since the release after 6.3.0 */
+    importLinks(rows: {
+      discordId: string;
+      steamId: string;
+      discordUsername?: string;
+      playerName?: string;
+    }[], opts?: { dryRun?: boolean; source?: string }): PlayerLinkResult;
     /** @since 5.0.3 */
     stats(steamId: string): any | null;
     /** @since 5.0.3 */
@@ -238,7 +251,11 @@ export interface Host {
      */
     lang?(steamId: string): string;
     /** @since 5.0.3 */
-    vehicles(steamId: string): any[]; stuff(steamId: string): any | null; weeklyDeltas(steamId: string): any | null;
+    vehicles(steamId: string): any[];
+    /** @since 5.0.3 */
+    stuff(steamId: string): any | null;
+    /** @since 5.0.3 */
+    weeklyDeltas(steamId: string): any | null;
     /** Player Intelligence (Premium) risk verdict, or null if never assessed. Pair with `player:intel`.
      * @since 5.0.3
      */
@@ -268,17 +285,23 @@ export interface Host {
     /** What your plugin says about a player, on the Players screen under your plugin's name: a chip in the roster, a line on the card and, for a family with `filter`, a tile and a filter. The manager stores it and the roster never calls your plugin. Over a cap a call is refused, never cut to fit; you read only your own rows; a flag set to `false` is cleared; `get` on an unreadable store answers `[]` carrying `unavailable`. Limits: `limits()`. */ /** @since the release after 6.3.0 */ signals: {
       define(def: PlayerSignalDef): PlayerSignalResult;
       set(steamId: string, id: string, value: boolean | number | string | PlayerSignalValue): PlayerSignalResult;
-      clear(steamId: string, id: string): PlayerSignalResult; clearAll(id: string): PlayerSignalResult;
+      clear(steamId: string, id: string): PlayerSignalResult;
+      clearAll(id: string): PlayerSignalResult;
       get(steamId: string): Array<PlayerSignalValue & { id: string; updatedAt: number }> & { unavailable?: string };
-      defined(): PlayerSignalDef[]; limits(): Record<string, number>;
+      defined(): PlayerSignalDef[];
+      limits(): Record<string, number>;
     };
   };
 
   /** What your plugin says about a squad, on the Squads screen under your plugin's name: chips under its row, a filter per family with `filter`, and a "From plugins" section on its card. */ /** @since the release after 6.3.0 */ squads: {
     /** `players.signals` keyed by the squad's id (a positive integer), with the same answers, caps and rate limit. A squad that is gone keeps its rows until they expire or are cleared. */ signals: {
-      define(def: PlayerSignalDef): PlayerSignalResult; set(squadId: number, id: string, value: boolean | number | string | PlayerSignalValue): PlayerSignalResult;
-      clear(squadId: number, id: string): PlayerSignalResult; clearAll(id: string): PlayerSignalResult;
-      get(squadId: number): Array<PlayerSignalValue & { id: string; updatedAt: number }> & { unavailable?: string }; defined(): PlayerSignalDef[]; limits(): Record<string, number>;
+      define(def: PlayerSignalDef): PlayerSignalResult;
+      set(squadId: number, id: string, value: boolean | number | string | PlayerSignalValue): PlayerSignalResult;
+      clear(squadId: number, id: string): PlayerSignalResult;
+      clearAll(id: string): PlayerSignalResult;
+      get(squadId: number): Array<PlayerSignalValue & { id: string; updatedAt: number }> & { unavailable?: string };
+      defined(): PlayerSignalDef[];
+      limits(): Record<string, number>;
     };
   };
 
@@ -287,9 +310,13 @@ export interface Host {
    */
   items: {
     /** @since 5.0.3 */
-    resolve(id: string): any | null; name(id: string): string | null;
+    resolve(id: string): any | null;
     /** @since 5.0.3 */
-    image(id: string, variant?: 'vicinity' | string): string | null; imageUrl(file: string): string | null;
+    name(id: string): string | null;
+    /** @since 5.0.3 */
+    image(id: string, variant?: 'vicinity' | string): string | null;
+    /** @since 5.0.3 */
+    imageUrl(file: string): string | null;
     /**
      * A world ACTOR's name — what to print for `event.killerName` / `event.victimName`.
      *
@@ -313,7 +340,11 @@ export interface Host {
    */
   map: {
     /** @since 5.0.3 */
-    world(): any | null; container(entityId: any): any | null; vehicleParts(entityId: any): any[];
+    world(): any | null;
+    /** @since 5.0.3 */
+    container(entityId: any): any | null;
+    /** @since 5.0.3 */
+    vehicleParts(entityId: any): any[];
     /** The scheduled abandoned bunkers and their active/locked state. Never the secret ones.
      * @since 5.0.3
      */
@@ -351,8 +382,12 @@ export interface Host {
      * @since 5.15.3
      */
     zonesWritable(opts?: { allowUserVersion?: number }): Promise<{
-      ok: boolean; code?: string; reason?: string; userVersion?: number;
-      writes?: string[]; refuses?: string[];
+      ok: boolean;
+      code?: string;
+      reason?: string;
+      userVersion?: number;
+      writes?: string[];
+      refuses?: string[];
       /**
        * The zones the save holds (manager 5.42.0+). Absent on an older manager, which means
        * "not reported", never "the save is empty". Filter a delete against it: a delete of a
@@ -413,9 +448,37 @@ export interface Host {
    * (up to 100): shown with the others under your plugin's name, overall only, never scored into Top Players.
    * @since 5.0.3
    */
-  leaderboards: { get(cat: string, limit?: number, span?: boolean | 'all' | 'week' | 'month'): any[]; all(limit?: number, span?: boolean | 'all' | 'week' | 'month'): any; categories(): any[]; /** @since the release after 6.3.0 */ category(def: { id: string; label: string; unit?: string; order?: 'desc' | 'asc' }): { ok: boolean; key?: string; code?: string; reason?: string }; /** @since the release after 6.3.0 */ setScores(id: string, rows: Array<{ name: string; value: number }>): { ok: boolean; count?: number; code?: string; reason?: string } };
+  leaderboards: {
+    /** @since 5.0.3 */
+    get(cat: string, limit?: number, span?: boolean | 'all' | 'week' | 'month'): any[];
+    /** @since 5.0.3 */
+    all(limit?: number, span?: boolean | 'all' | 'week' | 'month'): any;
+    /** @since 5.0.3 */
+    categories(): any[];
+    /** @since the release after 6.3.0 */
+    category(def: {
+      id: string;
+      label: string;
+      unit?: string;
+      order?: 'desc' | 'asc';
+    }): { ok: boolean; key?: string; code?: string; reason?: string };
+    /** @since the release after 6.3.0 */
+    setScores(id: string, rows: Array<{ name: string; value: number }>): {
+      ok: boolean;
+      count?: number;
+      code?: string;
+      reason?: string;
+    };
+  };
   /** @since the release after 6.3.0 */
-  bans: { list(): BanEntry[]; add(steamId: string, opts?: { reason?: string; until?: number | string; by?: string }): BanResult; lift(steamId: string, opts?: { reason?: string; by?: string }): BanResult };
+  bans: {
+    /** @since the release after 6.3.0 */
+    list(): BanEntry[];
+    /** @since the release after 6.3.0 */
+    add(steamId: string, opts?: { reason?: string; until?: number | string; by?: string }): BanResult;
+    /** @since the release after 6.3.0 */
+    lift(steamId: string, opts?: { reason?: string; by?: string }): BanResult;
+  };
   /**
    * Every value the manager knows, addressable as a {token}: server state, a player's gold, a
    * leaderboard, an item image, map counts — and whatever other plugins publish.
@@ -474,7 +537,15 @@ export interface Host {
    */
   store: {
     /** @since 5.0.3 */
-    get<T = any>(key: string, dflt?: T): T | null; set<T = any>(key: string, value: T): T; delete(key: string): void; all(): Record<string, any>; clear(): void;
+    get<T = any>(key: string, dflt?: T): T | null;
+    /** @since 5.0.3 */
+    set<T = any>(key: string, value: T): T;
+    /** @since 5.0.3 */
+    delete(key: string): void;
+    /** @since 5.0.3 */
+    all(): Record<string, any>;
+    /** @since 5.0.3 */
+    clear(): void;
     /** Bring the data to `version`: the steps after its stamp run once each, in order, on a copy written once with the new
      * version, so a throw leaves the file as it was. Call it first in register(); its throw refuses the start.
      * @since the release after 6.3.0
@@ -531,7 +602,11 @@ export interface Host {
     /** @since the release after 6.3.0 */
     before?(kind: 'stop' | 'restart' | 'update', fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void;
     /** @since the release after 6.3.0 */
-    beforeStop?(fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void; /** @since the release after 6.3.0 */ beforeRestart?(fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void; /** @since the release after 6.3.0 */ beforeUpdate?(fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void;
+    beforeStop?(fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void;
+    /** @since the release after 6.3.0 */
+    beforeRestart?(fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void;
+    /** @since the release after 6.3.0 */
+    beforeUpdate?(fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void;
     /**
      * Run an in-game admin command through the SSA Bridge (Premium). Fails by RETURNING `{ ok: false,
      * error }`, so a try/catch catches nothing. `opts.executor` (a SteamID) runs it THROUGH that online
@@ -552,7 +627,11 @@ export interface Host {
      */
     command(cmd: string, opts?: { executor?: string; as?: string; caller?: string; hide?: boolean }): Promise<
       { ok: true; executor: string; output: string[] | null; dispatched?: boolean; confirmed?: boolean;
-        status?: 'spawned' | 'refused' | 'unknown'; item?: string; spawned?: number; requested?: number; as?: boolean }
+        status?: 'spawned' | 'refused' | 'unknown';
+        item?: string;
+        spawned?: number;
+        requested?: number;
+        as?: boolean }
       | { ok: false; error: string; code?: 'not_permitted'; reason?: string; reasonCode?: string }>;
     /**
      * SSA Bridge health for a pre-flight check before spawning or charging.
@@ -915,14 +994,33 @@ export interface Host {
       coverSince?: number;
       lastPoll?: number;
       runs: Array<{
-        id: string; run: number; class: string; name?: string; locationName?: string;
-        x?: number; y?: number; z?: number;
+        id: string;
+        run: number;
+        class: string;
+        name?: string;
+        locationName?: string;
+        x?: number;
+        y?: number;
+        z?: number;
         phase: 'signup' | 'running' | 'ended';
-        firstSeen: number; started?: number; ended?: number; registered?: number;
-        state?: string; round?: number; roundTimeLeft?: number; teams?: number; scores?: number[];
+        firstSeen: number;
+        started?: number;
+        ended?: number;
+        registered?: number;
+        state?: string;
+        round?: number;
+        roundTimeLeft?: number;
+        teams?: number;
+        scores?: number[];
         participants: Array<{
-          index?: number; removed?: true; name?: string; steamId?: string; team?: number;
-          state?: string; inEvent: boolean; inPlay?: Array<[number, number]>;
+          index?: number;
+          removed?: true;
+          name?: string;
+          steamId?: string;
+          team?: number;
+          state?: string;
+          inEvent: boolean;
+          inPlay?: Array<[number, number]>;
         }>;
       }>;
       notifications: Array<{ at: number; type?: string; event?: string; run?: number; player?: string; steamId?: string }>;
@@ -935,7 +1033,9 @@ export interface Host {
      * @since 5.55.0
      */
     inGameEvent(steamId: string, atMs?: number): Promise<{
-      steamId: string; at: number; inEvent: boolean;
+      steamId: string;
+      at: number;
+      inEvent: boolean;
       event?: { id: string; run: number; class: string; name?: string; state?: string };
       matchedBy?: 'steamId' | 'name';
     } | null>;
@@ -2543,7 +2643,9 @@ export interface Host {
      *  named. A refusal is the bridge's own code (bad_radius, off_map, too_many, not_ours, game_owned, gone, unresolved).
      * @since the release after 6.3.0
      */
-    borders(): Promise<any>; /** @since the release after 6.3.0 */ borderClass(): Promise<any>;
+    borders(): Promise<any>;
+    /** @since the release after 6.3.0 */
+    borderClass(): Promise<any>;
     /** @since the release after 6.3.0 */
     borderCreate(at: { x: number; y: number; z: number; radius: number; state?: 'off' | 'on' | 'bright' }): Promise<any>;
     /** @since the release after 6.3.0 */
@@ -2551,7 +2653,9 @@ export interface Host {
     /** @since the release after 6.3.0 */
     borderState(id: string, state: 'off' | 'on' | 'bright', seconds?: number): Promise<any>;
     /** @since the release after 6.3.0 */
-    borderCollide(id: string, on: boolean): Promise<any>; /** @since the release after 6.3.0 */ borderRemove(id: string | 'all'): Promise<any>;
+    borderCollide(id: string, on: boolean): Promise<any>;
+    /** @since the release after 6.3.0 */
+    borderRemove(id: string | 'all'): Promise<any>;
     /** Send a creature walking to a point; its own AI may turn back after.
      * @since 5.44.0
      */
@@ -3783,7 +3887,8 @@ export interface Host {
      * @since 5.1.0
      */
     fortifications(): Promise<{ source: 'sweep'; sweepUnreadable?: boolean; truncated?: boolean;
-                                fortifications?: Array<Record<string, any>>; count?: number } | null>;
+                                fortifications?: Array<Record<string, any>>;
+                                count?: number } | null>;
     /**
      * The same walk, filtered to a sphere — the raid-report shape. **All four numbers are required**
      * and are centimetres; the radius is capped at 100000 and an over-large one is REFUSED rather than trimmed.
@@ -3792,7 +3897,8 @@ export interface Host {
     fortificationsNear(x: number, y: number, z: number, radius: number):
         Promise<{ source: 'sweep'; sweepUnreadable?: boolean; truncated?: boolean;
                   near?: { x: number; y: number; z: number; radius: number };
-                  fortifications?: Array<Record<string, any>>; count?: number } | null>;
+                  fortifications?: Array<Record<string, any>>;
+                  count?: number } | null>;
     /**
      * What this module has watched happen, per fortifiable opening — and who owns each barricade.
      *
@@ -3810,9 +3916,11 @@ export interface Host {
      * @since 5.1.0
      */
     fortificationLedger(): Promise<{ openings: Array<Record<string, any>>; openingCount: number;
-                                     barricadeCount: number; watchingForMs: number;
+                                     barricadeCount: number;
+                                     watchingForMs: number;
                                      onlyWhatWasWatched: true;
-                                     destroyMatchedAsRelative: number; destroyMatchedAsWorld: number;
+                                     destroyMatchedAsRelative: number;
+                                     destroyMatchedAsWorld: number;
                                      destroyUnmatched: number } | null>;
     /** Every barricade the ledger attributes to one profile id — the game's own profile number, not a
      *  Steam ID. The question this module exists for, and the walk cannot answer it.
@@ -3827,7 +3935,8 @@ export interface Host {
      * @since 5.1.0
      */
     fortificationEvents(): Promise<{ events: Array<Record<string, any>>; count: number;
-                                     window: number; droppedEvents?: number } | null>;
+                                     window: number;
+                                     droppedEvents?: number } | null>;
     /**
      * Clear this module's own memory of what it watched. **Nothing in the game changes.**
      *
@@ -3878,13 +3987,20 @@ export interface Host {
      */
     damagePreview(x: number, y: number, z: number, radiusCm: number):
         Promise<{ x: number; y: number; z: number; radiusCm: number;
-                  players: number; puppets: number; animals: number; vehicles: number;
+                  players: number;
+                  puppets: number;
+                  animals: number;
+                  vehicles: number;
                   nearestPlayerCm?: number;
-                  playersCountedUnread?: number; vehiclesCountedUnread?: number;
-                  playerListTruncated?: true; vehicleListTruncated?: true;
+                  playersCountedUnread?: number;
+                  vehiclesCountedUnread?: number;
+                  playerListTruncated?: true;
+                  vehicleListTruncated?: true;
                   creatureListTruncated?: true;
                   playerSteamIds?: string[];
-                  wouldFire: boolean; wouldRefuse?: string; needsPlayersWord?: true } | null>;
+                  wouldFire: boolean;
+                  wouldRefuse?: string;
+                  needsPlayersWord?: true } | null>;
     /**
      * What became of the last blast — **the only confirmation that exists**, because the game's own
      * call says nothing.
@@ -3897,12 +4013,22 @@ export interface Host {
      * @since 5.1.0
      */
     damageLast(): Promise<{ x: number; y: number; z: number; radiusCm: number;
-                            innerRadiusCm: number; damage: number; falloff: number; force: number;
-                            eventDamage: boolean; playersInBlast: number; puppetsInBlast: number;
-                            animalsInBlast: number; vehiclesInBlast: number;
-                            dispatched: boolean; confirmed: boolean; meaning: string;
-                            witnessesWatched?: number; witnessesReRead?: number;
-                            witnessesChanged?: number; largestHealthDrop?: number;
+                            innerRadiusCm: number;
+                            damage: number;
+                            falloff: number;
+                            force: number;
+                            eventDamage: boolean;
+                            playersInBlast: number;
+                            puppetsInBlast: number;
+                            animalsInBlast: number;
+                            vehiclesInBlast: number;
+                            dispatched: boolean;
+                            confirmed: boolean;
+                            meaning: string;
+                            witnessesWatched?: number;
+                            witnessesReRead?: number;
+                            witnessesChanged?: number;
+                            largestHealthDrop?: number;
                             ageMs: number } | null>;
 
     /**
@@ -3922,7 +4048,9 @@ export interface Host {
      * @since 5.1.0
      */
     cookRecipes(): Promise<{ entries: Array<{ index: number; asset?: string; enabled?: boolean }>;
-                             count: number; truncated?: true; allEnabled?: boolean } | null>;
+                             count: number;
+                             truncated?: true;
+                             allEnabled?: boolean } | null>;
 
     // ── asking the game about a squad, rather than reading its rows ──────────────────────────────
     //
@@ -3952,7 +4080,8 @@ export interface Host {
         Promise<{ squadId: number; ageMs: number; count: number;
                   members: Array<{ profileId?: number; name?: string; nameTruncated?: true;
                                    fame?: number }>;
-                  truncated?: true; note: string } | null>;
+                  truncated?: true;
+                  note: string } | null>;
     /**
      * Ask the game for the squad leaderboard. Read it back with `squadLeaderboard()`.
      *
@@ -3973,9 +4102,13 @@ export interface Host {
     squadLeaderboard():
         Promise<{ ageMs: number; asked: number; count: number;
                   squads: Array<{ position: number; name?: string; nameTruncated?: true;
-                                  information?: string; informationTruncated?: true;
+                                  information?: string;
+                                  informationTruncated?: true;
                                   score?: number }>;
-                  truncated?: true; forSquadId?: number; squadRank?: number; squadIndex?: number;
+                  truncated?: true;
+                  forSquadId?: number;
+                  squadRank?: number;
+                  squadIndex?: number;
                   note: string } | null>;
     /**
      * Squads the game has announced as destroyed, newest kept in a bounded live buffer.
@@ -4018,9 +4151,15 @@ export interface Host {
      * @since 5.1.0
      */
     statsRanking(): Promise<{ received: boolean; rows: Array<Record<string, any>> | null;
-                              waiting: boolean; hint?: string; ageMs?: number;
-                              sortBy?: string; order?: string; asked?: number; truncated?: boolean;
-                              askedFor?: number; playerRank?: number } | null>;
+                              waiting: boolean;
+                              hint?: string;
+                              ageMs?: number;
+                              sortBy?: string;
+                              order?: string;
+                              asked?: number;
+                              truncated?: boolean;
+                              askedFor?: number;
+                              playerRank?: number } | null>;
     /**
      * The words `requestStatsRanking()` will accept, read out of the running build's own enums.
      *
@@ -4051,8 +4190,11 @@ export interface Host {
      * @since 5.1.0
      */
     lastContainerDestroy(): Promise<{ made: boolean; hint?: string; ageMs?: number;
-                                      container?: number; item?: number; class?: string;
-                                      heldBefore?: number; hadEntriesBefore?: boolean;
+                                      container?: number;
+                                      item?: number;
+                                      class?: string;
+                                      heldBefore?: number;
+                                      hadEntriesBefore?: boolean;
                                       hadEntriesAfter?: boolean } | null>;
   };
 
@@ -4304,7 +4446,14 @@ export interface Host {
   /** A row of your own on the Events timeline, stamped with your plugin's id, under the timeline's burst guard and budget.
    * @since the release after 6.3.0
    */
-  timeline: { add(entry: { severity?: 'info' | 'warn' | 'critical'; message: string; details?: Record<string, string | number | boolean> }): { ok: boolean; id?: number; code?: string; reason?: string } };
+  timeline: {
+    /** @since the release after 6.3.0 */
+    add(entry: {
+      severity?: 'info' | 'warn' | 'critical';
+      message: string;
+      details?: Record<string, string | number | boolean>;
+    }): { ok: boolean; id?: number; code?: string; reason?: string };
+  };
   /** Adjust the player numbers others see; declare `"population:adjust"` so your card names it (see `HostPopulation`).
    * @since the release after 6.3.0
    */
@@ -4326,7 +4475,12 @@ export interface Host {
     /** A job at a clock time in `tz` ("HH:MM", `{ at, days }` or a one-off date), kept across a restart; a missed run inside `window` minutes runs once at start. A refused call warns and returns a no-op.
      * @since the release after 6.3.0
      */
-    at(when: string | { at: string | string[]; days?: Array<number | string> } | Date | number, fn: () => unknown, opts?: { id?: string; tz?: string; retry?: number | { times: number; delayMs?: number }; window?: number }): () => void;
+    at(when: string | { at: string | string[]; days?: Array<number | string> } | Date | number, fn: () => unknown, opts?: {
+      id?: string;
+      tz?: string;
+      retry?: number | { times: number; delayMs?: number };
+      window?: number;
+    }): () => void;
   };
 
   /**
@@ -4442,24 +4596,69 @@ export interface Host {
   /** The game's folders are read on each access, `null` while missing, and absent on an older manager.
    * @since 5.0.3
    */
-  paths: { root: string; serverDir: string; appRoot: string; /** @since the release after 6.3.0 */ savedDir?: string | null; /** @since the release after 6.3.0 */ demosDir?: string | null; /** @since the release after 6.3.0 */ logsDir?: string | null; /** @since the release after 6.3.0 */ ue4ssModsDir?: string | null };
+  paths: {
+    /** @since 5.0.3 */
+    root: string;
+    /** @since 5.0.3 */
+    serverDir: string;
+    /** @since 5.0.3 */
+    appRoot: string;
+    /** @since the release after 6.3.0 */
+    savedDir?: string | null;
+    /** @since the release after 6.3.0 */
+    demosDir?: string | null;
+    /** @since the release after 6.3.0 */
+    logsDir?: string | null;
+    /** @since the release after 6.3.0 */
+    ue4ssModsDir?: string | null;
+  };
 
   /** The game-log lines the manager's feeds already parsed, so you never read a log twice. Only an
    * `active(kind)` is delivered; a login line has no IP address. Needs no capability.
    * @since the release after 6.3.0
    */
-  gameLog: { kinds(): string[]; active(kind: string): boolean; on(kind: string, handler: (line: GameLogLine) => void): () => void; read(kind: string, opts?: { since?: number | Date; sinceStart?: boolean; max?: number; cursor?: GameLogCursor | null }): Promise<GameLogPage> };
+  gameLog: {
+    /** @since the release after 6.3.0 */
+    kinds(): string[];
+    /** @since the release after 6.3.0 */
+    active(kind: string): boolean;
+    /** @since the release after 6.3.0 */
+    on(kind: string, handler: (line: GameLogLine) => void): () => void;
+    /** @since the release after 6.3.0 */
+    read(kind: string, opts?: {
+      since?: number | Date;
+      sinceStart?: boolean;
+      max?: number;
+      cursor?: GameLogCursor | null;
+    }): Promise<GameLogPage>;
+  };
 
   /** Your manifest's `permissions`. `has(req | adminId, id)`; `guard(id, handler?)` answers 403 to the rest.
    * @since the release after 6.3.0
    */
-  permissions: { list(): Array<{ id: string; key: string; label: string; labelKey: string }>; has(who: any, permId: string): boolean; guard(permId: string, handler?: (req: any, res: any, next?: any) => any): (req: any, res: any, next?: any) => any };
+  permissions: {
+    /** @since the release after 6.3.0 */
+    list(): Array<{ id: string; key: string; label: string; labelKey: string }>;
+    /** @since the release after 6.3.0 */
+    has(who: any, permId: string): boolean;
+    /** @since the release after 6.3.0 */
+    guard(permId: string, handler?: (req: any, res: any, next?: any) => any): (req: any, res: any, next?: any) => any;
+  };
 
   /** Your plugin's own UE4SS mod, copied from a folder inside your plugin. Needs `"ue4ss:mods"` and the
    * server stopped; a folder you did not place is refused (`not-ours`). Nothing throws.
    * @since the release after 6.3.0
    */
-  ue4ss: { install(modName: string, sourceDir: string): Ue4ssResult; remove(modName: string): Ue4ssResult; enabled(modName: string, on?: boolean): Ue4ssResult | boolean | null; list(): Array<{ name: string; dir: string; present: boolean; enabled: boolean | null }> };
+  ue4ss: {
+    /** @since the release after 6.3.0 */
+    install(modName: string, sourceDir: string): Ue4ssResult;
+    /** @since the release after 6.3.0 */
+    remove(modName: string): Ue4ssResult;
+    /** @since the release after 6.3.0 */
+    enabled(modName: string, on?: boolean): Ue4ssResult | boolean | null;
+    /** @since the release after 6.3.0 */
+    list(): Array<{ name: string; dir: string; present: boolean; enabled: boolean | null }>;
+  };
 
   /** Dashboard tiles the manager draws under your plugin's name: 3 tiles and 2 ready rows each, 24 tiles in all, 20 calls in 10 s; a refusal is `{ ok: false, code }`. Display, so no capability. */ /** @since the release after 6.3.0 */ dashboard: { set(id: string, tile: { label: string; labelKey?: string; value: number | string; severity?: 'ok' | 'info' | 'warn' | 'bad'; href?: string }): { ok: boolean; code?: string; reason?: string }; clear(id?: string): { ok: true }; ready(id: string, row: { label: string; labelKey?: string; done?: boolean; hint?: string; href?: string } | null): { ok: boolean; code?: string; reason?: string } };
   /** Offer a named API to other plugins (`"services"`): `version` defaults to 1.0.0 and a name another plugin holds is refused (`taken`). `consume` gives a live handle inside `range` (`^1`, `~1.2`, `>=1 <2`) or null, and it throws `service_gone` while the provider is away. `withdraw` takes a service back and `service:gone` tells its consumers. A throw inside a service counts on the provider's card.
@@ -4847,8 +5046,12 @@ export interface TimeWindow {
 
 export interface ChatOpts { name?: string; channel?: ChatChannel; targets?: string[]; exclude?: string[]; vars?: Record<string, any> }
 export interface ChatCommandCtx {
-  steamId: string; name: string; channel: ChatChannel; command: string;
-  args: string[]; argString: string;
+  steamId: string;
+  name: string;
+  channel: ChatChannel;
+  command: string;
+  args: string[];
+  argString: string;
   /** The language this player reads the server in. */
   lang?: string;
   /** A plain string, or a LocText rendered in this player's language. `vars` fills `{name}` placeholders. */
@@ -4890,7 +5093,14 @@ export type PluginEvent =
 /** `player:linked` / `player:unlinked`: `via` is the in-game code, Steam sign-in or a removal. A relink unlinks the old character first. */
 export interface PlayerLinkEvent { discordUserId: string; discordUsername: string | null; steamId: string | null; playerName: string | null; via: 'code' | 'steam' | 'unlink' | `plugin:${string}` }
 /** `host.players.link/unlink/importLinks`: a refusal carries a `code`; an import (a dry run unless `dryRun: false`) lists each row as linked, already or refused. */
-export type PlayerLinkResult = { ok: true; already?: boolean | { discordId: string; steamId: string }[]; unlinked?: { discordId: string; steamId: string | null }; dryRun?: boolean; linked?: { discordId: string; steamId: string }[]; refused?: { discordId: string; steamId: string; code: string; reason: string }[] } | { ok: false; code: string; reason: string };
+export type PlayerLinkResult = {
+  ok: true;
+  already?: boolean | { discordId: string; steamId: string }[];
+  unlinked?: { discordId: string; steamId: string | null };
+  dryRun?: boolean;
+  linked?: { discordId: string; steamId: string }[];
+  refused?: { discordId: string; steamId: string; code: string; reason: string }[];
+} | { ok: false; code: string; reason: string };
 /** `player:banned` / `player:unbanned` from any route; `source: 'game'` is a change the game made to its own file. */
 export interface BanEvent { steamId: string; by: string | null; reason: string | null; until: string | null; source: 'plugin' | 'panel' | 'discord' | 'intel' | 'manager' | 'game' }
 /** `host.bans`: the game's ban list with the manager's notes (`until` for a timed ban); declare `"players:ban"` so your card names `add` / `lift` (an undeclared call works and is marked); they apply by the next restart and answer a `BanResult`. */
@@ -4899,10 +5109,32 @@ export type BanResult = { ok: true; steamId: string; until?: string | null; rest
 /** The short kinds `host.discord.feedChannel()` accepts. */
 export type FeedKind = 'kill' | 'login' | 'admin' | 'raid' | 'economy' | 'gameplay' | 'chest' | 'quest' | 'fame' | 'vehicle' | 'violation' | 'eventkill' | 'basebuilding';
 /** A `host.gameLog` line: `time` is its UTC stamp in ms, `event` the feed parser's own object (null and `parsed: false` when no parser read it), `run` the server start in ms. A `read()` page: pass `cursor` back for the next until `done`. */
-export interface GameLogLine { kind: string; time: number | null; steamId: string | null; steamIds: string[]; position: { x: number; y: number; z: number } | null; event: any; line: string; parsed: boolean; file: string | null; run: number | null }
-export interface GameLogCursor { file: string; pos: number; time: number | null } export interface GameLogPage { run: number | null; file: string | null; events: GameLogLine[]; cursor: GameLogCursor | null; done: boolean }
+export interface GameLogLine {
+  kind: string;
+  time: number | null;
+  steamId: string | null;
+  steamIds: string[];
+  position: { x: number; y: number; z: number } | null;
+  event: any;
+  line: string;
+  parsed: boolean;
+  file: string | null;
+  run: number | null;
+}
+export interface GameLogCursor { file: string; pos: number; time: number | null }
+export interface GameLogPage {
+  run: number | null;
+  file: string | null;
+  events: GameLogLine[];
+  cursor: GameLogCursor | null;
+  done: boolean;
+}
 /** What `host.ue4ss` answers; `code` names a refusal. */
-export type Ue4ssResult = { ok: true; name: string; dir?: string; enabled?: boolean } | { ok: false; code: 'capability' | 'bad-name' | 'server-running' | 'no-ue4ss' | 'bad-source' | 'not-ours' | 'failed'; error: string };
+export type Ue4ssResult = { ok: true; name: string; dir?: string; enabled?: boolean } | {
+  ok: false;
+  code: 'capability' | 'bad-name' | 'server-running' | 'no-ue4ss' | 'bad-source' | 'not-ours' | 'failed';
+  error: string;
+};
 /** What `host.server.restarts()` returns. */
 export interface ServerRestarts { times: string[]; utcOffsetMinutes: number; next: { unix: number; manual: boolean } | null; skipNext: boolean; pending: { type: string; unix: number }[] }
 /** A world box, in the game's own units. */
@@ -4912,7 +5144,10 @@ export type MapImageRequest = { z: number; x: number; y: number } | { x: number;
 /** What `host.map.image()` returns: `buf` for the whole map or a tile, `tiles` and `crop` for an area. `world` is what the image covers. */
 export interface MapImage {
   type: string; width: number; height: number; world: WorldBox; calibration: { world: WorldBox; width?: number; height?: number };
-  buf?: Buffer; z?: number | null; x?: number; y?: number;
+  buf?: Buffer;
+  z?: number | null;
+  x?: number;
+  y?: number;
   tiles?: { buf: Buffer; z: number | null; x: number; y: number; left: number; top: number }[];
   crop?: { left: number; top: number; width: number; height: number };
 }
@@ -4930,10 +5165,13 @@ export interface KillEvent {
   kind?: KillKind;
   /** The manager's own shape: `kill`, `suicide`, `npc_death`, `death`. */
   type: string;
-  victimName?: string | null; victimSteamId?: string | null;
-  killerName?: string | null; killerSteamId?: string | null;
+  victimName?: string | null;
+  victimSteamId?: string | null;
+  killerName?: string | null;
+  killerSteamId?: string | null;
   /** A suicide's own fields. */
-  playerName?: string | null; steamId?: string | null;
+  playerName?: string | null;
+  steamId?: string | null;
   /** A cause token: `bleeding`, `hypothermia`, `fall`, `mine`, `trap`, `killedBy`, … or null. */
   cause?: string | null;
   /** `player`, `self`, `puppet`, `animal`, `npc`, `sentry`, `drone`, `trap`, `mine`, … or null. */
@@ -5020,7 +5258,11 @@ export interface PluginManifest {
    */
   type?: 'manager' | 'ue4ss' | 'ue4ss-runtime';
   /** @since 4.0.2 */
-  description?: string; /** @since 4.0.2 */ author?: string; /** @since 4.0.2 */ website?: string;
+  description?: string;
+  /** @since 4.0.2 */
+  author?: string;
+  /** @since 4.0.2 */
+  website?: string;
   /** Card icon, a file in the plugin folder (1:1 PNG or SVG).
    * @since 4.0.2
    */
@@ -5141,11 +5383,15 @@ export type SaveWriteRefusalCode =
 export type SaveWriteResult =
   | { ok: true; dryRun?: boolean; changes: number; note?: string;
       statements?: Array<{ verb: string; table: string; changes: number; lastInsertRowid: number | string | null; rows?: any[] }>;
-      verified?: number; backup?: string | null; userVersion: number }
+      verified?: number;
+      backup?: string | null;
+      userVersion: number }
   | { ok: false; code: SaveWriteRefusalCode; error: SaveWriteRefusalCode; reasonCode: SaveWriteRefusalCode;
       /** One sentence you can show. */
-      reason: string; refused: { reasonCode: SaveWriteRefusalCode; message: string };
-      changes: 0; backup: string | null };
+      reason: string;
+      refused: { reasonCode: SaveWriteRefusalCode; message: string };
+      changes: 0;
+      backup: string | null };
 
 export interface PluginModule {
   register(host: Host): void | Promise<void>;
@@ -5153,8 +5399,10 @@ export interface PluginModule {
   /** Lifecycle hooks, each optional and given 10 s. onInstall / onUpdate run before register() the first time a version starts
    * here, and a throw refuses the start; onEnable after register() when the owner switches the plugin on; onDisable before a
    * switch-off; onUninstall before a removal, told whether the owner keeps the data. */
-  onInstall?(ctx: LifecycleContext): void | Promise<void>; onUpdate?(ctx: LifecycleContext & { from: string; to: string }): void | Promise<void>;
-  onEnable?(ctx: LifecycleContext): void | Promise<void>; onDisable?(ctx: LifecycleContext): void | Promise<void>;
+  onInstall?(ctx: LifecycleContext): void | Promise<void>;
+  onUpdate?(ctx: LifecycleContext & { from: string; to: string }): void | Promise<void>;
+  onEnable?(ctx: LifecycleContext): void | Promise<void>;
+  onDisable?(ctx: LifecycleContext): void | Promise<void>;
   onUninstall?(ctx: LifecycleContext & { keepData: boolean }): void | Promise<void>;
 }
 export interface LifecycleContext { host: Host }
@@ -5167,8 +5415,13 @@ export interface ActionEntry { label: string; icon?: string; danger?: boolean; d
   /** A stable name for the entry inside your plugin (64 characters). The panel prefixes it with your id. */
   key?: string }
 export interface TabDef {
-  id: string; label: string; icon?: string; order?: number;
-  permission?: string; premium?: boolean; when?: () => boolean;
+  id: string;
+  label: string;
+  icon?: string;
+  order?: number;
+  permission?: string;
+  premium?: boolean;
+  when?: () => boolean;
   render: (el: HTMLElement) => void;
 }
 /** What `apiClient()` / `api()` reject with. Everything you need to say what happened. */
@@ -5297,7 +5550,26 @@ export interface SSAMapLayer {
  */
 export interface SSABridgeNeeds {
   /** @since the release after 6.3.0 */
-  status(): Promise<{ ok: boolean; error?: string; declared?: boolean; online?: boolean; uiEnabled?: boolean; pending?: number; blocked?: number; groups?: Array<{ module: string; switches: Array<{ key: string; label: string; state: string; block: string | null; ownerMay: boolean }> }> }>; apply(opts?: { only?: string[]; confirm?: boolean }): Promise<{ ok: boolean; error?: string; applied?: Array<{ module: string; keys: string[] }>; skipped?: any[] }>;
+  status(): Promise<{
+    ok: boolean;
+    error?: string;
+    declared?: boolean;
+    online?: boolean;
+    uiEnabled?: boolean;
+    pending?: number;
+    blocked?: number;
+    groups?: Array<{
+      module: string;
+      switches: Array<{ key: string; label: string; state: string; block: string | null; ownerMay: boolean }>;
+    }>;
+  }>;
+  /** @since the release after 6.3.0 */
+  apply(opts?: { only?: string[]; confirm?: boolean }): Promise<{
+    ok: boolean;
+    error?: string;
+    applied?: Array<{ module: string; keys: string[] }>;
+    skipped?: any[];
+  }>;
 }
 export interface SSAMap {
   /** @since 6.2.0 */
@@ -5371,7 +5643,15 @@ export interface SSA {
   /** @since 4.0.2 */
   toast(msg: string, kind?: 'ok' | 'err' | 'error' | 'info'): void;
   /** @since 4.0.2 */
-  modal(opts: { title?: string; body: string | HTMLElement; actions?: Array<{ label: string; primary?: boolean; run?: () => boolean | void }>; wide?: boolean; dismissable?: boolean; /** Called once however the dialog closes: a button, ✕, the backdrop or Escape. */ onClose?: () => void }): { close: () => void; el: HTMLElement; body: HTMLElement };
+  modal(opts: {
+    title?: string;
+    body: string | HTMLElement;
+    actions?: Array<{ label: string; primary?: boolean; run?: () => boolean | void }>;
+    wide?: boolean;
+    dismissable?: boolean;
+    /** Called once however the dialog closes: a button, ✕, the backdrop or Escape. */
+    onClose?: () => void;
+  }): { close: () => void; el: HTMLElement; body: HTMLElement };
   /** @since 4.0.2 */
   confirm(msg: string, opts?: { title?: string; okLabel?: string; cancelLabel?: string }): Promise<boolean>;
   /** @since 4.0.2 */
@@ -5415,15 +5695,23 @@ export interface SSA {
    * @since 5.56.0
    */
   locText(opts: {
-    value?: string; i18n?: Record<string, string>;
+    value?: string;
+    i18n?: Record<string, string>;
     onChange?: (value: string, i18n: Record<string, string>) => void;
-    rows?: number; placeholder?: string; maxLength?: number; label?: string; help?: string;
+    rows?: number;
+    placeholder?: string;
+    maxLength?: number;
+    label?: string;
+    help?: string;
     tokens?: { token: string; label?: string; title?: string; kind?: string }[];
     tokenNote?: string;
     defaults?: Record<string, string>;
-    languages?: { code: string; name: string }[]; serverLang?: string;
+    languages?: { code: string; name: string }[];
+    serverLang?: string;
   }): {
-    el: HTMLElement; get(): { value: string; i18n: Record<string, string> }; set(value: string, i18n?: Record<string, string>): void;
+    el: HTMLElement;
+    get(): { value: string; i18n: Record<string, string> };
+    set(value: string, i18n?: Record<string, string>): void;
     setDefaults(map: Record<string, string>): void;
     setTokens(list: { token: string; label?: string; title?: string; kind?: string }[], note?: string): void;
   };
@@ -5437,8 +5725,11 @@ export interface SSA {
    * @since 5.59.2
    */
   imageField?(opts: {
-    value?: string; onChange?: (url: string) => void; input?: HTMLInputElement;
-    label?: string; placeholder?: string;
+    value?: string;
+    onChange?: (url: string) => void;
+    input?: HTMLInputElement;
+    label?: string;
+    placeholder?: string;
     /** The panel's Public URL, for a picture Discord fetches by ADDRESS: when empty, an upload says Discord cannot reach it. */
     publicUrl?: string | (() => string);
   }): { el: HTMLElement; input: HTMLInputElement; get(): string; set(url: string): void };
@@ -5591,7 +5882,13 @@ export interface SSA {
 
   // ── native pickers (Promise; also accept opts.onPick / opts.onCancel) ──
   /** @since 4.0.2 */
-  pickItem(opts?: { domain?: 'items' | 'vehicles'; category?: string; title?: string; onPick?: (it: any) => void; onCancel?: () => void }): Promise<{ id: string; code: string; name: string; image: string | null } | null>;
+  pickItem(opts?: {
+    domain?: 'items' | 'vehicles';
+    category?: string;
+    title?: string;
+    onPick?: (it: any) => void;
+    onCancel?: () => void;
+  }): Promise<{ id: string; code: string; name: string; image: string | null } | null>;
   /** `multi: true` keeps the picker up and resolves every pick in order when it is closed; `cart: true` gathers the picks with a count each (a repeat pick adds to it, a chip takes one out) and resolves the cart on Done, or null when it is put down. */ /** @since 4.0.2 */ pickItem(opts: { domain?: 'items' | 'vehicles'; category?: string; title?: string; multi?: boolean; cart?: boolean; count?: boolean; onPick?: (it: any) => void; onDone?: (items: Array<{ id: string; code: string; name: string; image: string | null; count: number }>) => void; onCancel?: () => void }): Promise<Array<{ id: string; code: string; name: string; image: string | null; count: number }> | null>;
   /** @since 4.0.2 */
   pickVehicle(opts?: any): Promise<{ id: string; code: string; name: string; image: string | null } | null>;
@@ -5668,7 +5965,13 @@ export interface FC {
   /** @since 4.0.2 */
   toast(msg: string, kind?: string): void;
   /** @since 4.0.2 */
-  modal(opts: { title?: string; body: string | HTMLElement; actions?: Array<{ label: string; primary?: boolean; run?: () => boolean | void }>; dismissable?: boolean; onClose?: () => void }): { close: () => void; el: HTMLElement; body: HTMLElement };
+  modal(opts: {
+    title?: string;
+    body: string | HTMLElement;
+    actions?: Array<{ label: string; primary?: boolean; run?: () => boolean | void }>;
+    dismissable?: boolean;
+    onClose?: () => void;
+  }): { close: () => void; el: HTMLElement; body: HTMLElement };
   /** Answers `false` however the reader closes it other than OK.
    * @since 4.0.2
    */
