@@ -2,6 +2,8 @@
 
 // Commands & Kits: prices, the player's balance, charging, and the ledger of claims.
 
+const alerts = require('./alerts');
+
 module.exports = {
   make(host, deps, shared) {
     const {
@@ -110,14 +112,9 @@ module.exports = {
       } else {
         host.logger.warn(`${name || steamId} received "${what}" but the ${price} charge failed. Reconcile by hand if needed.`);
       }
-      try {
-        host.notify('admin.alert', {
-          message: why === 'unconfirmed'
-            ? `Commands & Kits: ${name || steamId} got "${what}"; the ${price} charge is unconfirmed. Check their balance.`
-            : `Commands & Kits: ${name || steamId} got "${what}" without paying (${price}) — the charge failed. Check the bridge.`,
-          severity: 'warning',
-        });
-      } catch (e) { /* notifications are optional */ }
+      alerts.send(host, 'charge-failed', why === 'unconfirmed'
+        ? `Commands & Kits: ${name || steamId} got "${what}"; the ${price} charge is unconfirmed. Check their balance.`
+        : `Commands & Kits: ${name || steamId} got "${what}" without paying (${price}) — the charge failed. Check the bridge.`, 'warning');
     }
     const isPaid = (cost) => !!(cost && cost.currency && cost.currency !== 'free' && Number(cost.amount) > 0);
 
