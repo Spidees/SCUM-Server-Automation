@@ -284,7 +284,8 @@ module.exports = {
       try { return (host.discord && typeof host.discord.client === 'function') ? host.discord.client() : null; } catch (e) { return null; }
     };
     const botUp = () => {
-      const c = botClient();
+      if (host.discord && typeof host.discord.ready === 'function') { try { return !!host.discord.ready(); } catch (e) { return false; } }
+      const c = botClient();   // a manager without host.discord.ready()
       if (!c) return false;
       try { return typeof c.isReady === 'function' ? !!c.isReady() : true; } catch (e) { return true; }
     };
@@ -807,6 +808,8 @@ module.exports = {
       }
     }
     host.schedule.every(60000, schedulePass);
+    // A message that waited for the bot goes out as it connects, not on the next minute's pass.
+    if (host.events && typeof host.events.on === 'function') host.events.on('discord:ready', () => { schedulePass().catch(() => {}); });
 
     host.routes.get('/history', (req, res) => res.json(history()));
     host.routes.post('/history/clear', (req, res) => { host.store.set('history', []); res.json({ ok: true }); });
