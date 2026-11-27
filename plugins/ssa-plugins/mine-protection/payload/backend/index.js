@@ -48,6 +48,7 @@
 const messages = require('./lib/messages');
 const live = require('./lib/live');
 const routes = require('./lib/routes');
+const alerts = require('./lib/alerts');
 
 // ── the mine/trap catalog (mirrors the manager's live-map TRAP_CLASSES, keyed by the stable `type`) ──
 // `type` matches host.map.world().traps[].type (the class with the _ES suffix stripped, C4 folded).
@@ -257,6 +258,7 @@ module.exports = {
   async register(host) {
     // ── what the offender reads, in their own language (lib/messages.js) ──────────────────────
     const { playerText, textDefaults } = messages.make(host, { DEFAULTS, cleanI18n });
+    alerts.register(host, [{ id: 'mines-removed', title: 'Mines removed', describe: 'Mines removed outside every flag or left at a fallen flag.' }]);
 
     // The config is held in memory. The heartbeat below runs every second, and reading it from the
     // store there parsed the plugin's whole store file once a second, enabled or not. It is re-read
@@ -863,7 +865,7 @@ module.exports = {
       const field = kind === 'orphan' ? 'orphanMessage' : 'fallenFlagMessage';
       if (alert) {
         const what = kind === 'orphan' ? `outside every flag${a.sector ? ` in ${a.sector}` : ''}` : `left at fallen flag ${ffLabel(a)}`;
-        try { host.notify('admin.alert', { message: `Mine Protection: removed ${removed} mine(s) ${what}.`, severity: 'info' }); } catch (e) { /* alerts optional */ }
+        alerts.send(host, 'mines-removed', `Mine Protection: removed ${removed} mine(s) ${what}.`, 'info');
       }
       if (announce) {
         const vars = { count: removed };
