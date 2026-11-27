@@ -602,6 +602,25 @@ export interface Host {
       /** Every setting by its bare key, with the section each sits in and the keys withheld. */
       all(): ServerSettingsAll;
     };
+    /**
+     * The game server's loot override folder (`Saved/Config/WindowsServer/Loot/Spawners/Presets/Override`). A plugin
+     * writes and removes only folders named with its own prefix (`loot-zones` writes `LOOT_ZONES_…`), a whole folder at
+     * a time: staged, checked as JSON, then renamed into place, never through a link. Declare `"server:loot"`
+     * (informational: an undeclared call still works and is marked on the card). Allowed while the game runs, which
+     * reads the folder at start and on a loot reload. Every change is in the audit log and heard as
+     * `server:lootOverrideChanged`. Never throws. Feature-detect: `typeof host.server.loot?.write`.
+     * @since the release after 6.3.0
+     */
+    loot?: {
+      /** Where the folder is and the prefix this plugin owns. */
+      dir(): ServerLootDir;
+      /** This plugin's folders, with their `.json` file count and mtime (ms). */
+      list(): ServerLootList;
+      /** Put a whole folder in place of the old one. `files` is `{ name: text | Buffer | object }` or `[{ name, content }]`. */
+      write(folder: string, files: Record<string, string | Buffer | object> | Array<{ name: string; content: string | Buffer | object }>): ServerLootWrite;
+      /** Remove one of this plugin's folders; `removed: false` when it was not there. */
+      remove(folder: string): ServerLootRemove;
+    };
     /** @since 5.0.3 */
     start(reason?: string): Promise<boolean>;
     /** @since 5.0.3 */
@@ -5318,7 +5337,7 @@ export type ChatCommandStatus =
  * Every event the manager raises on the plugin bus. Two more names reach you that no list can hold:
  * `<yourId>:config` (your own config was saved, the payload is the new config; `config.onChange` is
  * the same thing) and anything another plugin `emit()`s as `<itsId>:<name>`. `service:back` and `service:gone` carry `{ name, provider, version }`.
- * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `discord:gone` the release after 6.3.0, `discord:messageDeleted` the release after 6.3.0, `discord:ready` the release after 6.3.0, `player:banned` the release after 6.3.0, `player:linked` the release after 6.3.0, `player:unbanned` the release after 6.3.0, `player:unlinked` the release after 6.3.0, `server:settingsChanged` the release after 6.3.0, `service:back` the release after 6.3.0, `service:gone` the release after 6.3.0, `squad:created` the release after 6.3.0, `squad:disbanded` the release after 6.3.0, `squad:joined` the release after 6.3.0, `squad:left` the release after 6.3.0.
+ * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `discord:gone` the release after 6.3.0, `discord:messageDeleted` the release after 6.3.0, `discord:ready` the release after 6.3.0, `player:banned` the release after 6.3.0, `player:linked` the release after 6.3.0, `player:unbanned` the release after 6.3.0, `player:unlinked` the release after 6.3.0, `server:lootOverrideChanged` the release after 6.3.0, `server:settingsChanged` the release after 6.3.0, `service:back` the release after 6.3.0, `service:gone` the release after 6.3.0, `squad:created` the release after 6.3.0, `squad:disbanded` the release after 6.3.0, `squad:joined` the release after 6.3.0, `squad:left` the release after 6.3.0.
  */
 export type PluginEvent =
   | 'server:online' | 'server:offline' | 'server:starting' | 'server:loading' | 'server:stopping'
@@ -5328,7 +5347,7 @@ export type PluginEvent =
   | 'backup:started' | 'backup:completed' | 'backup:failed' | 'backup:restored'
   | 'kill' | 'economy' | 'player:join' | 'player:leave' | 'player:chat' | 'player:intel' | 'raid:alert'
   | 'player:linked' | 'player:unlinked' | 'player:banned' | 'player:unbanned' | 'service:back' | 'service:gone'
-  | 'discord:ready' | 'discord:gone' | 'discord:messageDeleted' | 'server:settingsChanged'
+  | 'discord:ready' | 'discord:gone' | 'discord:messageDeleted' | 'server:settingsChanged' | 'server:lootOverrideChanged'
   | 'squad:joined' | 'squad:left' | 'squad:created' | 'squad:disbanded';
 
 /** `squad:joined` / `squad:left`: one player's squad membership changed between two reads of the save, at most 30 s apart. A switch is `left` then `joined`. */
@@ -5406,6 +5425,20 @@ export type ServerSettingResult =
 export type ServerSettingsAll =
   | { ok: true; settings: Record<string, ServerSettingValue>; sections: Record<string, string>; withheld: string[]; modifiedAt: number; readAt: number }
   | { ok: false; code: ServerSettingsCode; reason: string; settings: {}; sections: {}; withheld: string[] };
+/** `server:lootOverrideChanged`: a plugin wrote or removed one of its loot override folders through `host.server.loot`. */
+export interface ServerLootOverrideChangedEvent { plugin: string; folder: string; action: 'write' | 'remove'; files: number; at: number }
+/** Why `host.server.loot` refused. */
+export type ServerLootCode = 'capability_refused' | 'rate_limited' | 'no_server_dir' | 'unsafe_path' | 'bad_folder' | 'not_owned' | 'bad_file' | 'bad_json' | 'too_large' | 'write_failed';
+/** A refusal of `host.server.loot`. */
+export interface ServerLootRefusal { ok: false; code: ServerLootCode; reason: string }
+/** What `host.server.loot.dir()` answers. */
+export type ServerLootDir = { ok: true; dir: string; prefix: string; serverRunning: boolean } | (ServerLootRefusal & { dir: null; prefix: string });
+/** What `host.server.loot.list()` answers. */
+export type ServerLootList = { ok: true; dir: string; prefix: string; folders: Array<{ folder: string; files: number; modifiedAt: number }> } | (ServerLootRefusal & { folders: [] });
+/** What `host.server.loot.write()` answers. */
+export type ServerLootWrite = { ok: true; folder: string; files: number; bytes: number; replaced: boolean; serverRunning: boolean; at: number } | ServerLootRefusal;
+/** What `host.server.loot.remove()` answers. */
+export type ServerLootRemove = { ok: true; folder: string; removed: boolean } | ServerLootRefusal;
 /** A world box, in the game's own units. */
 export interface WorldBox { minX: number; maxX: number; minY: number; maxY: number }
 /** What `host.map.image()` takes: nothing, one tile, or a world area (an optional `z` caps the level). */

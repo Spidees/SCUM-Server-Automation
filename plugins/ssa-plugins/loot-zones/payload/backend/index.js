@@ -2240,29 +2240,29 @@ module.exports = {
     }
     // Read at once when the reload after a switch is on and the bridge is 2.22.2 or newer.
     const LOOT_AT_RESTART = 'the loot files are in place; read on a live reload or at the next start.';
+    // host.server.loot: the manager's own audited writer of Override/, used when it names this plugin's folder; else the copy below.
+    const canLootMember = typeof (host.server && host.server.loot && host.server.loot.write) === 'function';
+    const samePath = (a, b) => !!a && !!b && path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+    function lootMember() { if (!canLootMember || !overrideDir) return false; const d = host.server.loot.dir(); return !!(d && d.ok && samePath(d.dir, overrideDir)); }
     function copySet(setName, dest) {
-      // ⚠ The same fence as `readRect`, and it has to be here too: this is the call that WRITES,
-      // and a name that escapes the sets folder here copies somebody else's JSON into the running
-      // server's `Override/`. Throwing is right — every caller of this already treats a failed
-      // copy as a refusal with a sentence, and there is no safe partial answer.
+      // ⚠ The fence of `readRect` again: this call WRITES, and a name escaping the sets folder would copy foreign JSON into Override/.
       const src = setDirOf(setName);
       if (!src) throw Object.assign(new Error(NOT_A_SET_NAME), { code: 'bad_set_name' });
-      fs.mkdirSync(dest, { recursive: true });
-      let n = 0;
-      for (const f of fs.readdirSync(src)) {
-        if (!f.toLowerCase().endsWith('.json')) continue;
-        fs.copyFileSync(path.join(src, f), path.join(dest, f));
-        n++;
+      const names = fs.readdirSync(src).filter((f) => f.toLowerCase().endsWith('.json'));
+      if (canLootMember && samePath(path.dirname(dest), overrideDir) && lootMember()) {
+        const r = host.server.loot.write(path.basename(dest), Object.fromEntries(names.map((f) => [f, fs.readFileSync(path.join(src, f))])));
+        if (!r || !r.ok) throw Object.assign(new Error((r && r.reason) || 'the manager did not write the loot folder'), { code: (r && r.code) || 'write_failed' });
+        return r.files;
       }
-      return n;
+      fs.mkdirSync(dest, { recursive: true });
+      for (const f of names) fs.copyFileSync(path.join(src, f), path.join(dest, f));
+      return names.length;
     }
 
-    /**
-     * Remove one of OUR folders. It refuses anything without the prefix, which is the whole of the
-     * protection an owner's own overrides get: they are not in a folder this can name.
-     */
+    // Removes one of OUR folders; a name without the prefix (an owner's own override) is refused.
     function removeOwned(folder) {
       if (!folder.startsWith(OWNED_PREFIX)) return false;
+      if (canLootMember && lootMember()) { const r = host.server.loot.remove(folder); return !!(r && r.ok); }
       try { fs.rmSync(path.join(overrideDir, folder), { recursive: true, force: true }); return true; } catch { return false; }
     }
 

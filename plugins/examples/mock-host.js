@@ -253,10 +253,10 @@ function inRange(version, range) {
  *   serverRunning  what `server.isRunning()` answers (default false)
  *   admins       what `server.admins()` answers: `[{ steamId, flags: [] }]` (default none), or `null` for an unreadable file
  *   serverSettings  `server.settings` values: `{ 'scum.MaxAllowedNPCs': 60 }` or `{ 'World||scum.X': 1 }`; `null` = no file yet
- *   bridgeOnline what `bridge.available()` answers (default true)
+ *   lootFolders  the loot override folders already there: `{ MY_PLUGIN_A: { 'a.json': '{...}' } }` (kept in `mock.loot`)
  *   commands     what the game answers to `server.command()`: a function `(cmd, opts) => answer`, or
  *                `{ SpawnItem: answer }` by the command's first word, where an answer may be a function
- *   bridge       what the bridge answers: `{ livePlayers: [...], command: (moduleId, what) => ... }`
+ *   bridge       the bridge's answers `{ livePlayers: [...], command: (moduleId, what) => ... }`; `bridgeOnline` = `bridge.available()` (default true)
  *   enforceCapabilities  refuse `server.command()` for a verb plugin.json `capabilities` does not cover
  *   chatDelivers default true; false makes `chat.send/dm/broadcast` reject, as with the bridge down
  *   premium      what `premium.active()` answers (default false)
@@ -405,7 +405,41 @@ function createMockHost(opts = {}) {
     beforeHooks: [],
     discord: { buttons: [], slash: [], messages: [], embeds: [], feeds: [], feedButtons: [], feedSelects: [], watched: [], ready: !!opts.discordReady },
     population: null,
+    loot: {},
     errors: [],
+  };
+  // Loot override folders in memory, `{ FOLDER: { 'name.json': text } }`, seeded from `opts.lootFolders`.
+  for (const [f, files] of Object.entries(opts.lootFolders || {})) mock.loot[f] = { ...files };
+  const lootPrefix = `${String(id).toUpperCase().replace(/[^A-Z0-9]/g, '_')}_`;
+  const lootDir = 'SCUM/Saved/Config/WindowsServer/Loot/Spawners/Presets/Override';
+  const lootNo = (code, reason) => ({ ok: false, code, reason });
+  const lootFolder = (f) => {
+    if (typeof f !== 'string' || !f || f.length > 160 || !/^[A-Za-z0-9._-]+$/.test(f) || /\.$/.test(f)) return lootNo('bad_folder', 'Name a folder of letters, digits, ".", "_" or "-".');
+    if (!f.startsWith(lootPrefix) || f === lootPrefix) return lootNo('not_owned', `A plugin writes only folders that start with ${lootPrefix}.`);
+    return null;
+  };
+  const lootFiles = (files) => {
+    const list = Array.isArray(files) ? files.map((x) => [x && x.name, x && x.content])
+      : (files && typeof files === 'object' ? Object.entries(files) : []);
+    if (!list.length || list.length > 500) return list.length ? lootNo('too_large', 'At most 500 files.') : lootNo('bad_file', 'Give at least one file.');
+    const out = {}; const seen = new Set(); let total = 0;
+    for (const [name, c] of list) {
+      if (typeof name !== 'string' || !/^[^\\/:*?"<>|]+\.json$/i.test(name) || name.startsWith('.') || seen.has(name.toLowerCase())) return lootNo('bad_file', `"${name}" is not a file name for this folder.`);
+      seen.add(name.toLowerCase());
+      const text = Buffer.isBuffer(c) ? c.toString('utf8') : (c && typeof c === 'object' ? JSON.stringify(c, null, 2) : c);
+      let parsed = null;
+      try { parsed = typeof text === 'string' ? JSON.parse(text.replace(/^\uFEFF/, '')) : null; } catch { parsed = null; }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return lootNo('bad_json', `${name} is not a JSON object.`);
+      const bytes = Buffer.byteLength(text);
+      total += bytes;
+      if (bytes > 4 * 1024 * 1024 || total > 32 * 1024 * 1024) return lootNo('too_large', 'A file is at most 4 MB and a folder 32 MB.');
+      out[name] = text;
+    }
+    return { out, total };
+  };
+  const lootChanged = (action, folder, files) => {
+    mock.audits.push({ admin: `plugin:${id}`, action: `loot.override.${action}`, target: folder, details: { files } });
+    fire('server:lootOverrideChanged', { plugin: id, folder, action, files, at: Date.now() });
   };
 
   const refuse = (code, member, message) => {
@@ -642,6 +676,30 @@ function createMockHost(opts = {}) {
       const r = readSettings();
       if (!r.ok) return { ok: false, code: r.code, reason: r.reason, settings: {}, sections: {}, withheld: [] };
       return { ok: true, settings: { ...r.settings }, sections: { ...r.sections }, withheld: r.withheld.slice(), modifiedAt: r.modifiedAt, readAt: r.readAt };
+    },
+    // Loot override folders, in memory (`mock.loot`); the plugin's own prefix only, as the manager allows.
+    'server.loot.dir': () => ({ ok: true, dir: lootDir, prefix: lootPrefix, serverRunning: !!opts.serverRunning }),
+    'server.loot.list': () => ({ ok: true, dir: lootDir, prefix: lootPrefix,
+      folders: Object.keys(mock.loot).filter((f) => f.startsWith(lootPrefix)).sort()
+        .map((f) => ({ folder: f, files: Object.keys(mock.loot[f]).length, modifiedAt: Date.now() })) }),
+    'server.loot.write': (folder, files) => {
+      const bad = lootFolder(folder);
+      if (bad) return bad;
+      const r = lootFiles(files);
+      if (!r.out) return r;
+      const replaced = Object.prototype.hasOwnProperty.call(mock.loot, folder);
+      mock.loot[folder] = r.out;
+      const n = Object.keys(r.out).length;
+      lootChanged('write', folder, n);
+      return { ok: true, folder, files: n, bytes: r.total, replaced, serverRunning: !!opts.serverRunning, at: Date.now() };
+    },
+    'server.loot.remove': (folder) => {
+      const bad = lootFolder(folder);
+      if (bad) return bad;
+      if (!Object.prototype.hasOwnProperty.call(mock.loot, folder)) return { ok: true, folder, removed: false };
+      delete mock.loot[folder];
+      lootChanged('remove', folder, 0);
+      return { ok: true, folder, removed: true };
     },
     'server.bridge': async () => health(),
     'server.before': (kind, fn) => {
