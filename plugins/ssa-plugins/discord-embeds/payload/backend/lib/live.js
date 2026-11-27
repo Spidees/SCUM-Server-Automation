@@ -57,21 +57,44 @@ module.exports = {
         code: st.code || '', why: st.why || '', messageId: ids[ce.id] || st.messageId || '',
       };
     });
-    // A message deleted in Discord should come back on its next refresh, not ten minutes later, so
-    // the bot's own delete event drops what was remembered about it. Attached once, when the bot is
-    // up, and taken off again when the plugin unloads. It listens on the bot itself: the host's
-    // `discord:messageDeleted` only knows messages it sent since the manager started, and a live
-    // message is posted once and then edited across restarts.
+    // A message deleted in Discord should come back on its next refresh, not ten minutes later, so a
+    // delete drops what was remembered about it. A live message is posted once and edited across
+    // restarts: a manager with `host.discord.watch` watches it and reports its delete, also one made
+    // while it was down; an older one gets a listener on the bot itself, taken off on unload.
     let deleteWatch = null;
+    const watching = new Set();
+    const canWatch = () => !!(host.discord && typeof host.discord.watch === 'object' && host.discord.watch
+      && typeof host.discord.watch.message === 'function' && host.events && typeof host.events.on === 'function');
+    const dropSent = (id) => { for (const k of Object.keys(lastSent)) if (lastSent[k] && lastSent[k].msgId === id) delete lastSent[k]; };
+    // Watch the message a live embed keeps, once per message per run; a repost lets the old one go.
+    const KEEP = new Set(['too_many', 'not_bot', 'bad_id', 'bad_tag', 'no_message']);   // asking again changes nothing
+    function watchLive(ce, msgId, oldId) {
+      if (!canWatch() || !msgId) return;
+      const w = host.discord.watch;
+      if (oldId && oldId !== msgId) { watching.delete(oldId); try { Promise.resolve(w.unwatch(oldId)).catch(() => {}); } catch (e) { /* gone */ } }
+      if (watching.has(msgId)) return;
+      watching.add(msgId);
+      const tag = ('live:' + ce.id).replace(/[^A-Za-z0-9_.:-]/g, '_').slice(0, 64);
+      Promise.resolve().then(() => w.message({ channelId: String(ce.channelId), messageId: msgId, tag }))
+        .then((r) => { if (!r || (r.ok !== true && !KEEP.has(r.code))) watching.delete(msgId); }, () => watching.delete(msgId));
+    }
     function watchDeletes() {
       if (deleteWatch) return;
       try {
+        if (canWatch()) {
+          deleteWatch = (e) => {
+            if (!e || e.watched !== true || e.messageId == null) return;
+            watching.delete(String(e.messageId));
+            dropSent(String(e.messageId));
+          };
+          host.events.on('discord:messageDeleted', deleteWatch);
+          return;
+        }
         const client = host.discord && typeof host.discord.client === 'function' ? host.discord.client() : null;
         if (!client || typeof client.on !== 'function') return;
         deleteWatch = (msg) => {
           const id = msg && msg.id != null ? String(msg.id) : '';
-          if (!id) return;
-          for (const k of Object.keys(lastSent)) if (lastSent[k] && lastSent[k].msgId === id) delete lastSent[k];
+          if (id) dropSent(id);
         };
         client.on('messageDelete', deleteWatch);
         if (typeof host.onUnload === 'function') {
@@ -133,7 +156,10 @@ module.exports = {
         const prev = lastSent[ce.id];
         const same = !!(prev && sig && prev.sig === sig && prev.channelId === ce.channelId && ids[ce.id] && prev.msgId === ids[ce.id]);
         if (!force && same && (Date.now() - prev.at) < reverifyMs()) return { ok: true, skipped: true, unchanged: true };
-        const remember = (msg) => { lastSent[ce.id] = { sig, channelId: ce.channelId, msgId: String(msg.id), msg, at: Date.now() }; };
+        const remember = (msg, oldId) => {
+          lastSent[ce.id] = { sig, channelId: ce.channelId, msgId: String(msg.id), msg, at: Date.now() };
+          watchLive(ce, String(msg.id), oldId);
+        };
         // The kept Message belongs to the channel it was posted in. A changed channel must not edit
         // the old one — it has to reach the fetch below, which fails in the new channel and reposts.
         if (ids[ce.id] && prev && prev.msg && prev.channelId === ce.channelId && prev.msgId === ids[ce.id]) {
@@ -153,6 +179,7 @@ module.exports = {
             : { ok: false, code: 'bot_offline', why: 'the Discord bot is not connected' };
         }
         const hadMsg = !!ids[ce.id];
+        const oldId = hadMsg ? String(ids[ce.id]) : '';
         if (ids[ce.id]) {
           // An edit that WORKED has to say so. Returning nothing here made the panel report every
           // successful refresh of an existing message as a failure — which is every refresh after
@@ -161,7 +188,7 @@ module.exports = {
           catch { /* message deleted → repost below */ }
         }
         const sent = await ch.send(payload);
-        if (sent && sent.id) { ids[ce.id] = sent.id; host.store.set('customMsg', ids); forget('customMsg'); remember(sent); }
+        if (sent && sent.id) { ids[ce.id] = sent.id; host.store.set('customMsg', ids); forget('customMsg'); remember(sent, oldId); }
         return { ok: true, how: hadMsg ? 'reposted' : 'posted', messageId: sent && sent.id ? String(sent.id) : '' };
       } catch (err) {
         host.logger.warn(`custom embed "${ce.id}" failed: ${err.message}`);

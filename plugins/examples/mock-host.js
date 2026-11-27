@@ -253,10 +253,10 @@ function inRange(version, range) {
  *   serverRunning  what `server.isRunning()` answers (default false)
  *   admins       what `server.admins()` answers: `[{ steamId, flags: [] }]` (default none), or `null` for an unreadable file
  *   serverSettings  `server.settings` values: `{ 'scum.MaxAllowedNPCs': 60 }` or `{ 'World||scum.X': 1 }`; `null` = no file yet
- *   bridgeOnline what `bridge.available()` answers (default true)
+ *   lootFolders  the loot override folders already there: `{ MY_PLUGIN_A: { 'a.json': '{...}' } }` (kept in `mock.loot`)
  *   commands     what the game answers to `server.command()`: a function `(cmd, opts) => answer`, or
  *                `{ SpawnItem: answer }` by the command's first word, where an answer may be a function
- *   bridge       what the bridge answers: `{ livePlayers: [...], command: (moduleId, what) => ... }`
+ *   bridge       the bridge's answers `{ livePlayers: [...], command: (moduleId, what) => ... }`; `bridgeOnline` = `bridge.available()` (default true)
  *   enforceCapabilities  refuse `server.command()` for a verb plugin.json `capabilities` does not cover
  *   chatDelivers default true; false makes `chat.send/dm/broadcast` reject, as with the bridge down
  *   premium      what `premium.active()` answers (default false)
@@ -403,9 +403,43 @@ function createMockHost(opts = {}) {
     realtime: [],
     timers: [],
     beforeHooks: [],
-    discord: { buttons: [], slash: [], messages: [], embeds: [], feeds: [], feedButtons: [], feedSelects: [], ready: !!opts.discordReady },
+    discord: { buttons: [], slash: [], messages: [], embeds: [], feeds: [], feedButtons: [], feedSelects: [], watched: [], ready: !!opts.discordReady },
     population: null,
+    loot: {},
     errors: [],
+  };
+  // Loot override folders in memory, `{ FOLDER: { 'name.json': text } }`, seeded from `opts.lootFolders`.
+  for (const [f, files] of Object.entries(opts.lootFolders || {})) mock.loot[f] = { ...files };
+  const lootPrefix = `${String(id).toUpperCase().replace(/[^A-Z0-9]/g, '_')}_`;
+  const lootDir = 'SCUM/Saved/Config/WindowsServer/Loot/Spawners/Presets/Override';
+  const lootNo = (code, reason) => ({ ok: false, code, reason });
+  const lootFolder = (f) => {
+    if (typeof f !== 'string' || !f || f.length > 160 || !/^[A-Za-z0-9._-]+$/.test(f) || /\.$/.test(f)) return lootNo('bad_folder', 'Name a folder of letters, digits, ".", "_" or "-".');
+    if (!f.startsWith(lootPrefix) || f === lootPrefix) return lootNo('not_owned', `A plugin writes only folders that start with ${lootPrefix}.`);
+    return null;
+  };
+  const lootFiles = (files) => {
+    const list = Array.isArray(files) ? files.map((x) => [x && x.name, x && x.content])
+      : (files && typeof files === 'object' ? Object.entries(files) : []);
+    if (!list.length || list.length > 500) return list.length ? lootNo('too_large', 'At most 500 files.') : lootNo('bad_file', 'Give at least one file.');
+    const out = {}; const seen = new Set(); let total = 0;
+    for (const [name, c] of list) {
+      if (typeof name !== 'string' || !/^[^\\/:*?"<>|]+\.json$/i.test(name) || name.startsWith('.') || seen.has(name.toLowerCase())) return lootNo('bad_file', `"${name}" is not a file name for this folder.`);
+      seen.add(name.toLowerCase());
+      const text = Buffer.isBuffer(c) ? c.toString('utf8') : (c && typeof c === 'object' ? JSON.stringify(c, null, 2) : c);
+      let parsed = null;
+      try { parsed = typeof text === 'string' ? JSON.parse(text.replace(/^\uFEFF/, '')) : null; } catch { parsed = null; }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return lootNo('bad_json', `${name} is not a JSON object.`);
+      const bytes = Buffer.byteLength(text);
+      total += bytes;
+      if (bytes > 4 * 1024 * 1024 || total > 32 * 1024 * 1024) return lootNo('too_large', 'A file is at most 4 MB and a folder 32 MB.');
+      out[name] = text;
+    }
+    return { out, total };
+  };
+  const lootChanged = (action, folder, files) => {
+    mock.audits.push({ admin: `plugin:${id}`, action: `loot.override.${action}`, target: folder, details: { files } });
+    fire('server:lootOverrideChanged', { plugin: id, folder, action, files, at: Date.now() });
   };
 
   const refuse = (code, member, message) => {
@@ -643,6 +677,30 @@ function createMockHost(opts = {}) {
       if (!r.ok) return { ok: false, code: r.code, reason: r.reason, settings: {}, sections: {}, withheld: [] };
       return { ok: true, settings: { ...r.settings }, sections: { ...r.sections }, withheld: r.withheld.slice(), modifiedAt: r.modifiedAt, readAt: r.readAt };
     },
+    // Loot override folders, in memory (`mock.loot`); the plugin's own prefix only, as the manager allows.
+    'server.loot.dir': () => ({ ok: true, dir: lootDir, prefix: lootPrefix, serverRunning: !!opts.serverRunning }),
+    'server.loot.list': () => ({ ok: true, dir: lootDir, prefix: lootPrefix,
+      folders: Object.keys(mock.loot).filter((f) => f.startsWith(lootPrefix)).sort()
+        .map((f) => ({ folder: f, files: Object.keys(mock.loot[f]).length, modifiedAt: Date.now() })) }),
+    'server.loot.write': (folder, files) => {
+      const bad = lootFolder(folder);
+      if (bad) return bad;
+      const r = lootFiles(files);
+      if (!r.out) return r;
+      const replaced = Object.prototype.hasOwnProperty.call(mock.loot, folder);
+      mock.loot[folder] = r.out;
+      const n = Object.keys(r.out).length;
+      lootChanged('write', folder, n);
+      return { ok: true, folder, files: n, bytes: r.total, replaced, serverRunning: !!opts.serverRunning, at: Date.now() };
+    },
+    'server.loot.remove': (folder) => {
+      const bad = lootFolder(folder);
+      if (bad) return bad;
+      if (!Object.prototype.hasOwnProperty.call(mock.loot, folder)) return { ok: true, folder, removed: false };
+      delete mock.loot[folder];
+      lootChanged('remove', folder, 0);
+      return { ok: true, folder, removed: true };
+    },
     'server.bridge': async () => health(),
     'server.before': (kind, fn) => {
       if (!['stop', 'restart', 'update'].includes(kind) || typeof fn !== 'function') return () => {};
@@ -698,6 +756,31 @@ function createMockHost(opts = {}) {
         .sort((x, y) => (x.name < y.name ? -1 : x.name > y.name ? 1 : 0));
       return { ok: true, guild: { id: String(g.id || '1'), name: String(g.name || '') }, emojis: rows };
     },
+    // A watch on the bot's own messages: a feed post, or one in `opts.discordMessages` (`{ channelId, messageId, bot }`).
+    'discord.watch.message': async (o) => {
+      const x = o || {};
+      const id = String(x.messageId || ''); const ch = String(x.channelId || '');
+      if (!/^\d{15,25}$/.test(id) || !/^\d{15,25}$/.test(ch)) return { ok: false, code: 'bad_id', reason: 'channelId and messageId must be Discord ids.' };
+      const tag = x.tag == null ? null : String(x.tag);
+      if (tag !== null && !/^[A-Za-z0-9_.:-]{1,64}$/.test(tag)) return { ok: false, code: 'bad_tag', reason: 'A tag is 1-64 letters, digits or _.:-' };
+      const had = mock.discord.watched.find((w) => w.messageId === id);
+      if (had) { had.tag = tag; return { ok: true, channelId: had.channelId, messageId: id, tag, count: mock.discord.watched.length, already: true }; }
+      if (mock.discord.watched.length >= 100) return { ok: false, code: 'too_many', reason: 'A plugin watches at most 100 messages.' };
+      if (!mock.discord.ready) return { ok: false, code: 'bot_offline', reason: 'The Discord bot is not running.' };
+      const feed = mock.discord.feeds.find((m) => m.id === id && !m.removed);
+      const other = (opts.discordMessages || []).find((m) => String(m.messageId) === id);
+      if (!feed && !other) return { ok: false, code: 'no_message', reason: 'No such message in that channel.' };
+      if (other && other.bot === false) return { ok: false, code: 'not_bot', reason: 'Only messages the bot sent can be watched.' };
+      mock.discord.watched.push({ channelId: ch, messageId: id, tag, since: Date.now(), state: 'watching', code: '' });
+      return { ok: true, channelId: ch, messageId: id, tag, count: mock.discord.watched.length };
+    },
+    'discord.watch.unwatch': (x) => {
+      const id = String(x && typeof x === 'object' ? x.messageId : x);
+      const i = mock.discord.watched.findIndex((w) => w.messageId === id);
+      if (i >= 0) mock.discord.watched.splice(i, 1);
+      return { ok: true, removed: i >= 0 };
+    },
+    'discord.watch.list': () => ({ ok: true, watched: mock.discord.watched.map((w) => ({ ...w })), max: 100 }),
     // A feed of your own: off until `opts.feedChannels[<feed id>]` names a channel; its posts land in
     // `mock.discord.feeds` with their `buttons` and `selects` (custom ids as the manager writes them);
     // `mock.pressButton()` presses one, `mock.chooseSelect()` picks from a menu.
@@ -1039,14 +1122,22 @@ function createMockHost(opts = {}) {
   /** The bot's identity `{ id, name, avatarUrl? }` that `discord.bot()` answers while it is ready (`null` goes back to `opts`). */
   mock.setDiscordBot = (b) => { mock.discord.bot = b && typeof b === 'object' ? { ...b } : null; };
   /**
-   * Somebody deletes a feed message in Discord. Only a message this plugin sent is heard, once, as
-   * `discord:messageDeleted` `{ channelId, messageId, feedId }`; answers whether it fired.
+   * Somebody deletes a message in Discord. Only a message this plugin sent or watches is heard, once, as
+   * `discord:messageDeleted` `{ channelId, messageId, feedId }`, with `watched: true` and its `tag` for a
+   * watched one; `{ missed: true }` plays the sweep after a restart. Answers whether it fired.
    */
-  mock.deleteMessage = (messageId) => {
-    const m = mock.discord.feeds.find((x) => x.id === String(messageId) && !x.removed);
-    if (!m) return false;
-    m.removed = true;
-    fire('discord:messageDeleted', { channelId: m.channel, messageId: m.id, feedId: m.feed });
+  mock.deleteMessage = (messageId, how) => {
+    const id = String(messageId);
+    const m = mock.discord.feeds.find((x) => x.id === id && !x.removed);
+    const wi = mock.discord.watched.findIndex((w) => w.messageId === id);
+    if (!m && wi < 0) return false;
+    if (m) m.removed = true;
+    const e = m ? { channelId: m.channel, messageId: m.id, feedId: m.feed } : { channelId: mock.discord.watched[wi].channelId, messageId: id };
+    if (wi >= 0) {
+      Object.assign(e, { tag: mock.discord.watched[wi].tag, watched: true }, how && how.missed ? { missed: true } : {});
+      mock.discord.watched.splice(wi, 1);
+    }
+    fire('discord:messageDeleted', e);
     return true;
   };
   /**
