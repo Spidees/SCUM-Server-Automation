@@ -48,16 +48,13 @@ export interface OnlinePlayer {
   [column: string]: unknown;
 }
 
-/** A family of player signals your plugin defines once: `flag` filters as bool, `number` as a range, `text` with `enum` as a list. */
+/** A family of player or squad signals your plugin defines once: `flag` filters as bool, `number` as a range, `text` with `enum` as a list. */
 export interface PlayerSignalDef {
-  /** Lower case letters, digits, `-` or `_`, up to 32, starting with a letter. */
-  id: string;
-  /** English, up to 48 characters. `labelKey` (default `pl.<plugin>.signal.<id>`) names its translation in your locales. */
-  label: string; labelKey?: string;
+  /** Lower case letters, digits, `-` or `_`, up to 32, starting with a letter. */ id: string;
+  /** English, up to 48 characters. `labelKey` (default `pl.<plugin>.signal.<id>`, `pl.<plugin>.squadSignal.<id>` for a squad) names its translation in your locales. */ label: string; labelKey?: string;
   kind: 'flag' | 'number' | 'text';
   severity?: 'info' | 'watch' | 'high';
-  /** Set it to give the family a tile and a filter on the Players screen; omit it for a chip and a card line only. */
-  filter?: 'bool' | 'range' | 'enum';
+  /** Set it to give the family a filter on the Players or Squads screen; omit it for a chip and a card line only. */ filter?: 'bool' | 'range' | 'enum';
   enum?: Array<{ value: string; label: string; labelKey?: string }>;
 }
 
@@ -94,7 +91,7 @@ export interface Host {
    * before you use one that is newer than your `minManagerVersion`: `if (host.time && host.time.isOpen)`.
    * @since 5.0.3
    */
-  info: { id: string; dir: string; libDir: string; dataDir: string; version: string; apiVersion: number };
+  info: { id: string; dir: string; libDir: string; dataDir: string; version: string; apiVersion: number }; /** @since the release after 6.3.0 */ credentials?: { get(name: string): string | null; has(name: string): boolean };
 
   /** @since 5.0.3 */
   logger: { info(m: string): void; warn(m: string): void; error(m: string): void; debug(m: string): void };
@@ -268,20 +265,20 @@ export interface Host {
      * @since 5.0.3
      */
     liveAll(): Promise<Array<Record<string, any>> | null>;
-    /**
-     * What your plugin says about a player, on the Players screen under your plugin's name: a chip in the
-     * roster, a line on the card and, for a family with `filter`, a tile and a filter. The manager stores
-     * it and the roster never calls your plugin. Over a cap a call is refused, never cut to fit; you read
-     * only your own rows; a flag set to `false` is cleared. Limits: `limits()`.
-     * @since the release after 6.3.0
-     */
-    signals: {
+    /** What your plugin says about a player, on the Players screen under your plugin's name: a chip in the roster, a line on the card and, for a family with `filter`, a tile and a filter. The manager stores it and the roster never calls your plugin. Over a cap a call is refused, never cut to fit; you read only your own rows; a flag set to `false` is cleared; `get` on an unreadable store answers `[]` carrying `unavailable`. Limits: `limits()`. */ /** @since the release after 6.3.0 */ signals: {
       define(def: PlayerSignalDef): PlayerSignalResult;
       set(steamId: string, id: string, value: boolean | number | string | PlayerSignalValue): PlayerSignalResult;
       clear(steamId: string, id: string): PlayerSignalResult; clearAll(id: string): PlayerSignalResult;
-      /** Your own live values for one player; an unreadable store answers `[]` carrying `unavailable`. */
       get(steamId: string): Array<PlayerSignalValue & { id: string; updatedAt: number }> & { unavailable?: string };
       defined(): PlayerSignalDef[]; limits(): Record<string, number>;
+    };
+  };
+
+  /** What your plugin says about a squad, on the Squads screen under your plugin's name: chips under its row, a filter per family with `filter`, and a "From plugins" section on its card. */ /** @since the release after 6.3.0 */ squads: {
+    /** `players.signals` keyed by the squad's id (a positive integer), with the same answers, caps and rate limit. A squad that is gone keeps its rows until they expire or are cleared. */ signals: {
+      define(def: PlayerSignalDef): PlayerSignalResult; set(squadId: number, id: string, value: boolean | number | string | PlayerSignalValue): PlayerSignalResult;
+      clear(squadId: number, id: string): PlayerSignalResult; clearAll(id: string): PlayerSignalResult;
+      get(squadId: number): Array<PlayerSignalValue & { id: string; updatedAt: number }> & { unavailable?: string }; defined(): PlayerSignalDef[]; limits(): Record<string, number>;
     };
   };
 
@@ -4464,6 +4461,7 @@ export interface Host {
    */
   ue4ss: { install(modName: string, sourceDir: string): Ue4ssResult; remove(modName: string): Ue4ssResult; enabled(modName: string, on?: boolean): Ue4ssResult | boolean | null; list(): Array<{ name: string; dir: string; present: boolean; enabled: boolean | null }> };
 
+  /** Dashboard tiles the manager draws under your plugin's name: 3 tiles and 2 ready rows each, 24 tiles in all, 20 calls in 10 s; a refusal is `{ ok: false, code }`. Display, so no capability. */ /** @since the release after 6.3.0 */ dashboard: { set(id: string, tile: { label: string; labelKey?: string; value: number | string; severity?: 'ok' | 'info' | 'warn' | 'bad'; href?: string }): { ok: boolean; code?: string; reason?: string }; clear(id?: string): { ok: true }; ready(id: string, row: { label: string; labelKey?: string; done?: boolean; hint?: string; href?: string } | null): { ok: boolean; code?: string; reason?: string } };
   /** Offer a named API to other plugins (`"services"`): `version` defaults to 1.0.0 and a name another plugin holds is refused (`taken`). `consume` gives a live handle inside `range` (`^1`, `~1.2`, `>=1 <2`) or null, and it throws `service_gone` while the provider is away. `withdraw` takes a service back and `service:gone` tells its consumers. A throw inside a service counts on the provider's card.
    * @since 5.0.3
    */
@@ -5096,8 +5094,8 @@ export interface PluginManifest {
    * @since the release after 6.3.0
    */
   permissions?: Array<{ id: string; label?: string; labelKey?: string }>;
-  /** Player signal families defined when the plugin loads, as `host.players.signals.define()` takes them. */
-  signals?: PlayerSignalDef[];
+  /** Player signal families defined when the plugin loads, as `host.players.signals.define()` takes them. */ signals?: PlayerSignalDef[];
+  /** Squad signal families defined when the plugin loads, as `host.squads.signals.define()` takes them. */ squadSignals?: PlayerSignalDef[];
   /**
    * The outside hosts the plugin connects to, as bare host names (`["api.stripe.com", "proxycheck.io"]`):
    * no scheme, port, path or wildcard. The owner reads the list on the plugin's card; a plugin
@@ -5297,6 +5295,10 @@ export interface SSAMapLayer {
  * Like `SSA.api`, it knows which plugin is asking only while your script runs. From a click handler,
  * a timer or after an `await`, use the object `SSA.map.client()` returned at load.
  */
+export interface SSABridgeNeeds {
+  /** @since the release after 6.3.0 */
+  status(): Promise<{ ok: boolean; error?: string; declared?: boolean; online?: boolean; uiEnabled?: boolean; pending?: number; blocked?: number; groups?: Array<{ module: string; switches: Array<{ key: string; label: string; state: string; block: string | null; ownerMay: boolean }> }> }>; apply(opts?: { only?: string[]; confirm?: boolean }): Promise<{ ok: boolean; error?: string; applied?: Array<{ module: string; keys: string[] }>; skipped?: any[] }>;
+}
 export interface SSAMap {
   /** @since 6.2.0 */
   addLayer(def: SSAMapLayerDef): SSAMapLayer;
@@ -5331,6 +5333,7 @@ export interface SSAMap {
    * @since 6.2.0
    */
   canPickPosition(): boolean;
+  /** A section of your own in the card and popover of every marker of one kind, under your plugin's name, kept across redraws. `fn(marker, kind)` gets a copy of the marker and returns text, `{ title?, rows?, text? }` (rows as `[label, value]` or `{ label, value }`, at most 12; text up to 500 characters) or null for none. A section that throws shows a quiet "could not be shown". Returns the unregister. Display, so no capability. */ /** @since the release after 6.3.0 */ cardSection(kind: 'players' | 'vehicles' | 'bases' | 'bunkers' | 'cargo' | 'chests' | 'corpses' | 'gameevents' | 'gardens' | 'resources' | 'storage' | 'traps' | 'turrets', fn: (marker: any, kind: string) => string | { title?: string; rows?: Array<[string, string | number] | { label: string; value: string | number }>; text?: string } | null | void): () => void;
   /** This object bound to your plugin. Take it at load and use it from asynchronous code.
    * @since 6.2.0
    */
@@ -5352,6 +5355,7 @@ export interface SSA {
     mount(anchor: string | HTMLElement, render: (el: HTMLElement) => void, opts?: { when?: () => boolean }): () => void;
     /** @since 4.0.2 */
     replace(tabId: string, render: (el: HTMLElement) => void): void;
+    /** A section of data on one of the manager's own screens, drawn under your plugin's name inside the screen's own redraw. `render(anchor)` returns text, `{ title?, rows?, text? }` (as a map card section) or null; at most 3 per plugin per anchor; an unknown anchor is refused with a warning. Returns the unregister. Display, so no capability. */ /** @since the release after 6.3.0 */ section(anchor: 'game-settings' | 'economy' | 'traders', opts: { title?: string; render: (anchor: string) => string | { title?: string; rows?: Array<[string, string | number] | { label: string; value: string | number }>; text?: string } | null | void }): () => void;
   };
   /** @since 4.0.2 */
   actions: {
@@ -5588,23 +5592,17 @@ export interface SSA {
   // ── native pickers (Promise; also accept opts.onPick / opts.onCancel) ──
   /** @since 4.0.2 */
   pickItem(opts?: { domain?: 'items' | 'vehicles'; category?: string; title?: string; onPick?: (it: any) => void; onCancel?: () => void }): Promise<{ id: string; code: string; name: string; image: string | null } | null>;
+  /** `multi: true` keeps the picker up and resolves every pick in order when it is closed; `cart: true` gathers the picks with a count each (a repeat pick adds to it, a chip takes one out) and resolves the cart on Done, or null when it is put down. */ /** @since 4.0.2 */ pickItem(opts: { domain?: 'items' | 'vehicles'; category?: string; title?: string; multi?: boolean; cart?: boolean; count?: boolean; onPick?: (it: any) => void; onDone?: (items: Array<{ id: string; code: string; name: string; image: string | null; count: number }>) => void; onCancel?: () => void }): Promise<Array<{ id: string; code: string; name: string; image: string | null; count: number }> | null>;
   /** @since 4.0.2 */
   pickVehicle(opts?: any): Promise<{ id: string; code: string; name: string; image: string | null } | null>;
   /** @since 4.0.2 */
   pickPlayer(opts?: { title?: string }): Promise<{ steamId: string; name: string } | null>;
 
   /**
-   * Ask the reader for a place on the Live Map (the mirror of `showOnMap`). `note` is the sentence
-   * the map shows while it waits, already translated by you; the panel shows it as text.
-   * Resolves `{ x, y }` in centimetres, or `null` when the reader cancels. CANCELLING IS AN ANSWER:
-   * Cancel, Escape, a second `pickOnMap`, a tab switch, an account that may not open the map and a
-   * manager without the picker all resolve `null`, so no promise is left unsettled. Feature-detect
-   * with `canPickOnMap()`. NO `z`: every height the panel could give is wrong in its own way (the
-   * nearest marker can be kilometres off, a trace from the sky stops on the first ROOF);
-   * `{ ground: true }` asks for that trace in its own box: `{ z, from: "sky" }`, `null` when nothing
-   * answered, absent when not asked.
-   * ⚠ Going to the map and back is a TAB SWITCH that re-renders your tab before the promise settles:
-   * keep the point in your plugin's state and read it in `render()`, not in a node captured earlier.
+   * Ask the reader for a place on the Live Map; `note` is your own translated sentence shown while it waits. Resolves `{ x, y }`
+   * in centimetres, or `null` on any cancel (Cancel, Escape, a second call, a tab switch, no map access, an older manager).
+   * `{ ground: true }` adds `{ z, from: "sky" }` from a trace (it can stop on a roof), `null` when unreadable. Going to the map
+   * re-renders your tab before it settles: keep the point in plugin state, never a node. Feature-detect with `canPickOnMap()`.
    * @since 5.23.0
    */
   pickOnMap(opts?: { note?: string; ground?: boolean; onPick?: (p: SSAMapPoint) => void; onCancel?: () => void }): Promise<SSAMapPoint | null>;
@@ -5615,6 +5613,7 @@ export interface SSA {
    * @since 6.2.0
    */
   map: SSAMap;
+  /** Admin console verbs under your plugin's name: `command()` adds one to the console's catalogue and builder; `run` is your own backend route (path under your plugin), which checks its own permission and answers `{ ok, lines }`. Up to 8 fields, required ones first. Refused with `{ ok: false, code }`: `verb_invalid`, `verb_taken_game`, `verb_taken_plugin`, `args_invalid`, `run_invalid`. Display, so no capability. */ /** @since the release after 6.3.0 */ console: { command(def: { verb: string; label: string; run: string; args?: Array<{ name: string; label?: string; type?: 'text' | 'number' | 'bool' | 'player' | 'item' | 'coords' | 'enum'; options?: string[]; required?: boolean }> }): { ok: boolean; code?: string; reason?: string } };
 
   // ── data helpers (same endpoints the panel uses) ──
   /** @since 4.0.2 */
@@ -5622,7 +5621,9 @@ export interface SSA {
   /** @since 4.0.2 */
   itemInfo(codes: string | string[]): Promise<any[]>;
   /** @since 4.0.2 */
-  searchItems(query: string, opts?: { domain?: 'items' | 'vehicles' }): Promise<any[]>;
+  searchItems(query: string, opts?: { domain?: 'items' | 'vehicles' | 'all' | string; reject?: boolean }): Promise<any[]>;
+  /** @since the release after 6.3.0 */
+  bridgeNeeds: SSABridgeNeeds & { client(): SSABridgeNeeds };
 
   // ── capability flags (feature-detect before wiring an affordance up) ──
   /** @since 4.0.2 */

@@ -494,6 +494,35 @@ function checkNet(r, man) {
   if (net.length > NET_MAX) r.err(`"net" lists ${net.length} hosts; the card shows at most ${NET_MAX}`);
 }
 
+// The settings form the manager draws for a plugin: the same shape rules the manager refuses at install.
+const FIELD_KINDS = ['text', 'multiline', 'number', 'toggle', 'select', 'multiselect', 'list', 'player', 'item', 'channel', 'role', 'timeWindow', 'colour', 'credential'];
+const CREDENTIAL_CAP = 4096;
+const FIELD_KEY = /^[A-Za-z_$][\w$-]*(\.[A-Za-z_$][\w$-]*)*$/;
+const FIELDS_MAX = 200;
+function checkSettings(r, man) {
+  const s = man.settings;
+  if (s === undefined) return;
+  if (!isObj(s) || !Array.isArray(s.fields)) { r.err('"settings" must be an object with a "fields" array'); return; }
+  if (typeof man.config !== 'string' || !/\.json$/i.test(man.config)) r.err('"settings" needs "config" to name the plugin\'s .json settings file');
+  if (s.fields.length > FIELDS_MAX) r.err(`"settings" declares ${s.fields.length} fields; the form takes at most ${FIELDS_MAX}`);
+  const seen = new Set();
+  s.fields.forEach((f, i) => {
+    const at = `"settings" field ${i + 1}`;
+    if (!isObj(f)) { r.err(`${at} is not an object`); return; }
+    if (typeof f.key !== 'string' || !FIELD_KEY.test(f.key) || /(^|\.)(__proto__|prototype|constructor)(\.|$)/.test(f.key)) { r.err(`${at} has no usable "key" (letters, digits, _ and -, parts joined by dots)`); return; }
+    if (!FIELD_KINDS.includes(f.type)) r.err(`${at} ("${f.key}") uses a field kind the manager does not know; use one of ${FIELD_KINDS.join(', ')}`);
+    if (seen.has(f.key)) r.err(`${at} repeats the key "${f.key}"`);
+    seen.add(f.key);
+    if (f.type === 'credential') {
+      if (f.default !== undefined) r.err(`${at} ("${f.key}") is a credential, which takes no default`);
+      if (f.maxLength !== undefined && !(Number.isInteger(f.maxLength) && f.maxLength >= 1 && f.maxLength <= CREDENTIAL_CAP)) r.err(`${at} ("${f.key}") allows 1 to ${CREDENTIAL_CAP} characters at most`);
+    }
+  });
+  s.fields.forEach((f, i) => {
+    if (isObj(f) && isObj(f.showIf) && s.fields.some((x) => isObj(x) && x.type === 'credential' && x.key === f.showIf.key)) r.err(`"settings" field ${i + 1} ("${f.key}") depends on a credential, whose value the form never holds`);
+  });
+}
+
 function checkPlugin(dir, census) {
   const folder = path.basename(dir);
   const r = report(folder);
@@ -580,6 +609,7 @@ function checkPlugin(dir, census) {
   checkDeps(r, man, 'optionalDependencies');
   checkCapabilities(r, man, dir);
   checkNet(r, man);
+  checkSettings(r, man);
   checkBridge(r, man);
 
   // A save write is refused unless the plugin names "save:write" itself; "*" does not cover it.
