@@ -14,6 +14,7 @@ const delivery = require('./lib/delivery');
 const commands = require('./lib/commands');
 const discord = require('./lib/discord');
 const routes = require('./lib/routes');
+const alerts = require('./lib/alerts');
 
 const DEFAULT_ITEM_CMD = '#SpawnItem {item} {count} Location {steamid}';
 const DEFAULT_VEH_CMD  = '#SpawnVehicle {code} {count} Location {steamid}';
@@ -225,6 +226,10 @@ module.exports = {
     // Never the raw file: the shipped floor is merged in (see DEFAULTS).
     const cfg = () => withDefaults(host.config.get());
     const packId = (p, i) => String((p && (p.id || p.command || p.name)) || ('pack' + i));
+    alerts.register(host, [
+      { id: 'spawn-refused', title: 'Pack delivered nothing', describe: 'The game refused every spawn in a pack; nobody was charged.' },
+      { id: 'charge-failed', title: 'Charge failed', describe: 'A player got a pack or command whose charge failed or was not confirmed.' },
+    ]);
 
     // ── channels ──────────────────────────────────────────────────────────────
     // The five channels the bridge accepts for a chat line; anything else falls back to the default.

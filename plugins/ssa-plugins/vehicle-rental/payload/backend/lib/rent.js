@@ -4,6 +4,8 @@
 // State the entry owns is read and set through `shared`, so there is one copy of it:
 // lastSectorWarn, sectorWorks.
 
+const alerts = require('./alerts');
+
 module.exports = {
   make(host, deps, shared) {
     const {
@@ -127,12 +129,7 @@ module.exports = {
       // owner's own spawn template, an older bridge — is judged by nothing.
       if (spawnVerdict(spawnRes) === 'refused') {
         host.logger.warn(`rental refused: the game declined to spawn "${v.code}" — ${spawnSaid(spawnRes)}. Nobody was charged. A spawn code that stops working like this is almost always one a game update has moved; check it against the item database.`);
-        try {
-          host.notify('admin.alert', {
-            message: `Vehicle rental: the game refused to spawn "${v.code}" (${v.name || 'vehicle'}) — ${spawnSaid(spawnRes)}. Nobody was charged. Check the spawn code.`,
-            severity: 'warning',
-          });
-        } catch (e) { /* notifications are optional */ }
+        alerts.send(host, 'problem', `Vehicle rental: the game refused to spawn "${v.code}" (${v.name || 'vehicle'}) — ${spawnSaid(spawnRes)}. Nobody was charged. Check the spawn code.`, 'warning');
         return { ok: false, code: 'spawnRefused', error: fill(txt(c, 'spawnRefused'), vars(c, { vehicle: v.name || vehWord(c) })) };
       }
       // A charge that silently fails hands out a free vehicle, so take the vehicle back rather than
@@ -177,7 +174,7 @@ module.exports = {
       captureLater(rentalId, { x: loc.x + 300, y: loc.y, z: loc.z }, before, spawnedIdFrom(spawnRes));
 
       const told = await say(who.steamId, (cc) => fill(txt(cc, 'confirmed'), vars(cc, { player: who.playerName || '', vehicle: v.name || vehWord(cc), duration: fmtDur(planMinutes(o), durWords(cc)), price: cc.free ? txt(cc, 'free') : money(o, cc) })));
-      host.notify('admin.alert', { message: 'Vehicle rented: ' + (v.name || '?') + ' by ' + (who.playerName || who.steamId), severity: 'info' });
+      alerts.send(host, 'rented', 'Vehicle rented: ' + (v.name || '?') + ' by ' + (who.playerName || who.steamId), 'info');
       return { ok: true, exp: exp, rentalId: rentalId, v: v, o: o, told: told };
     }
     // Is that vehicle still in the world? Unknown (no id, no map data) means true, so a missing answer never

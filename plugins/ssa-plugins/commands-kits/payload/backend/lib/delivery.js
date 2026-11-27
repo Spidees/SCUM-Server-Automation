@@ -4,6 +4,8 @@
 // State the entry owns is read and set through `shared`, so there is one copy of it:
 // currentJob, recent, recentDirty, spawnBusy, spawnQueue, stats, statsDirty.
 
+const alerts = require('./alerts');
+
 module.exports = {
   make(host, deps, shared) {
     const {
@@ -300,12 +302,7 @@ module.exports = {
         // honest about what to do next.
         if (spawnReport.gameRefused.length) {
           host.logger.warn(`"${pack.name || id}" delivered nothing to ${name || steamId}: the game refused ${spawnReport.gameRefused.join(', ')}. Nothing was charged; check those spawn codes.`);
-          try {
-            host.notify('admin.alert', {
-              message: `Commands & Kits: the game refused every spawn in "${pack.name || id}" (${spawnReport.gameRefused.join(', ')}). Nobody was charged; check the spawn codes.`,
-              severity: 'warning',
-            });
-          } catch (e) { /* notifications are optional */ }
+          alerts.send(host, 'spawn-refused', `Commands & Kits: the game refused every spawn in "${pack.name || id}" (${spawnReport.gameRefused.join(', ')}). Nobody was charged; check the spawn codes.`, 'warning');
           return { ok: false, reason: 'spawnRefused' };
         }
         return { ok: false, reason: 'spawnFailed' };
