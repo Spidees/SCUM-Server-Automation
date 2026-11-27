@@ -4360,6 +4360,26 @@ export interface Host {
         emojis: Array<{ id: string; name: string; animated: boolean; available: boolean; text: string }> }>;
     };
     /**
+     * Watch messages the bot sent and hear `discord:messageDeleted` with `watched: true` when one is deleted, also
+     * across a manager restart: the list is kept in your plugin's data folder, and when the bot comes back one paced
+     * sweep reports a delete it missed (`missed: true`). At most 100 messages per plugin, 30 calls a minute. Ids and a
+     * tag only, never content. A channel the bot cannot read marks the entry `unreachable`, never deleted. Declare
+     * `discord:read` (informational). Newer managers only: test `typeof host.discord.watch === 'object'`.
+     * @since the release after 6.3.0
+     */
+    watch?: {
+      /** Watch one message. Refusals: `bad_id`, `bad_tag`, `too_many`, `bot_offline`, `no_channel`, `no_message`,
+       * `not_bot` (only the bot's own messages), `discord_failed`, `rate_limited`. Watching it again updates the tag. */
+      message(opts: { channelId: string; messageId: string; tag?: string }): Promise<{ ok: boolean; code?: string; reason?: string;
+        channelId?: string; messageId?: string; tag?: string | null; count?: number; already?: boolean }>;
+      /** Stop watching a message: `removed` is false when it was not watched. */
+      unwatch(messageId: string | { messageId: string }): { ok: boolean; code?: string; reason?: string; removed?: boolean };
+      /** What your plugin watches; `state` is `unreachable` (with `code` `no_access`, `channel_gone`, `no_channel`) when the
+       * last sweep could not read it. */
+      list(): { ok: boolean; code?: string; reason?: string; max: number;
+        watched: Array<{ channelId: string; messageId: string; tag: string | null; since: number; state: 'watching' | 'unreachable'; code: string }> };
+    };
+    /**
      * Turn `:shield:` shortcodes into the glyph Discord will actually show.
      *
      * The send path does this anyway, so you only need it when you are RENDERING text yourself —
@@ -5320,7 +5340,10 @@ export interface SquadLifeEvent { squadId: number; squadName: string | null; mem
 export interface DiscordLifeEvent { reason: 'connected' | 'reconnected' | 'disconnected' | 'stopped'; at: number }
 /** `discord:messageDeleted`: a message your plugin sent this run (a feed's or `host.discord.send`'s) was deleted, ids only.
  * Nobody else hears it; after a manager restart nothing is remembered, so an older message's deletion is not reported. */
-export interface DiscordMessageDeletedEvent { channelId: string | null; messageId: string; feedId?: string }
+export interface DiscordMessageDeletedEvent { channelId: string | null; messageId: string; feedId?: string;
+  /** Set for a message your plugin watches (`host.discord.watch.message`); its tag rides along, and `missed` marks a
+   * delete found by the sweep after the bot came back. */
+  watched?: true; tag?: string | null; missed?: true }
 
 /** `player:linked` / `player:unlinked`: `via` is the in-game code, Steam sign-in or a removal. A relink unlinks the old character first. */
 export interface PlayerLinkEvent { discordUserId: string; discordUsername: string | null; steamId: string | null; playerName: string | null; via: 'code' | 'steam' | 'unlink' | `plugin:${string}` }

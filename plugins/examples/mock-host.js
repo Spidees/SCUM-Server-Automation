@@ -403,7 +403,7 @@ function createMockHost(opts = {}) {
     realtime: [],
     timers: [],
     beforeHooks: [],
-    discord: { buttons: [], slash: [], messages: [], embeds: [], feeds: [], feedButtons: [], feedSelects: [], ready: !!opts.discordReady },
+    discord: { buttons: [], slash: [], messages: [], embeds: [], feeds: [], feedButtons: [], feedSelects: [], watched: [], ready: !!opts.discordReady },
     population: null,
     errors: [],
   };
@@ -698,6 +698,31 @@ function createMockHost(opts = {}) {
         .sort((x, y) => (x.name < y.name ? -1 : x.name > y.name ? 1 : 0));
       return { ok: true, guild: { id: String(g.id || '1'), name: String(g.name || '') }, emojis: rows };
     },
+    // A watch on the bot's own messages: a feed post, or one in `opts.discordMessages` (`{ channelId, messageId, bot }`).
+    'discord.watch.message': async (o) => {
+      const x = o || {};
+      const id = String(x.messageId || ''); const ch = String(x.channelId || '');
+      if (!/^\d{15,25}$/.test(id) || !/^\d{15,25}$/.test(ch)) return { ok: false, code: 'bad_id', reason: 'channelId and messageId must be Discord ids.' };
+      const tag = x.tag == null ? null : String(x.tag);
+      if (tag !== null && !/^[A-Za-z0-9_.:-]{1,64}$/.test(tag)) return { ok: false, code: 'bad_tag', reason: 'A tag is 1-64 letters, digits or _.:-' };
+      const had = mock.discord.watched.find((w) => w.messageId === id);
+      if (had) { had.tag = tag; return { ok: true, channelId: had.channelId, messageId: id, tag, count: mock.discord.watched.length, already: true }; }
+      if (mock.discord.watched.length >= 100) return { ok: false, code: 'too_many', reason: 'A plugin watches at most 100 messages.' };
+      if (!mock.discord.ready) return { ok: false, code: 'bot_offline', reason: 'The Discord bot is not running.' };
+      const feed = mock.discord.feeds.find((m) => m.id === id && !m.removed);
+      const other = (opts.discordMessages || []).find((m) => String(m.messageId) === id);
+      if (!feed && !other) return { ok: false, code: 'no_message', reason: 'No such message in that channel.' };
+      if (other && other.bot === false) return { ok: false, code: 'not_bot', reason: 'Only messages the bot sent can be watched.' };
+      mock.discord.watched.push({ channelId: ch, messageId: id, tag, since: Date.now(), state: 'watching', code: '' });
+      return { ok: true, channelId: ch, messageId: id, tag, count: mock.discord.watched.length };
+    },
+    'discord.watch.unwatch': (x) => {
+      const id = String(x && typeof x === 'object' ? x.messageId : x);
+      const i = mock.discord.watched.findIndex((w) => w.messageId === id);
+      if (i >= 0) mock.discord.watched.splice(i, 1);
+      return { ok: true, removed: i >= 0 };
+    },
+    'discord.watch.list': () => ({ ok: true, watched: mock.discord.watched.map((w) => ({ ...w })), max: 100 }),
     // A feed of your own: off until `opts.feedChannels[<feed id>]` names a channel; its posts land in
     // `mock.discord.feeds` with their `buttons` and `selects` (custom ids as the manager writes them);
     // `mock.pressButton()` presses one, `mock.chooseSelect()` picks from a menu.
@@ -1039,14 +1064,22 @@ function createMockHost(opts = {}) {
   /** The bot's identity `{ id, name, avatarUrl? }` that `discord.bot()` answers while it is ready (`null` goes back to `opts`). */
   mock.setDiscordBot = (b) => { mock.discord.bot = b && typeof b === 'object' ? { ...b } : null; };
   /**
-   * Somebody deletes a feed message in Discord. Only a message this plugin sent is heard, once, as
-   * `discord:messageDeleted` `{ channelId, messageId, feedId }`; answers whether it fired.
+   * Somebody deletes a message in Discord. Only a message this plugin sent or watches is heard, once, as
+   * `discord:messageDeleted` `{ channelId, messageId, feedId }`, with `watched: true` and its `tag` for a
+   * watched one; `{ missed: true }` plays the sweep after a restart. Answers whether it fired.
    */
-  mock.deleteMessage = (messageId) => {
-    const m = mock.discord.feeds.find((x) => x.id === String(messageId) && !x.removed);
-    if (!m) return false;
-    m.removed = true;
-    fire('discord:messageDeleted', { channelId: m.channel, messageId: m.id, feedId: m.feed });
+  mock.deleteMessage = (messageId, how) => {
+    const id = String(messageId);
+    const m = mock.discord.feeds.find((x) => x.id === id && !x.removed);
+    const wi = mock.discord.watched.findIndex((w) => w.messageId === id);
+    if (!m && wi < 0) return false;
+    if (m) m.removed = true;
+    const e = m ? { channelId: m.channel, messageId: m.id, feedId: m.feed } : { channelId: mock.discord.watched[wi].channelId, messageId: id };
+    if (wi >= 0) {
+      Object.assign(e, { tag: mock.discord.watched[wi].tag, watched: true }, how && how.missed ? { missed: true } : {});
+      mock.discord.watched.splice(wi, 1);
+    }
+    fire('discord:messageDeleted', e);
     return true;
   };
   /**
