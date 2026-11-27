@@ -50,6 +50,12 @@ const live = require('./lib/live');
 const routes = require('./lib/routes');
 const alerts = require('./lib/alerts');
 
+/** Store version 1: `seen` became `handled` (+ `seeded`), `warned` became `offenses` (one each, already warned). */
+function pre14Keys(d) {
+  if (d.handled == null && Array.isArray(d.seen)) { d.handled = d.seen.map(String); d.seeded = true; }
+  if (d.offenses == null && Array.isArray(d.warned)) { d.offenses = {}; for (const sid of d.warned) d.offenses[String(sid)] = 1; }
+}
+
 // ── the mine/trap catalog (mirrors the manager's live-map TRAP_CLASSES, keyed by the stable `type`) ──
 // `type` matches host.map.world().traps[].type (the class with the _ES suffix stripped, C4 folded).
 // `code` is a representative item code used only to fetch a display name + icon for the picker UI.
@@ -297,6 +303,12 @@ module.exports = {
     // why nothing happens. The routes are mounted regardless and `/status` says `idle`.
     const mapOk = !!(host.map && typeof host.map.isInOwnerArea === 'function' && typeof host.map.world === 'function');
     if (!mapOk) host.logger.error('Mine Protection needs a newer manager (host.map.world + isInOwnerArea) — it enforces nothing until then.');
+
+    // The pre-1.4 store keys, moved once by the manager's own migration where it has one (a copy, stamped,
+    // verified); the block after the reads below is the same move on an older manager.
+    if (typeof host.store.migrate === 'function') {
+      try { host.store.migrate(1, [pre14Keys]); } catch (e) { host.logger.warn(`store migration skipped: ${e && e.message}`); }
+    }
 
     // ── persisted state ──
     const handled = new Set((host.store.get('handled', []) || []).map(String));  // mine ids already acted on / cleared
