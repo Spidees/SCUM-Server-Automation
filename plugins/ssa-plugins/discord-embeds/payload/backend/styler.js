@@ -30,10 +30,8 @@ module.exports = {
     const record = (entry) => { try { if (typeof SH.record === 'function') SH.record(entry); } catch (e) { /* bookkeeping only */ } };
     const botUp = () => {
       try {
-        if (typeof SH.botUp === 'function') return !!SH.botUp();
-        const c = host.discord && typeof host.discord.client === 'function' ? host.discord.client() : null;
-        if (!c) return false;
-        return typeof c.isReady === 'function' ? !!c.isReady() : true;
+        if (typeof SH.botUp === 'function') return !!SH.botUp();   // the editor half's, with its fallback
+        return !!(host.discord && typeof host.discord.ready === 'function' && host.discord.ready());
       } catch (e) { return false; }
     };
     // discord.js deprecated the `ephemeral: true` reply option in favour of the flag; the old one

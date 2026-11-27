@@ -284,7 +284,8 @@ module.exports = {
       try { return (host.discord && typeof host.discord.client === 'function') ? host.discord.client() : null; } catch (e) { return null; }
     };
     const botUp = () => {
-      const c = botClient();
+      if (host.discord && typeof host.discord.ready === 'function') { try { return !!host.discord.ready(); } catch (e) { return false; } }
+      const c = botClient();   // a manager without host.discord.ready()
       if (!c) return false;
       try { return typeof c.isReady === 'function' ? !!c.isReady() : true; } catch (e) { return true; }
     };
@@ -892,10 +893,14 @@ module.exports = {
     host.routes.get('/status', async (req, res) => {
       const s = settings();
       const c = botClient();
-      const bot = { connected: !!c, ready: botUp(), tag: '', guild: null, channels: null };
+      const up = botUp();
+      const bot = { connected: typeof host.discord.ready === 'function' ? up : !!c, ready: up, tag: '', guild: null, channels: null };
+      let gl = null;
+      try { if (host.discord.guild && typeof host.discord.guild.channels === 'function') gl = await host.discord.guild.channels({ types: [0] }); } catch (e) { gl = null; }
+      if (gl && gl.ok && gl.guild) { bot.guild = { id: String(gl.guild.id), name: String(gl.guild.name || '') }; bot.channels = (gl.channels || []).length; }
       try {
-        if (c && c.user) bot.tag = String(c.user.tag || c.user.username || '');
-        const g = c && c.guilds && c.guilds.cache && typeof c.guilds.cache.first === 'function' ? c.guilds.cache.first() : null;
+        if (c && c.user) bot.tag = String(c.user.tag || c.user.username || '');   // no SDK member names the bot yet
+        const g = !bot.guild && c && c.guilds && c.guilds.cache && typeof c.guilds.cache.first === 'function' ? c.guilds.cache.first() : null;
         if (g) {
           bot.guild = { id: String(g.id), name: String(g.name || '') };
           try { if (g.channels && g.channels.cache) bot.channels = g.channels.cache.filter((ch) => ch && ch.type === 0).size; } catch (e) { bot.channels = null; }
