@@ -56,7 +56,7 @@
 .bs-stat.bad .bs-stat-v{color:#ffb4a8}
 
 /* ── fields ── */
-.bs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.bs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:14px}
 .bs-f{display:flex;flex-direction:column;gap:5px}
 .bs-f>span{font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#8b9099)}
 .bs-f input,.bs-f select,.bs-f textarea,.bs-in,.bs-sel,.bs-rule-ctl input{width:100%;box-sizing:border-box;background:var(--bg,#0b0c0e);border:1px solid var(--line-2,#343943);border-radius:6px;color:var(--text,#f1f3f5);font:inherit;font-size:.86rem;padding:.45rem .6rem;min-height:44px}
@@ -112,7 +112,7 @@
 .bs-empty{color:var(--muted,#8b9099);font-size:.8rem}
 
 /* ── the live state on the Activity screen ── */
-.bs-live{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px}
+.bs-live{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:8px}
 .bs-lrow{display:flex;flex-direction:column;gap:2px;background:var(--bg,#0b0c0e);border:1px solid var(--line,#24272e);border-left:3px solid var(--line-2,#343943);border-radius:6px;padding:.45rem .65rem}
 .bs-lrow.ok{border-left-color:#3ba55d}
 .bs-lrow.warn{border-left-color:#faa61a}
@@ -138,7 +138,7 @@
 .bs-savemsg{font-size:.82rem;color:var(--muted,#8b9099);min-width:0}
 
 /* ── subcommand grid ── */
-.bs-subs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:14px}
+.bs-subs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px;margin-top:14px}
 .bs-sub{display:flex;flex-direction:column;gap:4px;background:var(--bg,#0b0c0e);border:1px solid var(--line-2,#343943);border-radius:8px;padding:.6rem .7rem}
 .bs-sub-head{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
 /* The switch keeps its whole word; the name box takes what is left, or goes to its own line. */
