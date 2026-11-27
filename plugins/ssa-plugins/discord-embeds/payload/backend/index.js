@@ -812,7 +812,16 @@ module.exports = {
     host.routes.post('/history/clear', (req, res) => { host.store.set('history', []); res.json({ ok: true }); });
 
     // The guild's own emoji, in the <:name:id> form Discord needs inside message text.
+    // A newer manager lists them itself; the raw client stays the path on an older one.
+    const hostEmojis = host.discord && host.discord.guild && typeof host.discord.guild.emojis === 'function' ? host.discord.guild.emojis : null;
     host.routes.get('/emojis', async (req, res) => {
+      if (hostEmojis) {
+        try {
+          const r = await hostEmojis();
+          return res.json((r && r.ok ? r.emojis : []).map((e) => ({ name: e.name, id: e.id, animated: e.animated, text: e.text,
+            url: `https://cdn.discordapp.com/emojis/${e.id}.${e.animated ? 'gif' : 'png'}?size=64` })));
+        } catch (e) { return res.json([]); }
+      }
       const c = host.discord.client();
       if (!c) return res.json([]);
       try {

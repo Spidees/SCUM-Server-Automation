@@ -631,6 +631,15 @@ function createMockHost(opts = {}) {
       if (!g) return { ok: false, code: 'bot_offline', reason: 'The Discord bot is not running.', guild: null, roles: [] };
       return { ok: true, guild: { id: String(g.id || '1'), name: String(g.name || '') }, roles: (g.roles || []).map((r) => ({ ...r })) };
     },
+    // `opts.discordGuild.emojis`, or `mock.setDiscordEmojis()`: `{ id, name, animated?, available? }`, sorted by name here.
+    'discord.guild.emojis': async () => {
+      const g = opts.discordGuild;
+      if (!g) return { ok: false, code: 'bot_offline', reason: 'The Discord bot is not running.', guild: null, emojis: [] };
+      const rows = (mock.discord.emojis || g.emojis || []).filter((e) => e && e.id && e.name)
+        .map((e) => ({ id: String(e.id), name: String(e.name), animated: !!e.animated, available: e.available !== false, text: `<${e.animated ? 'a' : ''}:${e.name}:${e.id}>` }))
+        .sort((x, y) => (x.name < y.name ? -1 : x.name > y.name ? 1 : 0));
+      return { ok: true, guild: { id: String(g.id || '1'), name: String(g.name || '') }, emojis: rows };
+    },
     // A feed of your own: off until `opts.feedChannels[<feed id>]` names a channel; its posts land in
     // `mock.discord.feeds` with their `buttons` (custom ids as the manager writes them); `mock.pressButton()` presses one.
     'discord.feed': (spec) => {
@@ -959,6 +968,8 @@ function createMockHost(opts = {}) {
     fire(next ? 'discord:ready' : 'discord:gone', { reason: reason || (next ? 'connected' : 'disconnected'), at: Date.now() });
     return true;
   };
+  /** The owner adds or removes server emojis: the list `discord.guild.emojis()` answers from now on (`null` goes back to `opts`). */
+  mock.setDiscordEmojis = (list) => { mock.discord.emojis = Array.isArray(list) ? list.map((e) => ({ ...e })) : null; };
   /**
    * Somebody deletes a feed message in Discord. Only a message this plugin sent is heard, once, as
    * `discord:messageDeleted` `{ channelId, messageId, feedId }`; answers whether it fired.

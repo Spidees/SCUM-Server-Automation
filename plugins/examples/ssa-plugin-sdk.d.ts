@@ -4331,7 +4331,7 @@ export interface Host {
      */
     feedChannel(kind: FeedKind | string): { feed: string; admin: string | null; players: string | null } | null;
     /**
-     * The owner's Discord server's channels and roles as plain data, the same lists the panel's own
+     * The owner's Discord server's channels, roles and emojis as plain data, the same lists the panel's own
      * pickers show, cached 15 s, 30 calls a minute. Never throws: a refusal is `{ ok: false, code }`
      * with an empty list (`bot_offline`, `no_guild`, `discord_failed`, `rate_limited`). Declare
      * `discord:read` (informational).
@@ -4346,6 +4346,13 @@ export interface Host {
       roles(): Promise<{ ok: boolean; code?: string; reason?: string;
         guild: { id: string; name: string } | null;
         roles: Array<{ id: string; name: string; color: string | null; position: number; managed: boolean; assignable: boolean | null }> }>;
+      /** The server's own emojis by name; `text` (`<:name:id>`, `<a:name:id>` when animated) is what a message carries
+       * to show one. `available: false` is an emoji Discord has switched off (a lost boost). Newer managers only: test
+       * `typeof host.discord.guild.emojis === 'function'`.
+       */
+      emojis?(): Promise<{ ok: boolean; code?: string; reason?: string;
+        guild: { id: string; name: string } | null;
+        emojis: Array<{ id: string; name: string; animated: boolean; available: boolean; text: string }> }>;
     };
     /**
      * Turn `:shield:` shortcodes into the glyph Discord will actually show.
