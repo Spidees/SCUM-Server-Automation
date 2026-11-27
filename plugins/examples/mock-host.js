@@ -105,14 +105,20 @@ const MEMBER = /^(?:readonly\s+)?([A-Za-z_$][\w$]*)\s*(\?)?\s*(<[^(]*?>)?\s*([:(
  * Answers `{ has(name), isCallable(name), names(prefix), all() }`; `names('')` is the top level.
  */
 function readTypings(file = DEFAULT_TYPINGS) {
-  const src = stripNoise(fs.readFileSync(file, 'utf8'));
+  // The main file and every companion it names on a `/// <reference path="..." />` line; a companion adds
+  // members to the main file's interfaces, so each interface's bodies are merged.
+  const raw = fs.readFileSync(file, 'utf8');
+  const refs = [...raw.matchAll(/^\/\/\/[ \t]*<reference[ \t]+path="([^"]+)"[ \t]*\/>/gm)].map((m) => path.resolve(path.dirname(file), m[1]));
+  const src = stripNoise([raw, ...refs.map((f) => fs.readFileSync(f, 'utf8'))].join('\n\n'));
   const interfaces = new Map();
   const re = /\binterface\s+([A-Za-z_$][\w$]*)\s*(?:<[^{]*?>)?\s*(?:extends\s+[^{]+)?\{/g;
   for (let m = re.exec(src); m; m = re.exec(src)) {
     const open = m.index + m[0].length - 1;
     const end = closing(src, open);
-    if (end > open) interfaces.set(m[1], src.slice(open + 1, end));
+    if (end > open) interfaces.set(m[1], (interfaces.has(m[1]) ? `${interfaces.get(m[1])};\n` : '') + src.slice(open + 1, end));
   }
+  // An interface with a call signature (`(type: string): void`) is a function that also has members.
+  const callableIface = (name) => interfaces.has(name) && splitTop(interfaces.get(name), ';,\n').some((s) => s.startsWith('('));
   if (!interfaces.has('Host')) throw new Error(`${file} has no interface Host`);
   const table = new Map();
   const walk = (body, prefix, level) => {
@@ -123,7 +129,8 @@ function readTypings(file = DEFAULT_TYPINGS) {
       const method = m[4] === '(';
       const type = method ? '' : seg.slice(m[0].length).trim();
       const parts = method ? [] : splitTop(type, '&|');
-      const callable = method || parts.some((p) => /^\(+/.test(p) && p.includes('=>'));
+      const arrow = method || parts.some((p) => /^\(+/.test(p) && p.includes('=>'));
+      const callable = arrow || parts.some((p) => callableIface((/^([A-Za-z_$][\w$]*)/.exec(p) || [])[1]));
       table.set(name, { callable, optional: !!m[2] });
       if (level >= 3) continue;
       // A callable property can carry members too: `((name?: string) => any) & { migrate(…) }`.
@@ -234,7 +241,6 @@ function inRange(version, range) {
 
 /**
  * Make a mock host. Every option is optional:
- *
  *   plugin       the plugin folder (holds plugin.json); gives `info`, the shipped config and the locales
  *   config       the owner's config (default: the plugin's payload/config.json, else `{}`)
  *   configSaveFails  `config.set()` throws, as it does when the manager cannot save
@@ -290,6 +296,7 @@ function createMockHost(opts = {}) {
     playerLangs: { ...(opts.playerLangs || {}) },
     listeners: [],
     commands: new Map(),
+    relayHooks: [],
     routes: [],
     unloadFns: [],
     providedServices: new Map(),
@@ -308,7 +315,8 @@ function createMockHost(opts = {}) {
     realtime: [],
     timers: [],
     beforeHooks: [],
-    discord: { buttons: [], slash: [], messages: [], embeds: [] },
+    discord: { buttons: [], slash: [], messages: [], embeds: [], feeds: [] },
+    population: null,
     errors: [],
   };
 
@@ -541,6 +549,18 @@ function createMockHost(opts = {}) {
     'discord.registerSlash': async (data, fn) => { mock.discord.slash.push({ data, fn }); return false; },
     'discord.onMessage': (fn) => { const e = { fn }; mock.discord.messages.push(e); return unsubscribe(mock.discord.messages, e); },
     'discord.onEmbed': (kind, fn) => { const e = { kind, fn }; mock.discord.embeds.push(e); return unsubscribe(mock.discord.embeds, e); },
+    // A feed of your own: off until `opts.feedChannels[<feed id>]` names a channel; its posts land in `mock.discord.feeds`.
+    'discord.feed': (spec) => {
+      const fid = spec && typeof spec.id === 'string' ? spec.id : '';
+      if (!/^[a-z0-9][a-z0-9_-]{0,39}$/i.test(fid)) return { ok: false, code: 'bad_id', reason: 'a feed id is 1-40 of letters, digits, _ -, starting with a letter or digit' };
+      if (!spec.label || typeof spec.label !== 'string') return { ok: false, code: 'bad_label', reason: 'a feed needs a label' };
+      const channel = () => ((opts.feedChannels || {})[fid] || null);
+      return { ok: true, id: fid, channel, send: async (payload) => {
+        if (!channel()) return { ok: false, code: 'off', reason: 'no channel is picked for this feed yet' };
+        mock.discord.feeds.push({ feed: fid, channel: channel(), payload });
+        return { ok: true, id: String(mock.discord.feeds.length) };
+      } };
+    },
 
     'schedule.every': timer('every'),
     'schedule.after': timer('after'),
@@ -559,6 +579,13 @@ function createMockHost(opts = {}) {
       return () => { st.commands.delete(key); };
     },
     'chat.prefix': () => '/',
+    // Drive it with `mock.relay(line)`: what the Discord relay would post, or null when a hook held it back.
+    'chat.onBeforeRelay': (fn) => {
+      if (typeof fn !== 'function') return { ok: false, error: 'bad_args', reason: 'onBeforeRelay(fn) takes a function.' };
+      const e = { fn };
+      st.relayHooks.push(e);
+      return unsubscribe(st.relayHooks, e);
+    },
     'chat.send': (text, o) => deliver('send', text, o, o && Array.isArray(o.targets) && o.targets.length === 1 ? o.targets[0] : null),
     'chat.dm': (steamId, text, o) => deliver('dm', text, o, String(steamId)),
     'chat.broadcast': (text, o) => deliver('broadcast', text, o, null),
@@ -607,6 +634,27 @@ function createMockHost(opts = {}) {
       mock.notifications.push({ type: t, data: { ...(data || {}), plugin: id } });
       return { ok: true };
     },
+    // A kind of your own: its sends land in `mock.notifications` under `plugin.<id>.<kind>`.
+    'notify.kind': (spec) => {
+      const kid = spec && typeof spec.id === 'string' ? spec.id : '';
+      if (!/^[a-z0-9][a-z0-9_.-]{0,39}$/i.test(kid)) return { ok: false, code: 'bad_id', reason: 'a kind id is 1-40 of letters, digits, _ . -, starting with a letter or digit' };
+      if (!spec.title || typeof spec.title !== 'string') return { ok: false, code: 'bad_title', reason: 'a kind needs a title' };
+      if (spec.defaultRoute != null && !['admin', 'players', 'both', 'off'].includes(spec.defaultRoute)) return { ok: false, code: 'bad_route', reason: 'defaultRoute is admin, players, both or off' };
+      const type = `plugin.${id}.${kid}`;
+      return { ok: true, type, send: (data) => { mock.notifications.push({ type, data }); return { ok: true }; } };
+    },
+    // Your adjustment lands in `mock.population`. There is no owner switch, as in the manager.
+    'population.adjust': (spec) => {
+      const s = spec && typeof spec === 'object' ? spec : {};
+      const online = s.online == null ? (Array.isArray(s.players) ? s.players.length : 0) : s.online;
+      if (!Number.isInteger(online) || Math.abs(online) > 1000) return { ok: false, code: 'bad_online', reason: 'online is a whole number from -1000 to 1000' };
+      const ttl = s.ttlMs == null ? 600000 : Number(s.ttlMs);
+      if (!(ttl >= 60000 && ttl <= 86400000)) return { ok: false, code: 'bad_ttl', reason: 'ttlMs is from 60000 to 86400000' };
+      mock.population = Object.assign({}, s, { online, until: Date.now() + ttl });
+      return { ok: true, until: mock.population.until };
+    },
+    'population.clear': () => { const had = !!mock.population; mock.population = null; return { ok: true, cleared: had }; },
+    'population.current': () => (mock.population ? JSON.parse(JSON.stringify(mock.population)) : null),
     // As the manager: an entry stamped plugin:<id>, a bad action refused. The mock keeps no quota.
     audit: (action, target, details) => {
       const a = typeof action === 'string' ? action.trim() : '';
@@ -640,7 +688,8 @@ function createMockHost(opts = {}) {
   /** A namespace that throws on a name the typings do not have. */
   const guard = (target, prefix) => new Proxy(target, {
     get(t, k) {
-      if (typeof k === 'symbol' || QUIET.has(k) || k in Object.prototype || Object.prototype.hasOwnProperty.call(t, k)) return Reflect.get(t, k);
+      if (typeof k === 'symbol' || QUIET.has(k) || k in Object.prototype || Object.prototype.hasOwnProperty.call(t, k)
+        || (typeof t === 'function' && k in Function.prototype)) return Reflect.get(t, k);
       const name = prefix ? `${prefix}.${k}` : k;
       if (without.has(name)) return undefined;
       throw refuse('not_in_host', name, `host.${name} does not exist: the manager has no such name, so a plugin that reads it breaks on every server`);
@@ -673,10 +722,13 @@ function createMockHost(opts = {}) {
       else if (typings.isCallable(name)) ns[k] = notModelled(name);
       else if (typings.names(name).length) ns[k] = build(name);
       else ns[k] = opaque(name);
-      // A function with members of its own (`host.sqlite.migrate`) gets them as properties.
-      if (typeof ns[k] === 'function' && typings.isCallable(name) && typings.names(name).length) {
+      // A callable that also has members (`host.notify.kind(...)`, `host.sqlite.migrate(...)`) gets them as
+      // properties; a member taken away with `without` stays away.
+      if (typeof ns[k] === 'function' && typings.names(name).length && !Object.prototype.hasOwnProperty.call(extend, name)) {
         const sub = build(name);
-        for (const m of typings.names(name)) if (!without.has(`${name}.${m}`)) ns[k][m] = sub[m];
+        const fn = ns[k];
+        for (const s of Object.keys(sub)) if (!without.has(`${name}.${s}`)) fn[s] = sub[s];
+        ns[k] = guard(fn, name);
       }
     }
     return guard(ns, prefix);
@@ -757,6 +809,20 @@ function createMockHost(opts = {}) {
     return entry.opts.status({ steamId: String(steamId || '') });
   };
   mock.commandNames = () => [...st.commands.keys()].sort();
+  /** A game chat line reaches the Discord relay: the text it would post, or null when a hook held it back. */
+  mock.relay = (line) => {
+    let text = String((line && line.message) || '');
+    for (const { fn } of st.relayHooks.slice()) {
+      const view = Object.freeze({ type: 'global', steamId: '', nickname: '', timestamp: '', ...line, message: text });
+      let v;
+      try { v = fn(view); } catch (e) { mock.errors.push({ where: 'chat.onBeforeRelay', error: e }); continue; }
+      if (v && typeof v.then === 'function') { mock.errors.push({ where: 'chat.onBeforeRelay', error: new Error('a relay hook must not return a promise') }); continue; }
+      if (v === false || (v && v.drop === true)) return null;
+      const next = typeof v === 'string' ? v : (v && typeof v.text === 'string' ? v.text : null);
+      if (next !== null) text = next.slice(0, 500);
+    }
+    return text;
+  };
   /** A player joins or leaves; `onJoin` and `player:join` listeners hear it. */
   mock.join = (player) => { st.online.push({ steamId: String(player.steamId), name: String(player.playerName || player.name || '') }); fire('player:join', player); };
   mock.leave = (player) => { st.online = st.online.filter((p) => p.steamId !== String(player.steamId)); fire('player:leave', player); };
