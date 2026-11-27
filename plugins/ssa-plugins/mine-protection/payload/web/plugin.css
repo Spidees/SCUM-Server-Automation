@@ -67,7 +67,8 @@
 .mpr-hint{color:var(--muted,#8b9099);font-size:.72rem}
 .mpr-sw{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.85rem;color:var(--text,#f1f3f5);cursor:pointer;margin:6px 0}
 .mpr-sw input{width:16px;height:16px;cursor:pointer;accent-color:var(--accent,var(--amber,#ff6a1a))}
-.mpr-sw .mpr-hint{flex:1 0 100%;margin-left:26px}
+.mpr-sw-t{flex:1 1 0;min-width:0}
+.mpr-sw .mpr-hint{flex:1 0 calc(100% - 26px);margin-left:26px}
 .mpr-keptrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.84rem}
 
 /* ── the Mines screen ── */
