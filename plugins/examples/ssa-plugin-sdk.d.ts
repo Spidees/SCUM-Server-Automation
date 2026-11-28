@@ -94,7 +94,7 @@ export interface Host {
   info: { id: string; dir: string; libDir: string; dataDir: string; version: string; apiVersion: number };
   /**
    * This plugin's own `credential` settings values: `get(name)` a string or `null`, `has(name)`. Backend only.
-   * @since the release after 6.3.0
+   * @since 7.0.0
    */
   credentials?: { get(name: string): string | null; has(name: string): boolean };
 
@@ -139,7 +139,7 @@ export interface Host {
     /** @since 5.0.3 */
     onChange(fn: (cfg: any) => void): () => void;
     /** A copy of one manager setting from a fixed list (never a credential, URL or address); `null` off the list or unset; without a key, the list.
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     manager(key?: string): any;
   };
@@ -201,16 +201,16 @@ export interface Host {
     /**
      * Every linked account, shaped like `linked()`, newest first; `[]` when none. Keep it current with
      * the `player:linked` / `player:unlinked` events instead of reading it on every message.
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     links(): LinkedPlayer[];
     /** Link a Discord account to a character through `/link`'s own code. Declare `"players:link"` so your card names it (an undeclared call works and is marked there); never overwrites a link (`steam_already_linked`, `discord_already_linked`).
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     link(discordId: string, steamId: string, opts?: { source?: string; discordUsername?: string; playerName?: string }): PlayerLinkResult;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     unlink(discordId: string, opts?: { source?: string }): PlayerLinkResult;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     importLinks(rows: {
       discordId: string;
       steamId: string;
@@ -281,7 +281,7 @@ export interface Host {
      * @since 5.0.3
      */
     liveAll(): Promise<Array<Record<string, any>> | null>;
-    /** What your plugin says about a player, on the Players screen under your plugin's name: a chip in the roster, a line on the card and, for a family with `filter`, a tile and a filter. The manager stores it and the roster never calls your plugin. Over a cap a call is refused, never cut to fit; you read only your own rows; a flag set to `false` is cleared; `get` on an unreadable store answers `[]` carrying `unavailable`. Limits: `limits()`. */ /** @since the release after 6.3.0 */ signals: {
+    /** What your plugin says about a player, on the Players screen under your plugin's name: a chip in the roster, a line on the card and, for a family with `filter`, a tile and a filter. The manager stores it and the roster never calls your plugin. Over a cap a call is refused, never cut to fit; you read only your own rows; a flag set to `false` is cleared; `get` on an unreadable store answers `[]` carrying `unavailable`. Limits: `limits()`. */ /** @since 7.0.0 */ signals: {
       define(def: PlayerSignalDef): PlayerSignalResult;
       set(steamId: string, id: string, value: boolean | number | string | PlayerSignalValue): PlayerSignalResult;
       clear(steamId: string, id: string): PlayerSignalResult;
@@ -292,7 +292,7 @@ export interface Host {
     };
   };
 
-  /** What your plugin says about a squad, on the Squads screen under your plugin's name: chips under its row, a filter per family with `filter`, and a "From plugins" section on its card. */ /** @since the release after 6.3.0 */ squads: {
+  /** What your plugin says about a squad, on the Squads screen under your plugin's name: chips under its row, a filter per family with `filter`, and a "From plugins" section on its card. */ /** @since 7.0.0 */ squads: {
     /** `players.signals` keyed by the squad's id (a positive integer), with the same answers, caps and rate limit. A squad that is gone keeps its rows until they expire or are cleared. */ signals: {
       define(def: PlayerSignalDef): PlayerSignalResult;
       set(squadId: number, id: string, value: boolean | number | string | PlayerSignalValue): PlayerSignalResult;
@@ -303,7 +303,7 @@ export interface Host {
       limits(): Record<string, number>;
     };
     /** The squad event names this manager raises (`squad:joined`, `squad:left`, `squad:created`, `squad:disbanded`). Absent on an older manager, which never raises them: feature-detect the events with it.
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     events: readonly PluginEvent[];
   };
@@ -439,7 +439,7 @@ export interface Host {
      * pixels. The tiles are not stitched. A world x lands at pixel
      * `(x - world.minX) / (world.maxX - world.minX) * width`, likewise y. Every buffer is your own copy;
      * `null` without a map or off the map.
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     image(opts?: MapImageRequest): Promise<MapImage | null>;
   };
@@ -458,14 +458,14 @@ export interface Host {
     all(limit?: number, span?: boolean | 'all' | 'week' | 'month'): any;
     /** @since 5.0.3 */
     categories(): any[];
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     category(def: {
       id: string;
       label: string;
       unit?: string;
       order?: 'desc' | 'asc';
     }): { ok: boolean; key?: string; code?: string; reason?: string };
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     setScores(id: string, rows: Array<{ name: string; value: number }>): {
       ok: boolean;
       count?: number;
@@ -473,13 +473,13 @@ export interface Host {
       reason?: string;
     };
   };
-  /** @since the release after 6.3.0 */
+  /** @since 7.0.0 */
   bans: {
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     list(): BanEntry[];
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     add(steamId: string, opts?: { reason?: string; until?: number | string; by?: string }): BanResult;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     lift(steamId: string, opts?: { reason?: string; by?: string }): BanResult;
   };
   /**
@@ -551,7 +551,7 @@ export interface Host {
     clear(): void;
     /** Bring the data to `version`: the steps after its stamp run once each, in order, on a copy written once with the new
      * version, so a throw leaves the file as it was. Call it first in register(); its throw refuses the start.
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     migrate(version: number, steps: MigrationSteps<Record<string, any>>): MigrationResult;
   };
@@ -559,7 +559,7 @@ export interface Host {
    * (PRAGMA user_version): the steps after it run once each, in order, in ONE transaction that also writes the version.
    * @since 5.0.3
    */
-  sqlite: ((name?: string) => any | null) & { /** @since the release after 6.3.0 */ migrate(version: number, steps: MigrationSteps<any>, name?: string): MigrationResult & { db: any } };
+  sqlite: ((name?: string) => any | null) & { /** @since 7.0.0 */ migrate(version: number, steps: MigrationSteps<any>, name?: string): MigrationResult & { db: any } };
 
   /** @since 5.0.3 */
   server: {
@@ -573,7 +573,7 @@ export interface Host {
      * The restart schedule, read-only: the daily `times` (`"HH:MM"` on the manager's clock, which is
      * `utcOffsetMinutes` from UTC), `next` (as `info().nextRestartUnix`, `manual` when an admin set it),
      * `skipNext`, and the `pending` manual restarts, stops and updates. `null` when it cannot be read.
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     restarts(): ServerRestarts | null;
     /** @since 5.0.3 */
@@ -594,7 +594,7 @@ export interface Host {
      * `ok: false` with a `code`, never the last good values. `modifiedAt` is the file's mtime and `readAt` when
      * the manager parsed it (ms). The join password is never handed out (`secret_withheld`). Hear the manager's
      * own saves of the file as `server:settingsChanged`. Feature-detect: `typeof host.server.settings?.get`.
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     settings?: {
       /** One setting, by `scum.MaxAllowedNPCs`, `MaxAllowedNPCs` or `Section||scum.MaxAllowedNPCs`. */
@@ -609,7 +609,7 @@ export interface Host {
      * (informational: an undeclared call still works and is marked on the card). Allowed while the game runs, which
      * reads the folder at start and on a loot reload. Every change is in the audit log and heard as
      * `server:lootOverrideChanged`. Never throws. Feature-detect: `typeof host.server.loot?.write`.
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     loot?: {
       /** Where the folder is and the prefix this plugin owns. */
@@ -636,13 +636,13 @@ export interface Host {
      * @since 5.42.0
      */
     beforeStart?(fn: (info: { reason: string | null }) => void | Promise<void>): () => void;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     before?(kind: 'stop' | 'restart' | 'update', fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     beforeStop?(fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     beforeRestart?(fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     beforeUpdate?(fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void;
     /**
      * Run an in-game admin command through the SSA Bridge (Premium). Fails by RETURNING `{ ok: false,
@@ -992,11 +992,11 @@ export interface Host {
      * Put an admin's camera on another player, kept there by the bridge ('off' puts it back); the admin's
      * screen is not read back. Needs the spectate switch on the actions card; an older bridge is refused
      * with `error: 'spectate_needs_newer_bridge'`.
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     spectate(viewerSteamId: string, targetSteamId: string | 'off', mode?: 'default' | 'thirdperson' | 'firstperson'): Promise<BridgeCommandResult>;
     /** Who is watching whom: `{ on, followMax, following: [...] }`, or null.
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     spectating(): Promise<any | null>;
 
@@ -2678,20 +2678,20 @@ export interface Host {
     /** Event borders (module `worldevents`; a write needs the owner's `borderWrites`): the wall the bridge spawns and owns,
      *  at most 16, radius 100 to 200,000 cm, `seconds` 0 to 600. `borderCreate`'s note has the id (123-4), state `on` unless
      *  named. A refusal is the bridge's own code (bad_radius, off_map, too_many, not_ours, game_owned, gone, unresolved).
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     borders(): Promise<any>;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     borderClass(): Promise<any>;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     borderCreate(at: { x: number; y: number; z: number; radius: number; state?: 'off' | 'on' | 'bright' }): Promise<any>;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     borderArea(id: string, radius: number, at?: { x: number; y: number; z: number } | null, seconds?: number): Promise<any>;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     borderState(id: string, state: 'off' | 'on' | 'bright', seconds?: number): Promise<any>;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     borderCollide(id: string, on: boolean): Promise<any>;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     borderRemove(id: string | 'all'): Promise<any>;
     /** Send a creature walking to a point; its own AI may turn back after.
      * @since 5.44.0
@@ -3409,7 +3409,7 @@ export interface Host {
     /**
      * The same banner to ONE online player, by Steam ID. No fallback: without the coloured route it
      * refuses. Not yet confirmed in game. Feature-test: `typeof host.bridge.bannerTo === 'function'`.
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     bannerTo(steamId: string, seconds: number | null | undefined, colour: string | null | undefined, text: string): Promise<BridgeCommandResult>;
     /**
@@ -4249,12 +4249,12 @@ export interface Host {
     enabled(): boolean;
     /** Whether the bot is connected right now; true at once for a plugin loaded while it is up.
      * `discord:ready` and `discord:gone` announce the settled changes, a few seconds after them.
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     ready(): boolean;
     /** The bot's own identity, never its token. `bot` is null with `code: 'bot_offline'` while the bot is down.
      * Declares `"discord:read"` (informational). Newer managers only: test `typeof host.discord.bot === 'function'`.
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     bot?(): { ok: boolean; code?: string; reason?: string; bot: { id: string; name: string; avatarUrl: string | null } | null };
     /** The admin's configured live-embed image URLs (any may be null).
@@ -4351,7 +4351,7 @@ export interface Host {
     /**
      * Where one game-log feed posts, read-only: the admin and players' channel ids, `null` where off.
      * `kind` is a short kind (`'kill'`, `'raid'`...) or the feed's key (`'KillFeed'`); `null` if unknown.
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     feedChannel(kind: FeedKind | string): { feed: string; admin: string | null; players: string | null } | null;
     /**
@@ -4359,7 +4359,7 @@ export interface Host {
      * pickers show, cached 15 s, 30 calls a minute. Never throws: a refusal is `{ ok: false, code }`
      * with an empty list (`bot_offline`, `no_guild`, `discord_failed`, `rate_limited`). Declare
      * `discord:read` (informational).
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     guild: {
       /** Text (0), announcement (5) and forum (15) channels, by category then name; `types` narrows the list. */
@@ -4384,7 +4384,7 @@ export interface Host {
      * sweep reports a delete it missed (`missed: true`). At most 100 messages per plugin, 30 calls a minute. Ids and a
      * tag only, never content. A channel the bot cannot read marks the entry `unreachable`, never deleted. Declare
      * `discord:read` (informational). Newer managers only: test `typeof host.discord.watch === 'object'`.
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     watch?: {
       /** Watch one message. Refusals: `bad_id`, `bad_tag`, `too_many`, `bot_offline`, `no_channel`, `no_message`,
@@ -4535,10 +4535,10 @@ export interface Host {
    */
   notify: HostNotify;
   /** A row of your own on the Events timeline, stamped with your plugin's id, under the timeline's burst guard and budget.
-   * @since the release after 6.3.0
+   * @since 7.0.0
    */
   timeline: {
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     add(entry: {
       severity?: 'info' | 'warn' | 'critical';
       message: string;
@@ -4546,12 +4546,12 @@ export interface Host {
     }): { ok: boolean; id?: number; code?: string; reason?: string };
   };
   /** Adjust the player numbers others see; declare `"population:adjust"` so your card names it (see `HostPopulation`).
-   * @since the release after 6.3.0
+   * @since 7.0.0
    */
   population: HostPopulation;
 
   /** Record an action of yours in the manager's admin audit trail, as `plugin:<your id>`; `details` pass the trail's sanitiser (credential-like keys redacted, 4000 characters). Refusals: `bad_action` (not 1 to 80 printable characters), `capability_refused` (the `audit` word, enforce mode), `quota_audit`.
-   * @since the release after 6.3.0
+   * @since 7.0.0
    */
   audit(action: string, target?: string | number | null, details?: unknown): { ok: boolean; code?: string };
 
@@ -4564,7 +4564,7 @@ export interface Host {
     /** @since 5.0.3 */
     after(ms: number, fn: () => void): () => void;
     /** A job at a clock time in `tz` ("HH:MM", `{ at, days }` or a one-off date), kept across a restart; a missed run inside `window` minutes runs once at start. A refused call warns and returns a no-op.
-     * @since the release after 6.3.0
+     * @since 7.0.0
      */
     at(when: string | { at: string | string[]; days?: Array<number | string> } | Date | number, fn: () => unknown, opts?: {
       id?: string;
@@ -4694,28 +4694,28 @@ export interface Host {
     serverDir: string;
     /** @since 5.0.3 */
     appRoot: string;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     savedDir?: string | null;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     demosDir?: string | null;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     logsDir?: string | null;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     ue4ssModsDir?: string | null;
   };
 
   /** The game-log lines the manager's feeds already parsed, so you never read a log twice. Only an
    * `active(kind)` is delivered; a login line has no IP address. Needs no capability.
-   * @since the release after 6.3.0
+   * @since 7.0.0
    */
   gameLog: {
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     kinds(): string[];
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     active(kind: string): boolean;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     on(kind: string, handler: (line: GameLogLine) => void): () => void;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     read(kind: string, opts?: {
       since?: number | Date;
       sinceStart?: boolean;
@@ -4725,40 +4725,40 @@ export interface Host {
   };
 
   /** Your manifest's `permissions`. `has(req | adminId, id)`; `guard(id, handler?)` answers 403 to the rest.
-   * @since the release after 6.3.0
+   * @since 7.0.0
    */
   permissions: {
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     list(): Array<{ id: string; key: string; label: string; labelKey: string }>;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     has(who: any, permId: string): boolean;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     guard(permId: string, handler?: (req: any, res: any, next?: any) => any): (req: any, res: any, next?: any) => any;
   };
 
   /** Your plugin's own UE4SS mod, copied from a folder inside your plugin. Needs `"ue4ss:mods"` and the
    * server stopped; a folder you did not place is refused (`not-ours`). Nothing throws.
-   * @since the release after 6.3.0
+   * @since 7.0.0
    */
   ue4ss: {
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     install(modName: string, sourceDir: string): Ue4ssResult;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     remove(modName: string): Ue4ssResult;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     enabled(modName: string, on?: boolean): Ue4ssResult | boolean | null;
-    /** @since the release after 6.3.0 */
+    /** @since 7.0.0 */
     list(): Array<{ name: string; dir: string; present: boolean; enabled: boolean | null }>;
   };
 
-  /** Dashboard tiles the manager draws under your plugin's name: 3 tiles and 2 ready rows each, 24 tiles in all, 20 calls in 10 s; a refusal is `{ ok: false, code }`. Display, so no capability. */ /** @since the release after 6.3.0 */ dashboard: { set(id: string, tile: { label: string; labelKey?: string; value: number | string; severity?: 'ok' | 'info' | 'warn' | 'bad'; href?: string }): { ok: boolean; code?: string; reason?: string }; clear(id?: string): { ok: true }; ready(id: string, row: { label: string; labelKey?: string; done?: boolean; hint?: string; href?: string } | null): { ok: boolean; code?: string; reason?: string } };
+  /** Dashboard tiles the manager draws under your plugin's name: 3 tiles and 2 ready rows each, 24 tiles in all, 20 calls in 10 s; a refusal is `{ ok: false, code }`. Display, so no capability. */ /** @since 7.0.0 */ dashboard: { set(id: string, tile: { label: string; labelKey?: string; value: number | string; severity?: 'ok' | 'info' | 'warn' | 'bad'; href?: string }): { ok: boolean; code?: string; reason?: string }; clear(id?: string): { ok: true }; ready(id: string, row: { label: string; labelKey?: string; done?: boolean; hint?: string; href?: string } | null): { ok: boolean; code?: string; reason?: string } };
   /** Offer a named API to other plugins (`"services"`): `version` defaults to 1.0.0 and a name another plugin holds is refused (`taken`). `consume` gives a live handle inside `range` (`^1`, `~1.2`, `>=1 <2`) or null, and it throws `service_gone` while the provider is away. `withdraw` takes a service back and `service:gone` tells its consumers. A throw inside a service counts on the provider's card.
    * @since 5.0.3
    */
   provide(name: string, api: any, opts?: { version?: string }): { ok: boolean; code?: string; reason?: string; name?: string; version?: string };
   /** @since 5.0.3 */
   consume<T = any>(name: string, opts?: { range?: string }): T | null;
-  /** @since the release after 6.3.0 */
+  /** @since 7.0.0 */
   withdraw(name: string): boolean;
   /** @since 5.0.3 */
   onUnload(fn: () => void): void;
@@ -4769,7 +4769,7 @@ export interface Host {
 export interface HostDiscordData {
   /** Give, take or test one role of one member of the owner's Discord server; needs `"discord:roles"`. Refused with a `code`:
    * a role at or above the bot's own, @everyone, a managed role, no member, no bot. Audited, naming you; 30 per minute.
-   * @since the release after 6.3.0
+   * @since 7.0.0
    */
   roles: {
     add(userId: string, roleId: string, opts?: { reason?: string }): Promise<RoleResult>;
@@ -4779,7 +4779,7 @@ export interface HostDiscordData {
   /** A Discord feed of your own, listed under Settings, Discord, Plugin feeds with a channel picker; needs `"discord:feeds"`.
    * It posts nothing until the owner picks a channel. At most 10 feeds per plugin and 20 sends per feed per minute.
    * Refused with a `code`: bad_id, bad_label, too_many.
-   * @since the release after 6.3.0
+   * @since 7.0.0
    */
   feed(spec: DiscordFeedSpec): DiscordFeedResult;
 }
@@ -4863,7 +4863,7 @@ export interface HostNotify {
   /** A notification kind of your own, listed under Plugins in Settings, Notifications, where the owner routes or mutes it;
    * needs `"notify:kinds"`. The embed is the manager's, with your plugin's name as its author. Discord only, never game chat.
    * At most 20 kinds per plugin and 30 sends per kind per minute. Refused with a `code`: bad_id, bad_title, bad_route, too_many.
-   * @since the release after 6.3.0
+   * @since 7.0.0
    */
   kind(spec: NotifyKindSpec): NotifyKindResult;
 }
@@ -4888,12 +4888,12 @@ export interface HostPopulation {
   /** Replace your adjustment: `online` (-1000..1000), up to 200 `players`, 50 `kills` (`at` in epoch ms, the last day), `{ name, value }`
    * rows on up to 20 manager `boards`, for `ttlMs` (60 s to 24 h, default 10 min); it stops when the plugin is disabled.
    * Refused with a `code`: rate_limited (60 a minute), bad_online, bad_players, bad_kills, bad_boards, bad_ttl.
-   * @since the release after 6.3.0
+   * @since 7.0.0
    */
   adjust(spec: PopulationSpec): { ok: true; until: number } | { ok: false; code: string; reason: string };
-  /** @since the release after 6.3.0 */
+  /** @since 7.0.0 */
   clear(): { ok: true; cleared: boolean };
-  /** @since the release after 6.3.0 */
+  /** @since 7.0.0 */
   current(): Record<string, any> | null;
 }
 
@@ -4910,7 +4910,7 @@ export interface HostChatData {
   /** See a game chat line before the Discord relay posts it; needs `"chat:moderate"`. Return false or `{ drop: true }`
    * to hold it back, a string or `{ text }` (500 characters) to post it edited. Synchronous: a throw, a promise
    * or over 25 ms passes the line. Audited, naming you. Removed at unload; returns `off()`.
-   * @since the release after 6.3.0
+   * @since 7.0.0
    */
   onBeforeRelay(fn: (line: RelayLine) => RelayVerdict): (() => void) | { ok: false; error: string; reason: string };
 }
@@ -5337,7 +5337,7 @@ export type ChatCommandStatus =
  * Every event the manager raises on the plugin bus. Two more names reach you that no list can hold:
  * `<yourId>:config` (your own config was saved, the payload is the new config; `config.onChange` is
  * the same thing) and anything another plugin `emit()`s as `<itsId>:<name>`. `service:back` and `service:gone` carry `{ name, provider, version }`.
- * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `discord:gone` the release after 6.3.0, `discord:messageDeleted` the release after 6.3.0, `discord:ready` the release after 6.3.0, `player:banned` the release after 6.3.0, `player:linked` the release after 6.3.0, `player:unbanned` the release after 6.3.0, `player:unlinked` the release after 6.3.0, `server:lootOverrideChanged` the release after 6.3.0, `server:settingsChanged` the release after 6.3.0, `service:back` the release after 6.3.0, `service:gone` the release after 6.3.0, `squad:created` the release after 6.3.0, `squad:disbanded` the release after 6.3.0, `squad:joined` the release after 6.3.0, `squad:left` the release after 6.3.0.
+ * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `discord:gone` 7.0.0, `discord:messageDeleted` 7.0.0, `discord:ready` 7.0.0, `player:banned` 7.0.0, `player:linked` 7.0.0, `player:unbanned` 7.0.0, `player:unlinked` 7.0.0, `server:lootOverrideChanged` 7.0.0, `server:settingsChanged` 7.0.0, `service:back` 7.0.0, `service:gone` 7.0.0, `squad:created` 7.0.0, `squad:disbanded` 7.0.0, `squad:joined` 7.0.0, `squad:left` 7.0.0.
  */
 export type PluginEvent =
   | 'server:online' | 'server:offline' | 'server:starting' | 'server:loading' | 'server:stopping'
@@ -5635,7 +5635,7 @@ export interface PluginManifest {
   capabilities?: string[];
   /** Your own admin permissions, ticked per admin on the Admins screen and read with `host.permissions`.
    * `label` is the English when your locale has no `labelKey` (default `pl.<id>.perm.<permId>`). At most 32.
-   * @since the release after 6.3.0
+   * @since 7.0.0
    */
   permissions?: Array<{ id: string; label?: string; labelKey?: string }>;
   /** Player signal families defined when the plugin loads, as `host.players.signals.define()` takes them. */ signals?: PlayerSignalDef[];
@@ -5851,7 +5851,7 @@ export interface SSAMapLayer {
  * a timer or after an `await`, use the object `SSA.map.client()` returned at load.
  */
 export interface SSABridgeNeeds {
-  /** @since the release after 6.3.0 */
+  /** @since 7.0.0 */
   status(): Promise<{
     ok: boolean;
     error?: string;
@@ -5865,7 +5865,7 @@ export interface SSABridgeNeeds {
       switches: Array<{ key: string; label: string; state: string; block: string | null; ownerMay: boolean }>;
     }>;
   }>;
-  /** @since the release after 6.3.0 */
+  /** @since 7.0.0 */
   apply(opts?: { only?: string[]; confirm?: boolean }): Promise<{
     ok: boolean;
     error?: string;
@@ -5907,7 +5907,7 @@ export interface SSAMap {
    * @since 6.2.0
    */
   canPickPosition(): boolean;
-  /** A section of your own in the card and popover of every marker of one kind, under your plugin's name, kept across redraws. `fn(marker, kind)` gets a copy of the marker and returns text, `{ title?, rows?, text? }` (rows as `[label, value]` or `{ label, value }`, at most 12; text up to 500 characters) or null for none. A section that throws shows a quiet "could not be shown". Returns the unregister. Display, so no capability. */ /** @since the release after 6.3.0 */ cardSection(kind: 'players' | 'vehicles' | 'bases' | 'bunkers' | 'cargo' | 'chests' | 'corpses' | 'gameevents' | 'gardens' | 'resources' | 'storage' | 'traps' | 'turrets', fn: (marker: any, kind: string) => string | { title?: string; rows?: Array<[string, string | number] | { label: string; value: string | number }>; text?: string } | null | void): () => void;
+  /** A section of your own in the card and popover of every marker of one kind, under your plugin's name, kept across redraws. `fn(marker, kind)` gets a copy of the marker and returns text, `{ title?, rows?, text? }` (rows as `[label, value]` or `{ label, value }`, at most 12; text up to 500 characters) or null for none. A section that throws shows a quiet "could not be shown". Returns the unregister. Display, so no capability. */ /** @since 7.0.0 */ cardSection(kind: 'players' | 'vehicles' | 'bases' | 'bunkers' | 'cargo' | 'chests' | 'corpses' | 'gameevents' | 'gardens' | 'resources' | 'storage' | 'traps' | 'turrets', fn: (marker: any, kind: string) => string | { title?: string; rows?: Array<[string, string | number] | { label: string; value: string | number }>; text?: string } | null | void): () => void;
   /** This object bound to your plugin. Take it at load and use it from asynchronous code.
    * @since 6.2.0
    */
@@ -5929,7 +5929,7 @@ export interface SSA {
     mount(anchor: string | HTMLElement, render: (el: HTMLElement) => void, opts?: { when?: () => boolean }): () => void;
     /** @since 4.0.2 */
     replace(tabId: string, render: (el: HTMLElement) => void): void;
-    /** A section of data on one of the manager's own screens, drawn under your plugin's name inside the screen's own redraw. `render(anchor)` returns text, `{ title?, rows?, text? }` (as a map card section) or null; at most 3 per plugin per anchor; an unknown anchor is refused with a warning. Returns the unregister. Display, so no capability. */ /** @since the release after 6.3.0 */ section(anchor: 'game-settings' | 'economy' | 'traders', opts: { title?: string; render: (anchor: string) => string | { title?: string; rows?: Array<[string, string | number] | { label: string; value: string | number }>; text?: string } | null | void }): () => void;
+    /** A section of data on one of the manager's own screens, drawn under your plugin's name inside the screen's own redraw. `render(anchor)` returns text, `{ title?, rows?, text? }` (as a map card section) or null; at most 3 per plugin per anchor; an unknown anchor is refused with a warning. Returns the unregister. Display, so no capability. */ /** @since 7.0.0 */ section(anchor: 'game-settings' | 'economy' | 'traders', opts: { title?: string; render: (anchor: string) => string | { title?: string; rows?: Array<[string, string | number] | { label: string; value: string | number }>; text?: string } | null | void }): () => void;
   };
   /** @since 4.0.2 */
   actions: {
@@ -6212,7 +6212,7 @@ export interface SSA {
    * @since 6.2.0
    */
   map: SSAMap;
-  /** Admin console verbs under your plugin's name: `command()` adds one to the console's catalogue and builder; `run` is your own backend route (path under your plugin), which checks its own permission and answers `{ ok, lines }`. Up to 8 fields, required ones first. Refused with `{ ok: false, code }`: `verb_invalid`, `verb_taken_game`, `verb_taken_plugin`, `args_invalid`, `run_invalid`. Display, so no capability. */ /** @since the release after 6.3.0 */ console: { command(def: { verb: string; label: string; run: string; args?: Array<{ name: string; label?: string; type?: 'text' | 'number' | 'bool' | 'player' | 'item' | 'coords' | 'enum'; options?: string[]; required?: boolean }> }): { ok: boolean; code?: string; reason?: string } };
+  /** Admin console verbs under your plugin's name: `command()` adds one to the console's catalogue and builder; `run` is your own backend route (path under your plugin), which checks its own permission and answers `{ ok, lines }`. Up to 8 fields, required ones first. Refused with `{ ok: false, code }`: `verb_invalid`, `verb_taken_game`, `verb_taken_plugin`, `args_invalid`, `run_invalid`. Display, so no capability. */ /** @since 7.0.0 */ console: { command(def: { verb: string; label: string; run: string; args?: Array<{ name: string; label?: string; type?: 'text' | 'number' | 'bool' | 'player' | 'item' | 'coords' | 'enum'; options?: string[]; required?: boolean }> }): { ok: boolean; code?: string; reason?: string } };
 
   // ── data helpers (same endpoints the panel uses) ──
   /** @since 4.0.2 */
@@ -6221,7 +6221,7 @@ export interface SSA {
   itemInfo(codes: string | string[]): Promise<any[]>;
   /** @since 4.0.2 */
   searchItems(query: string, opts?: { domain?: 'items' | 'vehicles' | 'all' | string; reject?: boolean }): Promise<any[]>;
-  /** @since the release after 6.3.0 */
+  /** @since 7.0.0 */
   bridgeNeeds: SSABridgeNeeds & { client(): SSABridgeNeeds };
 
   // ── capability flags (feature-detect before wiring an affordance up) ──
