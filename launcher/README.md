@@ -8,12 +8,12 @@ The download is a file on the [Releases page](https://github.com/Spidees/SCUM-Se
 
 | | |
 |---|---|
-| Version | **1.0.10** |
-| Download | [SCUMSA-Launcher_1.0.10_x64-setup.exe](https://github.com/Spidees/SCUM-Server-Automation/releases/download/launcher-v1.0.10/SCUMSA-Launcher_1.0.10_x64-setup.exe) |
-| Size | 6,208,808 bytes (5.92 MiB) |
-| SHA-256 | `e71af473b4b3f36c9eb1e15bb6ff3ae29879e7cde39367114dc687bb23d75d54` |
-| Release | [launcher-v1.0.10](https://github.com/Spidees/SCUM-Server-Automation/releases/tag/launcher-v1.0.10) |
-| Source commit | `5a0c48fac1e79199175e4c7b2b721f380c823883` |
+| Version | **1.1.0** |
+| Download | [SCUMSA-Launcher_1.1.0_x64-setup.exe](https://github.com/Spidees/SCUM-Server-Automation/releases/download/launcher-v1.1.0/SCUMSA-Launcher_1.1.0_x64-setup.exe) |
+| Size | 7,542,280 bytes (7.19 MiB) |
+| SHA-256 | `a47e4bed3bfc8b32ce6aa989353811ebfc88c3f11cca1c532fbd8ba025fade66` |
+| Release | [launcher-v1.1.0](https://github.com/Spidees/SCUM-Server-Automation/releases/tag/launcher-v1.1.0) |
+| Source commit | `cba6c4165681e6187b31b6af818ff6e9bb3cf893` |
 
 Run the installer once. The launcher updates itself after that.
 
@@ -22,10 +22,10 @@ Run the installer once. The launcher updates itself after that.
 The SHA-256 of the file you downloaded must be the one above. On Windows:
 
 ```
-Get-FileHash .\SCUMSA-Launcher_1.0.10_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\SCUMSA-Launcher_1.1.0_x64-setup.exe -Algorithm SHA256
 ```
 
-On Linux: `sha256sum SCUMSA-Launcher_1.0.10_x64-setup.exe`.
+On Linux: `sha256sum SCUMSA-Launcher_1.1.0_x64-setup.exe`.
 
 ## Older versions
 

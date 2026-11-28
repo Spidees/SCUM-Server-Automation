@@ -8,12 +8,12 @@ The download is a file on the [Releases page](https://github.com/Spidees/SCUM-Se
 
 | | |
 |---|---|
-| Version | **1.0.4** |
-| Download | [SSAReporter-v1.0.4.zip](https://github.com/Spidees/SCUM-Server-Automation/releases/download/reporter-v1.0.4/SSAReporter-v1.0.4.zip) |
-| Size | 7,405,075 bytes (7.06 MiB) |
-| SHA-256 | `72051fa8175512225dfa52a6c8c75b0d694e8a404207d4788ddcdd81f357b286` |
-| Release | [reporter-v1.0.4](https://github.com/Spidees/SCUM-Server-Automation/releases/tag/reporter-v1.0.4) |
-| Source commit | `5a0c48fac1e79199175e4c7b2b721f380c823883` |
+| Version | **1.0.5** |
+| Download | [SSAReporter-v1.0.5.zip](https://github.com/Spidees/SCUM-Server-Automation/releases/download/reporter-v1.0.5/SSAReporter-v1.0.5.zip) |
+| Size | 8,934,646 bytes (8.52 MiB) |
+| SHA-256 | `efda022719c0c23bb4153f5b53423dcfbe7df19a300a03007f531c667fc88ee6` |
+| Release | [reporter-v1.0.5](https://github.com/Spidees/SCUM-Server-Automation/releases/tag/reporter-v1.0.5) |
+| Source commit | `34b6959f1a6aed8d40e3cf347c516754599c030b` |
 
 Unpack it into your server's `SCUM/Binaries/Win64/`, paste the token from your scumsa account page into its config and restart the server.
 
@@ -22,10 +22,10 @@ Unpack it into your server's `SCUM/Binaries/Win64/`, paste the token from your s
 The SHA-256 of the file you downloaded must be the one above. On Windows:
 
 ```
-Get-FileHash .\SSAReporter-v1.0.4.zip -Algorithm SHA256
+Get-FileHash .\SSAReporter-v1.0.5.zip -Algorithm SHA256
 ```
 
-On Linux: `sha256sum SSAReporter-v1.0.4.zip`.
+On Linux: `sha256sum SSAReporter-v1.0.5.zip`.
 
 ## Older versions
 
