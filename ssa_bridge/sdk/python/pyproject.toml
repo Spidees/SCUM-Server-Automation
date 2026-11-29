@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ssa-bridge-client"
-version = "3.0.0"
+version = "3.0.1"
 description = "Reference client for the SSA Bridge, the SCUM server mod that answers JSON on a TCP socket."
 readme = { text = "Reference client for the SSA Bridge. Documentation: https://scumsa.com/docs/dev/ssa-bridge-protocol", content-type = "text/plain" }
 requires-python = ">=3.8"

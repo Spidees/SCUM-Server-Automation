@@ -6035,13 +6035,13 @@ export interface SSA {
     defaults?: Record<string, string>;
     languages?: { code: string; name: string }[];
     serverLang?: string;
-    /** Fold the editor to one row (label, current text, own or built-in) that opens it. Newer managers ignore nothing; older ones draw the full editor. */
+    /** Since 7.0.1: fold the editor to one row (label, current text, own or built-in) that opens it. Older managers ignore it and draw the full editor. */
     compact?: boolean;
     /** Compact only: start open. */
     open?: boolean;
     /** Compact only: a node drawn before the row's summary, such as the message's own switch. */
     lead?: HTMLElement;
-    /** Offer the tokens in one "Insert placeholder" picker in the foot instead of the "Insert a value" fold. Defaults to `compact`. */
+    /** Since 7.0.1: offer the tokens in one "Insert placeholder" picker in the foot instead of the "Insert a value" fold. Defaults to `compact`. */
     tokenPicker?: boolean;
   }): {
     el: HTMLElement;
@@ -6058,7 +6058,7 @@ export interface SSA {
    * bar, shown only when there is something to save and never on a read-only tab. Draw your tab into
    * `page.body`. The panel's workspace bar already names the plugin: do not draw a title of your own.
    * Newer managers only: test `if (SSA.page)` and keep your own frame otherwise.
-   * @since the release after 7.0.0
+   * @since 7.0.1
    */
   page?(root: HTMLElement, opts: {
     intro?: string | HTMLElement;
@@ -6073,34 +6073,34 @@ export interface SSA {
     save?: { run(): any; discard?(): void; label?: string };
   }): SSAPage;
   /** The pieces a plugin tab is built from, in the panel's own look. Newer managers only: test `if (SSA.ui)`.
-   * @since the release after 7.0.0
+   * @since 7.0.1
    */
   ui?: {
-    /** @since the release after 7.0.0 */
+    /** @since 7.0.1 */
     section(opts: { title?: string; hint?: string; actions?: Array<HTMLElement | SSAPageAction>; body?: any }): HTMLElement;
-    /** @since the release after 7.0.0 */
+    /** @since 7.0.1 */
     row(opts: { label: string; hint?: string; control?: any; unit?: string }): HTMLElement;
     /** The panel's one switch, with an optional label and no On/Off word.
-     * @since the release after 7.0.0
+     * @since 7.0.1
      */
     switch(opts: { checked?: boolean; disabled?: boolean; label?: string; title?: string; onChange?(checked: boolean, input: HTMLInputElement): void }): HTMLElement;
-    /** @since the release after 7.0.0 */
+    /** @since 7.0.1 */
     notice(kind: 'ok' | 'warn' | 'err' | 'info', content: string | HTMLElement, opts?: { title?: string; action?: SSAPageAction }): HTMLElement;
-    /** @since the release after 7.0.0 */
+    /** @since 7.0.1 */
     empty(text: string, opts?: { icon?: string; action?: SSAPageAction }): HTMLElement;
     /** Settings that only matter while a parent is on: dimmed, with one note, while it is off.
-     * @since the release after 7.0.0
+     * @since 7.0.1
      */
     depends(opts: { note?: string; body?: any; on?: boolean }): { el: HTMLElement; set(parentOn: boolean): void };
     /** A selection bar for a list: hidden at 0, "Selected: n" and the actions otherwise.
-     * @since the release after 7.0.0
+     * @since 7.0.1
      */
     bulkBar(opts: { actions: Array<SSAPageAction & { danger?: boolean }>; onClear?(): void }): { el: HTMLElement; set(n: number): void };
     /** A time as the panel writes it: relative within a week, a short date otherwise, the full time on hover.
-     * @since the release after 7.0.0
+     * @since 7.0.1
      */
     date(ts: number | string | Date | null, opts?: { absolute?: boolean }): HTMLElement;
-    /** @since the release after 7.0.0 */
+    /** @since 7.0.1 */
     dateText(ts: number | string | Date | null, opts?: { absolute?: boolean }): string;
   };
   /**
