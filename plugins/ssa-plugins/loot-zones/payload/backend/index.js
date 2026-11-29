@@ -9285,7 +9285,7 @@ module.exports = {
       const fixedOut = kinds.includes('mapsentry');
       const deployedOut = kinds.includes('sentry');
       const zombiesOut = kinds.includes('puppet');
-      const said = (rule, text) => out.push({ rule, text: `${where}: ${text}` });
+      const said = (rule, text, key, vars) => out.push({ rule, text: `${where}: ${text}`, say: text, key: key || rule, vars: vars || {} });
       if (fixedOut && cls !== 'S') {
         said('no_fixed_sentries', '"Keep sentries out" names the fixed map sentries, and no sentry post stands in this '
           + 'area (the game\'s own map data). Switch it off for this place.');
@@ -9299,7 +9299,7 @@ module.exports = {
           ? `NPC guards never stand with sentries, and this area holds ${place.posts} sentry post(s). `
             + 'Switch on "Keep sentries out", or choose guards that are not NPCs.'
           : 'NPC guards never stand with sentries, and this area holds an abandoned bunker whose alarm brings '
-            + 'deployed sentries. Switch on "Keep sentries out", or choose guards that are not NPCs.');
+            + 'deployed sentries. Switch on "Keep sentries out", or choose guards that are not NPCs.', cls === 'S' ? 'npc_sentries.posts' : 'npc_sentries.bunker', { n: place.posts });
       }
       if (zombiesOut) {
         const sentriesStand = cls === 'S' && !fixedOut;
@@ -9310,7 +9310,7 @@ module.exports = {
             ? '"Keep zombies out" goes only with NPC guards, and this zone sends other guards (Razors, zombies, '
               + 'animals). Switch it off, or make the guards NPCs.'
             : '"Keep zombies out" goes only with NPC guards, with the place\'s own sentries standing, or as clean '
-              + 'PvP (sentries kept out and no guards). Here none of the three holds.');
+              + 'PvP (sentries kept out and no guards). Here none of the three holds.', guards.length ? 'zombies_out.guards' : 'zombies_out.none');
         }
       }
       return out;
@@ -9327,13 +9327,13 @@ module.exports = {
       const list = variantList(z);
       const effective = (entry) => merge((entry && entry.sentries) || {}, base || {});
       if (!list.length) {
-        return sentryRuleBreaks(effective(z), pl, `"${name}"`).map((b) => Object.assign({ variant: null }, b));
+        return sentryRuleBreaks(effective(z), pl, `"${name}"`).map((b) => Object.assign({ variant: null, name }, b));
       }
       const out = [];
       for (const o of list) {
         const e = zoneAs(z, o, z.variants.length);
         for (const b of sentryRuleBreaks(effective(e), pl, `"${name}", variant "${o.label}"`)) {
-          out.push(Object.assign({ variant: o.i, label: o.label }, b));
+          out.push(Object.assign({ variant: o.i, label: o.label, name }, b));
         }
       }
       return out;
@@ -9367,14 +9367,14 @@ module.exports = {
       const chosen = (Array.isArray(rep.types) && rep.types.length ? rep.types : [rep])
         .filter((t) => t && String((t.route === 'persistent' ? t.spawnName : t.classPath) || '').trim());
       if (s2.mode === 'remove' && !kinds.length) {
-        return { dead: true, text: 'it is set to clear guards, but no kind of guard is ticked' };
+        return { dead: true, key: 'clear_none', text: 'it is set to clear guards, but no kind of guard is ticked' };
       }
       if (s2.mode === 'replace' && !kinds.length && !own) {
-        return { dead: true, text: 'it replaces guards but has nowhere to put them. Tick a kind to clear, '
+        return { dead: true, key: 'replace_nowhere', text: 'it replaces guards but has nowhere to put them. Tick a kind to clear, '
           + 'or set "places of its own"' };
       }
       if (s2.mode === 'replace' && !chosen.length) {
-        return { dead: true, text: 'it is set to replace guards and no guard has been chosen, so its places will stand empty' };
+        return { dead: true, key: 'replace_none', text: 'it is set to replace guards and no guard has been chosen, so its places will stand empty' };
       }
       /**
        * ⚠ **THE THIRD CASE IS NOT DEAD, IT IS NARROW — AND IT WAS NEVER WARNED ABOUT.** Tick a kind
@@ -9383,7 +9383,7 @@ module.exports = {
        * island, so a zone over a town looks perfectly configured and stands empty for ever.
        */
       if (s2.mode === 'replace' && !own) {
-        return { dead: false, text: 'with "places of its own" at 0, guards stand only where the game '
+        return { dead: false, key: 'replace_no_own', text: 'with "places of its own" at 0, guards stand only where the game '
           + 'put a sentry. Raise it' };
       }
       return null;
@@ -9661,14 +9661,14 @@ module.exports = {
         const warn = [];
         const name = String(z.name || '').trim();
         if (!z.set) warn.push({ code: 'no_set', text: 'No loot set chosen, so this zone cannot be switched on.' });
-        else if (setsKnown.readable && !setByName.has(z.set)) warn.push({ code: 'set_missing', text: `The loot set "${z.set}" is not in the sets folder.` });
+        else if (setsKnown.readable && !setByName.has(z.set)) warn.push({ code: 'set_missing', vars: { set: z.set }, text: `The loot set "${z.set}" is not in the sets folder.` });
         else if (setByName.has(z.set) && !setByName.get(z.set).ok) warn.push({ code: 'set_unusable', text: String(setByName.get(z.set).why || 'The loot set cannot be read.') });
         if (!name) warn.push({ code: 'no_name', text: 'No name: players see only the prefix.' });
         else if (list.some((x) => x !== z && String(x.name || '').trim().toLowerCase() === name.toLowerCase())) {
-          warn.push({ code: 'twin_name', text: `Another zone is also called "${name}"; both on would clash in game.` });
+          warn.push({ code: 'twin_name', vars: { name }, text: `Another zone is also called "${name}"; both on would clash in game.` });
         }
         if (z.set && z.enabled !== false && list.some((x) => x !== z && x.set === z.set && x.enabled !== false)) {
-          warn.push({ code: 'twin_set', text: `Another zone in rotation uses the loot set "${z.set}".` });
+          warn.push({ code: 'twin_set', vars: { set: z.set }, text: `Another zone in rotation uses the loot set "${z.set}".` });
         }
         if (!pl.known && z.set && setByName.has(z.set) && setByName.get(z.set).ok) {
           warn.push({ code: 'no_area', text: String(pl.why) });
@@ -9679,11 +9679,11 @@ module.exports = {
         if (vl.length) {
           for (const o of vl) {
             const t = guardTroubleOf(eff(zoneAs(z, o, z.variants.length)));
-            if (t) warn.push({ code: t.dead ? 'variant_dead' : 'variant_narrow', variant: o.i, text: `Variant "${o.label}": ${t.text}.` });
+            if (t) warn.push({ code: t.dead ? 'variant_dead' : 'variant_narrow', variant: o.i, key: t.key, vars: { label: o.label }, text: `Variant "${o.label}": ${t.text}.` });
           }
         } else if (z.sentries) {
           const t = guardTroubleOf(eff(z));
-          if (t) warn.push({ code: t.dead ? 'guards_dead' : 'guards_narrow', text: `Guards: ${t.text}.` });
+          if (t) warn.push({ code: t.dead ? 'guards_dead' : 'guards_narrow', key: t.key, text: `Guards: ${t.text}.` });
         }
         const rules = ruleBreaks(z, base, pl);
         let nearest = null;
@@ -9697,7 +9697,7 @@ module.exports = {
             if (!nearest || g < nearest.gapCm) nearest = { id: String(other.z.id), name: String(other.z.name || other.z.set || ''), gapCm: Math.round(g) };
           }
           if (overlaps.length) {
-            warn.push({ code: 'overlaps', ids: overlaps, text: `The area overlaps ${overlaps.length === 1 ? 'another zone' : `${overlaps.length} other zones`}.` });
+            warn.push({ code: 'overlaps', ids: overlaps, vars: { n: overlaps.length }, text: `The area overlaps ${overlaps.length === 1 ? 'another zone' : `${overlaps.length} other zones`}.` });
           }
         }
         const first = pl.known ? pl.rects[0] : null;

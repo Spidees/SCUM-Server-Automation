@@ -272,7 +272,7 @@
    */
   function switchCtl(get, set, label, opts) {
     opts = opts || {};
-    var i = h('input', { type: 'checkbox', role: 'switch', checked: !!get(), onchange: function () { set(i.checked); } });
+    var i = h('input', { type: 'checkbox', role: 'switch', checked: !!get(), 'aria-label': opts.aria || null, onchange: function () { set(i.checked); } });
     i.checked = !!get();
     return h('label', { class: 'bs-sw' + (opts.cls ? ' ' + opts.cls : '') }, [i, h('span', { class: 'bs-sw-track', 'aria-hidden': 'true' }), label ? h('span', { class: 'bs-sw-l' }, label) : null]);
   }
@@ -370,9 +370,16 @@
     var ta = edEl && edEl.querySelector('textarea');
     return (act && act.querySelector('.ssa-lt-def') && ta && !ta.value.trim()) ? '' : en;
   }
-  function locEditor(holder, key, label, tokens, slot, onDirty) {
+  /**
+   * `opt.compact` asks for the SDK's one-row form (name, current line, Edit), with `opt.lead` (an event's
+   * switch) at its start. A manager whose editor has no compact form gets null, and the caller draws the
+   * old full layout instead, so the switch is never lost.
+   */
+  function locEditor(holder, key, label, tokens, slot, onDirty, opt) {
+    opt = opt || {};
     var help = tokenHelp();
     var en = slot && shippedTexts && shippedTexts.english ? shippedTexts.english[slot] : undefined;
+    if (opt.compact && typeof SSA.locText !== 'function') return null;
     if (typeof SSA.locText !== 'function') {
       // A manager without the language editor: one plain box, which is what that manager always drew.
       var ta = h('textarea', { rows: 2, class: 'bs-plain', oninput: function () { holder[key] = ta.value; onDirty(); } });
@@ -383,7 +390,7 @@
     var defs = en && String(holder[key] || '').trim() ? shippedFor(slot) : undefined;
     var ed = SSA.locText({
       label: label, value: defs && holder[key] === en ? '' : holder[key], i18n: holder[key + 'I18n'] || {}, rows: 3,
-      defaults: defs,
+      defaults: defs, compact: !!opt.compact, lead: opt.lead, help: opt.help,
       // A reader-relative token is filled per reader, which is the SDK's own dashed "player" chip; the
       // chip's hover says so, so the label stays the token's name.
       tokens: (tokens || []).map(function (t) {
@@ -396,6 +403,7 @@
         onDirty();
       },
     });
+    if (opt.compact && !ed.el.classList.contains('is-compact')) return null;
     return ed.el;
   }
 
@@ -464,11 +472,11 @@
     function go(v, replace) {
       if (VIEWS.indexOf(v) < 0) v = 'alerts';
       st.view = v;
-      paintNav(); renderView();
+      paintNav(); renderView(); renderStat();
       if (ROUTE) ROUTE.go(routeOfView(v), { replace: !!replace });
       refreshLive(false);
     }
-    if (ROUTE) ROUTE.onChange(function (sub) { var v = viewOfRoute(sub); if (v !== st.view && wrap.isConnected) { st.view = v; paintNav(); renderView(); refreshLive(false); } });
+    if (ROUTE) ROUTE.onChange(function (sub) { var v = viewOfRoute(sub); if (v !== st.view && wrap.isConnected) { st.view = v; paintNav(); renderView(); renderStat(); refreshLive(false); } });
 
     // The master switch posts at once, and ONLY itself: it used to post the whole page, which also
     // saved every unsaved edit on every screen without saying so. A refusal puts the switch back.
@@ -518,21 +526,17 @@
     function buildStat() {
       var box = h('div', { class: 'bs-stats' });
       var s = st.status.stats || {};
-      var c = st.cfg;
-      var on = !!c.enabled;
-      var alertsOn = events().filter(function (e) { return c.events[e[0]] && c.events[e[0]].enabled; }).length;
-      box.appendChild(h('div', { class: 'bs-stat bs-stat-dotted ' + (on ? 'ok' : 'off') }, [h('span', { class: 'bs-stat-dot' }),
-        h('span', { class: 'bs-stat-l' }, on ? T('pl.better-squads.stat.on', 'Plugin on') : T('pl.better-squads.stat.off', 'Plugin off'))]));
-      box.appendChild(statBadge(T('pl.better-squads.stat.alertsof', '{n} of {total}', { n: alertsOn, total: events().length }), T('pl.better-squads.stat.alerts', 'Alerts on')));
-      box.appendChild(statBadge(c.commands.enabled ? T('pl.better-squads.stat.yes', 'On') : T('pl.better-squads.stat.no', 'Off'), T('pl.better-squads.stat.commandson', 'Commands')));
-      box.appendChild(statBadge(st.status.online, T('pl.better-squads.stat.online', 'Online')));
-      box.appendChild(statBadge(st.status.activeSquads, T('pl.better-squads.stat.activesquads', 'Squads with 2+ online')));
-      box.appendChild(statBadge(s.sent || 0, T('pl.better-squads.stat.sent', 'Messages sent')));
-      // "Reached nobody" is its own number: the plugin tried and the squad got nothing. Held back
-      // is the plugin choosing not to send (quiet hours, cooldown, the ceiling).
-      box.appendChild(statBadge(s.failed || 0, T('pl.better-squads.stat.failed', 'Reached nobody'), (s.failed || 0) > 0 ? 'bad' : null));
-      box.appendChild(statBadge(s.suppressed || 0, T('pl.better-squads.stat.held', 'Held back')));
-      box.appendChild(statBadge(s.commands || 0, T('pl.better-squads.stat.commands', 'Commands run')));
+      // The counters belong to Activity alone; the switch at the top already says whether the plugin is on,
+      // and Activity's "Right now" says how many alerts and whether commands are on.
+      if (st.view === 'activity') {
+        [statBadge(st.status.online, T('pl.better-squads.stat.online', 'Online')),
+          statBadge(st.status.activeSquads, T('pl.better-squads.stat.activesquads', 'Squads with 2+ online')),
+          statBadge(s.sent || 0, T('pl.better-squads.stat.sent', 'Messages sent')),
+          // "Reached nobody": the plugin tried and the squad got nothing. Held back: it chose not to send.
+          statBadge(s.failed || 0, T('pl.better-squads.stat.failed', 'Reached nobody'), (s.failed || 0) > 0 ? 'bad' : null),
+          statBadge(s.suppressed || 0, T('pl.better-squads.stat.held', 'Held back')),
+          statBadge(s.commands || 0, T('pl.better-squads.stat.commands', 'Commands run'))].forEach(function (b) { box.appendChild(b); });
+      }
       // Every number above is a photograph of a running world. With the server stopped they are a
       // truthful 0, and every setting on every screen can be written now.
       if (st.status.serverRunning === false) {
@@ -622,11 +626,16 @@
       var evRows = events().map(function (def) {
         var key = def[0];
         var ev = c.events[key] || (c.events[key] = { enabled: false, message: '' });
+        var tokens = COMMON.concat(def[3]).concat(RELATIVE);
+        // One row per event: its switch, its name and the line readers get now; Edit opens languages and tokens.
+        var lead = switchCtl(function () { return ev.enabled; }, function (v) { ev.enabled = v; markDirty(); renderStat(); }, null, { aria: def[1], cls: 'bs-sw-bare' });
+        var row = locEditor(ev, 'message', def[1], tokens, 'events.' + key, markDirty, { compact: true, lead: lead, help: def[2] });
+        if (row) return h('div', { class: 'bs-ev is-row', 'data-ev': key }, [row]);
         var head = h('div', { class: 'bs-ev-head' }, [
           switchCtl(function () { return ev.enabled; }, function (v) { ev.enabled = v; markDirty(); renderStat(); }, def[1]),
           h('small', { class: 'bs-ev-sub' }, def[2]),
         ]);
-        return h('div', { class: 'bs-ev', 'data-ev': key }, [head, locEditor(ev, 'message', null, COMMON.concat(def[3]).concat(RELATIVE), 'events.' + key, markDirty)]);
+        return h('div', { class: 'bs-ev', 'data-ev': key }, [head, locEditor(ev, 'message', null, tokens, 'events.' + key, markDirty)]);
       });
       var evNote = h('p', { class: 'bs-note' }, [
         h('b', {}, T('pl.better-squads.note.brackets', 'Square brackets mark an optional part.')),
@@ -874,7 +883,9 @@
           return c.commands.texts[k] !== undefined;
         }).map(function (k) {
           var label = TEXT_LABEL[k] || humanKey(k);
-          return h('div', { class: 'bs-loc', 'data-s': (label + ' ' + g[0]).toLowerCase() }, [locEditor(c.commands.texts, k, label, REPLY_TOKENS[k] || [], 'texts.' + k, markDirty)]);
+          var toks = REPLY_TOKENS[k] || [];
+          var ed = locEditor(c.commands.texts, k, label, toks, 'texts.' + k, markDirty, { compact: true }) || locEditor(c.commands.texts, k, label, toks, 'texts.' + k, markDirty);
+          return h('div', { class: 'bs-loc', 'data-s': (label + ' ' + g[0]).toLowerCase() }, [ed]);
         })));
       });
       // Filters in place, without a redraw, so typing never steals the box's focus.
@@ -1060,7 +1071,7 @@
       var sw = switchCtl(function () { return Number(c[o.key]) > 0; }, function (on) {
         c[o.key] = on ? last : 0; box.disabled = !on; markDirty();
       }, o.title);
-      return h('div', { class: 'bs-rule' }, [h('div', { class: 'bs-rule-h' }, [sw, h('span', { class: 'bs-rule-ctl' }, [box, h('span', { class: 'bs-unit' }, o.unit)])]), h('small', { class: 'bs-hint' }, o.hint)]);
+      return h('div', { class: 'bs-rule' }, [h('div', { class: 'bs-rule-h' }, [sw, h('span', { class: 'bs-rule-ctl' }, [box, h('span', { class: 'bs-unit bs-unit-col' }, o.unit)])]), h('small', { class: 'bs-hint' }, o.hint)]);
     }
     function settingsView() {
       var c = st.cfg;
@@ -1084,7 +1095,7 @@
       var quiet = h('div', { class: 'bs-rule' }, [
         h('div', { class: 'bs-rule-h' }, [
           switchCtl(function () { return c.quietHours.enabled; }, function (v) { c.quietHours.enabled = v; qFrom.disabled = qTo.disabled = !v; markDirty(); }, T('pl.better-squads.chk.quiethours', 'Respect quiet hours')),
-          h('span', { class: 'bs-rule-ctl' }, [h('span', { class: 'bs-unit' }, T('pl.better-squads.field.quietfrom.short', 'from')), qFrom, h('span', { class: 'bs-unit' }, T('pl.better-squads.field.quietto.short', 'to')), qTo]),
+          h('span', { class: 'bs-rule-ctl' }, [h('span', { class: 'bs-unit' }, T('pl.better-squads.field.quietfrom.short', 'from')), qFrom, h('span', { class: 'bs-unit' }, T('pl.better-squads.field.quietto.short', 'to')), qTo, h('span', { class: 'bs-unit bs-unit-col', 'aria-hidden': 'true' })]),
         ]),
         h('small', { class: 'bs-hint' }, T('pl.better-squads.field.quiet.hint', 'Server hours, 0 to 23. No alert goes out inside the window. The same hour twice means never.')),
       ]);
@@ -1101,7 +1112,7 @@
           title: T('pl.better-squads.rule.perminute', 'Ceiling on messages per minute'),
           hint: T('pl.better-squads.field.perminute.hint.v2', 'Across the whole plugin, player commands included. Over it, lines are held back.') }),
         h('div', { class: 'bs-rule' }, [
-          h('div', { class: 'bs-rule-h' }, [h('span', { class: 'bs-rule-t' }, T('pl.better-squads.field.roster', 'Roster check (seconds)')), h('span', { class: 'bs-rule-ctl' }, [roster, h('span', { class: 'bs-unit' }, T('pl.better-squads.unit.seconds', 'seconds'))])]),
+          h('div', { class: 'bs-rule-h' }, [h('span', { class: 'bs-rule-t' }, T('pl.better-squads.field.roster.short', 'Roster check')), h('span', { class: 'bs-rule-ctl' }, [roster, h('span', { class: 'bs-unit bs-unit-col' }, T('pl.better-squads.unit.seconds', 'seconds'))])]),
           h('small', { class: 'bs-hint' }, T('pl.better-squads.field.roster.hint.v2', 'How often the save is read for joined and left squad. Runs only while one of those alerts is on.')),
         ]),
       ]));
@@ -1195,9 +1206,9 @@
 
     function build() {
       wrap.innerHTML = '';
+      // The panel's back bar already names the plugin, so the page opens on what it does.
       wrap.appendChild(h('div', { class: 'bs-head' }, [
         h('div', { class: 'bs-head-l' }, [
-          h('h2', {}, 'Better Squads'),
           h('p', { class: 'bs-intro bs-lead' }, T('pl.better-squads.intro', 'Squad-only chat: alerts about your people and commands to find them. Nobody else sees it.')),
         ]),
       ]));

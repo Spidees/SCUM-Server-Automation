@@ -115,7 +115,6 @@
   "pl.better-squads.field.channel": "Chat-kanava",
   "pl.better-squads.field.channel.hint": "Muuttaa vain sitä, missä rivi näkyy. Vastaanottajana on aina ryhmä.",
   "pl.better-squads.field.cooldown.hint": "Pelaaja- ja tapahtumakohtainen. Estää uudelleenkirjautumista tai tulitaistelua täyttämästä chattia.",
-  "pl.better-squads.field.roster": "Listan tarkistus (sekuntia)",
   "pl.better-squads.chk.includeself": "Lähetä myös pelaajalle, jota viesti koskee",
   "pl.better-squads.chk.quiethours": "Noudata hiljaisia tunteja",
   "pl.better-squads.group.faults": "Virheet ja varatekstit",
@@ -273,11 +272,6 @@
   "pl.better-squads.first.commands.v2": " nimeä komennot, joita pelaajat kirjoittavat. Lähetä sitten testi kohdasta ",
   "pl.better-squads.stat.on": "Laajennus päällä",
   "pl.better-squads.stat.off": "Laajennus pois",
-  "pl.better-squads.stat.alertsof": "{n}/{total}",
-  "pl.better-squads.stat.alerts": "Ilmoituksia päällä",
-  "pl.better-squads.stat.yes": "Päällä",
-  "pl.better-squads.stat.no": "Pois",
-  "pl.better-squads.stat.commandson": "Komennot",
   "pl.better-squads.stat.held": "Pidätetty",
   "pl.better-squads.note.serveroff.v2": " Kaikki asetukset voi kirjoittaa jo nyt. Laskurit, ryhmät ja loki odottavat käynnissä olevaa peliä.",
   "pl.better-squads.live.stopped.v2": " {err} Tämä ei vaikuta sivun asetuksiin, ja ne tallentuvat edelleen.",
@@ -385,5 +379,6 @@
   "pl.better-squads.live.readpositions.hint": "Etäisyyttä ja suuntaa varten. Vaatii bridgen Live player data -kortin kohdassa {where}.",
   "pl.better-squads.live.readsquads": "Ryhmäjäsenyys käynnissä olevasta pelistä",
   "pl.better-squads.live.readsquads.hint": "Ratkaisee, kuka rivin kuulee. Vaatii bridgen Live squads -kortin kohdassa {where}.",
-  "pl.better-squads.bulk.unmuteticked": "Poista valittujen mykistys"
+  "pl.better-squads.bulk.unmuteticked": "Poista valittujen mykistys",
+  "pl.better-squads.field.roster.short": "Listan tarkistus"
 }

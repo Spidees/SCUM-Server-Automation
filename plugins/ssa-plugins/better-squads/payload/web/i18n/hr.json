@@ -115,7 +115,6 @@
   "pl.better-squads.field.channel": "Chat kanal",
   "pl.better-squads.field.channel.hint": "Mijenja samo gdje se poruka pojavljuje. Primatelji su uvijek odred.",
   "pl.better-squads.field.cooldown.hint": "Po igraču, po događaju. Sprječava da ponovna prijava ili okršaj zaspamaju sve.",
-  "pl.better-squads.field.roster": "Provjera popisa članova (sekunde)",
   "pl.better-squads.chk.includeself": "Pošalji i igraču o kojem se radi",
   "pl.better-squads.chk.quiethours": "Poštuj tihe sate",
   "pl.better-squads.group.faults": "Greške i zamjenske poruke",
@@ -274,11 +273,6 @@
   "pl.better-squads.first.commands.v2": " imenuj naredbe koje igrači upisuju. Zatim pošalji test sa zaslona ",
   "pl.better-squads.stat.on": "Dodatak uključen",
   "pl.better-squads.stat.off": "Dodatak isključen",
-  "pl.better-squads.stat.alertsof": "{n} od {total}",
-  "pl.better-squads.stat.alerts": "Uključena upozorenja",
-  "pl.better-squads.stat.yes": "Uključeno",
-  "pl.better-squads.stat.no": "Isključeno",
-  "pl.better-squads.stat.commandson": "Naredbe",
   "pl.better-squads.stat.held": "Zadržano",
   "pl.better-squads.note.serveroff.v2": " Svaku postavku ovdje možeš upisati već sada. Brojači, odredi i zapisnik čekaju pokrenutu igru.",
   "pl.better-squads.live.stopped.v2": " {err} Na postavke na ovoj stranici to ne utječe i i dalje se spremaju.",
@@ -386,5 +380,6 @@
   "pl.better-squads.live.readpositions.hint": "Za udaljenost i smjer. Treba karticu bridgea Live player data u {where}.",
   "pl.better-squads.live.readsquads": "Članstvo u odredu iz pokrenute igre",
   "pl.better-squads.live.readsquads.hint": "Odlučuje tko čuje redak. Treba karticu bridgea Live squads u {where}.",
-  "pl.better-squads.bulk.unmuteticked": "Ukini utišavanje označenih"
+  "pl.better-squads.bulk.unmuteticked": "Ukini utišavanje označenih",
+  "pl.better-squads.field.roster.short": "Provjera popisa članova"
 }

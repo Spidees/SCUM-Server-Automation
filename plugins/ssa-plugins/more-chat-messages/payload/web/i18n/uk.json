@@ -284,5 +284,11 @@
   "pl.more-chat-messages.set.historyFor": "Зберігати в історії чату: {what}",
   "pl.more-chat-messages.set.every": "Усі оголошення в один канал",
   "pl.more-chat-messages.set.every.apply": "Для всіх",
-  "pl.more-chat-messages.set.where.title": "Куди йде кожне"
+  "pl.more-chat-messages.set.where.title": "Куди йде кожне",
+  "pl.more-chat-messages.live.pausedHead": "Призупинено: перемикач угорі цієї сторінки вимкнено. Нічого не оголошується, і кожен вибір зберігається.",
+  "pl.more-chat-messages.bulk.shownOn": "Увімкнути всі показані",
+  "pl.more-chat-messages.bulk.shownOff": "Вимкнути всі показані",
+  "pl.more-chat-messages.trig.always": "Завжди",
+  "pl.more-chat-messages.trig.summary": "Увімкнено рядків: {n} з {total}",
+  "pl.more-chat-messages.set.every.short": "Встановити для всіх"
 }

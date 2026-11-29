@@ -294,5 +294,10 @@
   "pl.mine-protection.set.forgotten": "Оставленные мины забыты.",
   "pl.mine-protection.set.forget": "Забыть оставленные мины",
   "pl.mine-protection.card.exempt.sub2": "Эти игроки никогда не наказываются, и очистка никогда не удаляет их мины.",
-  "pl.mine-protection.default.orphanMessage": "Мины, оставленные вне зон всех флагов, удалены."
+  "pl.mine-protection.default.orphanMessage": "Мины, оставленные вне зон всех флагов, удалены.",
+  "pl.mine-protection.first.short": "В Настройках выберите отслеживаемые мины и включите нужные очистки. Флаги показывают, какие мины больше не защищает ни один флаг.",
+  "pl.mine-protection.f.filters": "Фильтры",
+  "pl.mine-protection.confirm.removeTitle": "Удалить мины",
+  "pl.mine-protection.act.resetConfirm": "Сбросить счётчик предупреждений всех игроков? Следующее нарушение будет считаться первым.",
+  "pl.mine-protection.act.recentClearConfirm": "Очистить список последних действий? Уже учтённые предупреждения останутся."
 }

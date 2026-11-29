@@ -115,7 +115,6 @@
   "pl.better-squads.field.channel": "Canal de chat",
   "pl.better-squads.field.channel.hint": "Solo cambia dónde aparece la línea. Los destinatarios son siempre la escuadra.",
   "pl.better-squads.field.cooldown.hint": "Por jugador y por evento. Evita que una reconexión o un tiroteo llenen de mensajes a todos.",
-  "pl.better-squads.field.roster": "Comprobación de la lista (segundos)",
   "pl.better-squads.chk.includeself": "Enviar también al jugador del que trata",
   "pl.better-squads.chk.quiethours": "Respetar las horas de silencio",
   "pl.better-squads.group.faults": "Fallos y alternativas",
@@ -273,11 +272,6 @@
   "pl.better-squads.first.commands.v2": " pon nombre a los comandos que escriben los jugadores. Luego envía una prueba desde ",
   "pl.better-squads.stat.on": "Plugin activado",
   "pl.better-squads.stat.off": "Plugin desactivado",
-  "pl.better-squads.stat.alertsof": "{n} de {total}",
-  "pl.better-squads.stat.alerts": "Alertas activadas",
-  "pl.better-squads.stat.yes": "Activado",
-  "pl.better-squads.stat.no": "Desactivado",
-  "pl.better-squads.stat.commandson": "Comandos",
   "pl.better-squads.stat.held": "Retenidos",
   "pl.better-squads.note.serveroff.v2": " Todos los ajustes de aquí se pueden escribir ya. Los contadores, las escuadras y el registro esperan a que el juego esté en marcha.",
   "pl.better-squads.live.stopped.v2": " {err} Los ajustes de esta página no se ven afectados y se siguen guardando.",
@@ -385,5 +379,6 @@
   "pl.better-squads.live.readpositions.hint": "Para distancia y dirección. Necesita la tarjeta Live player data del bridge en {where}.",
   "pl.better-squads.live.readsquads": "Composición de la escuadra del juego en marcha",
   "pl.better-squads.live.readsquads.hint": "Decide quién oye una línea. Necesita la tarjeta Live squads del bridge en {where}.",
-  "pl.better-squads.bulk.unmuteticked": "Quitar silencio a los marcados"
+  "pl.better-squads.bulk.unmuteticked": "Quitar silencio a los marcados",
+  "pl.better-squads.field.roster.short": "Comprobación de la lista"
 }

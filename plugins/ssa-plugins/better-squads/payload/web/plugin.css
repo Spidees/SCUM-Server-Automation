@@ -3,7 +3,6 @@
 .bs-view{display:flex;flex-direction:column;gap:1rem}
 .bs-loading{color:var(--muted,#8b9099);font-size:.86rem}
 .bs-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin:0}
-.bs-head h2{margin:0;font-size:1.05rem}
 .bs-intro{margin:.2rem 0 0;font-size:.86rem;color:var(--muted,#8b9099);max-width:60ch}
 .bs-firstrun{display:flex;flex-wrap:wrap;gap:8px}
 .bs-firstrun:empty{display:none}
@@ -35,6 +34,8 @@
 .bs-sw input:disabled + .bs-sw-track{opacity:.5}
 .bs-sw-l{min-width:0}
 .bs-sw-master .bs-sw-l{font-weight:600}
+/* A switch with no words beside it is still a fingertip wide. */
+.bs-sw-bare{min-width:44px;justify-content:center}
 
 .bs-card{margin:0}
 .bs-card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -46,10 +47,7 @@
 .bs-stat{display:flex;flex-direction:column;gap:2px;background:var(--panel-2,#1c1f25);border:1px solid var(--line,#24272e);border-radius:8px;padding:.5rem .8rem;min-width:104px}
 .bs-stat-v{font-weight:700;font-size:1.05rem;color:var(--text,#f1f3f5);font-variant-numeric:tabular-nums;line-height:1.1}
 .bs-stat-l{font-size:.68rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted,#8b9099)}
-.bs-stat-dotted{flex-direction:row;align-items:center;gap:8px}
-.bs-stat-dot{width:8px;height:8px;border-radius:50%;background:#8b9099;flex:none}
-.bs-stat.ok{border-color:rgba(59,165,93,.4)}
-.bs-stat.ok .bs-stat-dot{background:#3ba55d;box-shadow:0 0 8px rgba(59,165,93,.6)}
+.bs-stats:empty{display:none}
 /* A non-zero "reached nobody" is worth noticing. Both halves of the pair are stated on the tile, so
    the number and its border read together on either theme. */
 .bs-stat.bad{border-color:rgba(229,68,63,.45);background:rgba(229,68,63,.08)}
@@ -74,12 +72,15 @@
 .bs-rule-ctl input{width:6.5rem}
 .bs-rule-ctl input:disabled{opacity:.5}
 .bs-unit{font-size:.78rem;color:var(--muted,#8b9099)}
+/* The unit after a rule's number is one column wide on every row, so the numbers line up. */
+.bs-unit-col{min-width:6.5rem}
 
 /* ── one event row ── */
 .bs-ev{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-bottom:1px solid var(--line,#24272e)}
 .bs-ev:last-of-type{border-bottom:0}
 .bs-ev-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .bs-ev-sub{color:var(--muted,#8b9099);font-size:.74rem}
+.bs-ev.is-row{padding:6px 0}
 .bs-plain{width:100%;box-sizing:border-box;min-height:2.4rem;resize:vertical;background:var(--bg,#0b0c0e);border:1px solid var(--line-2,#343943);border-radius:6px;color:var(--text,#f1f3f5);font:inherit;font-size:.86rem;padding:.45rem .6rem;line-height:1.4}
 
 /* ── bulk bars: what is ticked, and what can be done to it ── */

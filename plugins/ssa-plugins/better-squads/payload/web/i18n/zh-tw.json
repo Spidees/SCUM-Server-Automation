@@ -115,7 +115,6 @@
   "pl.better-squads.field.channel": "聊天頻道",
   "pl.better-squads.field.channel.hint": "只改變訊息出現的位置。接收者始終是小隊。",
   "pl.better-squads.field.cooldown.hint": "依玩家、依事件分別計算。避免反覆登入或一場交火把所有人洗版。",
-  "pl.better-squads.field.roster": "名單檢查（秒）",
   "pl.better-squads.chk.includeself": "也送給訊息所講的那位玩家",
   "pl.better-squads.chk.quiethours": "遵守勿擾時段",
   "pl.better-squads.group.faults": "錯誤與備援",
@@ -273,11 +272,6 @@
   "pl.better-squads.first.commands.v2": " 畫面，為玩家輸入的指令命名。接著送出測試，位置在 ",
   "pl.better-squads.stat.on": "外掛已開啟",
   "pl.better-squads.stat.off": "外掛已關閉",
-  "pl.better-squads.stat.alertsof": "{n} / {total}",
-  "pl.better-squads.stat.alerts": "已開啟的提醒",
-  "pl.better-squads.stat.yes": "開",
-  "pl.better-squads.stat.no": "關",
-  "pl.better-squads.stat.commandson": "指令",
   "pl.better-squads.stat.held": "已暫緩",
   "pl.better-squads.note.serveroff.v2": " 這裡的所有設定現在都能填寫。計數器、小隊與日誌需要等遊戲執行。",
   "pl.better-squads.live.stopped.v2": " {err} 本頁的設定不受影響，仍可儲存。",
@@ -385,5 +379,6 @@
   "pl.better-squads.live.readpositions.hint": "用於距離與方位。需要在 {where} 中開啟 Bridge 的 Live player data 卡片。",
   "pl.better-squads.live.readsquads": "從執行中的遊戲讀取小隊成員",
   "pl.better-squads.live.readsquads.hint": "決定誰會收到訊息。需要在 {where} 中開啟 Bridge 的 Live squads 卡片。",
-  "pl.better-squads.bulk.unmuteticked": "為勾選項目解除靜音"
+  "pl.better-squads.bulk.unmuteticked": "為勾選項目解除靜音",
+  "pl.better-squads.field.roster.short": "名單檢查"
 }

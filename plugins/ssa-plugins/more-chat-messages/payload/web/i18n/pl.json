@@ -284,5 +284,11 @@
   "pl.more-chat-messages.set.historyFor": "Zachowuj w historii czatu: {what}",
   "pl.more-chat-messages.set.every": "Każde ogłoszenie na jednym kanale",
   "pl.more-chat-messages.set.every.apply": "Użyj dla wszystkich",
-  "pl.more-chat-messages.set.where.title": "Dokąd trafia każde z nich"
+  "pl.more-chat-messages.set.where.title": "Dokąd trafia każde z nich",
+  "pl.more-chat-messages.live.pausedHead": "Wstrzymane: przełącznik na górze tej strony jest wyłączony. Nic nie jest ogłaszane, a każdy wybór zostaje.",
+  "pl.more-chat-messages.bulk.shownOn": "Włącz wszystkie widoczne",
+  "pl.more-chat-messages.bulk.shownOff": "Wyłącz wszystkie widoczne",
+  "pl.more-chat-messages.trig.always": "Zawsze",
+  "pl.more-chat-messages.trig.summary": "Włączone wiersze: {n} z {total}",
+  "pl.more-chat-messages.set.every.short": "Ustaw wszystkie na"
 }

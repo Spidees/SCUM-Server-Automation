@@ -280,5 +280,11 @@
   "pl.more-chat-messages.set.historyFor": "Spara {what} i chatthistoriken",
   "pl.more-chat-messages.set.every": "Alla annonser på en kanal",
   "pl.more-chat-messages.set.every.apply": "Använd för alla",
-  "pl.more-chat-messages.set.where.title": "Vart var och en går"
+  "pl.more-chat-messages.set.where.title": "Vart var och en går",
+  "pl.more-chat-messages.live.pausedHead": "Pausad: brytaren högst upp på sidan är av. Inget sägs, och varje val behålls.",
+  "pl.more-chat-messages.bulk.shownOn": "Slå på alla som visas",
+  "pl.more-chat-messages.bulk.shownOff": "Slå av alla som visas",
+  "pl.more-chat-messages.trig.always": "Alltid",
+  "pl.more-chat-messages.trig.summary": "{n} av {total} rader på",
+  "pl.more-chat-messages.set.every.short": "Sätt alla till"
 }

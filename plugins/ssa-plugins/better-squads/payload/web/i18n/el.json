@@ -115,7 +115,6 @@
   "pl.better-squads.field.channel": "Κανάλι συνομιλίας",
   "pl.better-squads.field.channel.hint": "Αλλάζει μόνο το πού εμφανίζεται η γραμμή. Οι παραλήπτες είναι πάντα η ομάδα.",
   "pl.better-squads.field.cooldown.hint": "Ανά παίκτη και ανά συμβάν. Εμποδίζει μια επανασύνδεση ή μια ανταλλαγή πυρών να γεμίσει τους πάντες μηνύματα.",
-  "pl.better-squads.field.roster": "Έλεγχος λίστας μελών (δευτερόλεπτα)",
   "pl.better-squads.chk.includeself": "Να στέλνεται και στον παίκτη που αφορά",
   "pl.better-squads.chk.quiethours": "Να τηρούνται οι ώρες ησυχίας",
   "pl.better-squads.group.faults": "Σφάλματα & εναλλακτικές",
@@ -273,11 +272,6 @@
   "pl.better-squads.first.commands.v2": " όρισε τις εντολές που γράφουν οι παίκτες. Μετά στείλε μια δοκιμή από την οθόνη ",
   "pl.better-squads.stat.on": "Πρόσθετο ενεργό",
   "pl.better-squads.stat.off": "Πρόσθετο ανενεργό",
-  "pl.better-squads.stat.alertsof": "{n} από {total}",
-  "pl.better-squads.stat.alerts": "Ενεργές ειδοποιήσεις",
-  "pl.better-squads.stat.yes": "Ενεργό",
-  "pl.better-squads.stat.no": "Ανενεργό",
-  "pl.better-squads.stat.commandson": "Εντολές",
   "pl.better-squads.stat.held": "Κρατήθηκαν",
   "pl.better-squads.note.serveroff.v2": " Κάθε ρύθμιση εδώ γράφεται ήδη από τώρα. Μετρητές, ομάδες και αρχείο περιμένουν το παιχνίδι να τρέχει.",
   "pl.better-squads.live.stopped.v2": " {err} Οι ρυθμίσεις αυτής της σελίδας δεν επηρεάζονται και αποθηκεύονται κανονικά.",
@@ -385,5 +379,6 @@
   "pl.better-squads.live.readpositions.hint": "Για απόσταση και κατεύθυνση. Χρειάζεται την κάρτα Live player data του bridge στο {where}.",
   "pl.better-squads.live.readsquads": "Σύνθεση ομάδων από το παιχνίδι που τρέχει",
   "pl.better-squads.live.readsquads.hint": "Αποφασίζει ποιος ακούει μια γραμμή. Χρειάζεται την κάρτα Live squads του bridge στο {where}.",
-  "pl.better-squads.bulk.unmuteticked": "Άρση σίγασης επιλεγμένων"
+  "pl.better-squads.bulk.unmuteticked": "Άρση σίγασης επιλεγμένων",
+  "pl.better-squads.field.roster.short": "Έλεγχος λίστας μελών"
 }

@@ -294,5 +294,10 @@
   "pl.mine-protection.set.forgotten": "Behållna minor glömda.",
   "pl.mine-protection.set.forget": "Glöm behållna minor",
   "pl.mine-protection.card.exempt.sub2": "De här spelarna straffas aldrig, och rensningen tar aldrig bort deras minor.",
-  "pl.mine-protection.default.orphanMessage": "Minor som lämnats utanför alla flaggområden har tagits bort."
+  "pl.mine-protection.default.orphanMessage": "Minor som lämnats utanför alla flaggområden har tagits bort.",
+  "pl.mine-protection.first.short": "Välj bevakade minor under Inställningar och slå på de rensningar du vill ha. Flaggor visar vilka minor ingen flagga skyddar längre.",
+  "pl.mine-protection.f.filters": "Filter",
+  "pl.mine-protection.confirm.removeTitle": "Ta bort minor",
+  "pl.mine-protection.act.resetConfirm": "Nollställa alla spelares varningar? Nästa förseelse räknas som den första.",
+  "pl.mine-protection.act.recentClearConfirm": "Rensa listan över senaste åtgärder? Redan räknade varningar ligger kvar."
 }

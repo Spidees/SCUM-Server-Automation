@@ -873,7 +873,7 @@
       var vs = config.vehicles;
       if (vs.length > 25) {
         msgs.push(T('pl.vehicle-rental.warn.tooManyVehicles',
-          'Discord lists only 25: the last {n} vehicle(s) are missing there but still rentable in game.', { n: vs.length - 25 }));
+          'Discord lists only 25. Missing there but still rentable in game: {n}.', { n: vs.length - 25 }));
       }
       var over = vs.filter(function (v) { return (v.options || []).length > 25; }).map(function (v) { return v.name || unnamed(); });
       if (over.length) msgs.push(T('pl.vehicle-rental.warn.tooManyPlans', 'More than 25 plans on: {list} — only the first 25 show in Discord.', { list: over.join(', ') }));
@@ -894,11 +894,11 @@
     function planSummary(v) {
       var plans = (v.options || []).filter(function (o) { return o && o.enabled !== false; });
       if (!(v.options || []).length) return T('pl.vehicle-rental.veh.noPlansShort', 'no plans');
-      if (config.free) return T('pl.vehicle-rental.veh.plansFree', '{n} plan(s), free', { n: plans.length });
+      if (config.free) return T('pl.vehicle-rental.veh.plansFree', 'Plans: {n}, free', { n: plans.length });
       var low = null;
       plans.forEach(function (o) { var a = Math.max(0, parseInt(o.amount, 10) || 0); if (low == null || a < low.a) low = { a: a, c: o.currency }; });
       if (!low) return T('pl.vehicle-rental.veh.plansOff', 'every plan switched off');
-      return T('pl.vehicle-rental.veh.plansFrom', '{n} plan(s), from {price}', { n: plans.length, price: low.a + ' ' + unitText(low.c) });
+      return T('pl.vehicle-rental.veh.plansFrom', 'Plans: {n}, from {price}', { n: plans.length, price: low.a + ' ' + unitText(low.c) });
     }
     function fleetShown() {
       var q = fleetSt.q.trim().toLowerCase();
@@ -963,7 +963,7 @@
         bulkBox.appendChild(act(T('pl.vehicle-rental.bulk.on', 'Offer them'), function (picked) { picked.forEach(function (v) { delete v.enabled; }); markDirty(); drawList(); }));
         bulkBox.appendChild(act(T('pl.vehicle-rental.bulk.off', 'Switch them off'), function (picked) { picked.forEach(function (v) { v.enabled = false; }); markDirty(); drawList(); }));
         bulkBox.appendChild(act(T('pl.vehicle-rental.bulk.remove', 'Remove them'), function (picked) {
-          SSA.confirm(T('pl.vehicle-rental.bulk.removeConfirm', 'Remove {n} vehicle(s) from the fleet? Rentals already running are not affected.', { n: picked.length }),
+          SSA.confirm(T('pl.vehicle-rental.bulk.removeConfirm', 'Remove the ticked vehicles from the fleet ({n})? Rentals already running are not affected.', { n: picked.length }),
             { title: T('pl.vehicle-rental.bulk.removeTitle', 'Remove vehicles'), okLabel: T('pl.vehicle-rental.bulk.removeOk', 'Remove') }).then(function (yes) {
             if (!yes) return;
             config.vehicles = config.vehicles.filter(function (v) { return picked.indexOf(v) < 0; });
@@ -1138,12 +1138,12 @@
       rentPick.forEach(function (id) { if (live.indexOf(id) < 0) rentPick.delete(id); });
       var n = rentPick.size;
       rentBulk.innerHTML = '';
-      rentBulk.appendChild(h('span', { class: 'vr-bulk-n' }, n ? T('pl.vehicle-rental.bulk.rentTicked', '{n} rental(s) ticked', { n: n }) : T('pl.vehicle-rental.bulk.rentNone', 'Tick rentals to end several at once')));
+      rentBulk.appendChild(h('span', { class: 'vr-bulk-n' }, n ? T('pl.vehicle-rental.bulk.rentTicked', 'Rentals ticked: {n}', { n: n }) : T('pl.vehicle-rental.bulk.rentNone', 'Tick rentals to end several at once')));
       rentBulk.appendChild(h('button', { type: 'button', class: 'vr-btn danger', disabled: n ? null : true, onclick: function () {
         // The ids ticked at the press, of rentals still running.
         var ids = tickedNow(rentPick, function () { return ((status && status.rentals) || []).map(function (r) { return r.id; }); });
         if (!ids.length) return;
-        SSA.confirm(T('pl.vehicle-rental.bulk.endConfirm', 'End {n} rental(s) now? Their vehicles are removed and each player is told. No refund.', { n: ids.length }),
+        SSA.confirm(T('pl.vehicle-rental.bulk.endConfirm', 'End the ticked rentals now ({n})? Their vehicles are removed and each player is told. No refund.', { n: ids.length }),
           { title: T('pl.vehicle-rental.rent.endDialog', 'End rental'), okLabel: T('pl.vehicle-rental.rent.endOk', 'End it') }).then(function (yes) {
           if (!yes) return;
           api('/rentals/end-many', { method: 'POST', body: { ids: ids } }).then(function (out) {
@@ -1151,7 +1151,7 @@
             var done = res.filter(function (x) { return x.ok; }).length;
             var stuck = res.filter(function (x) { return x.ok && !x.removed && x.stillThere; }).length;
             if (!out || !out.ok) SSA.toast(T('pl.vehicle-rental.rent.endFailed', 'Could not end it: {why}', { why: (out && out.error) || T('pl.vehicle-rental.rent.unknownReason', 'unknown') }), 'error');
-            else SSA.toast(T('pl.vehicle-rental.bulk.ended', '{done} of {n} ended. {stuck} vehicle(s) could not be removed.', { done: done, n: ids.length, stuck: stuck }), stuck || done < ids.length ? 'error' : undefined);
+            else SSA.toast(T('pl.vehicle-rental.bulk.ended', '{done} of {n} ended. Vehicles that could not be removed: {stuck}.', { done: done, n: ids.length, stuck: stuck }), stuck || done < ids.length ? 'error' : undefined);
             ids.forEach(function (id) { rentPick.delete(id); });
             refreshStatus(); loadHistory();
           }).catch(function (err) { SSA.toast(T('pl.vehicle-rental.bulk.notEnded', 'Nothing was ended — {why}', { why: why(err) }), 'error'); });
@@ -1253,9 +1253,9 @@
       row(T('pl.vehicle-rental.live.server', 'Game server'), s.serverRunning === false ? T('pl.vehicle-rental.live.notRunning', 'not running') : (s.serverRunning ? T('pl.vehicle-rental.live.running', 'running') : T('pl.vehicle-rental.live.unknown', 'unknown')), s.serverRunning === false ? 'warn' : (s.serverRunning ? 'ok' : 'muted'));
       row(T('pl.vehicle-rental.live.bridge', 'SSA Bridge'), s.bridge === false ? T('pl.vehicle-rental.live.bridgeDown', 'not answering') : (s.bridge ? T('pl.vehicle-rental.live.bridgeUp', 'answering') : T('pl.vehicle-rental.live.unknown', 'unknown')), s.bridge === false ? 'warn' : (s.bridge ? 'ok' : 'muted'));
       var f = s.inFlight || {};
-      row(T('pl.vehicle-rental.live.now', 'Being processed now'), T('pl.vehicle-rental.live.nowValue', '{r} rental(s), {e} extension(s), {i} vehicle(s) being identified', { r: f.renting || 0, e: f.extending || 0, i: f.identifying || 0 }), (f.renting || f.extending || f.identifying) ? 'ok' : 'muted');
+      row(T('pl.vehicle-rental.live.now', 'Being processed now'), T('pl.vehicle-rental.live.nowValue', 'Rentals: {r}, extensions: {e}, vehicles being identified: {i}', { r: f.renting || 0, e: f.extending || 0, i: f.identifying || 0 }), (f.renting || f.extending || f.identifying) ? 'ok' : 'muted');
       row(T('pl.vehicle-rental.live.sweep', 'Expiry check'), s.sweep && s.sweep.at ? T('pl.vehicle-rental.live.sweepAt', 'last ran {ago}', { ago: fmtAgo(s.sweep.at) }) : T('pl.vehicle-rental.live.sweepNot', 'has not run yet'), 'muted');
-      if (s.awaitingRemoval) lines.push(h('p', { class: 'vr-note-warn' }, T('pl.vehicle-rental.live.waiting', '{n} rental(s) ran out while the game could not take the vehicle back. They are removed as soon as it can.', { n: s.awaitingRemoval })));
+      if (s.awaitingRemoval) lines.push(h('p', { class: 'vr-note-warn' }, T('pl.vehicle-rental.live.waiting', 'Rentals that ran out while the game could not take the vehicle back: {n}. They are removed as soon as it can.', { n: s.awaitingRemoval })));
       if (s.storage === false) lines.push(h('p', { class: 'vr-note-warn' }, T('pl.vehicle-rental.live.noStorage', 'The plugin has no database, so it refuses every rental. The manager log says why.')));
       var next = h('div', {}, lines);
       if (liveBox.innerHTML !== next.innerHTML) { liveBox.innerHTML = ''; while (next.firstChild) liveBox.appendChild(next.firstChild); }

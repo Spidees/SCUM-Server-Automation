@@ -280,5 +280,11 @@
   "pl.more-chat-messages.set.historyFor": "{what}을(를) 채팅 기록에 남기기",
   "pl.more-chat-messages.set.every": "모든 알림을 한 채널로",
   "pl.more-chat-messages.set.every.apply": "모두에 적용",
-  "pl.more-chat-messages.set.where.title": "각 알림이 가는 곳"
+  "pl.more-chat-messages.set.where.title": "각 알림이 가는 곳",
+  "pl.more-chat-messages.live.pausedHead": "일시 중지됨: 이 페이지 맨 위의 스위치가 꺼져 있습니다. 아무것도 알리지 않으며 모든 선택은 유지됩니다.",
+  "pl.more-chat-messages.bulk.shownOn": "표시된 항목 모두 켜기",
+  "pl.more-chat-messages.bulk.shownOff": "표시된 항목 모두 끄기",
+  "pl.more-chat-messages.trig.always": "항상",
+  "pl.more-chat-messages.trig.summary": "{total}줄 중 {n}줄 켜짐",
+  "pl.more-chat-messages.set.every.short": "모두 다음으로 설정"
 }

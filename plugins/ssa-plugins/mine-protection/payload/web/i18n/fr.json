@@ -294,5 +294,10 @@
   "pl.mine-protection.set.forgotten": "Mines gardées oubliées.",
   "pl.mine-protection.set.forget": "Oublier les mines gardées",
   "pl.mine-protection.card.exempt.sub2": "Ces joueurs ne sont jamais sanctionnés, et le nettoyage ne retire jamais leurs mines.",
-  "pl.mine-protection.default.orphanMessage": "Les mines restées hors de toute zone de drapeau ont été retirées."
+  "pl.mine-protection.default.orphanMessage": "Les mines restées hors de toute zone de drapeau ont été retirées.",
+  "pl.mine-protection.first.short": "Dans Paramètres, choisissez les mines surveillées et activez les nettoyages voulus. Drapeaux montre les mines qu'aucun drapeau ne protège plus.",
+  "pl.mine-protection.f.filters": "Filtres",
+  "pl.mine-protection.confirm.removeTitle": "Retirer les mines",
+  "pl.mine-protection.act.resetConfirm": "Remettre à zéro les avertissements de tous les joueurs ? Leur prochaine infraction compte comme la première.",
+  "pl.mine-protection.act.recentClearConfirm": "Vider la liste des actions récentes ? Les avertissements déjà comptés restent."
 }

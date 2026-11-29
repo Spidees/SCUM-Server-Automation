@@ -115,7 +115,6 @@
   "pl.better-squads.field.channel": "Kanał czatu",
   "pl.better-squads.field.channel.hint": "Zmienia tylko to, gdzie linia się pojawia. Odbiorcą zawsze jest drużyna.",
   "pl.better-squads.field.cooldown.hint": "Na gracza i na zdarzenie. Zapobiega zasypaniu wszystkich przy przelogowaniu lub strzelaninie.",
-  "pl.better-squads.field.roster": "Sprawdzanie składu (sekundy)",
   "pl.better-squads.chk.includeself": "Wysyłaj też do gracza, którego dotyczy",
   "pl.better-squads.chk.quiethours": "Przestrzegaj ciszy nocnej",
   "pl.better-squads.group.faults": "Błędy i odpowiedzi zastępcze",
@@ -275,11 +274,6 @@
   "pl.better-squads.first.commands.v2": " nazwij komendy, które wpisują gracze. Potem wyślij test z ekranu ",
   "pl.better-squads.stat.on": "Wtyczka włączona",
   "pl.better-squads.stat.off": "Wtyczka wyłączona",
-  "pl.better-squads.stat.alertsof": "{n} z {total}",
-  "pl.better-squads.stat.alerts": "Włączone powiadomienia",
-  "pl.better-squads.stat.yes": "Wł.",
-  "pl.better-squads.stat.no": "Wył.",
-  "pl.better-squads.stat.commandson": "Komendy",
   "pl.better-squads.stat.held": "Wstrzymane",
   "pl.better-squads.note.serveroff.v2": " Każde ustawienie możesz zapisać już teraz. Liczniki, drużyny i dziennik czekają na uruchomioną grę.",
   "pl.better-squads.live.stopped.v2": " {err} Ustawienia na tej stronie działają dalej i nadal się zapisują.",
@@ -387,5 +381,6 @@
   "pl.better-squads.live.readpositions.hint": "Dla odległości i kierunku. Wymaga karty Live player data w bridge’u w {where}.",
   "pl.better-squads.live.readsquads": "Skład drużyn z działającej gry",
   "pl.better-squads.live.readsquads.hint": "Decyduje, kto słyszy linię. Wymaga karty Live squads w bridge’u w {where}.",
-  "pl.better-squads.bulk.unmuteticked": "Zdejmij wyciszenie z zaznaczonych"
+  "pl.better-squads.bulk.unmuteticked": "Zdejmij wyciszenie z zaznaczonych",
+  "pl.better-squads.field.roster.short": "Sprawdzanie składu"
 }

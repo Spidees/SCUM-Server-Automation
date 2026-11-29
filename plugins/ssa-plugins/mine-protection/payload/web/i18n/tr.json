@@ -294,5 +294,10 @@
   "pl.mine-protection.set.forgotten": "Korunan mayınlar unutuldu.",
   "pl.mine-protection.set.forget": "Korunan mayınları unut",
   "pl.mine-protection.card.exempt.sub2": "Bu oyuncular asla cezalandırılmaz ve mayınları temizleme tarafından asla kaldırılmaz.",
-  "pl.mine-protection.default.orphanMessage": "Tüm bayrak alanlarının dışında kalan mayınlar kaldırıldı."
+  "pl.mine-protection.default.orphanMessage": "Tüm bayrak alanlarının dışında kalan mayınlar kaldırıldı.",
+  "pl.mine-protection.first.short": "Ayarlar'da izlenen mayınları seçin ve istediğiniz temizlikleri açın. Bayraklar, artık hiçbir bayrağın korumadığı mayınları gösterir.",
+  "pl.mine-protection.f.filters": "Filtreler",
+  "pl.mine-protection.confirm.removeTitle": "Mayınları kaldır",
+  "pl.mine-protection.act.resetConfirm": "Tüm oyuncuların uyarı sayısı sıfırlansın mı? Bir sonraki ihlalleri ilk sayılır.",
+  "pl.mine-protection.act.recentClearConfirm": "Son işlemler listesi temizlensin mi? Zaten sayılmış uyarılar kalır."
 }

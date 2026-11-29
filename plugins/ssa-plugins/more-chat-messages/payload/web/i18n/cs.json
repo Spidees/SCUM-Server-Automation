@@ -1,7 +1,7 @@
 {
   "pl.more-chat-messages.error.generic": "to se nepovedlo",
   "pl.more-chat-messages.kills.title": "Zabití",
-  "pl.more-chat-messages.kills.what.v2": "Každá smrt, kterou kill feed manažera roztřídí, jeden řádek na druh. Druh, který neposílá, zůstane potichu.",
+  "pl.more-chat-messages.kills.what.v2": "Každá smrt, kterou kill feed managera roztřídí, jeden řádek na druh. Druh, který neposílá, zůstane potichu.",
   "pl.more-chat-messages.kills.field.message": "Když je někdo zabit",
   "pl.more-chat-messages.kills.field.nokiller.v2": "Když není jmenován nikdo a nic",
   "pl.more-chat-messages.kills.field.self": "Když se někdo zabije sám",
@@ -282,5 +282,11 @@
   "pl.more-chat-messages.set.historyFor": "Ukládat do historie chatu: {what}",
   "pl.more-chat-messages.set.every": "Všechna oznámení na jeden kanál",
   "pl.more-chat-messages.set.every.apply": "Použít pro všechna",
-  "pl.more-chat-messages.set.where.title": "Kam které jde"
+  "pl.more-chat-messages.set.where.title": "Kam které jde",
+  "pl.more-chat-messages.live.pausedHead": "Pozastaveno: přepínač nahoře na této stránce je vypnutý. Nic se neříká a každá volba zůstává.",
+  "pl.more-chat-messages.bulk.shownOn": "Zapnout všechna zobrazená",
+  "pl.more-chat-messages.bulk.shownOff": "Vypnout všechna zobrazená",
+  "pl.more-chat-messages.trig.always": "Vždy",
+  "pl.more-chat-messages.trig.summary": "Zapnuto řádků: {n} z {total}",
+  "pl.more-chat-messages.set.every.short": "Nastavit vše na"
 }

@@ -177,7 +177,7 @@ function textDefaults(host) {
     dcError:        host.i18n.t('pl.vehicle-rental.default.dcError', 'Something went wrong.'),
     dcPickVehicle:  host.i18n.t('pl.vehicle-rental.default.dcPickVehicle', 'Pick a vehicle to rent:'),
     dcChooseVehicle: host.i18n.t('pl.vehicle-rental.default.dcChooseVehicle', 'Choose a vehicle'),
-    dcPlanCount:    host.i18n.t('pl.vehicle-rental.default.dcPlanCount', '{n} plan(s)'),
+    dcPlanCount:    host.i18n.t('pl.vehicle-rental.default.dcPlanCount', 'Plans: {n}'),
     dcNoPlans:      host.i18n.t('pl.vehicle-rental.default.dcNoPlans', 'That vehicle has no rental plans.'),
     dcChoosePlan:   host.i18n.t('pl.vehicle-rental.default.dcChoosePlan', 'Choose a plan'),
     dcRenting:      host.i18n.t('pl.vehicle-rental.default.dcRenting', 'Renting **{vehicle}** — choose a plan:'),

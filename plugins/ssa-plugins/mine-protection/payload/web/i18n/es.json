@@ -294,5 +294,10 @@
   "pl.mine-protection.set.forgotten": "Minas conservadas olvidadas.",
   "pl.mine-protection.set.forget": "Olvidar las minas conservadas",
   "pl.mine-protection.card.exempt.sub2": "A estos jugadores nunca se les castiga, y la limpieza nunca quita sus minas.",
-  "pl.mine-protection.default.orphanMessage": "Se han quitado las minas que quedaban fuera de toda zona de bandera."
+  "pl.mine-protection.default.orphanMessage": "Se han quitado las minas que quedaban fuera de toda zona de bandera.",
+  "pl.mine-protection.first.short": "En Ajustes elige las minas vigiladas y activa las limpiezas que quieras. Banderas muestra qué minas ya no protege ninguna bandera.",
+  "pl.mine-protection.f.filters": "Filtros",
+  "pl.mine-protection.confirm.removeTitle": "Quitar minas",
+  "pl.mine-protection.act.resetConfirm": "¿Reiniciar el recuento de avisos de todos los jugadores? Su próxima infracción cuenta como la primera.",
+  "pl.mine-protection.act.recentClearConfirm": "¿Vaciar la lista de acciones recientes? Los avisos ya contados se mantienen."
 }

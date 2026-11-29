@@ -294,5 +294,10 @@
   "pl.mine-protection.set.forgotten": "Zadržane mine zaboravljene.",
   "pl.mine-protection.set.forget": "Zaboravi zadržane mine",
   "pl.mine-protection.card.exempt.sub2": "Ovi se igrači nikad ne kažnjavaju, a čišćenje nikad ne uklanja njihove mine.",
-  "pl.mine-protection.default.orphanMessage": "Mine ostavljene izvan svih područja zastava su uklonjene."
+  "pl.mine-protection.default.orphanMessage": "Mine ostavljene izvan svih područja zastava su uklonjene.",
+  "pl.mine-protection.first.short": "U Postavkama odaberi praćene mine i uključi čišćenja koja želiš. Zastave pokazuju koje mine više ne štiti nijedna zastava.",
+  "pl.mine-protection.f.filters": "Filtri",
+  "pl.mine-protection.confirm.removeTitle": "Ukloni mine",
+  "pl.mine-protection.act.resetConfirm": "Poništiti broj upozorenja svim igračima? Njihov sljedeći prekršaj računa se kao prvi.",
+  "pl.mine-protection.act.recentClearConfirm": "Očistiti popis nedavnih radnji? Već ubrojena upozorenja ostaju."
 }

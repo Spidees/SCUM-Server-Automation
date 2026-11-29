@@ -294,5 +294,10 @@
   "pl.mine-protection.set.forgotten": "Behaltene Minen vergessen.",
   "pl.mine-protection.set.forget": "Behaltene Minen vergessen",
   "pl.mine-protection.card.exempt.sub2": "Diese Spieler werden nie bestraft, und die Räumung entfernt ihre Minen nie.",
-  "pl.mine-protection.default.orphanMessage": "Minen außerhalb aller Flaggenbereiche wurden entfernt."
+  "pl.mine-protection.default.orphanMessage": "Minen außerhalb aller Flaggenbereiche wurden entfernt.",
+  "pl.mine-protection.first.short": "Wähle unter Einstellungen die überwachten Minen und schalte die gewünschten Aufräumarbeiten ein. Flaggen zeigt, welche Minen keine Flagge mehr schützt.",
+  "pl.mine-protection.f.filters": "Filter",
+  "pl.mine-protection.confirm.removeTitle": "Minen entfernen",
+  "pl.mine-protection.act.resetConfirm": "Die Verwarnungen aller Spieler zurücksetzen? Ihr nächster Verstoß zählt als erster.",
+  "pl.mine-protection.act.recentClearConfirm": "Die Liste der letzten Aktionen leeren? Bereits gezählte Verwarnungen bleiben."
 }

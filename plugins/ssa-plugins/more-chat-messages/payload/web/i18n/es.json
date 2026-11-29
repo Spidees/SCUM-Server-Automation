@@ -280,5 +280,11 @@
   "pl.more-chat-messages.set.historyFor": "Guardar {what} en el historial de chat",
   "pl.more-chat-messages.set.every": "Todos los anuncios en un canal",
   "pl.more-chat-messages.set.every.apply": "Usar para todos",
-  "pl.more-chat-messages.set.where.title": "Adónde va cada uno"
+  "pl.more-chat-messages.set.where.title": "Adónde va cada uno",
+  "pl.more-chat-messages.live.pausedHead": "En pausa: el interruptor de arriba de esta página está apagado. No se dice nada y cada elección se conserva.",
+  "pl.more-chat-messages.bulk.shownOn": "Activar todas las mostradas",
+  "pl.more-chat-messages.bulk.shownOff": "Desactivar todas las mostradas",
+  "pl.more-chat-messages.trig.always": "Siempre",
+  "pl.more-chat-messages.trig.summary": "{n} de {total} líneas activas",
+  "pl.more-chat-messages.set.every.short": "Poner todas en"
 }

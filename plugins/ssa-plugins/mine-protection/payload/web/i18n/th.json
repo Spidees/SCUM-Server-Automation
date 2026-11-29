@@ -294,5 +294,10 @@
   "pl.mine-protection.set.forgotten": "ลืมกับระเบิดที่เก็บไว้แล้ว",
   "pl.mine-protection.set.forget": "ลืมกับระเบิดที่เก็บไว้",
   "pl.mine-protection.card.exempt.sub2": "ผู้เล่นเหล่านี้จะไม่ถูกลงโทษ และการล้างอัตโนมัติจะไม่ลบกับระเบิดของพวกเขา",
-  "pl.mine-protection.default.orphanMessage": "กับระเบิดที่เหลืออยู่นอกพื้นที่ธงทั้งหมดถูกลบออกแล้ว"
+  "pl.mine-protection.default.orphanMessage": "กับระเบิดที่เหลืออยู่นอกพื้นที่ธงทั้งหมดถูกลบออกแล้ว",
+  "pl.mine-protection.first.short": "เลือกกับระเบิดที่เฝ้าดูและเปิดการเก็บกวาดที่ต้องการในการตั้งค่า หน้าธงแสดงกับระเบิดที่ไม่มีธงใดคุ้มครองอีกแล้ว",
+  "pl.mine-protection.f.filters": "ตัวกรอง",
+  "pl.mine-protection.confirm.removeTitle": "นำกับระเบิดออก",
+  "pl.mine-protection.act.resetConfirm": "รีเซ็ตจำนวนคำเตือนของผู้เล่นทุกคนหรือไม่ การกระทำผิดครั้งถัดไปจะนับเป็นครั้งแรก",
+  "pl.mine-protection.act.recentClearConfirm": "ล้างรายการการกระทำล่าสุดหรือไม่ คำเตือนที่นับแล้วยังคงอยู่"
 }

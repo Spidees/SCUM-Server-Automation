@@ -115,7 +115,6 @@
   "pl.better-squads.field.channel": "ช่องแชต",
   "pl.better-squads.field.channel.hint": "เปลี่ยนเพียงตำแหน่งที่ข้อความปรากฏ ผู้รับคือหมู่รบเสมอ",
   "pl.better-squads.field.cooldown.hint": "ต่อผู้เล่น ต่อเหตุการณ์ ป้องกันการเข้าเกมใหม่หรือการยิงต่อสู้ไม่ให้สแปมทุกคน",
-  "pl.better-squads.field.roster": "ตรวจรายชื่อ (วินาที)",
   "pl.better-squads.chk.includeself": "ส่งถึงผู้เล่นที่ถูกกล่าวถึงด้วย",
   "pl.better-squads.chk.quiethours": "เคารพช่วงเวลาเงียบ",
   "pl.better-squads.group.faults": "ข้อผิดพลาดและทางสำรอง",
@@ -273,11 +272,6 @@
   "pl.better-squads.first.commands.v2": " ตั้งชื่อคำสั่งที่ผู้เล่นพิมพ์ จากนั้นส่งข้อความทดสอบจากหน้า ",
   "pl.better-squads.stat.on": "ปลั๊กอินเปิดอยู่",
   "pl.better-squads.stat.off": "ปลั๊กอินปิดอยู่",
-  "pl.better-squads.stat.alertsof": "{n} จาก {total}",
-  "pl.better-squads.stat.alerts": "การแจ้งเตือนที่เปิด",
-  "pl.better-squads.stat.yes": "เปิด",
-  "pl.better-squads.stat.no": "ปิด",
-  "pl.better-squads.stat.commandson": "คำสั่ง",
   "pl.better-squads.stat.held": "ถูกระงับ",
   "pl.better-squads.note.serveroff.v2": " ตั้งค่าทุกอย่างที่นี่ได้เลยตอนนี้ ตัวนับ หมู่รบ และบันทึก ต้องรอให้เกมรันอยู่",
   "pl.better-squads.live.stopped.v2": " {err} การตั้งค่าในหน้านี้ไม่ได้รับผลกระทบและยังบันทึกได้",
@@ -385,5 +379,6 @@
   "pl.better-squads.live.readpositions.hint": "ใช้สำหรับระยะทางและทิศทาง ต้องเปิดการ์ด Live player data ของบริดจ์ใน {where}",
   "pl.better-squads.live.readsquads": "สมาชิกหมู่รบจากเกมที่กำลังรัน",
   "pl.better-squads.live.readsquads.hint": "ใช้ตัดสินว่าใครได้รับข้อความ ต้องเปิดการ์ด Live squads ของบริดจ์ใน {where}",
-  "pl.better-squads.bulk.unmuteticked": "เลิกปิดเสียงที่เลือก"
+  "pl.better-squads.bulk.unmuteticked": "เลิกปิดเสียงที่เลือก",
+  "pl.better-squads.field.roster.short": "ตรวจรายชื่อ"
 }

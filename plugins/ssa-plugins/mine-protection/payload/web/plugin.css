@@ -143,3 +143,12 @@ tr:hover .mpr-off-x, .mpr-off-x:focus-visible { opacity: 1; }
   .mpr-tick { min-width: 44px; min-height: 44px; width: 44px; height: 44px; }
   .mpr-chip-x { min-width: 44px; min-height: 44px; }
 }
+/* the shared page: six filters behind one control, the active ones named on its line */
+.mpr-fdet{margin:0 0 10px}
+.mpr-fsum{display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;min-height:44px;font-size:.85rem;color:var(--text,#f1f3f5);list-style:none}
+.mpr-fsum::-webkit-details-marker{display:none}
+.mpr-fn{min-width:20px;padding:0 6px;border-radius:999px;background:var(--accent,var(--amber,#ff6a1a));color:#111;font-size:.72rem;font-weight:700;text-align:center}
+.mpr-fchip{border:1px solid var(--line-2,#343943);border-radius:999px;padding:.1rem .55rem;font-size:.75rem;color:var(--muted,#8b9099);white-space:nowrap}
+.mpr-fdet[open] .mpr-filters{margin-top:8px}
+.mpr-tags{display:inline-flex;gap:6px;flex-wrap:wrap}
+.mpr-mines td{white-space:nowrap}

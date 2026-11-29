@@ -420,40 +420,8 @@
 
   function markDirty() { unsaved = true; render(); }
 
-  /**
-   * ⚠ **`root.innerHTML = ''` IS A RELOAD, NOT A REDRAW — AND THIS PAGE DID IT EVERY FIFTEEN
-   * SECONDS.**
-   *
-   * `domPatch.js` is the manager's answer to that shape and it is deliberately NOT used here, for
-   * two reasons that were checked rather than assumed:
-   *
-   *   · its only entry point is `window.ssaPatchHtml(host, markup)` and it takes **markup**. This
-   *     page is built out of NODES with their handlers already on them; handing it a string would
-   *     mean putting a zone's name, a server path and the bridge's own words through `innerHTML`,
-   *     which is the one thing this file has never done — see the `SSA.modal` call in
-   *     "What is in this zone" for the rule.
-   *   · its own header forbids patching a container that something else has **enhanced**. The
-   *     panel's `enhanceSelect()` runs a `MutationObserver` over `document.body` with
-   *     `subtree: true`, so every `<select>` in this tab is wrapped in a `.cdd` and marked
-   *     `data-cdd`. Patching strips the marker and re-enhances, stacking a second dropdown button
-   *     on each of them on every pass — and this tab draws three to ten selects.
-   *
-   * So: the narrow honest thing, which is three separate losses with three separate answers.
-   *
-   *   · **What is half-typed.** An input commits on `change`, which fires on BLUR — so a poll
-   *     fifteen seconds in rebuilt the page out of a config the typing had never reached, and the
-   *     words went with it. Typing now marks the page unsaved on the FIRST keystroke, and
-   *     `refresh({quiet:true})` already refuses to redraw an unsaved page. Same rule, fifteen
-   *     seconds earlier. It does not redraw to do it — `dirtyOnly()` swaps the save bar alone.
-   *   · **Where the reader was.** Emptying the root takes the content to zero height, so the
-   *     scroller CLAMPS its offset to 0 and never gets it back when the content returns. That is
-   *     the one case `domPatch.js` measured in Chrome where `scrollTop` really is lost (its own
-   *     patches never shrink to nothing, which is exactly why it correctly restores nothing).
-   *   · **The caret.** A field still in the same place, of the same kind, is focused again with its
-   *     selection. ⚠ **FIELDS ONLY, AND ONLY ON AN EXACT MATCH.** Restoring a BUTTON by position
-   *     would, after a guard had been removed, put the keyboard on a different guard's Remove —
-   *     which is the key-by-index mistake in the one place where it costs somebody their data.
-   */
+  /* A redraw empties the root, so it keeps what a reader loses: half-typed text (marked unsaved on the first key),
+     the scroll offset, and the caret of a field at the same place (fields only, never a button). */
   function scrollerOf(el) {
     for (var n = el && el.parentNode; n && n.nodeType === 1; n = n.parentNode) {
       var s = null;
@@ -1378,30 +1346,8 @@
     return want;
   }
 
-  /**
-   * A copy of a zone that is a zone of its own, and nothing it shares with the one it came from.
-   *
-   * Three things this gets right that a copy usually does not:
-   *
-   *   **Nothing is shared by reference.** A JSON round trip, so the guard list, every guard's own
-   *   settings, the schedule windows and the colour block are all new objects. An edit to the copy
-   *   cannot reach back into its source, which is the defect this always ships with — the two look
-   *   independent until somebody changes one and both move.
-   *
-   *   **The guards are MATERIALISED into it.** A zone that has never been opened on this page carries
-   *   no `sentries` block of its own; it follows the page's own copy. Copying only what the object
-   *   holds would give the copy nothing either — so the two would agree today and drift the moment
-   *   the source's own block is written. The copy is given exactly what its source really follows
-   *   right now.
-   *
-   *   **The name cannot collide**, above.
-   *
-   * ⚠ **WHAT IS DELIBERATELY NOT COPIED: whether it is switched on.** The loot set comes across,
-   * which means the copy would draw the SAME RECTANGLE under a second name, and two of those live at
-   * once is a zone that fights itself. A copy therefore arrives off, and the toast says the one thing
-   * to change before switching it on. Nothing else is held back: a copy that quietly dropped the
-   * guards or the schedule would be a copy of the parts somebody happened to think of.
-   */
+  /* A copy shares nothing by reference, carries the guards its source really follows, never collides by name,
+     and arrives switched off: it draws the same area under a second name. */
   function duplicateZone(z, i, c) {
     var copy = JSON.parse(JSON.stringify(z));
     copy.sentries = JSON.parse(JSON.stringify(z.sentries || c.sentries || {}));
@@ -2294,26 +2240,7 @@
     return !!t && !t.random && t.route === 'persistent' && onEngineRoute(t);
   }
 
-  /**
-   * ── A GUARD'S NAME AS A PERSON READS IT ────────────────────────────────────────────────────────
-   *
-   * ⚠ **THIS USED TO BE THE FOURTH COPY OF ONE PREFIX-STRIP RULE, AND THE PROJECT ALREADY KNOWS
-   * WHAT THAT COSTS.** `String(cls).replace(/^BP_|_C$/g, '')` had grown six times across the panel
-   * and the Discord commands and the copies disagreed — `BP_Fortification_Planks_C` read "Planks"
-   * in one place and "Fortification_Planks" in another. There is exactly one resolver for a game
-   * code in this product and `SSA.itemInfo` is the way to it from a plugin's frontend: it is the
-   * panel's own `/api/item-info`, which answers out of `src/discord/items.js` — the same table the
-   * spawn picker, the kill feed and every Discord embed name a class from, in the reader's own
-   * language.
-   *
-   * Three answers, in order, and none of them is a rule of this file's own:
-   *
-   *   · `label` — the name the PICKER handed over when this guard was chosen. It is the game's own
-   *     word, it was stored with the guard, and it needs nobody;
-   *   · the resolver's answer, cached, with the row redrawn once when it lands;
-   *   · the code itself, unchanged, when the resolver could not be reached at all. A raw code is
-   *     honest about that; a tidied one is this file inventing a name.
-   */
+  /* A guard's name: the picker's stored label, else SSA.itemInfo (the one resolver), else the raw code. */
   var actorName = {};        // word -> the resolver's answer, once it has really come back
   var actorTries = {};       // word -> how many times it has been asked, so this cannot loop
   var actorBusy = {};        // word -> in flight, so one render does not ask five times
@@ -2417,32 +2344,8 @@
       };
   }
 
-  /**
-   * ⚠ **A CLASS THE GAME HAS NEVER MADE CANNOT BE PLACED DIRECTLY, AND THAT IS DECIDABLE HERE.**
-   *
-   * The direct route resolves a blueprint class that is already in memory, and Unreal loads one the
-   * first time the game creates it — so on a server that has never had a Razor, a Razor guard is a
-   * configuration that is known not to work the moment it is chosen. It used to be found out three
-   * patrols later, as a refusal explaining asynchronous asset loading and pointing at a control that
-   * is not on this row: the bridge offers NO lasting route for a boss, so "switch it to the game's own
-   * spawn" was advice nobody could take.
-   *
-   * There are three answers and the row says which one this guard has, before it is saved:
-   *
-   *   null               an ordinary creature — the game makes these all the time, nothing to say
-   *   { auto: true }     the game has a command that can be AIMED, so the zone places the first one
-   *                      with that and every one after it the direct way
-   *   { atPlayer: true } ⚠ **THE COMMAND WORKS AND CANNOT BE AIMED.** Both boss verbs really do
-   *                      spawn — `SpawnBrenner` bare put a Brenner 1.1 m from the player — and
-   *                      neither takes a place: `SpawnBrenner_C` declares no arguments at all and
-   *                      `SpawnRazor_C` declares one it evidently ignores, and four spellings of it
-   *                      all landed on the player who ran the command, 100 to 120 m from the post.
-   *                      So this is **a capability with a cost**, not a refusal, and it is the only
-   *                      thing that brings a boss's class into memory on a server that has never
-   *                      made one. It is behind a switch because of where the boss arrives.
-   *   { auto: false }    it has no command anywhere in the game's 233, so it can only be placed once
-   *                      the game itself has made one
-   */
+  /* Whether the game can place this class directly: null (an ordinary creature), {auto:true} (an aimable command
+     places the first), {atPlayer:true} (a boss command that lands on the player, behind a switch), {auto:false}. */
   function firstOneOf(t) {
     // A random row resolves no class at all, so none of this applies to it.
     if (!t || t.random || t.route === 'persistent' || !looksLikeBoss(t)) return null;
@@ -2640,7 +2543,10 @@
     // settings FROM: a key nothing reads. Keeping them here would hide it; letting them through
     // means the overrides fold shows the value, says nothing reads it, and offers Remove it —
     // which is the third state this tab already has for precisely this case.
-    'random'];
+    'random',
+    // `at` and `andAuto` are the guard's own places and are drawn by the places editor; read as a
+    // leftover, `andAuto` showed as "And auto · not used · Remove it" while the backend obeys it.
+    'at', 'andAuto'];
 
   /**
    * The words for the keys this page already draws a zone-level row for, so an override reads as the
@@ -2805,6 +2711,8 @@
     var gt = gameTimeRows(t, rp, patRow);
     if (!keys.length && !gt.rows.length) return null;
     var mine = keys.filter(function (k) { return hasOwnKey(t, k); }).concat(gt.mine);
+    // Only a guard's own values are rows; every value it follows is one entry of the "add" menu.
+    var add = [];
     var rows = keys.map(function (k) {
       var meta = guardKey(k);
       var own = hasOwnKey(t, k);
@@ -2839,46 +2747,43 @@
             + 'is ignored. {where}', { where: meta.zoneOnly || T('pl.loot-zones.ovr.stale.zone', 'It belongs to the zone.') })),
         ]);
       }
-      return h('div', { class: 'lz-ovr' + (own ? ' own' : '') }, [
+      if (!own) {
+        // Seeded from what it was ALREADY following, so taking its own value changes nothing until a
+        // number is typed. Where the zone has nothing either, the row opens on the empty shape its
+        // words imply: a number where this page has a unit for the key, and a box otherwise.
+        add.push({ label: (meta.label || humanKey(k)) + '  ·  ' + (zoneVal === undefined
+          ? T('pl.loot-zones.ovr.noZoneValue', 'The zone has no value either, so the plugin default applies.')
+          : T('pl.loot-zones.ovr.zoneValue', 'The zone\'s: {value}', { value: showGuardValue(k, zoneVal) })),
+        set: function () { t[k] = (zoneVal === undefined || zoneVal === null) ? (meta.unit ? 0 : '') : zoneVal; } });
+        return null;
+      }
+      return h('div', { class: 'lz-ovr own' }, [
         h('div', { class: 'lz-ovr-head' }, [
           h('span', { class: 'lz-ovr-label' }, meta.label || humanKey(k)),
-          h('span', { class: 'lz-badge' + (own ? ' on' : '') },
-            own ? T('pl.loot-zones.ovr.setHere', 'set here') : T('pl.loot-zones.ovr.fromZone', 'from the zone')),
+          h('span', { class: 'lz-badge on' }, T('pl.loot-zones.ovr.setHere', 'set here')),
         ]),
-        own
-          ? h('div', { class: 'lz-routes' }, [
-            guardValueControl(k, t[k], function (v) { t[k] = v; markDirty(); }),
-            h('button', {
-              class: 'lz-link', type: 'button',
-              title: T('pl.loot-zones.ovr.useZoneTitle', 'Drop this guard\'s own value and follow the zone again'),
-              // `delete`, never a write of the zone's value: the two are indistinguishable today and
-              // opposite the moment the zone's own number is changed.
-              onclick: function () { delete t[k]; markDirty(); },
-            }, T('pl.loot-zones.ovr.useZone', 'Use the zone\'s')),
-          ])
-          : h('div', { class: 'lz-routes' }, [
-            h('small', { class: 'lz-ovr-from' }, T('pl.loot-zones.ovr.zoneValue', 'The zone\'s: {value}',
-              { value: showGuardValue(k, zoneVal) })),
-            h('button', {
-              class: 'lz-link', type: 'button',
-              title: T('pl.loot-zones.ovr.setValueTitle', 'Give this guard a value of its own, starting from the one it is following'),
-              onclick: function () {
-                // Seeded from what it was ALREADY following, so taking its own value changes nothing
-                // until a number is typed — the same rule a zone follows when it takes its own
-                // guards. Where the zone has nothing either there is no value to copy, so the row
-                // opens on the empty shape its own words imply: a number where this page has a unit
-                // for the key, and a box otherwise.
-                t[k] = (zoneVal === undefined || zoneVal === null) ? (meta.unit ? 0 : '') : zoneVal;
-                markDirty();
-              },
-            }, T('pl.loot-zones.ovr.setHereButton', 'Set for this guard')),
-          ]),
+        h('div', { class: 'lz-routes' }, [
+          guardValueControl(k, t[k], function (v) { t[k] = v; markDirty(); }),
+          h('button', {
+            class: 'lz-link', type: 'button',
+            title: T('pl.loot-zones.ovr.useZoneTitle', 'Drop this guard\'s own value and follow the zone again'),
+            // `delete`, never a write of the zone's value: the two are indistinguishable today and
+            // opposite the moment the zone's own number is changed.
+            onclick: function () { delete t[k]; markDirty(); },
+          }, T('pl.loot-zones.ovr.useZone', 'Use the zone\'s')),
+        ]),
         meta.hint ? h('small', {}, meta.hint) : null,
-        (!own && zoneVal === undefined) ? h('small', { class: 'lz-warn' },
-          T('pl.loot-zones.ovr.noZoneValue', 'The zone has no value either, so the plugin default applies.')) : null,
       ]);
-    });
+    }).filter(Boolean);
+    add = add.concat(gt.add);
     var all = rows.concat(gt.rows);
+    if (add.length) {
+      all.push(h('select', {
+        class: 'lz-ovr-add', 'aria-label': T('pl.loot-zones.ovr.add', 'Give this guard its own value for…'),
+        onchange: function () { var a = add[this.selectedIndex - 1]; if (a) { a.set(); markDirty(); } },
+      }, [h('option', { value: '' }, T('pl.loot-zones.ovr.add', 'Give this guard its own value for…'))]
+        .concat(add.map(function (a, n) { return h('option', { value: String(n) }, a.label); }))));
+    }
     if (mine.length) {
       all.push(h('div', { class: 'lz-actions' }, [
         h('button', {
@@ -2895,7 +2800,7 @@
     all.push(h('small', { 'data-fragment': '' }, T('pl.loot-zones.ovr.foot',
       'Unset values follow the zone; "{maxGuards}", "{cooldown}" and the place limit are zone-wide.',
       { maxGuards: labMaxGuards(), cooldown: labCooldown() })));
-    var total = keys.length + gt.rows.length;
+    var total = keys.length + (gt.rows.length ? GT_KEY.length : 0);
     return more('ovr:' + scope + ':' + i,
       T('pl.loot-zones.ovr.fold', '{title}  ·  {state}', {
         title: labPerGuard(),
@@ -2938,8 +2843,9 @@
     var ownGT = (t.gameTime && typeof t.gameTime === 'object') ? t.gameTime : null;
     // The zone has no window block at all on a backend that predates it: nothing to inherit from
     // and nothing to offer, which is not the same as a window that is switched off.
-    if (!zoneGT && !ownGT) return { rows: [], mine: [] };
+    if (!zoneGT && !ownGT) return { rows: [], mine: [], add: [] };
     var mine = [];
+    var add = [];
     var eff = function (k) { return (ownGT && hasOwnKey(ownGT, k)) ? ownGT[k] : (zoneGT || {})[k]; };
     var rows = GT_KEY.map(function (k) {
       var own = !!(ownGT && hasOwnKey(ownGT, k));
@@ -2956,41 +2862,35 @@
         }
         markDirty();
       };
-      return h('div', { class: 'lz-ovr' + (own ? ' own' : '') }, [
+      if (!own) {
+        add.push({ label: gtLabel(k) + '  ·  ' + T('pl.loot-zones.ovr.zoneValue', 'The zone\'s: {value}', {
+          value: k === 'enabled'
+            ? (zoneVal ? T('pl.loot-zones.badge.on', 'on') : T('pl.loot-zones.badge.off', 'off'))
+            : (zoneVal == null ? T('pl.loot-zones.value.unset', 'nothing set')
+              : T('pl.loot-zones.gt.clockValue', '{t} (game clock)', { t: hhmm(zoneVal) })),
+        }), set: function () { write(zoneVal === undefined ? (k === 'enabled' ? false : 0) : zoneVal); } });
+        return null;
+      }
+      return h('div', { class: 'lz-ovr own' }, [
         h('div', { class: 'lz-ovr-head' }, [
           h('span', { class: 'lz-ovr-label' }, gtLabel(k)),
-          h('span', { class: 'lz-badge' + (own ? ' on' : '') },
-            own ? T('pl.loot-zones.ovr.setHere', 'set here') : T('pl.loot-zones.ovr.fromZone', 'from the zone')),
+          h('span', { class: 'lz-badge on' }, T('pl.loot-zones.ovr.setHere', 'set here')),
         ]),
-        own
-          ? h('div', { class: 'lz-routes' }, [
-            k === 'enabled'
-              ? toggle(!!ownGT[k], function (v) { write(v); })
-              : numIn(ownGT[k], function (v) { write(Math.max(0, Math.min(24, v))); }, 0, 24, T('pl.loot-zones.unit.gameHours', 'game hours')),
-            h('button', {
-              class: 'lz-link', type: 'button', title: T('pl.loot-zones.ovr.useZoneWindowTitle', 'Follow the zone\'s window again'),
-              onclick: giveBack,
-            }, T('pl.loot-zones.ovr.useZone', 'Use the zone\'s')),
-          ])
-          : h('div', { class: 'lz-routes' }, [
-            h('small', { class: 'lz-ovr-from' }, T('pl.loot-zones.ovr.zoneValue', 'The zone\'s: {value}', {
-              value: k === 'enabled'
-                ? (zoneVal ? T('pl.loot-zones.badge.on', 'on') : T('pl.loot-zones.badge.off', 'off'))
-                : (zoneVal == null ? T('pl.loot-zones.value.unset', 'nothing set')
-                  : T('pl.loot-zones.gt.clockValue', '{t} (game clock)', { t: hhmm(zoneVal) })),
-            })),
-            h('button', {
-              class: 'lz-link', type: 'button',
-              title: T('pl.loot-zones.ovr.setWindowTitle', 'Give this guard its own, starting from the zone\'s'),
-              onclick: function () { write(zoneVal === undefined ? (k === 'enabled' ? false : 0) : zoneVal); },
-            }, T('pl.loot-zones.ovr.setHereButton', 'Set for this guard')),
-          ]),
+        h('div', { class: 'lz-routes' }, [
+          k === 'enabled'
+            ? toggle(!!ownGT[k], function (v) { write(v); })
+            : numIn(ownGT[k], function (v) { write(Math.max(0, Math.min(24, v))); }, 0, 24, T('pl.loot-zones.unit.gameHours', 'game hours')),
+          h('button', {
+            class: 'lz-link', type: 'button', title: T('pl.loot-zones.ovr.useZoneWindowTitle', 'Follow the zone\'s window again'),
+            onclick: giveBack,
+          }, T('pl.loot-zones.ovr.useZone', 'Use the zone\'s')),
+        ]),
         gtCaption(k) ? h('small', {}, gtCaption(k)) : null,
       ]);
-    });
+    }).filter(Boolean);
     // One sentence under the three, saying what they add up to and what is really happening now.
     rows.push(h('small', {}, gameTimeSentence(eff, patRow, t)));
-    return { rows: rows, mine: mine };
+    return { rows: rows, mine: mine, add: add };
   }
 
   /** A whole game hour as a clock face. The window bounds are whole hours by the backend's own rule. */
@@ -5670,7 +5570,7 @@
               if (!rules.length && !warns.length) {
                 return h('span', { class: 'lz-ok', title: T('pl.loot-zones.list.allGood', 'Nothing to fix') }, [icon('check'), T('pl.loot-zones.list.ok', 'OK')]);
               }
-              var lines = rules.map(function (b) { return b.text; }).concat(warns.map(function (w) { return w.text; }));
+              var lines = rules.map(ruleText).concat(warns.map(warnText));
               var where = rules.length ? (rules[0].variant != null ? 'variants' : 'guards') : 'general';
               return navLink(zoneRoute(z.id, where), {
                 class: 'lz-warnbtn' + (rules.length ? ' bad' : ''), title: lines.join('\n'),
@@ -6113,6 +6013,53 @@
   }
 
   // ── one zone ───────────────────────────────────────────────────────────────────────────────
+  /* A rule or warning in the reader's language from its key and parameters; an older backend's English otherwise. */
+  // One literal call per key, so every key and its English are readable where they are asked for.
+  var RULE_T = {
+    no_fixed_sentries: function (v) { return T('pl.loot-zones.rule.no_fixed_sentries', '"{sentriesOut}" names the fixed map sentries, and no sentry post stands in this area. Switch it off for this place.', v); },
+    no_deployed_sentries: function (v) { return T('pl.loot-zones.rule.no_deployed_sentries', '"{sentriesOut}" names deployed sentries, and nothing in this area brings them: no sentry post and no abandoned bunker. Switch it off for this place.', v); },
+    'npc_sentries.posts': function (v) { return T('pl.loot-zones.rule.npc_sentries.posts', 'NPC guards never stand with sentries, and this area holds sentry posts ({n}). Switch on "{sentriesOut}", or choose guards that are not NPCs.', v); },
+    'npc_sentries.bunker': function (v) { return T('pl.loot-zones.rule.npc_sentries.bunker', 'NPC guards never stand with sentries, and this area holds an abandoned bunker whose alarm brings deployed sentries. Switch on "{sentriesOut}", or choose guards that are not NPCs.', v); },
+    'zombies_out.guards': function (v) { return T('pl.loot-zones.rule.zombies_out.guards', '"{zombiesOut}" goes only with NPC guards, and this zone sends other guards (Razors, zombies, animals). Switch it off, or make the guards NPCs.', v); },
+    'zombies_out.none': function (v) { return T('pl.loot-zones.rule.zombies_out.none', '"{zombiesOut}" goes only with NPC guards, with the place\'s own sentries standing, or as clean PvP (sentries kept out and no guards). Here none of the three holds.', v); },
+  };
+  var TROUBLE_T = {
+    clear_none: function (v) { return T('pl.loot-zones.trouble.clear_none', 'it is set to clear guards, but no kind of guard is ticked', v); },
+    replace_nowhere: function (v) { return T('pl.loot-zones.trouble.replace_nowhere', 'it replaces guards but has nowhere to put them. Tick a kind to clear, or set "{ownPosts}"', v); },
+    replace_none: function (v) { return T('pl.loot-zones.trouble.replace_none', 'it is set to replace guards and no guard has been chosen, so its places will stand empty', v); },
+    replace_no_own: function (v) { return T('pl.loot-zones.trouble.replace_no_own', 'with "{ownPosts}" at 0, guards stand only where the game put a sentry. Raise it', v); },
+  };
+  var WARN_T = {
+    no_set: function (v) { return T('pl.loot-zones.warn.no_set', 'No loot set chosen, so this zone cannot be switched on.', v); },
+    set_missing: function (v) { return T('pl.loot-zones.warn.set_missing', 'The loot set "{set}" is not in the sets folder.', v); },
+    no_name: function (v) { return T('pl.loot-zones.warn.no_name', 'No name: players see only the prefix.', v); },
+    twin_name: function (v) { return T('pl.loot-zones.warn.twin_name', 'Another zone is also called "{name}"; both on would clash in game.', v); },
+    twin_set: function (v) { return T('pl.loot-zones.warn.twin_set', 'Another zone in rotation uses the loot set "{set}".', v); },
+  };
+  function ruleText(b) {
+    if (!b || !RULE_T[b.key] || b.name == null) return b ? b.text : '';
+    var where = b.label != null
+      ? T('pl.loot-zones.rule.whereVariant', '"{name}", variant "{label}"', { name: b.name, label: b.label })
+      : T('pl.loot-zones.rule.where', '"{name}"', { name: b.name });
+    return where + ': ' + RULE_T[b.key](Object.assign({ sentriesOut: labSentriesOut(), zombiesOut: labZombiesOut() }, b.vars || {}));
+  }
+  function warnText(w) {
+    if (!w) return '';
+    var v = w.vars || {};
+    if (TROUBLE_T[w.key]) {
+      var why = TROUBLE_T[w.key]({ ownPosts: labOwnPosts() });
+      return /^variant_/.test(w.code)
+        ? T('pl.loot-zones.warn.variantTrouble', 'Variant "{label}": {why}.', { label: v.label, why: why })
+        : T('pl.loot-zones.warn.guardsTrouble', 'Guards: {why}.', { why: why });
+    }
+    if (w.code === 'overlaps' && v.n) {
+      return v.n === 1 ? T('pl.loot-zones.warn.overlaps.one', 'The area overlaps another zone.')
+        : T('pl.loot-zones.warn.overlaps', 'The area overlaps other zones ({n}).', { n: v.n });
+    }
+    if (WARN_T[w.code] && (w.code === 'no_set' || w.code === 'no_name' || w.vars)) return WARN_T[w.code](v);
+    return w.text;
+  }
+
   /** The rules and warnings for one zone, as notes: red for a rule, amber for a thing to check. */
   function zoneWarnNotes(z, onlyVariant) {
     var o = ovOf(z);
@@ -6120,12 +6067,12 @@
     var out = [];
     (o.rules || []).forEach(function (b) {
       if (onlyVariant !== undefined && b.variant !== onlyVariant) return;
-      out.push(note('bad', [h('b', {}, T('pl.loot-zones.rule.title', 'Breaks a rule: ')), b.text]));
+      out.push(note('bad', [h('b', {}, T('pl.loot-zones.rule.title', 'Breaks a rule: ')), ruleText(b)]));
     });
     if (onlyVariant === undefined) {
-      (o.warnings || []).forEach(function (w) { out.push(note('wait', w.text)); });
+      (o.warnings || []).forEach(function (w) { out.push(note('wait', warnText(w))); });
     } else {
-      (o.warnings || []).forEach(function (w) { if (w.variant === onlyVariant) out.push(note('wait', w.text)); });
+      (o.warnings || []).forEach(function (w) { if (w.variant === onlyVariant) out.push(note('wait', warnText(w))); });
     }
     return out;
   }
