@@ -8,12 +8,12 @@ The download is a file on the [Releases page](https://github.com/Spidees/SCUM-Se
 
 | | |
 |---|---|
-| Version | **7.0.0** |
-| Download | [SCUM-Server-Automation-v7.0.0.zip](https://github.com/Spidees/SCUM-Server-Automation/releases/download/manager-v7.0.0/SCUM-Server-Automation-v7.0.0.zip) |
-| Size | 91,838,817 bytes (87.6 MiB) |
-| SHA-256 | `7ed3c20e7b0433fac4e67fc63cf2c183cc4f7cfac575cc2756eab41606eacf14` |
-| Release | [manager-v7.0.0](https://github.com/Spidees/SCUM-Server-Automation/releases/tag/manager-v7.0.0) |
-| Source commit | `bdfb97e13684a9215a26943c1c3109bca4c153a6` |
+| Version | **7.0.1** |
+| Download | [SCUM-Server-Automation-v7.0.1.zip](https://github.com/Spidees/SCUM-Server-Automation/releases/download/manager-v7.0.1/SCUM-Server-Automation-v7.0.1.zip) |
+| Size | 92,135,947 bytes (87.9 MiB) |
+| SHA-256 | `1a58fcf6693c2e4b542869618d3be2b2ef605735f52683c13bc4b1a83ad260b9` |
+| Release | [manager-v7.0.1](https://github.com/Spidees/SCUM-Server-Automation/releases/tag/manager-v7.0.1) |
+| Source commit | `b731d386aa30e7ddfc7e25d2bb2650a3a5fe7a6a` |
 
 Unpack the zip and follow the [Getting started guide](https://scumsa.com/docs). After that the manager updates itself from scumsa.com.
 
@@ -22,10 +22,10 @@ Unpack the zip and follow the [Getting started guide](https://scumsa.com/docs). 
 The SHA-256 of the file you downloaded must be the one above. On Windows:
 
 ```
-Get-FileHash .\SCUM-Server-Automation-v7.0.0.zip -Algorithm SHA256
+Get-FileHash .\SCUM-Server-Automation-v7.0.1.zip -Algorithm SHA256
 ```
 
-On Linux: `sha256sum SCUM-Server-Automation-v7.0.0.zip`.
+On Linux: `sha256sum SCUM-Server-Automation-v7.0.1.zip`.
 
 ## Older versions
 
