@@ -115,7 +115,6 @@
   "pl.better-squads.field.channel": "Канал чату",
   "pl.better-squads.field.channel.hint": "Змінює лише те, де з'являється рядок. Отримувачем завжди є загін.",
   "pl.better-squads.field.cooldown.hint": "На гравця й на подію. Не дає перезаходу чи перестрілці засипати всіх повідомленнями.",
-  "pl.better-squads.field.roster": "Перевірка складу (секунди)",
   "pl.better-squads.chk.includeself": "Надсилати також гравцеві, якого це стосується",
   "pl.better-squads.chk.quiethours": "Дотримуватися тихих годин",
   "pl.better-squads.group.faults": "Помилки та запасні відповіді",
@@ -275,11 +274,6 @@
   "pl.better-squads.first.commands.v2": " назвіть команди, які вводять гравці. Потім надішліть тест з екрана ",
   "pl.better-squads.stat.on": "Плагін увімкнено",
   "pl.better-squads.stat.off": "Плагін вимкнено",
-  "pl.better-squads.stat.alertsof": "{n} з {total}",
-  "pl.better-squads.stat.alerts": "Увімкнені сповіщення",
-  "pl.better-squads.stat.yes": "Увімк.",
-  "pl.better-squads.stat.no": "Вимк.",
-  "pl.better-squads.stat.commandson": "Команди",
   "pl.better-squads.stat.held": "Притримано",
   "pl.better-squads.note.serveroff.v2": " Усі налаштування тут можна задати вже зараз. Лічильники, загони та журнал чекають на запущену гру.",
   "pl.better-squads.live.stopped.v2": " {err} На налаштування цієї сторінки це не впливає, вони й далі зберігаються.",
@@ -387,5 +381,6 @@
   "pl.better-squads.live.readpositions.hint": "Для відстані та напрямку. Потрібна картка Live player data бриджа в {where}.",
   "pl.better-squads.live.readsquads": "Склад загонів із запущеної гри",
   "pl.better-squads.live.readsquads.hint": "Визначає, хто отримає рядок. Потрібна картка Live squads бриджа в {where}.",
-  "pl.better-squads.bulk.unmuteticked": "Зняти заглушення з позначених"
+  "pl.better-squads.bulk.unmuteticked": "Зняти заглушення з позначених",
+  "pl.better-squads.field.roster.short": "Перевірка складу"
 }

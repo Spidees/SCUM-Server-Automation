@@ -338,9 +338,11 @@
 
 /* ── one moment of an announcement ───────────────────────────────────────────────────────────── */
 .mcm-trigs { display: flex; flex-direction: column; min-width: 0; }
+/* The first column is a fixed width, so a line's text starts at the same place whether it has a
+   switch or the word "Always". */
 .mcm-trig {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.75rem;
   padding: 0.55rem 0;
@@ -403,11 +405,12 @@
 }
 
 /* ── a thumb, at 320px: the controls this sheet draws itself ─────────────────────────────────────
-   The panel's own plugin floor excludes a checkbox, so the tick on each announcement is given the
-   square here; Chrome scales the native tick to the box. A page number carries one digit, so it is
-   given the square too. A wrapping nav stretches to the column instead of a ragged stack. */
+   The tick keeps its own size and its LABEL takes the 44px square: a native checkbox scaled to 44px
+   is a grey box above the title. A page number carries one digit, so it is given the square too. A
+   wrapping nav stretches to the column instead of a ragged stack. */
+.mcm-pickbox { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; cursor: pointer; }
 @media (max-width: 760px) {
-  .mcm-pick { min-width: 44px; min-height: 44px; width: 44px; height: 44px; }
+  .mcm-pickbox { min-width: 44px; min-height: 44px; margin: -0.6rem 0 -0.6rem -0.6rem; }
   .mcm-pg { min-width: 44px; }
 }
 @media (max-width: 480px) {
@@ -417,3 +420,31 @@
 /* A tag inside a moment's row sits in a narrow grid column, so it may wrap there. */
 .mcm-trig .mcm-tag { white-space: normal; text-align: center; max-width: 9rem; }
 .mcm-trig-say code { font-family: var(--mono); font-size: 0.95em; color: var(--text); }
+
+/* ── the shared page (SSA.page): folded announcements, a link per line, one state ─────────── */
+.ssa-pg .mcm-trig { grid-template-columns: 4.5rem minmax(0, 1fr) auto; }
+.mcm-always { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; overflow-wrap: anywhere; }
+.mcm-trig-edit {
+  --hov-bg: transparent;
+  --hov-fg: var(--amber-hi);
+  --hov-line: transparent;
+  background: none; border: 0; padding: 0 0.2rem;
+  color: var(--amber); font: inherit; font-size: 0.82rem;
+  text-decoration: underline; text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.mcm-trig-edit:hover { background: var(--hov-bg); color: var(--hov-fg); text-decoration-thickness: 2px; }
+.mcm-sum { cursor: pointer; color: var(--muted); font-size: 0.85rem; padding: 0.25rem 0; }
+.mcm-sum:hover { color: var(--text); }
+.mcm-body[open] > .mcm-sum { margin-bottom: 0.45rem; }
+/* An announcement that is off greys its lines and their switches, on a manager without the shared rule too. */
+.mcm-body.mcm-dim:not(.dep-group) { opacity: 0.6; }
+.mcm-dim .switch input:checked, .switch.mcm-dim input:checked { background: rgba(255, 255, 255, 0.12); border-color: var(--line); }
+.mcm-dim .switch input:checked::after, .switch.mcm-dim input:checked::after { background: var(--muted); }
+.mcm-bulk-r { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-left: auto; }
+/* "Where each one goes" keeps to a readable width; "Set all to" is its first row. */
+.mcm-chantable { max-width: 46rem; }
+.mcm-chanall { border-top: 0; }
+.mcm-chanall .mcm-chan-t { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
+.mcm-chan-every { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.mcm-chan-every > .mcm-in { flex: 1 1 8rem; width: auto; }

@@ -294,5 +294,10 @@
   "pl.mine-protection.set.forgotten": "Залишені міни забуто.",
   "pl.mine-protection.set.forget": "Забути залишені міни",
   "pl.mine-protection.card.exempt.sub2": "Цих гравців ніколи не карають, і очищення ніколи не вилучає їхніх мін.",
-  "pl.mine-protection.default.orphanMessage": "Міни, що лишилися поза зонами всіх прапорів, вилучено."
+  "pl.mine-protection.default.orphanMessage": "Міни, що лишилися поза зонами всіх прапорів, вилучено.",
+  "pl.mine-protection.first.short": "У Налаштуваннях виберіть відстежувані міни та увімкніть потрібні очищення. Прапори показують, які міни більше не захищає жоден прапор.",
+  "pl.mine-protection.f.filters": "Фільтри",
+  "pl.mine-protection.confirm.removeTitle": "Видалити міни",
+  "pl.mine-protection.act.resetConfirm": "Скинути лічильник попереджень усіх гравців? Наступне порушення рахуватиметься першим.",
+  "pl.mine-protection.act.recentClearConfirm": "Очистити список останніх дій? Уже враховані попередження залишаться."
 }

@@ -115,7 +115,6 @@
   "pl.better-squads.field.channel": "Canale della chat",
   "pl.better-squads.field.channel.hint": "Cambia solo dove compare la riga. I destinatari sono sempre la squadra.",
   "pl.better-squads.field.cooldown.hint": "Per giocatore e per evento. Evita che una riconnessione o uno scontro a fuoco riempia di spam tutti.",
-  "pl.better-squads.field.roster": "Controllo della formazione (secondi)",
   "pl.better-squads.chk.includeself": "Manda anche al giocatore di cui si parla",
   "pl.better-squads.chk.quiethours": "Rispetta le ore di silenzio",
   "pl.better-squads.group.faults": "Errori e ripieghi",
@@ -273,11 +272,6 @@
   "pl.better-squads.first.commands.v2": " dai un nome ai comandi che scrivono i giocatori. Poi manda un test da ",
   "pl.better-squads.stat.on": "Plugin attivo",
   "pl.better-squads.stat.off": "Plugin disattivato",
-  "pl.better-squads.stat.alertsof": "{n} di {total}",
-  "pl.better-squads.stat.alerts": "Avvisi attivi",
-  "pl.better-squads.stat.yes": "Attivo",
-  "pl.better-squads.stat.no": "Disattivato",
-  "pl.better-squads.stat.commandson": "Comandi",
   "pl.better-squads.stat.held": "Trattenuti",
   "pl.better-squads.note.serveroff.v2": " Ogni impostazione qui si può già scrivere. Contatori, squadre e registro aspettano un gioco in esecuzione.",
   "pl.better-squads.live.stopped.v2": " {err} Le impostazioni di questa pagina non ne risentono e si salvano ancora.",
@@ -385,5 +379,6 @@
   "pl.better-squads.live.readpositions.hint": "Per distanza e direzione. Serve la scheda Live player data del bridge in {where}.",
   "pl.better-squads.live.readsquads": "Composizione delle squadre dal gioco in esecuzione",
   "pl.better-squads.live.readsquads.hint": "Decide chi riceve una riga. Serve la scheda Live squads del bridge in {where}.",
-  "pl.better-squads.bulk.unmuteticked": "Riattiva gli spuntati"
+  "pl.better-squads.bulk.unmuteticked": "Riattiva gli spuntati",
+  "pl.better-squads.field.roster.short": "Controllo della formazione"
 }

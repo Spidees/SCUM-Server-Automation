@@ -294,5 +294,10 @@
   "pl.mine-protection.set.forgotten": "已忘記保留的地雷。",
   "pl.mine-protection.set.forget": "忘記已保留的地雷",
   "pl.mine-protection.card.exempt.sub2": "這些玩家永遠不會受到懲罰，他們的地雷也永遠不會被自動清除。",
-  "pl.mine-protection.default.orphanMessage": "遺留在所有旗幟範圍外的地雷已被移除。"
+  "pl.mine-protection.default.orphanMessage": "遺留在所有旗幟範圍外的地雷已被移除。",
+  "pl.mine-protection.first.short": "在設定中選擇要監視的地雷，並開啟你需要的清理。旗幟頁顯示已沒有任何旗幟保護的地雷。",
+  "pl.mine-protection.f.filters": "篩選",
+  "pl.mine-protection.confirm.removeTitle": "移除地雷",
+  "pl.mine-protection.act.resetConfirm": "重設所有玩家的警告次數？他們的下一次違規將算作第一次。",
+  "pl.mine-protection.act.recentClearConfirm": "清除最近操作清單？已計入的警告會保留。"
 }

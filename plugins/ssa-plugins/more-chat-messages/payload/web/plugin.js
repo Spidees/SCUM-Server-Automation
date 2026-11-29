@@ -366,6 +366,13 @@
    * whenever it is painted, so two switches bound to the same setting on two screens agree.
    */
   function toggle(get, set, title) {
+    // The manager's own switch when it has one: the knob is the state, so no On/Off word beside it.
+    if (SSA.page && SSA.ui && SSA.ui.switch) {
+      const ui = SSA.ui.switch({ checked: get() === true, title, onChange: (on) => { set(on); ui.paint(); } });
+      const input = ui.querySelector('input');
+      ui.paint = () => { input.checked = get() === true; };
+      return ui;
+    }
     const box = el('input', { type: 'checkbox' });
     const word = el('span', {}, '');
     const sw = el('label', { class: 'switch mcm-sw' }, [box, word]);
@@ -495,24 +502,46 @@
     let statusErr = '';         // why the last one did not
     let view = 'announcements';
     const views = {};           // screen id -> { el, show() }
+    const lead = T('pl.more-chat-messages.lead', 'Announce what happens on your server in the game\'s own chat, in every player\'s language.');
+
+    // The manager's shared page (header switch, tabs, status strip, notices, one save bar) when it
+    // has one; an older manager keeps the plugin's own frame below.
+    const pg = (SSA.page && SSA.ui) ? SSA.page(page, {
+      intro: lead,
+      enabled: {
+        label: T('pl.more-chat-messages.set.master', 'Announce in chat'),
+        get: () => state.enabled !== false,
+        // Only the switch: the backend lays a partial body over what is stored, so unsaved edits stay unsaved.
+        set: (v) => api('/config', { method: 'POST', body: { enabled: v } }).then((r) => {
+          if (r && r.ok !== false) { state.enabled = v; paintStat(); }
+          return r;
+        }),
+      },
+      tabs: SCREENS.map(([id, ico]) => ({ id, label: L[id], icon: ico, readOnly: id === 'activity' })),
+      active: view,
+      href: ROUTE && typeof ROUTE.href === 'function' ? (id) => ROUTE.href(id) : null,
+      onTab: (id) => { show(id); if (ROUTE) ROUTE.go(id); },
+      save: { run: saveRun, discard: () => { mount(container); } },
+    }) : null;
+    const say = (key, kind, content, opts) => pg.notice(key, content ? kind : null, content || null, opts);
 
     // ── what this tab is, and what to do first ──────────────────────────────────────────────────
-    page.appendChild(el('p', { class: 'mcm-lead mcm-top-lead' },
-      T('pl.more-chat-messages.lead', 'Announce what happens on your server in the game\'s own chat, in every player\'s language.')));
+    if (!pg) page.appendChild(el('p', { class: 'mcm-lead mcm-top-lead' }, lead));
     const firstRun = el('div', { class: 'mcm-firstrun' });
-    page.appendChild(firstRun);
+    if (!pg) page.appendChild(firstRun);
     const anyOn = () => CARDS.some((d) => state[d.key].enabled === true);
     function paintFirstRun() {
       // "Nothing is switched on" is the one state in which this plugin does nothing at all, and the
       // only thing that says so is this sentence. It names the two screens worth visiting first.
-      if (anyOn()) { swap(firstRun, []); return; }
-      swap(firstRun, [note('flat', [
-        el('b', {}, T('pl.more-chat-messages.first.title', 'New here? Nothing is switched on, so your server says nothing new yet.')),
-        el('span', {}, ' '),
+      const first = anyOn() ? null : [
         el('span', {}, T('pl.more-chat-messages.first.announcements', 'On {screen}, switch on what your players should hear.', { screen: L.announcements })),
         el('span', {}, ' '),
         el('span', {}, T('pl.more-chat-messages.first.messages', 'On {screen}, change the words in each language.', { screen: L.messages })),
-      ])]);
+      ];
+      const title = T('pl.more-chat-messages.first.title', 'New here? Nothing is switched on, so your server says nothing new yet.');
+      if (pg) { say('first', 'info', first, { title }); return; }
+      if (!first) { swap(firstRun, []); return; }
+      swap(firstRun, [note('flat', [el('b', {}, title), el('span', {}, ' ')].concat(first))]);
     }
 
     // ── the top bar: the nav, and the save ───────────────────────────────────────────────────────
@@ -523,6 +552,7 @@
     const touch = () => {
       paintStat();
       paintFirstRun();
+      if (pg) { dirty = true; pg.dirty(true); return; }
       if (dirty) return;
       dirty = true;
       dirtyWord.className = 'mcm-dirty unsaved';
@@ -536,14 +566,16 @@
       navBtns[id] = b;
       nav.appendChild(b);
     });
-    page.appendChild(el('div', { class: 'mcm-top' }, [nav, el('div', { class: 'mcm-top-r' }, [dirtyWord, saveBtn])]));
+    if (!pg) page.appendChild(el('div', { class: 'mcm-top' }, [nav, el('div', { class: 'mcm-top-r' }, [dirtyWord, saveBtn])]));
 
     // ── the stat header ──────────────────────────────────────────────────────────────────────────
     const statBar = el('div', { class: 'mcm-statbar' });
     const statNotes = el('div', { class: 'mcm-live' });
-    page.appendChild(statBar);
-    page.appendChild(statNotes);
-    page.appendChild(saveNote);
+    if (!pg) {
+      page.appendChild(statBar);
+      page.appendChild(statNotes);
+      page.appendChild(saveNote);
+    }
     function stat(value, label, kind) {
       return el('div', { class: 'mcm-stat' + (kind ? ' ' + kind : '') }, [el('span', { class: 'mcm-stat-v' }, String(value)), el('span', { class: 'mcm-stat-l' }, label)]);
     }
@@ -551,6 +583,23 @@
       const on = CARDS.filter((d) => state[d.key].enabled === true).length;
       const paused = state.enabled === false;
       const st = (status && status.stats) || {};
+      if (pg) {
+        // How many are on everywhere; what was said only where the said lines are listed.
+        const items = [{ value: T('pl.more-chat-messages.fig.onof', '{n} of {total}', { n: on, total: CARDS.length }),
+          label: T('pl.more-chat-messages.fig.on', 'Announcements on'), tone: on ? 'ok' : 'off' }];
+        if (view === 'activity') {
+          items.push({ value: st.sent || 0, label: T('pl.more-chat-messages.fig.sent', 'Sent') },
+            { value: st.failed || 0, label: T('pl.more-chat-messages.fig.failed', 'Failed'), tone: st.failed ? 'bad' : '' },
+            { value: st.skipped || 0, label: T('pl.more-chat-messages.result.skipped', 'Not said'), tone: st.skipped ? 'warn' : '' });
+        }
+        pg.status(items);
+        say('stopped', 'warn', status && status.serverRunning === false
+          ? T('pl.more-chat-messages.live.stopped', 'The server is stopped. Set everything up now; it goes live when it starts.') : null);
+        // The page head's switch is the master switch, so the note points at it rather than at Settings.
+        say('paused', 'warn', paused ? T('pl.more-chat-messages.live.pausedHead', 'Paused: the switch at the top of this page is off. Nothing is said, and every choice is kept.') : null);
+        say('counters', 'err', statusErr ? T('pl.more-chat-messages.counters.stopped', 'These counters have stopped updating: {error}. Every setting below is unaffected and still saves.', { error: statusErr }) : null);
+        return;
+      }
       const kids = [
         el('div', { class: 'mcm-stat ' + (paused ? 'warn' : (on ? 'ok' : 'off')) }, [el('span', { class: 'mcm-stat-dot' }),
           el('span', { class: 'mcm-stat-l' }, paused ? T('pl.more-chat-messages.stat.paused', 'Paused')
@@ -576,12 +625,13 @@
       swap(statNotes, notes);
     }
 
-    const body = el('div', { class: 'mcm-view' });
-    page.appendChild(body);
+    const body = pg ? pg.body : el('div', { class: 'mcm-view' });
+    if (!pg) page.appendChild(body);
 
     function show(id) {
       if (!views[id]) id = 'announcements';
       view = id;
+      if (pg) { pg.tab(id); paintStat(); }
       Object.keys(navBtns).forEach((k) => {
         navBtns[k].classList.toggle('active', k === id);
         navBtns[k].setAttribute('aria-selected', k === id ? 'true' : 'false');
@@ -622,10 +672,13 @@
       // The bulk bar is built ONCE and only its words change: it stays in place under the reader's
       // pointer. ⚠ So every action asks `tickedNow()` at the press and never closes over a list: a
       // bar left in place reads "2 ticked" over whatever two are ticked NOW.
-      const tickedNow = () => cards.filter((c) => picks[c.def.key]);
+      // On the shared page there are no ticks: the two actions act on what the search and filter show.
+      const tickedNow = () => (pg ? shownNow() : cards.filter((c) => picks[c.def.key]));
       const bulkWord = el('span', { class: 'mcm-badge on' });
-      const bulkOn = el('button', { type: 'button', class: 'secondary' }, [icon('power'), el('span', {}, T('pl.more-chat-messages.bulk.on', 'Switch on'))]);
-      const bulkOff = el('button', { type: 'button', class: 'secondary' }, [icon('ban'), el('span', {}, T('pl.more-chat-messages.bulk.off', 'Switch off'))]);
+      const bulkOn = el('button', { type: 'button', class: 'secondary' }, [icon('power'), el('span', {}, pg
+        ? T('pl.more-chat-messages.bulk.shownOn', 'Switch all shown on') : T('pl.more-chat-messages.bulk.on', 'Switch on'))]);
+      const bulkOff = el('button', { type: 'button', class: 'secondary' }, [icon('ban'), el('span', {}, pg
+        ? T('pl.more-chat-messages.bulk.shownOff', 'Switch all shown off') : T('pl.more-chat-messages.bulk.off', 'Switch off'))]);
       const bulkNone = el('button', { type: 'button', class: 'secondary' }, [icon('close'), el('span', {}, T('pl.more-chat-messages.bulk.untick', 'Untick all'))]);
       bulkOn.addEventListener('click', () => { tickedNow().forEach((c) => { state[c.def.key].enabled = true; c.paint(); }); touch(); listChanged(); });
       bulkOff.addEventListener('click', () => { tickedNow().forEach((c) => { state[c.def.key].enabled = false; c.paint(); }); touch(); listChanged(); });
@@ -633,8 +686,11 @@
       const bulkBar = el('div', { class: 'mcm-bulk mcm-bulk-sel' }, [bulkWord, bulkOn, bulkOff, bulkNone]);
       const noMatch = note('flat', T('pl.more-chat-messages.ann.nomatch', 'No announcement matches this search and filter.'));
 
-      root.appendChild(el('div', { class: 'mcm-bulk' }, [search, showSel, countWord, tickAll]));
-      root.appendChild(bulkBar);
+      if (pg) root.appendChild(el('div', { class: 'mcm-bulk' }, [search, showSel, countWord, el('span', { class: 'mcm-bulk-r' }, [bulkOn, bulkOff])]));
+      else {
+        root.appendChild(el('div', { class: 'mcm-bulk' }, [search, showSel, countWord, tickAll]));
+        root.appendChild(bulkBar);
+      }
       root.appendChild(noMatch);
 
       function listChanged() {
@@ -643,6 +699,8 @@
           const ok = c.matches();
           c.el.hidden = !ok;
           if (ok) shown += 1;
+          // A search that found words inside a folded announcement opens it on them.
+          if (ok && filter.q && c.body.tagName === 'DETAILS') c.body.open = true;
           c.tick.checked = !!picks[c.def.key];
         });
         noMatch.hidden = shown !== 0;
@@ -656,6 +714,7 @@
           : T('pl.more-chat-messages.bulk.tickShown', 'Tick {n}', { n: now.length });
         const n = tickedNow().length;
         bulkBar.hidden = !n;
+        if (pg) { bulkOn.disabled = !n; bulkOff.disabled = !n; }
         bulkWord.textContent = T('pl.more-chat-messages.bulk.ticked', 'Ticked: {n}', { n });
       }
 
@@ -674,18 +733,21 @@
         switches.push(sw);
         def.triggers.forEach((t) => {
           const preview = el('p', { class: 'mcm-trig-say' });
-          const words = el('button', { type: 'button', class: 'secondary mcm-trig-edit' }, [el('span', {}, T('pl.more-chat-messages.trig.words', 'Words'))]);
+          // A link-weight action: twenty-two framed buttons down one screen outweighed the switches.
+          const words = el('button', { type: 'button', class: 'mcm-trig-edit' }, [el('span', {}, T('pl.more-chat-messages.trig.words', 'Words'))]);
           words.setAttribute('aria-label', T('pl.more-chat-messages.trig.wordsFor', 'Change the words of: {what}', { what: t.label }));
           words.addEventListener('click', () => { views.messages.focus(def.key, t.field); show('messages'); if (ROUTE) ROUTE.go('messages'); });
           // One switch per moment. A moment with no switch of its own is the announcement itself, and
           // says so rather than drawing a second switch for the same setting.
           let ctl;
           if (t.sw) {
-            const s2 = toggle(() => sec[t.sw], (v) => { sec[t.sw] = v; touch(); paintPreview(); }, t.label);
+            const s2 = toggle(() => sec[t.sw], (v) => { sec[t.sw] = v; touch(); if (sum) paint(); else paintPreview(); }, t.label);
             switches.push(s2);
             ctl = s2;
           } else {
-            ctl = el('span', { class: 'mcm-tag' }, T('pl.more-chat-messages.trig.withcard', 'With the announcement'));
+            // A short word in the switch's own column, so every line's text starts at the same place.
+            ctl = el('span', { class: 'mcm-always', title: T('pl.more-chat-messages.trig.withcard', 'With the announcement') },
+              T('pl.more-chat-messages.trig.always', 'Always'));
           }
           const line = el('div', { class: 'mcm-trig', 'data-field': t.field }, [ctl,
             el('div', { class: 'mcm-trig-t' }, [el('b', {}, t.label), preview]), words]);
@@ -704,23 +766,34 @@
           paintPreview();
           trigs.appendChild(line);
         });
+        // The tick's hit area is its label, so a phone gets the 44px target and not a 44px grey box.
         card.appendChild(el('div', { class: 'mcm-head' }, [
-          tick, icon(def.icon), el('h3', {}, def.title), badge,
+          pg ? null : el('label', { class: 'mcm-pickbox' }, [tick]), icon(def.icon), el('h3', {}, def.title), pg ? null : badge,
           def.bridge ? el('span', { class: 'mcm-tag' }, T('pl.more-chat-messages.card.needsbridge', 'Needs the bridge')) : null,
           sw,
         ].filter(Boolean)));
-        card.appendChild(el('p', { class: 'mcm-lead' }, def.what));
+        // A token named in the prose is code, the way the line editor shows it.
+        card.appendChild(el('p', { class: 'mcm-lead' }, String(def.what).split(/(\{[a-zA-Z]\w*\})/)
+          .map((s, i) => (i % 2 ? el('code', {}, s) : s)).filter((s) => s !== '')));
         card.appendChild(chips);
-        const bodyEl = el('div', { class: 'mcm-body' }, [trigs]);
+        // On the shared page each announcement folds to one line saying how many of its lines are on;
+        // its line switches are drawn only once it is opened.
+        const sum = pg ? el('summary', { class: 'mcm-sum' }) : null;
+        const bodyEl = pg ? el('details', { class: 'mcm-body dep-group' }, [sum, trigs]) : el('div', { class: 'mcm-body' }, [trigs]);
         card.appendChild(bodyEl);
         function paint() {
           const on = sec.enabled === true;
           card.classList.toggle('on', on);
           badge.className = 'mcm-badge' + (on ? ' on' : '');
           badge.textContent = on ? T('pl.more-chat-messages.card.state.announcing', 'Announcing') : T('pl.more-chat-messages.card.state.silent', 'Silent');
+          if (sum) {
+            const said = def.triggers.filter((t) => !t.sw || sec[t.sw] === true).length;
+            sum.textContent = T('pl.more-chat-messages.trig.summary', '{n} of {total} lines on', { n: on ? said : 0, total: def.triggers.length });
+          }
           // Dimmed, not hidden and never inert: setting the moments up before switching the
-          // announcement on is the ordinary way round.
+          // announcement on is the ordinary way round. The line switches go grey with it.
           bodyEl.classList.toggle('mcm-dim', !on);
+          bodyEl.classList.toggle('is-parent-off', !on);
           switches.forEach((s) => s.paint());
           Array.prototype.forEach.call(trigs.children, (ln) => { if (ln.paintPreview) ln.paintPreview(); });
         }
@@ -749,7 +822,7 @@
           swap(chips, out);
         }
         paint();
-        cards.push({ def, el: card, tick, paint, live, matches });
+        cards.push({ def, el: card, body: bodyEl, tick, paint, live, matches });
         root.appendChild(card);
       });
       listChanged();
@@ -809,6 +882,12 @@
           pill.textContent = on ? T('pl.more-chat-messages.msg.state.on', 'Said')
             : (state[d.key].enabled !== true ? T('pl.more-chat-messages.msg.pill.annoff', 'Announcement off') : T('pl.more-chat-messages.result.skipped', 'Not said'));
           item.classList.toggle('on', on);
+          // One state per line: a line switched on under an announcement that is off goes grey, and
+          // the pill appears only when it says something the switch does not.
+          const parentOff = !!t.sw && state[d.key].enabled !== true;
+          sw.classList.toggle('mcm-dim', parentOff);
+          sw.classList.toggle('is-parent-off', parentOff);
+          pill.hidden = !!pg && (on || !(t.sw ? sec[t.sw] === true : sec.enabled === true));
         }
         const rec = { el: item, paint: paintItem, d, t };
         built.set(k, rec);
@@ -1016,7 +1095,8 @@
       const root = el('div', { class: 'mcm-screen' });
       const master = toggle(() => state.enabled !== false, (v) => { state.enabled = v; touch(); },
         T('pl.more-chat-messages.set.master', 'Announce in chat'));
-      root.appendChild(section('power', T('pl.more-chat-messages.set.master.title', 'Master switch'), null, [
+      // On the shared page the master switch is the one in the page head; a second copy here would be two controls for one setting.
+      if (!pg) root.appendChild(section('power', T('pl.more-chat-messages.set.master.title', 'Master switch'), null, [
         row(T('pl.more-chat-messages.set.master', 'Announce in chat'), master,
           T('pl.more-chat-messages.set.master.hint', 'Off pauses every announcement and keeps what each one is set to.')),
       ]));
@@ -1048,11 +1128,15 @@
       });
       root.appendChild(section('chat', T('pl.more-chat-messages.set.where.title', 'Where each one goes'),
         T('pl.more-chat-messages.card.channel.hint', 'How the line looks in game (its colour). Every player sees it either way.'), [
-          el('div', { class: 'mcm-chanhead' }, [el('span', {}, ''), el('span', {}, T('pl.more-chat-messages.card.channel', 'Chat channel')),
-            el('span', {}, T('pl.more-chat-messages.card.history', 'Keep it in the chat history'))]),
-          chanRows,
+          // "Set all to" sits over the column it sets, and the table keeps to a readable width.
+          el('div', { class: 'mcm-chantable' }, [
+            el('div', { class: 'mcm-chanhead' }, [el('span', {}, ''), el('span', {}, T('pl.more-chat-messages.card.channel', 'Chat channel')),
+              el('span', {}, T('pl.more-chat-messages.card.history', 'Keep it in the chat history'))]),
+            el('div', { class: 'mcm-chanrow mcm-chanall' }, [el('span', { class: 'mcm-chan-t' }, T('pl.more-chat-messages.set.every.short', 'Set all to')),
+              el('div', { class: 'mcm-chan-c mcm-chan-every' }, [every, apply]), el('span', {}, '')]),
+            chanRows,
+          ]),
           el('p', { class: 'mcm-hint' }, T('pl.more-chat-messages.card.history.hint', 'Also shows the line in the admin chat view, Field Console and Discord chat channel.')),
-          el('div', { class: 'mcm-bulk' }, [every, apply]),
         ]));
 
       const kills = state.kills;
@@ -1073,19 +1157,19 @@
     // ── save ─────────────────────────────────────────────────────────────────────────────────────
     // Where a save says what it really did: under the bar rather than in a toast, because a toast is
     // gone before an owner has read which setting did not land.
-    saveBtn.addEventListener('click', async () => {
-      saveBtn.disabled = true;
+    // The shared page's save bar calls this and shows its answer; the old frame's button below does too.
+    async function saveRun() {
       const r = await api('/config', { method: 'POST', body: state });
-      saveBtn.disabled = false;
       while (saveNote.firstChild) saveNote.removeChild(saveNote.firstChild);
+      if (pg) say('save', 'err', null);
       // ⚠ **NOT `state = r.config`.** Every control captured its section when it was built, so
       // replacing the object leaves the inputs writing into the old one while the next save sends
       // the new one. The echo is READ instead, compared against what was sent.
       if (!r || r.ok === false) {
         if (SSA.toast) SSA.toast((r && r.error) || T('pl.more-chat-messages.save.failed.toast', 'Could not save — nothing was changed'), 'error');
-        saveNote.appendChild(note('bad', T('pl.more-chat-messages.save.failed', 'Nothing was saved: {error}. Your changes are still on the screen.',
-          { error: (r && r.error) || T('pl.more-chat-messages.error.noanswer', 'the manager did not answer') })));
-        return;
+        const error = (r && r.error) || T('pl.more-chat-messages.error.noanswer', 'the manager did not answer');
+        if (!pg) saveNote.appendChild(note('bad', T('pl.more-chat-messages.save.failed', 'Nothing was saved: {error}. Your changes are still on the screen.', { error })));
+        return { ok: false, error };
       }
       // ⚠ **A SAVE THAT ANSWERS `ok` AND STORED SOMETHING ELSE IS THE ONE FAILURE NOBODY CAN SEE.**
       const lost = disagreements(state, r.config).concat(Array.isArray(r.dropped) ? r.dropped : []);
@@ -1094,27 +1178,34 @@
         dirty = false;
         dirtyWord.className = 'mcm-dirty';
         dirtyWord.textContent = T('pl.more-chat-messages.save.saved', 'Saved');
-        if (SSA.toast) SSA.toast(T('pl.more-chat-messages.save.saved', 'Saved'));
-        return;
+        if (SSA.toast && !pg) SSA.toast(T('pl.more-chat-messages.save.saved', 'Saved'));
+        return { ok: true };
       }
       if (SSA.toast) SSA.toast((shown.length === 1 ? T('pl.more-chat-messages.save.partial.toast.one', 'Saved, but {n} setting did not land', { n: shown.length }) : T('pl.more-chat-messages.save.partial.toast', 'Saved, but {n} settings did not land', { n: shown.length })), 'error');
-      saveNote.appendChild(note('bad', [
+      const lostNote = [
         el('b', {}, T('pl.more-chat-messages.save.partial', 'These were not stored: ')), el('span', {}, shown.join(', ')), el('span', {}, '. '),
         el('span', {}, T('pl.more-chat-messages.save.partial.why', 'The manager runs an older copy of this plugin. Restart it and set them again.')),
-      ]));
+      ];
+      if (pg) say('save', 'err', lostNote); else saveNote.appendChild(note('bad', lostNote));
+      return { ok: true };
+    }
+    saveBtn.addEventListener('click', async () => {
+      saveBtn.disabled = true;
+      await saveRun();
+      saveBtn.disabled = false;
     });
 
     // Before anything is typed: a control this screen draws that the code behind it has never heard
     // of cannot be saved, and finding that out after a refresh is the worst way to learn it.
     const unsettable = missingFromBackend(loaded.defaults);
     if (unsettable.length) {
-      saveNote.appendChild(note('bad', (unsettable.length === 1
+      (pg ? (n) => say('unsettable', 'err', n) : (n) => saveNote.appendChild(note('bad', n)))((unsettable.length === 1
         ? T('pl.more-chat-messages.unsettable.one',
           'This screen is newer than the running plugin, so {n} setting cannot be saved: {list}. Restart the manager.',
           { n: unsettable.length, list: unsettable.slice(0, 6).join(', ') })
         : T('pl.more-chat-messages.unsettable',
           'This screen is newer than the running plugin, so {n} settings cannot be saved: {list}. Restart the manager.',
-          { n: unsettable.length, list: unsettable.slice(0, 6).join(', ') }))));
+          { n: unsettable.length, list: unsettable.slice(0, 6).join(', ') })));
     }
 
     // ── the live half ────────────────────────────────────────────────────────────────────────────

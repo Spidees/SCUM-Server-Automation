@@ -294,5 +294,10 @@
   "pl.mine-protection.set.forgotten": "Mine mantenute dimenticate.",
   "pl.mine-protection.set.forget": "Dimentica le mine mantenute",
   "pl.mine-protection.card.exempt.sub2": "Questi giocatori non vengono mai puniti, e la pulizia non rimuove mai le loro mine.",
-  "pl.mine-protection.default.orphanMessage": "Le mine rimaste fuori da ogni area bandiera sono state rimosse."
+  "pl.mine-protection.default.orphanMessage": "Le mine rimaste fuori da ogni area bandiera sono state rimosse.",
+  "pl.mine-protection.first.short": "In Impostazioni scegli le mine sorvegliate e attiva le pulizie che vuoi. Bandiere mostra quali mine nessuna bandiera protegge più.",
+  "pl.mine-protection.f.filters": "Filtri",
+  "pl.mine-protection.confirm.removeTitle": "Rimuovi le mine",
+  "pl.mine-protection.act.resetConfirm": "Azzerare gli avvisi di ogni giocatore? La loro prossima infrazione conta come la prima.",
+  "pl.mine-protection.act.recentClearConfirm": "Svuotare l'elenco delle azioni recenti? Gli avvisi già contati restano."
 }

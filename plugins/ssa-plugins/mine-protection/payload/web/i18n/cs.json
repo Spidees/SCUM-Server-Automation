@@ -96,7 +96,7 @@
   "pl.mine-protection.save.notSaved": "NEuloženo — {err}",
   "pl.mine-protection.btn.save": "Uložit konfiguraci",
   "pl.mine-protection.tab.label": "Mine Protection",
-  "pl.mine-protection.live.turnOn": "zapněte „{switch}“ v {where}.",
+  "pl.mine-protection.live.turnOn": "zapni „{switch}“ v {where}.",
   "pl.mine-protection.live.idleTitle": "Nic se nevynucuje. ",
   "pl.mine-protection.live.idleOld": "Tento manager je pro tento plugin příliš starý. Aktualizuj manager.",
   "pl.mine-protection.live.noModule": "tento server běží na starším SSA Bridge bez tohoto modulu.",
@@ -294,5 +294,10 @@
   "pl.mine-protection.set.forgotten": "Zachované miny zapomenuty.",
   "pl.mine-protection.set.forget": "Zapomenout zachované miny",
   "pl.mine-protection.card.exempt.sub2": "Tihle hráči nejsou nikdy trestáni a úklid nikdy neodstraní jejich miny.",
-  "pl.mine-protection.default.orphanMessage": "Miny, které zůstaly mimo oblasti všech vlajek, byly odstraněny."
+  "pl.mine-protection.default.orphanMessage": "Miny, které zůstaly mimo oblasti všech vlajek, byly odstraněny.",
+  "pl.mine-protection.first.short": "V Nastavení vyber hlídané miny a zapni úklidy, které chceš. Vlajky ukazují, které miny už žádná vlajka nechrání.",
+  "pl.mine-protection.f.filters": "Filtry",
+  "pl.mine-protection.confirm.removeTitle": "Odstranit miny",
+  "pl.mine-protection.act.resetConfirm": "Vynulovat počet varování všem hráčům? Jejich další přestupek se počítá jako první.",
+  "pl.mine-protection.act.recentClearConfirm": "Vymazat seznam posledních akcí? Už započítaná varování zůstanou."
 }

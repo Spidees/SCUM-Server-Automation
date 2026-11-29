@@ -115,7 +115,6 @@
   "pl.better-squads.field.channel": "Канал чата",
   "pl.better-squads.field.channel.hint": "Меняет только то, где появляется строка. Получатели — всегда отряд.",
   "pl.better-squads.field.cooldown.hint": "На игрока и на событие. Не даёт перезаходу или перестрелке засыпать всех сообщениями.",
-  "pl.better-squads.field.roster": "Проверка состава (секунды)",
   "pl.better-squads.chk.includeself": "Отправлять и тому игроку, о ком речь",
   "pl.better-squads.chk.quiethours": "Соблюдать тихие часы",
   "pl.better-squads.group.faults": "Сбои и запасные варианты",
@@ -275,11 +274,6 @@
   "pl.better-squads.first.commands.v2": " назовите команды, которые вводят игроки. Затем отправьте тест с экрана ",
   "pl.better-squads.stat.on": "Плагин включён",
   "pl.better-squads.stat.off": "Плагин выключен",
-  "pl.better-squads.stat.alertsof": "{n} из {total}",
-  "pl.better-squads.stat.alerts": "Включённые оповещения",
-  "pl.better-squads.stat.yes": "Вкл",
-  "pl.better-squads.stat.no": "Выкл",
-  "pl.better-squads.stat.commandson": "Команды",
   "pl.better-squads.stat.held": "Задержано",
   "pl.better-squads.note.serveroff.v2": " Любую настройку здесь можно сохранить уже сейчас. Счётчики, отряды и журнал ждут запущенную игру.",
   "pl.better-squads.live.stopped.v2": " {err} На настройки этой страницы это не влияет, они по-прежнему сохраняются.",
@@ -387,5 +381,6 @@
   "pl.better-squads.live.readpositions.hint": "Для расстояния и направления. Нужна карточка Live player data в bridge в {where}.",
   "pl.better-squads.live.readsquads": "Состав отрядов из запущенной игры",
   "pl.better-squads.live.readsquads.hint": "Решает, кто слышит строку. Нужна карточка Live squads в bridge в {where}.",
-  "pl.better-squads.bulk.unmuteticked": "Снять заглушение с отмеченных"
+  "pl.better-squads.bulk.unmuteticked": "Снять заглушение с отмеченных",
+  "pl.better-squads.field.roster.short": "Проверка состава"
 }

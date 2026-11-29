@@ -115,7 +115,6 @@
   "pl.better-squads.field.channel": "채팅 채널",
   "pl.better-squads.field.channel.hint": "메시지가 표시될 위치만 바뀝니다. 받는 사람은 항상 스쿼드입니다.",
   "pl.better-squads.field.cooldown.hint": "플레이어별, 이벤트별. 재접속이나 교전으로 모두에게 스팸이 가는 것을 막습니다.",
-  "pl.better-squads.field.roster": "명단 확인(초)",
   "pl.better-squads.chk.includeself": "해당 플레이어 본인에게도 보내기",
   "pl.better-squads.chk.quiethours": "방해 금지 시간 지키기",
   "pl.better-squads.group.faults": "오류 및 대체 메시지",
@@ -273,11 +272,6 @@
   "pl.better-squads.first.commands.v2": " 화면에서 플레이어가 입력할 명령어 이름을 정하세요. 그다음 여기서 테스트를 보내세요: ",
   "pl.better-squads.stat.on": "플러그인 켜짐",
   "pl.better-squads.stat.off": "플러그인 꺼짐",
-  "pl.better-squads.stat.alertsof": "{total}개 중 {n}개",
-  "pl.better-squads.stat.alerts": "켜진 알림",
-  "pl.better-squads.stat.yes": "켜짐",
-  "pl.better-squads.stat.no": "꺼짐",
-  "pl.better-squads.stat.commandson": "명령어",
   "pl.better-squads.stat.held": "보류됨",
   "pl.better-squads.note.serveroff.v2": " 여기의 모든 설정은 지금 작성할 수 있습니다. 카운터, 스쿼드, 기록은 게임이 실행될 때까지 기다립니다.",
   "pl.better-squads.live.stopped.v2": " {err} 이 페이지의 설정에는 영향이 없으며 계속 저장됩니다.",
@@ -385,5 +379,6 @@
   "pl.better-squads.live.readpositions.hint": "거리와 방향에 쓰입니다. {where}에서 bridge의 Live player data 카드가 필요합니다.",
   "pl.better-squads.live.readsquads": "실행 중인 게임의 스쿼드 구성원",
   "pl.better-squads.live.readsquads.hint": "누가 줄을 받을지 정합니다. {where}에서 bridge의 Live squads 카드가 필요합니다.",
-  "pl.better-squads.bulk.unmuteticked": "체크한 항목 음소거 해제"
+  "pl.better-squads.bulk.unmuteticked": "체크한 항목 음소거 해제",
+  "pl.better-squads.field.roster.short": "명단 확인"
 }

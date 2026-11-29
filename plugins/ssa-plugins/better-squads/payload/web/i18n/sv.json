@@ -115,7 +115,6 @@
   "pl.better-squads.field.channel": "Chattkanal",
   "pl.better-squads.field.channel.hint": "Ändrar bara var raden syns. Mottagarna är alltid squaden.",
   "pl.better-squads.field.cooldown.hint": "Per spelare, per händelse. Hindrar att en omloggning eller en eldstrid spammar alla.",
-  "pl.better-squads.field.roster": "Kontroll av medlemslistan (sekunder)",
   "pl.better-squads.chk.includeself": "Skicka även till spelaren det handlar om",
   "pl.better-squads.chk.quiethours": "Respektera tysta timmar",
   "pl.better-squads.group.faults": "Fel & reservtexter",
@@ -273,11 +272,6 @@
   "pl.better-squads.first.commands.v2": " namnger du kommandona spelarna skriver. Skicka sedan ett test från ",
   "pl.better-squads.stat.on": "Plugin på",
   "pl.better-squads.stat.off": "Plugin av",
-  "pl.better-squads.stat.alertsof": "{n} av {total}",
-  "pl.better-squads.stat.alerts": "Varningar på",
-  "pl.better-squads.stat.yes": "På",
-  "pl.better-squads.stat.no": "Av",
-  "pl.better-squads.stat.commandson": "Kommandon",
   "pl.better-squads.stat.held": "Hölls tillbaka",
   "pl.better-squads.note.serveroff.v2": " Alla inställningar här kan sparas nu. Räknare, squads och loggen väntar på ett spel som körs.",
   "pl.better-squads.live.stopped.v2": " {err} Inställningarna på den här sidan påverkas inte och sparas fortfarande.",
@@ -385,5 +379,6 @@
   "pl.better-squads.live.readpositions.hint": "För avstånd och riktning. Kräver bridgens kort Live player data under {where}.",
   "pl.better-squads.live.readsquads": "Squadmedlemskap från spelet som körs",
   "pl.better-squads.live.readsquads.hint": "Avgör vem som hör en rad. Kräver bridgens kort Live squads under {where}.",
-  "pl.better-squads.bulk.unmuteticked": "Häv tystning för de markerade"
+  "pl.better-squads.bulk.unmuteticked": "Häv tystning för de markerade",
+  "pl.better-squads.field.roster.short": "Kontroll av medlemslistan"
 }

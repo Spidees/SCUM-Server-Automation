@@ -294,5 +294,10 @@
   "pl.mine-protection.set.forgotten": "Zapomniano zachowane miny.",
   "pl.mine-protection.set.forget": "Zapomnij zachowane miny",
   "pl.mine-protection.card.exempt.sub2": "Ci gracze nigdy nie są karani, a czyszczenie nigdy nie usuwa ich min.",
-  "pl.mine-protection.default.orphanMessage": "Usunięto miny pozostawione poza obszarem wszystkich flag."
+  "pl.mine-protection.default.orphanMessage": "Usunięto miny pozostawione poza obszarem wszystkich flag.",
+  "pl.mine-protection.first.short": "W Ustawieniach wybierz pilnowane miny i włącz porządki, których chcesz. Flagi pokazują, których min nie chroni już żadna flaga.",
+  "pl.mine-protection.f.filters": "Filtry",
+  "pl.mine-protection.confirm.removeTitle": "Usuń miny",
+  "pl.mine-protection.act.resetConfirm": "Wyzerować liczbę ostrzeżeń wszystkich graczy? Ich następne wykroczenie liczy się jako pierwsze.",
+  "pl.mine-protection.act.recentClearConfirm": "Wyczyścić listę ostatnich działań? Policzone już ostrzeżenia zostają."
 }

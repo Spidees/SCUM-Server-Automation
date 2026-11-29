@@ -280,5 +280,11 @@
   "pl.more-chat-messages.set.historyFor": "Κράτα στο ιστορικό συνομιλίας: {what}",
   "pl.more-chat-messages.set.every": "Όλες οι ανακοινώσεις σε ένα κανάλι",
   "pl.more-chat-messages.set.every.apply": "Για όλες",
-  "pl.more-chat-messages.set.where.title": "Πού πηγαίνει η καθεμία"
+  "pl.more-chat-messages.set.where.title": "Πού πηγαίνει η καθεμία",
+  "pl.more-chat-messages.live.pausedHead": "Σε παύση: ο διακόπτης στην κορυφή αυτής της σελίδας είναι κλειστός. Δεν λέγεται τίποτα και κάθε επιλογή διατηρείται.",
+  "pl.more-chat-messages.bulk.shownOn": "Ενεργοποίηση όλων των εμφανιζόμενων",
+  "pl.more-chat-messages.bulk.shownOff": "Απενεργοποίηση όλων των εμφανιζόμενων",
+  "pl.more-chat-messages.trig.always": "Πάντα",
+  "pl.more-chat-messages.trig.summary": "{n} από {total} γραμμές ενεργές",
+  "pl.more-chat-messages.set.every.short": "Ορισμός όλων σε"
 }

@@ -886,6 +886,17 @@ const SURFACE = {
     "pickVehicle": 1,
     "pickPlayer": 1,
     "locText": 1,
+    "page": 2,
+    "ui": "object",
+    "ui.section": 1,
+    "ui.row": 1,
+    "ui.switch": 1,
+    "ui.notice": 3,
+    "ui.empty": 2,
+    "ui.depends": 1,
+    "ui.bulkBar": 1,
+    "ui.date": 2,
+    "ui.dateText": 2,
     "imageField": 1,
     "pickOnMap": 1,
     "onlinePlayers": 0,
@@ -1577,6 +1588,7 @@ function ssaImpl(S, P) {
   };
   Object.keys(HOST_OF).forEach((k) => { impl[k] = () => can(HOST_OF[k]); });
   Object.assign(impl, mapImpl(S, P));
+  Object.assign(impl, pageImpl(S, P));
   P.viewSections = (anchor) => viewSections(S, P, anchor);
   P.cardSectionsFor = (kind, m) => cardSectionsFor(S, P, kind, m);
   P.actionsFor = (kind, entity) => {
@@ -2223,6 +2235,275 @@ function imageField(P, o) {
     set: (v) => { input.value = v == null ? '' : String(v); sync(); },
     refresh: sync,
   };
+}
+
+// ── SSA.page and SSA.ui: the panel's one plugin-page skeleton, ported onto the mock page ──
+function pageImpl(S, P) {
+  const R = S.reg.SSA; const T = (k, fb, v) => P.t(k, fb, v);
+  const el = (tag, props, kids) => P.el(tag, props, kids);
+  const toast = (msg) => { R.toasts.push({ plugin: P.active, msg: String(msg), kind: 'err' }); };
+  const kids = (node, list) => {
+    (Array.isArray(list) ? list : (list != null ? [list] : [])).forEach((c) => {
+      if (c == null || c === false) return;
+      node.appendChild(c.nodeType ? c : P.doc.createTextNode(String(c)));
+    });
+    return node;
+  };
+  const actBtn = (a, cls) => el('button', { type: 'button', class: cls || 'secondary', text: String(a.label), onclick: () => { if (a.run) a.run(); } });
+  function uiSwitch(o) {
+    o = o || {};
+    const input = el('input', { type: 'checkbox' });
+    input.checked = !!o.checked;
+    if (o.disabled) input.disabled = true;
+    const lab = el('label', { class: 'switch ssa-sw' + (o.label ? '' : ' is-bare'), title: o.title || null });
+    lab.appendChild(input);
+    if (o.label) lab.appendChild(el('span', { class: 'ssa-sw-l', text: String(o.label) }));
+    else input.setAttribute('aria-label', String(o.title || ''));
+    if (typeof o.onChange === 'function') input.addEventListener('change', () => o.onChange(input.checked, input));
+    return lab;
+  }
+  function uiSection(o) {
+    o = o || {};
+    const s = el('section', { class: 'ssa-sec' });
+    if (o.title || (o.actions && o.actions.length)) {
+      const hd = el('div', { class: 'ssa-sec-hd' });
+      if (o.title) hd.appendChild(el('h3', { class: 'ssa-sec-t', text: String(o.title) }));
+      if (o.actions && o.actions.length) hd.appendChild(kids(el('div', { class: 'ssa-sec-act' }), o.actions));
+      s.appendChild(hd);
+    }
+    if (o.hint) s.appendChild(el('p', { class: 'ssa-sec-hint', text: String(o.hint) }));
+    return kids(s, o.body);
+  }
+  function uiRow(o) {
+    o = o || {};
+    const r = el('div', { class: 'ssa-row' }); const l = el('div', { class: 'ssa-row-l' });
+    const id = o.control && o.control.id;
+    l.appendChild(el(id ? 'label' : 'span', { class: 'ssa-row-t', text: String(o.label == null ? '' : o.label), for: id || null }));
+    if (o.hint) l.appendChild(el('span', { class: 'ssa-row-h', text: String(o.hint) }));
+    r.appendChild(l);
+    const c = kids(el('div', { class: 'ssa-row-c' }), o.control);
+    if (o.unit) c.appendChild(el('span', { class: 'ssa-row-u', text: String(o.unit) }));
+    r.appendChild(c);
+    return r;
+  }
+  const NOTE_ICON = { ok: 'check', warn: 'alert', err: 'alert', info: 'bulb' };
+  const noteKind = (k) => (k === 'bad' || k === 'error' ? 'err' : (NOTE_ICON[k] ? k : 'info'));
+  function uiNotice(kind, content, o) {
+    const k = noteKind(kind);
+    const n = el('div', { class: 'notice ssa-note is-' + k, role: k === 'err' ? 'alert' : 'note' }, [svgIcon(P, NOTE_ICON[k])]);
+    const t = el('span', { class: 'ssa-note-x' });
+    if (o && o.title) t.appendChild(el('b', { text: String(o.title) + ' ' }));
+    n.appendChild(kids(t, content));
+    if (o && o.action && o.action.label) n.appendChild(actBtn(o.action, 'secondary ssa-note-act'));
+    return n;
+  }
+  function uiEmpty(text, o) {
+    const e = el('div', { class: 'empty ssa-empty' }, [svgIcon(P, (o && o.icon) || 'box'), el('p', { text: String(text == null ? '' : text) })]);
+    if (o && o.action && o.action.label) e.appendChild(actBtn(o.action));
+    return e;
+  }
+  function uiDepends(o) {
+    o = o || {};
+    const g = kids(el('div', { class: 'dep-group ssa-dep' }, [el('p', { class: 'dep-note', text: String(o.note || '') })]), o.body);
+    const api = { el: g, set: (on) => { g.classList.toggle('is-parent-off', !on); return api; } };
+    if (o.on !== undefined) api.set(o.on);
+    return api;
+  }
+  function uiBulkBar(o) {
+    o = o || {};
+    const count = el('span', { class: 'ssa-bulk-n', 'aria-live': 'polite' });
+    const bar = el('div', { class: 'ssa-bulk', hidden: '' }, [count]);
+    (o.actions || []).forEach((a) => { if (a && a.label) bar.appendChild(actBtn(a, a.danger ? 'danger' : 'secondary')); });
+    if (typeof o.onClear === 'function') bar.appendChild(actBtn({ label: T('sdk.bulkClear', 'Clear selection'), run: o.onClear }, 'secondary ssa-bulk-x'));
+    return {
+      el: bar,
+      set: (n) => {
+        n = Number(n) || 0;
+        count.textContent = T('sdk.bulkSelected', 'Selected: {n}', { n });
+        if (n > 0) bar.removeAttribute('hidden'); else bar.setAttribute('hidden', '');
+      },
+    };
+  }
+  const toMs = (ts) => {
+    const t = ts instanceof Date ? ts.getTime() : (typeof ts === 'string' && !/^\d+$/.test(ts) ? Date.parse(ts) : Number(ts));
+    if (!isFinite(t) || t <= 0) return NaN;
+    return t < 1e11 ? t * 1000 : t;
+  };
+  function dateText(ts, o) {
+    const t = toMs(ts);
+    if (!isFinite(t)) return '';
+    const d = new Date(t); const lang = S.lang || 'en';
+    try {
+      if (o && o.absolute) return d.toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' });
+      const diff = (t - Date.now()) / 1000; const a = Math.abs(diff);
+      if (a < 7 * 86400) {
+        const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
+        if (a < 45) return rtf.format(0, 'second');
+        if (a < 3600) return rtf.format(Math.round(diff / 60), 'minute');
+        if (a < 86400) return rtf.format(Math.round(diff / 3600), 'hour');
+        return rtf.format(Math.round(diff / 86400), 'day');
+      }
+      const opt = { day: 'numeric', month: 'short' };
+      if (d.getFullYear() !== new Date().getFullYear()) opt.year = 'numeric';
+      return d.toLocaleDateString(lang, opt);
+    } catch (e) { return d.toISOString().slice(0, 16).replace('T', ' '); }
+  }
+  function uiDate(ts, o) {
+    const t = toMs(ts);
+    if (!isFinite(t)) return el('span', { class: 'ssa-date is-none', text: '—' });
+    return el('time', { class: 'ssa-date', datetime: new Date(t).toISOString(), title: dateText(t, { absolute: true }), text: dateText(t, o) });
+  }
+  return {
+    page: (root, o) => pageSkeleton(S, P, { el, T, kids, uiSwitch, uiNotice, toast }, root, o || {}),
+    'ui.section': uiSection, 'ui.row': uiRow, 'ui.switch': uiSwitch, 'ui.notice': uiNotice, 'ui.empty': uiEmpty,
+    'ui.depends': uiDepends, 'ui.bulkBar': uiBulkBar, 'ui.date': uiDate, 'ui.dateText': dateText,
+  };
+}
+
+// The page itself: header switch, tabs, status line, keyed notices, body and the save bar.
+function pageSkeleton(S, P, H, root, o) {
+  const { el, T, kids, uiSwitch, uiNotice, toast } = H;
+  const page = el('div', { class: 'ssa-pg' }); const head = el('div', { class: 'ssa-pg-head' });
+  if (o.intro) head.appendChild(el('p', { class: 'ssa-pg-intro', text: String(o.intro) }));
+  let sw = null; const en = o.enabled && typeof o.enabled.get === 'function' ? o.enabled : null;
+  function paintEnabled() {
+    if (!en) return;
+    const on = !!en.get();
+    const nsw = uiSwitch({ checked: on, label: en.label || T('sdk.pageEnabled', 'Plugin enabled'), onChange: flip });
+    nsw.classList.add('ssa-pg-on');
+    if (sw && sw.parentNode) sw.parentNode.replaceChild(nsw, sw); else head.appendChild(nsw);
+    sw = nsw;
+    page.classList.toggle('is-off', !on);
+  }
+  function flip(v) {
+    const back = (why) => { paintEnabled(); if (why) toast(why); };
+    let r;
+    try { r = en.set(v); } catch (e) { back(ssaApiError(e)); return; }
+    Promise.resolve(r).then((x) => {
+      if (x === false || (x && x.ok === false)) { back(ssaApiError(x && (x.error || x))); return; }
+      paintEnabled();
+    }, (e) => back(ssaApiError(e)));
+  }
+  const stat = el('div', { class: 'ssa-pg-stat scroll-strip', hidden: '' });
+  const notes = el('div', { class: 'ssa-pg-notes' }); const noteMap = {};
+  const tabs = Array.isArray(o.tabs) ? o.tabs.filter((t) => t && t.id != null) : [];
+  let active = o.active != null ? String(o.active) : (tabs[0] ? String(tabs[0].id) : '');
+  const tabsEl = tabs.length > 1 ? el('nav', { class: 'ssa-pg-tabs scroll-strip', 'aria-label': T('sdk.pageTabs', 'Screens of this plugin') }) : null;
+  const body = el('div', { class: 'ssa-pg-body' });
+  let foot = null, state = null, saveBtn = null, discardBtn = null, dirty = false, result = '', resultKind = '', timer = null;
+  function paintTabs() {
+    if (!tabsEl) return;
+    tabsEl.textContent = '';
+    tabs.forEach((t) => {
+      const on = String(t.id) === active;
+      const href = typeof o.href === 'function' ? o.href(t.id) : null;
+      const b = el(href ? 'a' : 'button', { class: 'ssa-pg-tab' + (on ? ' active' : ''), href: href || null, type: href ? null : 'button', 'aria-current': on ? 'page' : null, 'data-tab': String(t.id) });
+      if (t.icon) b.appendChild(svgIcon(P, String(t.icon).replace(/^#?i-/, '')));
+      b.appendChild(el('span', { text: String(t.label == null ? t.id : t.label) }));
+      if (t.count != null && t.count !== '') b.appendChild(el('span', { class: 'ssa-pg-tab-n', text: String(t.count) }));
+      b.addEventListener('click', (e) => {
+        if (href && e && (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1)) return;
+        if (e && e.preventDefault) e.preventDefault();
+        if (String(t.id) === active) return;
+        setTab(t.id);
+        if (typeof o.onTab === 'function') o.onTab(t.id);
+      });
+      tabsEl.appendChild(b);
+    });
+  }
+  const readOnly = () => { const t = tabs.filter((x) => String(x.id) === active)[0]; return !!(t && t.readOnly); };
+  function paintFoot() {
+    if (!foot) return;
+    const show = dirty || (!!result && !readOnly());
+    if (show) foot.removeAttribute('hidden'); else foot.setAttribute('hidden', '');
+    foot.classList.toggle('is-shown', show);
+    page.classList.toggle('is-dirty', dirty);
+    page.classList.toggle('has-foot', show);
+    state.textContent = dirty ? T('set.unsaved', 'Unsaved changes') : (result || T('set.noChanges', 'No changes'));
+    state.classList.toggle('is-saved', !dirty && resultKind === 'ok');
+    state.classList.toggle('is-error', resultKind === 'err');
+    saveBtn.disabled = !dirty;
+    if (discardBtn) discardBtn.disabled = !dirty;
+  }
+  if (o.save && typeof o.save.run === 'function') {
+    state = el('span', { class: 'set-foot-state', role: 'status' });
+    saveBtn = el('button', { type: 'button', class: 'set-save', text: o.save.label || T('common.save', 'Save') });
+    foot = el('div', { class: 'set-foot ssa-pg-foot', hidden: '' }, [state]);
+    if (typeof o.save.discard === 'function') {
+      discardBtn = el('button', { type: 'button', class: 'secondary set-discard', text: T('set.discard', 'Discard') });
+      discardBtn.addEventListener('click', () => {
+        if (!dirty) return;
+        const labels = { title: T('set.discard', 'Discard'), cancel: T('dlg.cancel', 'Cancel'), ok: T('set.discard', 'Discard') };
+        openConfirm(S, P, T('set.discardAsk', 'Throw away the changes on this screen?'), {}, 'ssa', labels).then((yes) => {
+          if (!yes) return;
+          try { o.save.discard(); } catch (e) { P.console.error(e); }
+          dirty = false; result = ''; resultKind = ''; paintFoot();
+        });
+      });
+      foot.appendChild(discardBtn);
+    }
+    foot.appendChild(saveBtn);
+    saveBtn.addEventListener('click', () => { api.save(); });
+  }
+  function setTab(id) { active = String(id); paintTabs(); paintFoot(); }
+  kids(page, [head, tabsEl, stat, notes, body, foot]);
+  root.appendChild(page);
+  paintEnabled(); paintTabs(); paintFoot();
+  const api = {
+    el: page, head, body,
+    tab: (id) => { if (id != null && String(id) !== active) setTab(id); return active; },
+    status: (items) => {
+      const next = el('div');
+      (Array.isArray(items) ? items : []).forEach((it) => {
+        if (!it || it.label == null) return;
+        const p = el('span', { class: 'ssa-pg-pill' + (it.tone ? ' is-' + it.tone : ''), title: it.title || null });
+        if (it.value != null && it.value !== '') p.appendChild(el('b', { text: String(it.value) }));
+        p.appendChild(el('span', { text: String(it.label) }));
+        next.appendChild(p);
+      });
+      if (next.innerHTML === stat.innerHTML) return;
+      stat.textContent = '';
+      while (next.firstChild) stat.appendChild(next.firstChild);
+      if (stat.childNodes.length) stat.removeAttribute('hidden'); else stat.setAttribute('hidden', '');
+    },
+    notice: (key, kind, content, no) => {
+      const k = String(key); const had = noteMap[k];
+      if (content == null || content === '') { if (had && had.parentNode) had.parentNode.removeChild(had); delete noteMap[k]; return null; }
+      const n = uiNotice(kind, content, no);
+      n.setAttribute('data-key', k);
+      if (had && !(no && no.action) && had.outerHTML === n.outerHTML) return had;
+      if (had && had.parentNode) had.parentNode.replaceChild(n, had); else notes.appendChild(n);
+      noteMap[k] = n;
+      return n;
+    },
+    dirty: (on) => {
+      if (on === undefined) return dirty;
+      dirty = !!on;
+      if (dirty) { result = ''; resultKind = ''; }
+      paintFoot();
+      return dirty;
+    },
+    refreshEnabled: paintEnabled,
+    save: () => {
+      if (!saveBtn) return Promise.resolve(false);
+      saveBtn.disabled = true; state.textContent = T('common.saving', 'Saving…');
+      const fail = (why) => {
+        dirty = true; result = T('sdk.notSaved', 'Not saved: {why}', { why }); resultKind = 'err';
+        paintFoot(); state.textContent = result;
+        return false;
+      };
+      let r;
+      try { r = o.save.run(); } catch (e) { return Promise.resolve(fail(ssaApiError(e))); }
+      return Promise.resolve(r).then((x) => {
+        if (x === false || (x && x.ok === false)) return fail(ssaApiError(x && (x.error || x)));
+        dirty = false; result = T('sdk.saved', 'Saved'); resultKind = 'ok'; paintFoot();
+        P.win.clearTimeout(timer);
+        timer = P.win.setTimeout(() => { if (!dirty) { result = ''; resultKind = ''; paintFoot(); } }, 4000);
+        return true;
+      }, (e) => fail(ssaApiError(e)));
+    },
+  };
+  return api;
 }
 
 module.exports = { createMockSDK, reply, SURFACE };

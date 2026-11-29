@@ -280,5 +280,11 @@
   "pl.more-chat-messages.set.historyFor": "{what} im Chatverlauf behalten",
   "pl.more-chat-messages.set.every": "Jede Ansage auf einem Kanal",
   "pl.more-chat-messages.set.every.apply": "Für alle verwenden",
-  "pl.more-chat-messages.set.where.title": "Wohin jede geht"
+  "pl.more-chat-messages.set.where.title": "Wohin jede geht",
+  "pl.more-chat-messages.live.pausedHead": "Pausiert: Der Schalter oben auf dieser Seite ist aus. Es wird nichts gesagt, und jede Auswahl bleibt erhalten.",
+  "pl.more-chat-messages.bulk.shownOn": "Alle angezeigten einschalten",
+  "pl.more-chat-messages.bulk.shownOff": "Alle angezeigten ausschalten",
+  "pl.more-chat-messages.trig.always": "Immer",
+  "pl.more-chat-messages.trig.summary": "{n} von {total} Zeilen an",
+  "pl.more-chat-messages.set.every.short": "Alle setzen auf"
 }

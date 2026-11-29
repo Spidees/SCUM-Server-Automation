@@ -294,5 +294,10 @@
   "pl.mine-protection.set.forgotten": "유지한 지뢰를 잊었습니다.",
   "pl.mine-protection.set.forget": "유지한 지뢰 잊기",
   "pl.mine-protection.card.exempt.sub2": "이 플레이어들은 처벌받지 않으며, 자동 정리가 이들의 지뢰를 제거하지 않습니다.",
-  "pl.mine-protection.default.orphanMessage": "모든 깃발 구역 밖에 남은 지뢰가 제거되었습니다."
+  "pl.mine-protection.default.orphanMessage": "모든 깃발 구역 밖에 남은 지뢰가 제거되었습니다.",
+  "pl.mine-protection.first.short": "설정에서 감시할 지뢰를 고르고 원하는 정리를 켜세요. 깃발 화면은 더 이상 어떤 깃발도 보호하지 않는 지뢰를 보여 줍니다.",
+  "pl.mine-protection.f.filters": "필터",
+  "pl.mine-protection.confirm.removeTitle": "지뢰 제거",
+  "pl.mine-protection.act.resetConfirm": "모든 플레이어의 경고 횟수를 초기화할까요? 다음 위반이 첫 번째로 계산됩니다.",
+  "pl.mine-protection.act.recentClearConfirm": "최근 작업 목록을 지울까요? 이미 집계된 경고는 남습니다."
 }

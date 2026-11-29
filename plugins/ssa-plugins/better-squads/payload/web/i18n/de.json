@@ -115,7 +115,6 @@
   "pl.better-squads.field.channel": "Chat-Kanal",
   "pl.better-squads.field.channel.hint": "Ändert nur, wo die Zeile erscheint. Empfänger ist immer das Squad.",
   "pl.better-squads.field.cooldown.hint": "Pro Spieler, pro Ereignis. Verhindert, dass ein Relog oder ein Feuergefecht alle zuspammt.",
-  "pl.better-squads.field.roster": "Listenprüfung (Sekunden)",
   "pl.better-squads.chk.includeself": "Auch an den Spieler schicken, um den es geht",
   "pl.better-squads.chk.quiethours": "Ruhezeiten beachten",
   "pl.better-squads.group.faults": "Fehler & Rückfallzeilen",
@@ -273,11 +272,6 @@
   "pl.better-squads.first.commands.v2": " benennst du die Befehle, die Spieler tippen. Dann schick einen Test aus dem Bereich ",
   "pl.better-squads.stat.on": "Plugin an",
   "pl.better-squads.stat.off": "Plugin aus",
-  "pl.better-squads.stat.alertsof": "{n} von {total}",
-  "pl.better-squads.stat.alerts": "Meldungen an",
-  "pl.better-squads.stat.yes": "An",
-  "pl.better-squads.stat.no": "Aus",
-  "pl.better-squads.stat.commandson": "Befehle",
   "pl.better-squads.stat.held": "Zurückgehalten",
   "pl.better-squads.note.serveroff.v2": " Jede Einstellung hier lässt sich schon jetzt schreiben. Zähler, Squads und Protokoll warten auf ein laufendes Spiel.",
   "pl.better-squads.live.stopped.v2": " {err} Die Einstellungen auf dieser Seite sind davon unberührt und werden weiter gespeichert.",
@@ -385,5 +379,6 @@
   "pl.better-squads.live.readpositions.hint": "Für Entfernung und Richtung. Braucht die Bridge-Karte Live player data unter {where}.",
   "pl.better-squads.live.readsquads": "Squad-Zugehörigkeit aus dem laufenden Spiel",
   "pl.better-squads.live.readsquads.hint": "Entscheidet, wer eine Zeile hört. Braucht die Bridge-Karte Live squads unter {where}.",
-  "pl.better-squads.bulk.unmuteticked": "Stummschaltung der Angehakten aufheben"
+  "pl.better-squads.bulk.unmuteticked": "Stummschaltung der Angehakten aufheben",
+  "pl.better-squads.field.roster.short": "Listenprüfung"
 }

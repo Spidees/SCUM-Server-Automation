@@ -280,5 +280,11 @@
   "pl.more-chat-messages.set.historyFor": "把 {what} 保留在聊天记录中",
   "pl.more-chat-messages.set.every": "所有播报使用同一频道",
   "pl.more-chat-messages.set.every.apply": "全部应用",
-  "pl.more-chat-messages.set.where.title": "各项发往何处"
+  "pl.more-chat-messages.set.where.title": "各项发往何处",
+  "pl.more-chat-messages.live.pausedHead": "已暂停：本页顶部的开关已关闭。不会播报任何内容，所有选择都会保留。",
+  "pl.more-chat-messages.bulk.shownOn": "全部开启（当前显示）",
+  "pl.more-chat-messages.bulk.shownOff": "全部关闭（当前显示）",
+  "pl.more-chat-messages.trig.always": "始终",
+  "pl.more-chat-messages.trig.summary": "已开启 {n}/{total} 行",
+  "pl.more-chat-messages.set.every.short": "全部设为"
 }

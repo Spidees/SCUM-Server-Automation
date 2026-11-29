@@ -5914,6 +5914,31 @@ export interface SSAMap {
   client(): SSAMap;
 }
 
+/** A button the page draws for you: a label and what it runs. */
+export interface SSAPageAction {
+  label: string;
+  run(): void;
+}
+/** What `SSA.page()` hands back. */
+export interface SSAPage {
+  el: HTMLElement;
+  head: HTMLElement;
+  /** Where your tab draws itself. */
+  body: HTMLElement;
+  /** Switch to a tab without calling `onTab`. */
+  tab(id?: string): string;
+  /** One line of short readings, `tone` colours the value. Repeating the same items redraws nothing. */
+  status(items: Array<{ label: string; value: string | number; tone?: 'ok' | 'bad' | 'warn' | 'off'; title?: string }>): void;
+  /** One notice per key above the body; `null` removes it. */
+  notice(key: string, kind: 'ok' | 'warn' | 'err' | 'info', content: string | HTMLElement | null, opts?: { title?: string; action?: SSAPageAction }): void;
+  /** Mark the page as holding unsaved changes; the save bar shows while it does. */
+  dirty(on?: boolean): boolean;
+  /** Re-read `enabled.get()` into the switch. */
+  refreshEnabled(): void;
+  /** Run `save.run()` as the bar's button does. */
+  save(): Promise<boolean>;
+}
+
 export interface SSA {
   /** The frontend SDK contract, `1`. New calls arrive without raising it: feature-detect with `typeof SSA.x === 'function'` or the `can*()` flags.
    * @since 4.0.2
@@ -6010,12 +6035,73 @@ export interface SSA {
     defaults?: Record<string, string>;
     languages?: { code: string; name: string }[];
     serverLang?: string;
+    /** Fold the editor to one row (label, current text, own or built-in) that opens it. Newer managers ignore nothing; older ones draw the full editor. */
+    compact?: boolean;
+    /** Compact only: start open. */
+    open?: boolean;
+    /** Compact only: a node drawn before the row's summary, such as the message's own switch. */
+    lead?: HTMLElement;
+    /** Offer the tokens in one "Insert placeholder" picker in the foot instead of the "Insert a value" fold. Defaults to `compact`. */
+    tokenPicker?: boolean;
   }): {
     el: HTMLElement;
     get(): { value: string; i18n: Record<string, string> };
     set(value: string, i18n?: Record<string, string>): void;
     setDefaults(map: Record<string, string>): void;
     setTokens(list: { token: string; label?: string; title?: string; kind?: string }[], note?: string): void;
+    /** Compact editors: open (or, with false, close) the editor under its row. Absent on older managers. */
+    open?(on?: boolean): void;
+  };
+  /**
+   * The plugin page skeleton: the intro line and ONE on/off switch, a tab strip (only with more than one
+   * tab), one status line of short readings, one notice slot, the body and the settings screens' own save
+   * bar, shown only when there is something to save and never on a read-only tab. Draw your tab into
+   * `page.body`. The panel's workspace bar already names the plugin: do not draw a title of your own.
+   * Newer managers only: test `if (SSA.page)` and keep your own frame otherwise.
+   * @since the release after 7.0.0
+   */
+  page?(root: HTMLElement, opts: {
+    intro?: string | HTMLElement;
+    /** The plugin's master switch. `set` saves it at once; a `false` or `{ ok: false, error }` answer puts it back. */
+    enabled?: { get(): boolean; set(on: boolean): any; label?: string };
+    tabs?: Array<{ id: string; label: string; icon?: string; count?: number | string; readOnly?: boolean }>;
+    active?: string;
+    onTab?(id: string): void;
+    /** A link per tab instead of a button, for a plugin that routes by URL. */
+    href?(id: string): string;
+    /** One save for the whole page. `run` resolves `false` or `{ ok: false, error }` to report a refusal. */
+    save?: { run(): any; discard?(): void; label?: string };
+  }): SSAPage;
+  /** The pieces a plugin tab is built from, in the panel's own look. Newer managers only: test `if (SSA.ui)`.
+   * @since the release after 7.0.0
+   */
+  ui?: {
+    /** @since the release after 7.0.0 */
+    section(opts: { title?: string; hint?: string; actions?: Array<HTMLElement | SSAPageAction>; body?: any }): HTMLElement;
+    /** @since the release after 7.0.0 */
+    row(opts: { label: string; hint?: string; control?: any; unit?: string }): HTMLElement;
+    /** The panel's one switch, with an optional label and no On/Off word.
+     * @since the release after 7.0.0
+     */
+    switch(opts: { checked?: boolean; disabled?: boolean; label?: string; title?: string; onChange?(checked: boolean, input: HTMLInputElement): void }): HTMLElement;
+    /** @since the release after 7.0.0 */
+    notice(kind: 'ok' | 'warn' | 'err' | 'info', content: string | HTMLElement, opts?: { title?: string; action?: SSAPageAction }): HTMLElement;
+    /** @since the release after 7.0.0 */
+    empty(text: string, opts?: { icon?: string; action?: SSAPageAction }): HTMLElement;
+    /** Settings that only matter while a parent is on: dimmed, with one note, while it is off.
+     * @since the release after 7.0.0
+     */
+    depends(opts: { note?: string; body?: any; on?: boolean }): { el: HTMLElement; set(parentOn: boolean): void };
+    /** A selection bar for a list: hidden at 0, "Selected: n" and the actions otherwise.
+     * @since the release after 7.0.0
+     */
+    bulkBar(opts: { actions: Array<SSAPageAction & { danger?: boolean }>; onClear?(): void }): { el: HTMLElement; set(n: number): void };
+    /** A time as the panel writes it: relative within a week, a short date otherwise, the full time on hover.
+     * @since the release after 7.0.0
+     */
+    date(ts: number | string | Date | null, opts?: { absolute?: boolean }): HTMLElement;
+    /** @since the release after 7.0.0 */
+    dateText(ts: number | string | Date | null, opts?: { absolute?: boolean }): string;
   };
   /**
    * The panel's picture control, for EVERY config value that is the address of a picture: a URL box,

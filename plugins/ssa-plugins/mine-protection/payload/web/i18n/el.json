@@ -294,5 +294,10 @@
   "pl.mine-protection.set.forgotten": "Οι νάρκες που διατηρούνταν ξεχάστηκαν.",
   "pl.mine-protection.set.forget": "Ξέχασε τις νάρκες που διατηρούνται",
   "pl.mine-protection.card.exempt.sub2": "Αυτοί οι παίκτες δεν τιμωρούνται ποτέ, και ο καθαρισμός δεν αφαιρεί ποτέ τις νάρκες τους.",
-  "pl.mine-protection.default.orphanMessage": "Οι νάρκες που έμειναν έξω από κάθε περιοχή σημαίας αφαιρέθηκαν."
+  "pl.mine-protection.default.orphanMessage": "Οι νάρκες που έμειναν έξω από κάθε περιοχή σημαίας αφαιρέθηκαν.",
+  "pl.mine-protection.first.short": "Στις Ρυθμίσεις διάλεξε τις νάρκες που παρακολουθούνται και ενεργοποίησε τους καθαρισμούς που θέλεις. Οι Σημαίες δείχνουν ποιες νάρκες δεν προστατεύει πια καμία σημαία.",
+  "pl.mine-protection.f.filters": "Φίλτρα",
+  "pl.mine-protection.confirm.removeTitle": "Αφαίρεση ναρκών",
+  "pl.mine-protection.act.resetConfirm": "Μηδενισμός των προειδοποιήσεων κάθε παίκτη; Η επόμενη παράβασή τους μετράει ως πρώτη.",
+  "pl.mine-protection.act.recentClearConfirm": "Εκκαθάριση της λίστας πρόσφατων ενεργειών; Οι προειδοποιήσεις που μετρήθηκαν μένουν."
 }

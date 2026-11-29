@@ -115,7 +115,6 @@
   "pl.better-squads.field.channel": "Canal de chat",
   "pl.better-squads.field.channel.hint": "Ne change que l'endroit où la ligne apparaît. Les destinataires sont toujours l'escouade.",
   "pl.better-squads.field.cooldown.hint": "Par joueur et par événement. Évite qu'une reconnexion ou une fusillade ne spamme tout le monde.",
-  "pl.better-squads.field.roster": "Vérification des membres (secondes)",
   "pl.better-squads.chk.includeself": "Envoyer aussi au joueur dont il est question",
   "pl.better-squads.chk.quiethours": "Respecter les heures de silence",
   "pl.better-squads.group.faults": "Échecs et replis",
@@ -273,11 +272,6 @@
   "pl.better-squads.first.commands.v2": " nommez les commandes que les joueurs tapent. Puis envoyez un test depuis ",
   "pl.better-squads.stat.on": "Plugin activé",
   "pl.better-squads.stat.off": "Plugin désactivé",
-  "pl.better-squads.stat.alertsof": "{n} sur {total}",
-  "pl.better-squads.stat.alerts": "Alertes actives",
-  "pl.better-squads.stat.yes": "Activé",
-  "pl.better-squads.stat.no": "Désactivé",
-  "pl.better-squads.stat.commandson": "Commandes",
   "pl.better-squads.stat.held": "Retenus",
   "pl.better-squads.note.serveroff.v2": " Tous les réglages d'ici peuvent déjà être écrits. Compteurs, escouades et journal attendent un jeu en cours.",
   "pl.better-squads.live.stopped.v2": " {err} Les réglages de cette page ne sont pas affectés et s'enregistrent toujours.",
@@ -385,5 +379,6 @@
   "pl.better-squads.live.readpositions.hint": "Pour la distance et la direction. Nécessite la carte Live player data du bridge dans {where}.",
   "pl.better-squads.live.readsquads": "Composition des escouades depuis le jeu en cours",
   "pl.better-squads.live.readsquads.hint": "Décide qui reçoit une ligne. Nécessite la carte Live squads du bridge dans {where}.",
-  "pl.better-squads.bulk.unmuteticked": "Rétablir les cochés"
+  "pl.better-squads.bulk.unmuteticked": "Rétablir les cochés",
+  "pl.better-squads.field.roster.short": "Vérification des membres"
 }

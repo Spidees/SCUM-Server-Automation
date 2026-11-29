@@ -115,7 +115,6 @@
   "pl.better-squads.field.channel": "Canal de chat",
   "pl.better-squads.field.channel.hint": "Só muda onde a linha aparece. Os destinatários são sempre o esquadrão.",
   "pl.better-squads.field.cooldown.hint": "Por jogador e por evento. Evita que uma reconexão ou um tiroteio encham todo mundo de mensagens.",
-  "pl.better-squads.field.roster": "Verificação da lista (segundos)",
   "pl.better-squads.chk.includeself": "Enviar também ao jogador sobre quem é",
   "pl.better-squads.chk.quiethours": "Respeitar o horário de silêncio",
   "pl.better-squads.group.faults": "Falhas e alternativas",
@@ -273,11 +272,6 @@
   "pl.better-squads.first.commands.v2": " dê nome aos comandos que os jogadores digitam. Depois envie um teste em ",
   "pl.better-squads.stat.on": "Plugin ligado",
   "pl.better-squads.stat.off": "Plugin desligado",
-  "pl.better-squads.stat.alertsof": "{n} de {total}",
-  "pl.better-squads.stat.alerts": "Alertas ligados",
-  "pl.better-squads.stat.yes": "Ligado",
-  "pl.better-squads.stat.no": "Desligado",
-  "pl.better-squads.stat.commandson": "Comandos",
   "pl.better-squads.stat.held": "Retidos",
   "pl.better-squads.note.serveroff.v2": " Todas as configurações daqui podem ser salvas já. Contadores, esquadrões e o log esperam o jogo rodar.",
   "pl.better-squads.live.stopped.v2": " {err} As configurações desta página não são afetadas e continuam salvando.",
@@ -385,5 +379,6 @@
   "pl.better-squads.live.readpositions.hint": "Para distância e direção. Precisa do cartão Live player data do bridge em {where}.",
   "pl.better-squads.live.readsquads": "Composição dos esquadrões do jogo em execução",
   "pl.better-squads.live.readsquads.hint": "Decide quem ouve uma linha. Precisa do cartão Live squads do bridge em {where}.",
-  "pl.better-squads.bulk.unmuteticked": "Remover silêncio dos marcados"
+  "pl.better-squads.bulk.unmuteticked": "Remover silêncio dos marcados",
+  "pl.better-squads.field.roster.short": "Verificação da lista"
 }

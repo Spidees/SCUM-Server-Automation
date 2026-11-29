@@ -282,5 +282,11 @@
   "pl.more-chat-messages.set.historyFor": "Čuvaj u povijesti chata: {what}",
   "pl.more-chat-messages.set.every": "Svaka objava na jednom kanalu",
   "pl.more-chat-messages.set.every.apply": "Primijeni na sve",
-  "pl.more-chat-messages.set.where.title": "Kamo koja ide"
+  "pl.more-chat-messages.set.where.title": "Kamo koja ide",
+  "pl.more-chat-messages.live.pausedHead": "Pauzirano: prekidač na vrhu ove stranice je isključen. Ništa se ne objavljuje i svaki izbor ostaje.",
+  "pl.more-chat-messages.bulk.shownOn": "Uključi sve prikazane",
+  "pl.more-chat-messages.bulk.shownOff": "Isključi sve prikazane",
+  "pl.more-chat-messages.trig.always": "Uvijek",
+  "pl.more-chat-messages.trig.summary": "Uključeno redaka: {n} od {total}",
+  "pl.more-chat-messages.set.every.short": "Postavi sve na"
 }

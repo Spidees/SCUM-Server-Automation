@@ -115,7 +115,6 @@
   "pl.better-squads.field.channel": "Sohbet kanalı",
   "pl.better-squads.field.channel.hint": "Yalnızca satırın nerede göründüğünü değiştirir. Alıcılar her zaman ekiptir.",
   "pl.better-squads.field.cooldown.hint": "Oyuncu ve olay başına. Bir yeniden girişin ya da bir çatışmanın herkesi boğmasını önler.",
-  "pl.better-squads.field.roster": "Kadro denetimi (saniye)",
   "pl.better-squads.chk.includeself": "Hakkında olan oyuncuya da gönder",
   "pl.better-squads.chk.quiethours": "Sessiz saatlere uy",
   "pl.better-squads.group.faults": "Hatalar ve yedek yanıtlar",
@@ -273,11 +272,6 @@
   "pl.better-squads.first.commands.v2": " ekranında oyuncuların yazacağı komutlara ad ver. Son olarak bir testi şuradan gönder: ",
   "pl.better-squads.stat.on": "Eklenti açık",
   "pl.better-squads.stat.off": "Eklenti kapalı",
-  "pl.better-squads.stat.alertsof": "{n} / {total}",
-  "pl.better-squads.stat.alerts": "Açık uyarılar",
-  "pl.better-squads.stat.yes": "Açık",
-  "pl.better-squads.stat.no": "Kapalı",
-  "pl.better-squads.stat.commandson": "Komutlar",
   "pl.better-squads.stat.held": "Bekletildi",
   "pl.better-squads.note.serveroff.v2": " Buradaki her ayar şimdiden yazılabilir. Sayaçlar, ekipler ve günlük çalışan bir oyunu bekler.",
   "pl.better-squads.live.stopped.v2": " {err} Bu sayfadaki ayarlar etkilenmez ve kaydedilmeye devam eder.",
@@ -385,5 +379,6 @@
   "pl.better-squads.live.readpositions.hint": "Mesafe ve yön için. {where} içinde bridge'in Live player data kartı gerekir.",
   "pl.better-squads.live.readsquads": "Ekip üyeliği çalışan oyundan",
   "pl.better-squads.live.readsquads.hint": "Bir satırı kimin duyacağını belirler. {where} içinde bridge'in Live squads kartı gerekir.",
-  "pl.better-squads.bulk.unmuteticked": "İşaretlilerin susturmasını kaldır"
+  "pl.better-squads.bulk.unmuteticked": "İşaretlilerin susturmasını kaldır",
+  "pl.better-squads.field.roster.short": "Kadro denetimi"
 }

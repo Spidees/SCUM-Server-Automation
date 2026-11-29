@@ -294,5 +294,10 @@
   "pl.mine-protection.set.forgotten": "Megtartott aknák elfelejtve.",
   "pl.mine-protection.set.forget": "Megtartott aknák elfelejtése",
   "pl.mine-protection.card.exempt.sub2": "Ezeket a játékosokat soha nem bünteti meg, és a takarítás soha nem távolítja el az aknáikat.",
-  "pl.mine-protection.default.orphanMessage": "A zászlóterületeken kívül maradt aknák el lettek távolítva."
+  "pl.mine-protection.default.orphanMessage": "A zászlóterületeken kívül maradt aknák el lettek távolítva.",
+  "pl.mine-protection.first.short": "A Beállításokban válaszd ki a figyelt aknákat, és kapcsold be a kívánt takarításokat. A Zászlók megmutatja, mely aknákat nem véd már zászló.",
+  "pl.mine-protection.f.filters": "Szűrők",
+  "pl.mine-protection.confirm.removeTitle": "Aknák eltávolítása",
+  "pl.mine-protection.act.resetConfirm": "Minden játékos figyelmeztetéseit nullázod? A következő szabálysértésük számít elsőnek.",
+  "pl.mine-protection.act.recentClearConfirm": "Törlöd a legutóbbi műveletek listáját? A már számolt figyelmeztetések megmaradnak."
 }
