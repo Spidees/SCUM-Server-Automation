@@ -429,7 +429,7 @@
   --hov-fg: var(--amber-hi);
   --hov-line: transparent;
   background: none; border: 0; padding: 0 0.2rem;
-  color: var(--amber-hi); font: inherit; font-size: 0.82rem;
+  color: var(--amber); font: inherit; font-size: 0.82rem;
   text-decoration: underline; text-underline-offset: 0.2em;
   cursor: pointer;
 }
