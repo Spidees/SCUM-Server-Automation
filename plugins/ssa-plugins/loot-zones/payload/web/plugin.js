@@ -6016,12 +6016,12 @@
   /* A rule or warning in the reader's language from its key and parameters; an older backend's English otherwise. */
   // One literal call per key, so every key and its English are readable where they are asked for.
   var RULE_T = {
-    no_fixed_sentries: function (v) { return T('pl.loot-zones.rule.no_fixed_sentries', '"{sentriesOut}" names the fixed map sentries, and no sentry post stands in this area. Switch it off for this place.', v); },
-    no_deployed_sentries: function (v) { return T('pl.loot-zones.rule.no_deployed_sentries', '"{sentriesOut}" names deployed sentries, and nothing in this area brings them: no sentry post and no abandoned bunker. Switch it off for this place.', v); },
-    'npc_sentries.posts': function (v) { return T('pl.loot-zones.rule.npc_sentries.posts', 'NPC guards never stand with sentries, and this area holds sentry posts ({n}). Switch on "{sentriesOut}", or choose guards that are not NPCs.', v); },
-    'npc_sentries.bunker': function (v) { return T('pl.loot-zones.rule.npc_sentries.bunker', 'NPC guards never stand with sentries, and this area holds an abandoned bunker whose alarm brings deployed sentries. Switch on "{sentriesOut}", or choose guards that are not NPCs.', v); },
-    'zombies_out.guards': function (v) { return T('pl.loot-zones.rule.zombies_out.guards', '"{zombiesOut}" goes only with NPC guards, and this zone sends other guards (Razors, zombies, animals). Switch it off, or make the guards NPCs.', v); },
-    'zombies_out.none': function (v) { return T('pl.loot-zones.rule.zombies_out.none', '"{zombiesOut}" goes only with NPC guards, with the place\'s own sentries standing, or as clean PvP (sentries kept out and no guards). Here none of the three holds.', v); },
+    no_fixed_sentries: function (v) { return T('pl.loot-zones.rule.no_fixed_sentries', '"{sentriesOut}" names the fixed map sentries, and no sentry post stands in this area. Switch it off here.', v); },
+    no_deployed_sentries: function (v) { return T('pl.loot-zones.rule.no_deployed_sentries', '"{sentriesOut}" names deployed sentries, but no sentry post or abandoned bunker here brings them. Switch it off.', v); },
+    'npc_sentries.posts': function (v) { return T('pl.loot-zones.rule.npc_sentries.posts', 'NPC guards rule out sentries. This area holds sentry posts ({n}). Switch on "{sentriesOut}" or pick non-NPC guards.', v); },
+    'npc_sentries.bunker': function (v) { return T('pl.loot-zones.rule.npc_sentries.bunker', 'NPC guards rule out sentries. This area\'s abandoned bunker alarm brings them. Switch on "{sentriesOut}" or pick non-NPC guards.', v); },
+    'zombies_out.guards': function (v) { return T('pl.loot-zones.rule.zombies_out.guards', '"{zombiesOut}" needs NPC guards; this zone sends others (Razors, zombies, animals). Switch it off, or make the guards NPCs.', v); },
+    'zombies_out.none': function (v) { return T('pl.loot-zones.rule.zombies_out.none', '"{zombiesOut}" needs NPC guards, the place\'s own sentries standing, or clean PvP (sentries out, no guards). None holds here.', v); },
   };
   var TROUBLE_T = {
     clear_none: function (v) { return T('pl.loot-zones.trouble.clear_none', 'it is set to clear guards, but no kind of guard is ticked', v); },

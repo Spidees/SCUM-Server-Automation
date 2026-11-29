@@ -9288,18 +9288,18 @@ module.exports = {
       const said = (rule, text, key, vars) => out.push({ rule, text: `${where}: ${text}`, say: text, key: key || rule, vars: vars || {} });
       if (fixedOut && cls !== 'S') {
         said('no_fixed_sentries', '"Keep sentries out" names the fixed map sentries, and no sentry post stands in this '
-          + 'area (the game\'s own map data). Switch it off for this place.');
+          + 'area (the game\'s own map data). Switch it off here.');
       }
       if (deployedOut && cls === 'N') {
-        said('no_deployed_sentries', '"Keep sentries out" names deployed sentries, and nothing in this area brings them: '
-          + 'no sentry post and no abandoned bunker. Switch it off for this place.');
+        said('no_deployed_sentries', '"Keep sentries out" names deployed sentries, but no sentry post or abandoned '
+          + 'bunker here brings them. Switch it off.');
       }
       if (hasNpc && ((cls === 'S' && !(fixedOut && deployedOut)) || (cls === 'D' && !deployedOut))) {
         said('npc_sentries', cls === 'S'
-          ? `NPC guards never stand with sentries, and this area holds ${place.posts} sentry post(s). `
-            + 'Switch on "Keep sentries out", or choose guards that are not NPCs.'
-          : 'NPC guards never stand with sentries, and this area holds an abandoned bunker whose alarm brings '
-            + 'deployed sentries. Switch on "Keep sentries out", or choose guards that are not NPCs.', cls === 'S' ? 'npc_sentries.posts' : 'npc_sentries.bunker', { n: place.posts });
+          ? `NPC guards rule out sentries. This area holds ${place.posts} sentry post(s). `
+            + 'Switch on "Keep sentries out" or pick non-NPC guards.'
+          : 'NPC guards rule out sentries. This area\'s abandoned bunker alarm brings them. '
+            + 'Switch on "Keep sentries out" or pick non-NPC guards.', cls === 'S' ? 'npc_sentries.posts' : 'npc_sentries.bunker', { n: place.posts });
       }
       if (zombiesOut) {
         const sentriesStand = cls === 'S' && !fixedOut;
@@ -9307,10 +9307,10 @@ module.exports = {
         const ok = hasNpc || (!guards.length && (sentriesStand || cleanPvp));
         if (!ok) {
           said('zombies_out', guards.length
-            ? '"Keep zombies out" goes only with NPC guards, and this zone sends other guards (Razors, zombies, '
+            ? '"Keep zombies out" needs NPC guards; this zone sends others (Razors, zombies, '
               + 'animals). Switch it off, or make the guards NPCs.'
-            : '"Keep zombies out" goes only with NPC guards, with the place\'s own sentries standing, or as clean '
-              + 'PvP (sentries kept out and no guards). Here none of the three holds.', guards.length ? 'zombies_out.guards' : 'zombies_out.none');
+            : '"Keep zombies out" needs NPC guards, the place\'s own sentries standing, or clean '
+              + 'PvP (sentries out, no guards). None holds here.', guards.length ? 'zombies_out.guards' : 'zombies_out.none');
         }
       }
       return out;

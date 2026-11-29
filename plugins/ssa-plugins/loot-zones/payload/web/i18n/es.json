@@ -1115,7 +1115,7 @@
   "pl.loot-zones.rule.no_fixed_sentries": "«{sentriesOut}» se refiere a los centinelas fijos del mapa, y en esta zona no hay ningún puesto de centinela. Desactívalo para este lugar.",
   "pl.loot-zones.rule.no_deployed_sentries": "«{sentriesOut}» se refiere a los centinelas desplegados, y nada en esta zona los trae: ni puesto de centinela ni búnker abandonado. Desactívalo para este lugar.",
   "pl.loot-zones.rule.npc_sentries.posts": "Los guardias PNJ nunca están junto a centinelas, y esta zona tiene puestos de centinela ({n}). Activa «{sentriesOut}» o elige guardias que no sean PNJ.",
-  "pl.loot-zones.rule.npc_sentries.bunker": "Los guardias PNJ nunca están junto a centinelas, y en esta zona hay un búnker abandonado cuya alarma trae centinelas desplegados. Activa «{sentriesOut}» o elige guardias que no sean PNJ.",
+  "pl.loot-zones.rule.npc_sentries.bunker": "Los guardias PNJ nunca están junto a centinelas, y la alarma del búnker abandonado de esta zona los trae. Activa «{sentriesOut}» o elige guardias que no sean PNJ.",
   "pl.loot-zones.rule.zombies_out.guards": "«{zombiesOut}» solo va con guardias PNJ, y esta zona envía otros guardias (Razors, títeres, animales). Desactívalo o haz que los guardias sean PNJ.",
   "pl.loot-zones.rule.zombies_out.none": "«{zombiesOut}» solo va con guardias PNJ, con los centinelas propios del lugar en pie o como PvP limpio (sin centinelas y sin guardias). Aquí no se cumple ninguno.",
   "pl.loot-zones.trouble.clear_none": "está configurada para quitar guardias, pero no hay ningún tipo de guardia marcado",

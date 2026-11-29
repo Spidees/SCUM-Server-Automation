@@ -440,7 +440,7 @@
       var st = S.status || {};
       var fresh = !c.fallenFlagCleanup && !c.orphanCleanup && !((st.removals || []).length) && !((st.recent || []).length);
       if (pg) {
-        pg.notice('first', 'info', fresh ? T('pl.mine-protection.first.short', 'Pick the watched mines and switch on the clean-ups you want under Settings. Flags shows which mines no flag protects any more.') : null,
+        pg.notice('first', 'info', fresh ? T('pl.mine-protection.first.short', 'Under Settings, pick the watched mines and switch on clean-ups. Flags shows mines no flag protects any more.') : null,
           { title: T('pl.mine-protection.first.title', 'New here? Two screens to start with.') });
         return;
       }

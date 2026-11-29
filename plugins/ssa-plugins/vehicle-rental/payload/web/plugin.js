@@ -1255,7 +1255,7 @@
       var f = s.inFlight || {};
       row(T('pl.vehicle-rental.live.now', 'Being processed now'), T('pl.vehicle-rental.live.nowValue', 'Rentals: {r}, extensions: {e}, vehicles being identified: {i}', { r: f.renting || 0, e: f.extending || 0, i: f.identifying || 0 }), (f.renting || f.extending || f.identifying) ? 'ok' : 'muted');
       row(T('pl.vehicle-rental.live.sweep', 'Expiry check'), s.sweep && s.sweep.at ? T('pl.vehicle-rental.live.sweepAt', 'last ran {ago}', { ago: fmtAgo(s.sweep.at) }) : T('pl.vehicle-rental.live.sweepNot', 'has not run yet'), 'muted');
-      if (s.awaitingRemoval) lines.push(h('p', { class: 'vr-note-warn' }, T('pl.vehicle-rental.live.waiting', 'Rentals that ran out while the game could not take the vehicle back: {n}. They are removed as soon as it can.', { n: s.awaitingRemoval })));
+      if (s.awaitingRemoval) lines.push(h('p', { class: 'vr-note-warn' }, T('pl.vehicle-rental.live.waiting', 'Expired rentals the game could not take back yet: {n}. They are removed as soon as it can.', { n: s.awaitingRemoval })));
       if (s.storage === false) lines.push(h('p', { class: 'vr-note-warn' }, T('pl.vehicle-rental.live.noStorage', 'The plugin has no database, so it refuses every rental. The manager log says why.')));
       var next = h('div', {}, lines);
       if (liveBox.innerHTML !== next.innerHTML) { liveBox.innerHTML = ''; while (next.firstChild) liveBox.appendChild(next.firstChild); }

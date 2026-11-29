@@ -1115,7 +1115,7 @@
   "pl.loot-zones.rule.no_fixed_sentries": "”{sentriesOut}” gäller kartans fasta vaktposter, och i det här området står ingen vaktpost. Slå av det för den här platsen.",
   "pl.loot-zones.rule.no_deployed_sentries": "”{sentriesOut}” gäller utplacerade vaktposter, och inget i det här området tar hit dem: ingen vaktpost och ingen övergiven bunker. Slå av det för den här platsen.",
   "pl.loot-zones.rule.npc_sentries.posts": "NPC-vakter står aldrig tillsammans med vaktposter, och det här området har vaktposter ({n}). Slå på ”{sentriesOut}” eller välj vakter som inte är NPC:er.",
-  "pl.loot-zones.rule.npc_sentries.bunker": "NPC-vakter står aldrig tillsammans med vaktposter, och i det här området finns en övergiven bunker vars larm tar hit utplacerade vaktposter. Slå på ”{sentriesOut}” eller välj vakter som inte är NPC:er.",
+  "pl.loot-zones.rule.npc_sentries.bunker": "NPC-vakter står aldrig tillsammans med vaktposter, och larmet från den övergivna bunkern här tar dem hit. Slå på ”{sentriesOut}” eller välj vakter som inte är NPC:er.",
   "pl.loot-zones.rule.zombies_out.guards": "”{zombiesOut}” går bara med NPC-vakter, och den här zonen skickar andra vakter (Razors, zombier, djur). Slå av det eller gör vakterna till NPC:er.",
   "pl.loot-zones.rule.zombies_out.none": "”{zombiesOut}” går bara med NPC-vakter, med platsens egna vaktposter kvar eller som ren PvP (inga vaktposter och inga vakter). Här gäller inget av de tre.",
   "pl.loot-zones.trouble.clear_none": "den ska ta bort vakter, men ingen sorts vakt är markerad",
