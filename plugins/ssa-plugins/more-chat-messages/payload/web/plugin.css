@@ -429,7 +429,7 @@
   --hov-fg: var(--amber-hi);
   --hov-line: transparent;
   background: none; border: 0; padding: 0 0.2rem;
-  color: var(--amber); font: inherit; font-size: 0.82rem;
+  color: var(--mcm-link, var(--amber)); font: inherit; font-size: 0.82rem;
   text-decoration: underline; text-underline-offset: 0.2em;
   cursor: pointer;
 }
@@ -439,6 +439,8 @@
 .mcm-body[open] > .mcm-sum { margin-bottom: 0.45rem; }
 /* An announcement that is off greys its lines and their switches, on a manager without the shared rule too. */
 .mcm-body.mcm-dim:not(.dep-group) { opacity: 0.6; }
+/* The lines stay live while dimmed, so their link takes the brighter amber that still reads through the fade. */
+.mcm-body.mcm-dim .mcm-trig-edit { --mcm-link: var(--amber-hi); --hov-fg: var(--text); }
 .mcm-dim .switch input:checked, .switch.mcm-dim input:checked { background: rgba(255, 255, 255, 0.12); border-color: var(--line); }
 .mcm-dim .switch input:checked::after, .switch.mcm-dim input:checked::after { background: var(--muted); }
 .mcm-bulk-r { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-left: auto; }
