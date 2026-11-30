@@ -293,6 +293,8 @@
   "pl.mine-protection.set.wakeHint": "Para todas as remoções: bandeiras caídas, minas fora de todas as bandeiras e as suas próprias.",
   "pl.mine-protection.set.tryFor": "Continuar a tentar uma remoção por (min)",
   "pl.mine-protection.set.tryForHint": "Para minas fora de todas as bandeiras e as que você remove.",
+  "pl.mine-protection.set.batch": "Minas removidas por passo",
+  "pl.mine-protection.set.batchHint": "Um passo leva cerca de 5 segundos. 1 remove uma mina de cada vez.",
   "pl.mine-protection.set.kept": "Minas poupadas da limpeza: {n}.",
   "pl.mine-protection.set.forgetConfirm": "Esquecer as minas mantidas ({n})? A limpeza poderá então removê-las.",
   "pl.mine-protection.set.forgotten": "Minas mantidas esquecidas.",

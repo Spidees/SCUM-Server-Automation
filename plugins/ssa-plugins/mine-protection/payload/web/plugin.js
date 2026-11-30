@@ -27,7 +27,7 @@
     orphanCleanup: false, orphanTypes: 'watched', orphanGraceMinutes: 60, orphanOfflineOnly: true,
     orphanAlert: true, orphanAnnounce: false,
     orphanMessage: 'Mines left outside every flag area have been removed.', orphanMessageI18n: {},
-    removeTryMinutes: 120, keepMineIds: [],
+    removeTryMinutes: 120, removeBatch: 5, keepMineIds: [],
   };
 
   // ── the five screens, in one place ──────────────────────────────────────────────────────────
@@ -1080,6 +1080,7 @@
           T('pl.mine-protection.set.wakeHint', 'For every removal: fallen flags, mines outside every flag, and your own.')),
         h('div', { class: 'mpr-grid' }, [
           field(T('pl.mine-protection.set.tryFor', 'Keep trying a removal for (min)'), numInput(function () { return c.removeTryMinutes; }, function (v) { c.removeTryMinutes = Math.max(5, Math.min(10080, Number(v) || 5)); d(); }, { min: 5, max: 10080 }), T('pl.mine-protection.set.tryForHint', 'For mines outside every flag and the ones you remove.')),
+          field(T('pl.mine-protection.set.batch', 'Mines removed per step'), numInput(function () { return c.removeBatch; }, function (v) { c.removeBatch = Math.max(1, Math.min(20, Math.floor(Number(v)) || 1)); d(); }, { min: 1, max: 20 }), T('pl.mine-protection.set.batchHint', 'A step takes about 5 seconds. 1 removes one mine at a time.')),
         ]),
         pg && !keptN ? null : h('div', { class: 'mpr-keptrow' }, [
           h('span', {}, T('pl.mine-protection.set.kept', 'Mines kept from the clean-up: {n}.', { n: keptN })),

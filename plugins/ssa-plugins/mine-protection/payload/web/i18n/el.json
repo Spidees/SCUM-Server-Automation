@@ -293,6 +293,8 @@
   "pl.mine-protection.set.wakeHint": "Για κάθε αφαίρεση: πεσμένες σημαίες, νάρκες έξω από κάθε σημαία και τις δικές σου.",
   "pl.mine-protection.set.tryFor": "Συνέχεια προσπαθειών αφαίρεσης για (λεπτά)",
   "pl.mine-protection.set.tryForHint": "Για νάρκες έξω από κάθε σημαία και όσες αφαιρείς εσύ.",
+  "pl.mine-protection.set.batch": "Νάρκες που αφαιρούνται ανά βήμα",
+  "pl.mine-protection.set.batchHint": "Ένα βήμα διαρκεί περίπου 5 δευτερόλεπτα. Το 1 αφαιρεί μία νάρκη τη φορά.",
   "pl.mine-protection.set.kept": "Νάρκες εξαιρεμένες από τον καθαρισμό: {n}.",
   "pl.mine-protection.set.forgetConfirm": "Να ξεχαστούν οι νάρκες που διατηρούνται ({n}); Ο καθαρισμός μπορεί τότε να τις αφαιρέσει.",
   "pl.mine-protection.set.forgotten": "Οι νάρκες που διατηρούνταν ξεχάστηκαν.",

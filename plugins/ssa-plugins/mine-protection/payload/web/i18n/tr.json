@@ -293,6 +293,8 @@
   "pl.mine-protection.set.wakeHint": "Her kaldırma için: düşen bayraklar, tüm bayrakların dışındaki mayınlar ve sizin kaldırdıklarınız.",
   "pl.mine-protection.set.tryFor": "Bir kaldırmayı denemeye devam et (dk)",
   "pl.mine-protection.set.tryForHint": "Tüm bayrakların dışındaki mayınlar ve sizin kaldırdıklarınız için.",
+  "pl.mine-protection.set.batch": "Adım başına kaldırılan mayın",
+  "pl.mine-protection.set.batchHint": "Bir adım yaklaşık 5 saniye sürer. 1, mayınları tek tek kaldırır.",
   "pl.mine-protection.set.kept": "Temizlemeden korunan mayın: {n}.",
   "pl.mine-protection.set.forgetConfirm": "Korunan mayınlar ({n}) unutulsun mu? Temizleme onları sonra kaldırabilir.",
   "pl.mine-protection.set.forgotten": "Korunan mayınlar unutuldu.",

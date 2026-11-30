@@ -293,6 +293,8 @@
   "pl.mine-protection.set.wakeHint": "För alla borttagningar: fallna flaggor, minor utanför alla flaggor och dina egna.",
   "pl.mine-protection.set.tryFor": "Fortsätt försöka med en borttagning i (min)",
   "pl.mine-protection.set.tryForHint": "För minor utanför alla flaggor och dem du själv tar bort.",
+  "pl.mine-protection.set.batch": "Minor som tas bort per steg",
+  "pl.mine-protection.set.batchHint": "Ett steg tar ungefär 5 sekunder. 1 tar bort en mina i taget.",
   "pl.mine-protection.set.kept": "Minor undantagna från rensningen: {n}.",
   "pl.mine-protection.set.forgetConfirm": "Glömma de behållna minorna ({n})? Rensningen kan då ta bort dem.",
   "pl.mine-protection.set.forgotten": "Behållna minor glömda.",

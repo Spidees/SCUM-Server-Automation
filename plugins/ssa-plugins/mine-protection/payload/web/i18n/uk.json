@@ -293,6 +293,8 @@
   "pl.mine-protection.set.wakeHint": "Для кожного вилучення: полеглі прапори, міни поза всіма прапорами й ваші власні.",
   "pl.mine-protection.set.tryFor": "Скільки намагатися вилучити (хв)",
   "pl.mine-protection.set.tryForHint": "Для мін поза всіма прапорами й тих, які вилучаєте ви.",
+  "pl.mine-protection.set.batch": "Скільки мін вилучати за крок",
+  "pl.mine-protection.set.batchHint": "Крок триває близько 5 секунд. 1 вилучає міни по одній.",
   "pl.mine-protection.set.kept": "Мін, залишених поза очищенням: {n}.",
   "pl.mine-protection.set.forgetConfirm": "Забути залишені міни ({n})? Очищення тоді може їх вилучити.",
   "pl.mine-protection.set.forgotten": "Залишені міни забуто.",

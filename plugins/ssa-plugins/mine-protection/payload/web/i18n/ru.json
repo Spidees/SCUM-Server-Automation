@@ -293,6 +293,8 @@
   "pl.mine-protection.set.wakeHint": "Для любого удаления: павшие флаги, мины вне всех флагов и ваши собственные.",
   "pl.mine-protection.set.tryFor": "Пытаться удалить в течение (мин)",
   "pl.mine-protection.set.tryForHint": "Для мин вне всех флагов и тех, что удаляете вы.",
+  "pl.mine-protection.set.batch": "Сколько мин удалять за шаг",
+  "pl.mine-protection.set.batchHint": "Шаг длится около 5 секунд. 1 удаляет мины по одной.",
   "pl.mine-protection.set.kept": "Мин исключено из очистки: {n}.",
   "pl.mine-protection.set.forgetConfirm": "Забыть оставленные мины ({n})? Тогда очистка может их удалить.",
   "pl.mine-protection.set.forgotten": "Оставленные мины забыты.",

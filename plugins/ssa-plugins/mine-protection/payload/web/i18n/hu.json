@@ -293,6 +293,8 @@
   "pl.mine-protection.set.wakeHint": "Minden eltávolításhoz: elesett zászlók, minden zászlón kívüli aknák és a sajátjaid.",
   "pl.mine-protection.set.tryFor": "Eltávolítás próbálása ennyi ideig (perc)",
   "pl.mine-protection.set.tryForHint": "A minden zászlón kívüli aknákhoz és az általad eltávolítottakhoz.",
+  "pl.mine-protection.set.batch": "Lépésenként eltávolított aknák",
+  "pl.mine-protection.set.batchHint": "Egy lépés kb. 5 másodperc. Az 1 egyszerre egy aknát távolít el.",
   "pl.mine-protection.set.kept": "A takarítástól megtartott aknák: {n}.",
   "pl.mine-protection.set.forgetConfirm": "Elfelejted a megtartott aknákat ({n})? A takarítás ezután eltávolíthatja őket.",
   "pl.mine-protection.set.forgotten": "Megtartott aknák elfelejtve.",
