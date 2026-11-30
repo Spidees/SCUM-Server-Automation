@@ -592,6 +592,11 @@ module.exports = {
     const FF_MAX_TRIES = 5;                // destroy calls per mine before it is reported as failed
     const FF_KEEP_DONE = 30;               // finished areas kept for the panel
     const FF_SAY_EVERY_MS = 10 * 60000;    // the same reason is logged again at most this often
+    // Mines nobody is near and no visitor can load are not a failure: the game removes nothing it has
+    // not loaded, so the job is parked until a player (or a visitor) brings the area in, never given up.
+    const FF_PARK_RETRY_MS = 5 * 60000;    // a parked job asks for a visitor again this often
+    const FF_PARK_LOOK_MS = 10000;         // with somebody online, parked mines are looked for this often
+    const FF_WAKE_BUSY = 'the visitor is loading another place first';
     const FF_LIVE_STATES = new Set(['waiting', 'removing']);
     // The labels the bridge panel shows for the switches a refusal can point at.
     const FF_SWITCH = { items: 'Read live inventories', wake: 'Work far from players' };
@@ -601,7 +606,7 @@ module.exports = {
     let ffAreas = (() => { const a = host.store.get('ffAreas', []); return Array.isArray(a) ? a.filter((x) => x && typeof x === 'object') : []; })();
     let ffFlagsSig = Object.keys(ffFlags).sort().join(',');
     let ffDirty = false;
-    let ffBusy = false, ffNextRun = 0;
+    let ffBusy = false, ffNextRun = 0, ffParkLookAt = 0;
 
     // ── 1.10.0: one removal engine, three kinds of job ──────────────────────────────────────────
     //
@@ -623,7 +628,8 @@ module.exports = {
     const RM_KEEP_DONE = 30;               // finished jobs kept for the panel
     const RM_LOG_MAX = 300;                // one row per removed mine, newest first
     const OR_SCAN_MS = 60000;              // how often the world is searched for mines outside every flag
-    const OR_MAX_LIVE = 4;                 // orphan jobs running at once; the rest wait for the next scan
+    const OR_MAX_LIVE = 4;                 // orphan jobs running at once (parked ones aside); the rest wait
+    const OR_RETRY_MS = 30 * 60000;        // a mine a job gave up on is queued again after this, not at once
     let rmJobs = (() => { const a = host.store.get('rmJobs', []); return Array.isArray(a) ? a.filter((x) => x && typeof x === 'object' && x.mines) : []; })();
     let removals = (() => { const a = host.store.get('removals', []); return Array.isArray(a) ? a.filter((x) => x && typeof x === 'object').slice(0, RM_LOG_MAX) : []; })();
     let orphans = (() => { const o = host.store.get('orphans', {}); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; })();
@@ -839,10 +845,10 @@ module.exports = {
     async function ffWake(a, c, now) {
       if (!c.fallenFlagWake) return false;
       if (a.wake && a.wake.until > now) return true;
-      if (!canQuery()) return false;
+      if (!canQuery()) { a.wakeWhy = 'the SSA Bridge did not answer'; return false; }
       // One place at a time. Another job is using the visitor; this one waits its turn.
       if (wakeHolder && wakeHolder !== a.id && liveWork().some((x) => x.id === wakeHolder && x.wake)) {
-        a.wakeWhy = 'the visitor is loading another place first';
+        a.wakeWhy = FF_WAKE_BUSY;
         return false;
       }
       const v = await host.bridge.query('wake', 'visitors');
@@ -860,13 +866,44 @@ module.exports = {
       return true;
     }
 
+    /**
+     * Park a job whose mines are not loaded and that no visitor can load now. The game destroys only
+     * what it has loaded, so this is a wait, not a failure: one info line when it starts (and when the
+     * reason changes, at most every `FF_SAY_EVERY_MS`), no give-up while it lasts, and a quiet retry.
+     */
+    function ffPark(a, c, now, n) {
+      const why = !c.fallenFlagWake ? 'loading far areas with a bridge visitor is off' : (a.wakeWhy || null);
+      const busy = why === FF_WAKE_BUSY;
+      const p = a.parked;
+      if (!p || (p.why !== why && now - (p.saidAt || 0) >= FF_SAY_EVERY_MS)) {
+        a.parked = { since: p ? p.since : now, n, why, saidAt: now };
+        host.logger.info(`${jobLabel(a)}: ${n} mine(s) are not loaded because nobody is near; they are removed once the game loads their area${why ? ` (${why})` : ''}`);
+      } else { p.n = n; p.why = why; }
+      a.note = null; ffDirty = true;
+      a.nextAt = now + (busy ? FF_RETRY_MS : FF_PARK_RETRY_MS);
+    }
+    /** The area is loaded (or a visitor is loading it): the job works again, with a fresh window. */
+    function ffUnpark(a, c, now, loaded) {
+      if (!a.parked) return;
+      a.parked = null; ffDirty = true;
+      a.giveUpAt = Math.max(Number(a.giveUpAt) || 0, now + (isJob(a) ? c.removeTryMinutes : c.fallenFlagGraceMinutes) * 60000);
+      if (loaded) host.logger.info(`${jobLabel(a)}: the game has loaded the area now, removing its mines`);
+    }
+
     async function ffFinish(a, c, state, now) {
       const removed = ffCount(a, 'removed'), gone = ffCount(a, 'gone'), failed = ffCount(a, 'failed');
       const left = ffCount(a, 'pending') + ffCount(a, 'sent'), skipped = ffCount(a, 'skipped');
       a.state = state; a.endedAt = now; a.removed = removed; a.gone = gone; a.failed = failed; a.left = left; a.skipped = skipped;
       a.total = Object.keys(a.mines || {}).length;
-      ffDirty = true;
+      a.parked = null; ffDirty = true;
       await ffReleaseWake(a);
+      // A mine an orphan job could not remove is queued again later, not on the next scan.
+      if (a.kind === 'orphan') {
+        for (const id of Object.keys(a.mines || {})) {
+          const st = a.mines[id].state;
+          if ((st === 'pending' || st === 'sent' || st === 'failed') && orphans[id]) { orphans[id].retryAt = now + OR_RETRY_MS; orDirty = true; }
+        }
+      }
       const counts = `removed ${removed} of ${a.total} mine(s), ${gone} already gone, ${failed + left} not removed${skipped ? `, ${skipped} left alone` : ''}`;
       const label = jobLabel(a);
       if (state === 'gaveup') host.logger.warn(`${label}: gave up after the grace period; ${counts}${a.note ? ` (last reason: ${a.note})` : ''}`);
@@ -901,7 +938,7 @@ module.exports = {
     async function ffCancel(a, now, why) {
       const removed = ffCount(a, 'removed');
       a.state = 'kept'; a.endedAt = now; a.keptBy = why; a.removed = removed; a.total = Object.keys(a.mines || {}).length;
-      ffDirty = true;
+      a.parked = null; ffDirty = true;
       await ffReleaseWake(a);
       host.logger.info(`fallen flag ${ffLabel(a)}: ${why}; its mines stay${removed ? ` (${removed} were already removed)` : ''}`);
     }
@@ -995,7 +1032,7 @@ module.exports = {
         host.logger.info(`fallen flag ${ffLabel(a)}: no new flag in time, removing the mines in its area`);
       }
       if (a.state !== 'removing') return;
-      if (now >= a.giveUpAt) { await ffFinish(a, c, 'gaveup', now); return; }
+      if (now >= a.giveUpAt && !a.parked) { await ffFinish(a, c, 'gaveup', now); return; }
       if (a.nextAt && now < a.nextAt) return;
       a.nextAt = now + FF_RETRY_MS;
       const mines = a.mines || (a.mines = {});
@@ -1042,6 +1079,7 @@ module.exports = {
       const q = await host.bridge.query('items', 'traps');
       if (!q || !q.ok) { ffNote(a, ffWhy('items', q)); return; }
       const live = (q.data && Array.isArray(q.data.traps)) ? q.data.traps : [];
+      if (a.parked && open.some((id) => mines[id].state === 'pending' && ffLiveRow(live, id, mines[id]))) ffUnpark(a, c, now, true);
 
       // 3. The destroy in flight: confirmed, still pending, or still standing.
       for (const id of open) {
@@ -1086,13 +1124,18 @@ module.exports = {
       }
       if (ffCount(a, 'pending') + ffCount(a, 'sent') === 0) { await ffFinish(a, c, ffCount(a, 'failed') ? 'partial' : 'cleared', now); return; }
 
-      // 5. What is left is not loaded: nobody is near. The bridge's visitor can load it.
+      // 5. What is left is not loaded: nobody is near. The bridge's visitor can load it; when it
+      //    cannot, the job is parked until the game loads the area (`ffPark`).
       if (unloaded) {
         const placed = await ffWake(a, c, now);
-        if (placed) { if (a.wake && now - a.wake.placedAt < FF_WAKE_SETTLE_MS) a.nextAt = a.wake.placedAt + FF_WAKE_SETTLE_MS; return; }
+        if (placed) {
+          ffUnpark(a, c, now, false);
+          if (a.wake && now - a.wake.placedAt < FF_WAKE_SETTLE_MS) a.nextAt = a.wake.placedAt + FF_WAKE_SETTLE_MS;
+          return;
+        }
         // Nothing is loaded and nothing is in flight, so the visitor this job held is free for the next.
         if (wakeHolder === a.id && !a.wake) wakeHolder = null;
-        ffNote(a, `${unloaded} mine(s) are not loaded because nobody is near${c.fallenFlagWake && a.wakeWhy ? `, and the area could not be loaded: ${a.wakeWhy}` : ''}`);
+        ffPark(a, c, now, unloaded);
       }
     }
 
@@ -1190,6 +1233,7 @@ module.exports = {
         const o = orphans[id];
         let wait = null;
         if (busy.has(id)) wait = 'queued';
+        else if (o.retryAt && now < o.retryAt) wait = 'retry';
         else if (now - o.firstAt < grace) wait = 'grace';
         else {
           const pl = o.ownerId ? resolvePlacer(o.ownerId) : null;
@@ -1203,7 +1247,8 @@ module.exports = {
         cells.get(k).push([id, o]);
       }
       for (const entries of cells.values()) {
-        if (rmJobs.filter((j) => j.kind === 'orphan' && FF_LIVE_STATES.has(j.state)).length >= OR_MAX_LIVE) break;
+        // A job parked for want of a visitor's turn still counts; one parked until a player comes does not.
+        if (rmJobs.filter((j) => j.kind === 'orphan' && FF_LIVE_STATES.has(j.state) && !(j.parked && j.parked.why !== FF_WAKE_BUSY)).length >= OR_MAX_LIVE) break;
         await rmCreate('orphan', entries, c, now, null);
       }
     }
@@ -1232,6 +1277,7 @@ module.exports = {
       // Nothing switched on and nothing queued: the world is not read at all.
       if (!c.fallenFlagCleanup && !c.orphanCleanup && !rmJobs.some((a) => FF_LIVE_STATES.has(a.state))) { ffPersist(); return; }
       const scan = ffScan();
+      await ffParkLook(now);
       if (c.fallenFlagCleanup) {
         if (scan) await ffCompare(scan, c, now);
         for (const a of ffAreas.slice()) {
@@ -1248,7 +1294,25 @@ module.exports = {
         if (a.state === 'removing' && a.nextAt) ffNextRun = Math.min(ffNextRun, a.nextAt);
       }
       if (c.orphanCleanup) ffNextRun = Math.min(ffNextRun, Math.max(now + 1000, orNextScan));
+      if (liveWork().some((a) => a.parked)) ffNextRun = Math.min(ffNextRun, Math.max(now + 1000, ffParkLookAt));
       ffPersist();
+    }
+    /**
+     * Parked mines load the moment a player comes near. One shared live read, only while somebody is
+     * online, wakes every parked job whose mine the game has loaded instead of waiting out its retry.
+     */
+    async function ffParkLook(now) {
+      if (now < ffParkLookAt) return;
+      const parked = liveWork().filter((a) => a.state === 'removing' && a.parked);
+      if (!parked.length || !anybodyHere() || !canQuery()) return;
+      ffParkLookAt = now + FF_PARK_LOOK_MS;
+      const q = await host.bridge.query('items', 'traps');
+      const live = (q && q.ok && q.data && Array.isArray(q.data.traps)) ? q.data.traps : null;
+      if (!live) return;
+      for (const a of parked) {
+        const ms = a.mines || {};
+        if (Object.keys(ms).some((id) => ms[id].state === 'pending' && ffLiveRow(live, id, ms[id]))) a.nextAt = 0;
+      }
     }
     async function ffHeartbeat() {
       if (ffBusy) return;
@@ -1264,6 +1328,8 @@ module.exports = {
       failed: ffCount(a, 'failed'), left: ffCount(a, 'pending') + ffCount(a, 'sent'),
       note: FF_LIVE_STATES.has(a.state) ? (a.note || null) : null, keptBy: a.keptBy || null, endedAt: a.endedAt || null,
       kind: a.kind || 'fallen', label: jobLabel(a), skipped: ffCount(a, 'skipped'), startedAt: a.startedAt || null,
+      parked: (FF_LIVE_STATES.has(a.state) && a.parked) ? (ffCount(a, 'pending') || a.parked.n || 0) : 0,
+      parkedSince: (FF_LIVE_STATES.has(a.state) && a.parked) ? a.parked.since : null,
     });
 
     // ── scheduling: a light 1 s heartbeat runs the scan when it's due, so a changed interval takes

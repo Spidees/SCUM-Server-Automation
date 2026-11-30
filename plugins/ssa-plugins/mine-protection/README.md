@@ -73,6 +73,9 @@ Everything is configured from the plugin's **admin tab** (🛡️ Mine Protectio
 ## Good to know
 - **A mine can only be removed while the game has its area loaded**, which means a player nearby or
   the bridge's *Work far from players* visitor. The visitor loads one place at a time.
+- Mines nobody is near, with no visitor to load them, **wait** until a player comes close: the tab
+  shows *Waiting until the area loads* with the count, the log says so once, and they are removed as
+  soon as the game loads their area. A restart does not load an area by itself.
 - The fallen-flag timer only knows flags it saw standing. Mines of a flag that fell earlier are found
   by **Mines outside every flag**.
 - A flag is seen as fallen when the **server's save** (or the game's own flag log) no longer has it,
