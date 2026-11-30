@@ -589,6 +589,7 @@
     }
     function placerCell(r) { return (r.placerName || r.placerSteamId) ? SSA.cell.player(r.placerName, r.placerSteamId) : h('span', { class: 'mpr-dim' }, T('pl.mine-protection.placer.unknown', 'Not recorded')); }
     function workCell(r) {
+      if (r.workParked) return SSA.cell.tag(T('pl.mine-protection.work.parkedOne', 'Waiting until the area loads'), 'muted');
       if (r.work) return SSA.cell.tag(r.work === 'sent' ? T('pl.mine-protection.work.sent', 'Being removed') : T('pl.mine-protection.work.queued', 'Queued for removal'), 'warn');
       if (r.kept) return SSA.cell.tag(T('pl.mine-protection.work.kept', 'Kept'), 'muted');
       if (r.orphanSince) return document.createTextNode(T('pl.mine-protection.work.outsideSince', 'Outside a flag since {when}', { when: ago(r.orphanSince) }));
@@ -768,6 +769,9 @@
     };
     function stateCell(r) {
       var m = FF_STATE[r.state] ? FF_STATE[r.state]() : [String(r.state || ''), 'muted'];
+      // Mines nobody is near wait for their area to load; that is not a failure, so it reads as a wait.
+      if (r.parked > 0) return h('span', {}, [SSA.cell.tag(T('pl.mine-protection.work.parked', 'Waiting until the area loads: {n}', { n: r.parked }), 'muted'),
+        h('small', { class: 'mpr-hint' }, ' ' + T('pl.mine-protection.work.parkedHint', 'They go once a player comes near and the game loads them.'))]);
       // The reason a pass could not act is the backend's own sentence, shown under the state.
       return h('span', {}, [SSA.cell.tag(m[0], m[1]), r.note ? h('small', { class: 'mpr-hint' }, ' ' + r.note) : null]);
     }
@@ -873,9 +877,12 @@
       var w = g.waits || {};
       var c = S.config;
       var parts = [];
-      if (g.removing) parts.push(SSA.cell.tag(T('pl.mine-protection.work.queued', 'Queued for removal'), 'warn'));
+      var parked = g.parked || 0;
+      if (parked) parts.push(SSA.cell.tag(T('pl.mine-protection.work.parked', 'Waiting until the area loads: {n}', { n: parked }), 'muted'));
+      if ((g.removing || 0) > parked) parts.push(SSA.cell.tag(T('pl.mine-protection.work.queued', 'Queued for removal'), 'warn'));
       if (!(c.enabled && c.orphanCleanup)) parts.push(SSA.cell.tag(T('pl.mine-protection.or.wouldGo', 'Would be removed'), 'muted'));
       else {
+        if (w.retry && g.retryAt) parts.push(document.createTextNode(T('pl.mine-protection.or.retryIn', 'tried again in {n} min', { n: Math.max(0, Math.ceil((g.retryAt - Date.now()) / 60000)) })));
         if (w.grace && g.dueAt) parts.push(document.createTextNode(T('pl.mine-protection.or.dueIn', 'goes in {n} min', { n: Math.max(0, Math.ceil((g.dueAt - Date.now()) / 60000)) })));
         if (w.online) parts.push(SSA.cell.tag(T('pl.mine-protection.or.online', 'Placer online'), 'muted'));
         if (w.exempt) parts.push(SSA.cell.tag(T('pl.mine-protection.mine.exempt', 'Exempt'), 'muted'));

@@ -97,21 +97,41 @@ module.exports = {
     //   • `sector` — the panel's own grid, `null` without a map calibration.
     const RM_MAX_REQUEST = 2000;
     const allTraps = () => worldTraps();
+    // `host.db.scum` and the flag test run on the manager's own thread, so the Mines screen reads in
+    // pages and hands the thread back between them: one pass over a large save held the manager up
+    // for over a second.
+    const PAGE_ROWS = 2000;
+    const ROWS_PER_TURN = 100;
+    const nextTurn = () => new Promise((r) => setImmediate(r));
     let touched = { at: 0, map: null };
-    function touchedMap(now) {
-      if (touched.map && now - touched.at < 60000) return touched.map;
+    let touchedRead = null;
+    async function readTouched(now) {
       const map = new Map();
       try {
         const codes = TRAP_CATALOG.map((t) => t.code).concat(['C4_Detonator_ES', 'C4_Keypad_ES', 'PracticeTrap_ES']);
-        const rows = host.db.scum.all(`SELECT e.id AS id, ie.xml AS xml FROM entity e JOIN item_entity ie ON ie.entity_id = e.id
-          WHERE e.owning_entity_id IS NULL AND e.class IN (${codes.map(() => '?').join(',')})`, ...codes) || [];
-        for (const r of rows) {
-          const m = /_lastAccessTime="(\d+)"/.exec(String((r && r.xml) || ''));
-          if (m && Number(m[1]) > 0) map.set(String(r.id), Number(m[1]) * 1000);
+        const sql = `SELECT e.id AS id, ie.xml AS xml FROM entity e JOIN item_entity ie ON ie.entity_id = e.id
+          WHERE e.owning_entity_id IS NULL AND e.class IN (${codes.map(() => '?').join(',')})`;
+        let after = null;
+        for (;;) {
+          const rows = host.db.scum.all(`${sql}${after === null ? '' : ' AND e.id > ?'} ORDER BY e.id LIMIT ${PAGE_ROWS}`,
+            ...codes, ...(after === null ? [] : [after])) || [];
+          for (const r of rows) {
+            const m = /_lastAccessTime="(\d+)"/.exec(String((r && r.xml) || ''));
+            if (m && Number(m[1]) > 0) map.set(String(r.id), Number(m[1]) * 1000);
+          }
+          if (rows.length < PAGE_ROWS) break;
+          after = rows[rows.length - 1].id;
+          if (!Number.isSafeInteger(after)) break;     // a key that cannot be bound back exactly ends the read
+          await nextTurn();
         }
-      } catch (e) { /* the age is then unknown, never zero */ }
+      } catch (e) { /* the rest of the ages are then unknown, never zero */ }
       touched = { at: now, map };
       return map;
+    }
+    async function touchedMap(now) {
+      if (touched.map && now - touched.at < 60000) return touched.map;
+      if (!touchedRead) touchedRead = readTouched(now).finally(() => { touchedRead = null; });
+      return touchedRead;
     }
     const sectorOf = new Map();
     async function fillSectors(traps) {
@@ -124,12 +144,12 @@ module.exports = {
       }));
       if (sectorOf.size > 20000) sectorOf.clear();
     }
-    /** Which live job or area holds each mine: `{ state: 'pending'|'sent', kind, job }`. */
+    /** Which live job or area holds each mine: `{ state: 'pending'|'sent', kind, job, parked }`. */
     function workById() {
       const out = new Map();
       for (const a of liveWork()) for (const id of Object.keys(a.mines || {})) {
         const st = a.mines[id] && a.mines[id].state;
-        if (st === 'pending' || st === 'sent') out.set(String(id), { state: st, kind: a.kind || 'fallen', job: a.id });
+        if (st === 'pending' || st === 'sent') out.set(String(id), { state: st, kind: a.kind || 'fallen', job: a.id, parked: !!a.parked && st === 'pending' });
       }
       return out;
     }
@@ -144,10 +164,13 @@ module.exports = {
       const exempt = new Set(c.exemptSteamIds.map(String));
       const keep = new Set(c.keepMineIds.map(String));
       const work = workById();
-      const tm = touchedMap(now);
+      const tm = await touchedMap(now);
       const placers = new Map();
       await fillSectors(traps);
-      const out = traps.map((m) => {
+      const out = [];
+      for (let i = 0; i < traps.length; i++) {
+        if (i > 0 && i % ROWS_PER_TURN === 0) await nextTurn();
+        const m = traps[i];
         const id = String(m.id);
         let placer = null;
         if (m.ownerId) { if (!placers.has(m.ownerId)) placers.set(m.ownerId, resolvePlacer(m.ownerId)); placer = placers.get(m.ownerId); }
@@ -161,7 +184,7 @@ module.exports = {
         // Same rule for `armed`: the world scan OMITS the key when it could not read the trap's XML.
         const armed = (m.armed === true || m.armed === false) ? m.armed : null;
         const w = work.get(id) || null;
-        return {
+        out.push({
           id: m.id, type: m.type, code: codeOf(m), name: displayName(m), armed, watched,
           x: Math.round(x), y: Math.round(y), z: Math.round(Number(m.z) || 0),
           placerName: placer ? placer.name : null, placerSteamId: sid || null,
@@ -172,9 +195,9 @@ module.exports = {
           sector: sectorOf.has(id) ? sectorOf.get(id) : null,
           lastTouched: tm.has(id) ? tm.get(id) : null,
           orphanSince: shared.orphans[id] ? shared.orphans[id].firstAt : null, orphanWait: shared.orphans[id] ? (shared.orphans[id].wait || null) : null,
-          work: w ? w.state : null, workKind: w ? w.kind : null,
-        };
-      });
+          work: w ? w.state : null, workKind: w ? w.kind : null, workParked: w ? w.parked : false,
+        });
+      }
       out.flagsKnown = !!flags;
       return out;
     }
@@ -201,7 +224,8 @@ module.exports = {
      *
      * Computed from THIS reading whether the clean-up is on or not: an owner deciding whether to
      * switch it on is asking exactly what it would remove. With it on, each group also carries how
-     * long its mines have been waiting and why one is held (`grace`, `online`, `exempt`, `queued`).
+     * long its mines have been waiting and why one is held (`grace`, `online`, `exempt`, `queued`,
+     * `retry`), and how many wait for the game to load their area (`parked`).
      */
     function orphanGroups(c, now) {
       const scan = ffScan();
@@ -228,6 +252,7 @@ module.exports = {
         g.owners[own] = (g.owners[own] || 0) + 1;
         const o = c.orphanCleanup ? shared.orphans[id] : null;
         if (o) { g.since = g.since === null ? o.firstAt : Math.min(g.since, o.firstAt); const wt = o.wait || 'due'; g.waits[wt] = (g.waits[wt] || 0) + 1; }
+        if (o && o.wait === 'retry' && o.retryAt) g.retryAt = g.retryAt ? Math.min(g.retryAt, o.retryAt) : o.retryAt;
       }
       const work = workById();
       const out = [];
@@ -242,6 +267,7 @@ module.exports = {
           x: Math.round(g.sx / g.n), y: Math.round(g.sy / g.n), z: Math.round(g.sz / g.n),
           since: g.since, dueAt: g.since === null ? null : g.since + c.orphanGraceMinutes * 60000, waits: g.waits,
           removing: g.ids.filter((id) => work.has(id)).length,
+          parked: g.ids.filter((id) => work.has(id) && work.get(id).parked).length, retryAt: g.retryAt || null,
         });
       }
       out.sort((a, b) => b.n - a.n);
