@@ -293,6 +293,8 @@
   "pl.mine-protection.set.wakeHint": "Za svako uklanjanje: pale zastave, mine izvan svih zastava i vaša vlastita.",
   "pl.mine-protection.set.tryFor": "Pokušavaj uklanjanje tijekom (min)",
   "pl.mine-protection.set.tryForHint": "Za mine izvan svih zastava i one koje sami uklanjate.",
+  "pl.mine-protection.set.batch": "Broj mina uklonjenih po koraku",
+  "pl.mine-protection.set.batchHint": "Korak traje oko 5 sekundi. 1 uklanja jednu po jednu minu.",
   "pl.mine-protection.set.kept": "Mine zadržane od čišćenja: {n}.",
   "pl.mine-protection.set.forgetConfirm": "Zaboraviti zadržane mine ({n})? Čišćenje ih tada može ukloniti.",
   "pl.mine-protection.set.forgotten": "Zadržane mine zaboravljene.",

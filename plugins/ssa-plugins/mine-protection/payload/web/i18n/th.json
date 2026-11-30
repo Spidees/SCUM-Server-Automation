@@ -293,6 +293,8 @@
   "pl.mine-protection.set.wakeHint": "สำหรับการลบทุกแบบ: ธงที่ถูกทำลาย กับระเบิดนอกพื้นที่ธงทั้งหมด และที่คุณลบเอง",
   "pl.mine-protection.set.tryFor": "พยายามลบต่อไปนาน (นาที)",
   "pl.mine-protection.set.tryForHint": "สำหรับกับระเบิดนอกพื้นที่ธงทั้งหมด และที่คุณลบเอง",
+  "pl.mine-protection.set.batch": "จำนวนกับระเบิดที่ลบต่อขั้น",
+  "pl.mine-protection.set.batchHint": "หนึ่งขั้นใช้เวลาประมาณ 5 วินาที ค่า 1 จะลบทีละลูก",
   "pl.mine-protection.set.kept": "กับระเบิดที่เก็บไว้จากการล้างอัตโนมัติ: {n}",
   "pl.mine-protection.set.forgetConfirm": "ลืมกับระเบิดที่เก็บไว้ ({n}) หรือไม่ การล้างอัตโนมัติอาจลบพวกมันได้",
   "pl.mine-protection.set.forgotten": "ลืมกับระเบิดที่เก็บไว้แล้ว",

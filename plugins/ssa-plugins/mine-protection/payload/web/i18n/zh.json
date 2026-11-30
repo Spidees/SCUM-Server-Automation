@@ -293,6 +293,8 @@
   "pl.mine-protection.set.wakeHint": "适用于所有移除：倒下的旗帜、所有旗帜范围外的地雷，以及你自己的移除。",
   "pl.mine-protection.set.tryFor": "持续尝试移除的时间（分钟）",
   "pl.mine-protection.set.tryForHint": "适用于所有旗帜范围外的地雷和你移除的地雷。",
+  "pl.mine-protection.set.batch": "每步移除的地雷数",
+  "pl.mine-protection.set.batchHint": "每步约 5 秒。设为 1 时一次移除一颗地雷。",
   "pl.mine-protection.set.kept": "不被清理的已保留地雷：{n}。",
   "pl.mine-protection.set.forgetConfirm": "忘记已保留的地雷（{n}）吗？之后清理可能会移除它们。",
   "pl.mine-protection.set.forgotten": "已忘记保留的地雷。",

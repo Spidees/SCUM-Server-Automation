@@ -124,6 +124,8 @@ const DEFAULTS = {
   orphanMessageI18n: {},
   // How long an orphan or manual removal keeps trying (the area has to be loaded to remove a mine).
   removeTryMinutes: 120,
+  // Mines sent to the game per removal step, in every kind of removal (1 = one at a time, as before 1.10.3).
+  removeBatch: 5,
   // Mines the owner chose to keep: never removed by the orphan clean-up.
   keepMineIds: [],
 };
@@ -210,6 +212,7 @@ function normalizeConfig(raw) {
   c.orphanMessage = String(c.orphanMessage || DEFAULTS.orphanMessage);
   c.orphanMessageI18n = cleanI18n(r.orphanMessageI18n);
   c.removeTryMinutes = boundedNumber(r.removeTryMinutes, 5, 10080, DEFAULTS.removeTryMinutes);
+  c.removeBatch = Math.floor(boundedNumber(r.removeBatch, 1, 20, DEFAULTS.removeBatch));
   c.keepMineIds = [...new Set((Array.isArray(r.keepMineIds) ? r.keepMineIds : [])
     .map((s) => String(s).trim()).filter((s) => /^[\w-]{1,40}$/.test(s)))].slice(0, 5000);
   return c;
@@ -596,6 +599,10 @@ module.exports = {
     // not loaded, so the job is parked until a player (or a visitor) brings the area in, never given up.
     const FF_PARK_RETRY_MS = 5 * 60000;    // a parked job asks for a visitor again this often
     const FF_PARK_LOOK_MS = 10000;         // with somebody online, parked mines are looked for this often
+    // Several mines per step (`removeBatch`): sent one after another, one confirmation wait for the
+    // lot, each mine then judged on its own row or the save. The bridge re-checks only its LAST
+    // destroy, so its counter can credit a mine only when one is in flight (`removeBatch: 1`).
+    const RM_MAX_INFLIGHT = 20;            // destroys in flight at once across every area and job
     const FF_WAKE_BUSY = 'the visitor is loading another place first';
     const FF_LIVE_STATES = new Set(['waiting', 'removing']);
     // The labels the bridge panel shows for the switches a refusal can point at.
@@ -606,7 +613,7 @@ module.exports = {
     let ffAreas = (() => { const a = host.store.get('ffAreas', []); return Array.isArray(a) ? a.filter((x) => x && typeof x === 'object') : []; })();
     let ffFlagsSig = Object.keys(ffFlags).sort().join(',');
     let ffDirty = false;
-    let ffBusy = false, ffNextRun = 0, ffParkLookAt = 0;
+    let ffBusy = false, ffNextRun = 0, ffParkLookAt = 0, ffLastSent = null;
 
     // ── 1.10.0: one removal engine, three kinds of job ──────────────────────────────────────────
     //
@@ -717,6 +724,9 @@ module.exports = {
       }
       return out;
     }
+    /** Destroys sent and not yet judged, over every live area and job: what `RM_MAX_INFLIGHT` caps. */
+    const rmInFlight = () => liveWork().reduce((n, a) => n + (a.inflight ? 1 : 0)
+      + (a.batch && Array.isArray(a.batch.ids) ? a.batch.ids.filter((id) => a.mines && a.mines[id] && a.mines[id].state === 'sent').length : 0), 0);
 
     /**
      * One mine the game confirmed gone: counted, logged on its own line, and kept for Activity.
@@ -1090,7 +1100,9 @@ module.exports = {
         if (a.inflight === id) {
           if (now - m.sentAt < FF_CONFIRM_MS) { a.nextAt = m.sentAt + FF_CONFIRM_MS; return; }
           const after = await ffDestroyedCount();
-          if (after && Number.isFinite(m.before) && after.n > m.before && after.data.confirmed === true) {
+          // The counter answers for the bridge's last destroy only, so it credits this mine only
+          // when no other destroy (another area's, another job's) was sent after it.
+          if (after && Number.isFinite(m.before) && after.n > m.before && after.data.confirmed === true && ffLastSent === `${a.id}:${id}`) {
             markRemoved(a, id, m, 'bridge'); a.inflight = null; continue;
           }
           if (after && after.data.destroyPending === true && now - m.sentAt < FF_PENDING_MAX_MS) { a.nextAt = now + 2000; return; }
@@ -1099,8 +1111,29 @@ module.exports = {
         if (row && now - m.sentAt >= FF_RESEND_MS) { m.state = 'pending'; ffDirty = true; }        // still standing: again
         else if (!row && now - m.sentAt >= FF_SAVE_SETTLE_MS) { m.state = 'pending'; ffDirty = true; } // no save settled it
       }
+      // 3b. A batch is judged once, after one wait. The loop above credited every row that reads
+      //     destroyed; a row gone waits for the save, a row still standing is sent again later.
+      if (a.batch) {
+        const b = a.batch;
+        if (now - b.sentAt < FF_CONFIRM_MS) { a.nextAt = b.sentAt + FF_CONFIRM_MS; return; }
+        const after = await ffDestroyedCount();
+        const standing = b.ids.filter((id) => mines[id] && mines[id].state === 'sent' && ffLiveRow(live, id, mines[id]));
+        if (standing.length && after && after.data.destroyPending === true && now - b.sentAt < FF_PENDING_MAX_MS) { a.nextAt = now + 2000; return; }
+        // The counter checks the batch as a whole and credits one mine only: the newest destroy, the
+        // one the bridge re-checks, and only while no other destroy has been sent since.
+        const moved = after && Number.isFinite(b.before) ? after.n - b.before : null;
+        const last = b.ids[b.ids.length - 1], lm = mines[last];
+        if (moved > 0 && after.data.confirmed === true && lm && lm.state === 'sent' && ffLastSent === `${a.id}:${last}`) markRemoved(a, last, lm, 'bridge');
+        if (moved !== null && moved < b.ids.length && typeof host.logger.debug === 'function') {
+          host.logger.debug(`${jobLabel(a)}: the bridge confirmed ${moved} of ${b.ids.length} destroys itself; the rest are judged by their rows and the save`);
+        }
+        a.batch = null; ffDirty = true;
+      }
 
-      // 4. The next loaded mine, one destroy per pass so its confirmation is unambiguous.
+      // 4. The next loaded mines: one destroy (`removeBatch: 1`, confirmed by the bridge's counter) or
+      //    a batch, never more in flight than `RM_MAX_INFLIGHT` over every job.
+      const room = Math.min(c.removeBatch || 1, RM_MAX_INFLIGHT - rmInFlight());
+      const ids = [];
       let unloaded = 0;
       for (const id of Object.keys(mines)) {
         const m = mines[id];
@@ -1108,18 +1141,32 @@ module.exports = {
         const row = ffLiveRow(live, id, m);
         if (row && row.destroyed === true) { markRemoved(a, id, m, 'bridge'); continue; }
         if (!row) { unloaded++; continue; }
+        if (ids.length < room) ids.push(id);
+      }
+      if (ids.length || (room < 1 && ffCount(a, 'pending') > unloaded)) {
+        if (!ids.length) { a.nextAt = now + 2000; return; }       // every slot is taken: wait for one
+        const one = (c.removeBatch || 1) === 1;
         const before = await ffDestroyedCount();
-        const r = await host.bridge.destroyItem(`eid:${id}`);
-        m.tries = (m.tries || 0) + 1; ffDirty = true;
-        if (r && r.ok) {
-          m.state = 'sent'; m.sentAt = now; m.before = before ? before.n : null; a.inflight = id;
-          a.nextAt = now + FF_CONFIRM_MS;
-          return;
+        const sent = [];
+        for (const id of ids) {
+          const m = mines[id];
+          const r = await host.bridge.destroyItem(`eid:${id}`);
+          m.tries = (m.tries || 0) + 1; ffDirty = true;
+          if (r && r.ok) {
+            m.state = 'sent'; m.sentAt = now; m.before = before ? before.n : null;
+            ffLastSent = `${a.id}:${id}`; sent.push(id);
+            continue;
+          }
+          const why = ffWhy('items', r);
+          m.why = why;
+          if (m.tries >= FF_MAX_TRIES) m.state = 'failed';
+          ffNote(a, `a mine could not be removed: ${why}`);
+          if (!r || r.code !== 'refused') break;                 // a switch or the bridge itself: stop here
         }
-        const why = ffWhy('items', r);
-        m.why = why;
-        if (m.tries >= FF_MAX_TRIES) m.state = 'failed';
-        ffNote(a, `a mine could not be removed: ${why}`);
+        if (!sent.length) return;
+        if (one) a.inflight = sent[0];
+        else a.batch = { ids: sent, sentAt: now, before: before ? before.n : null };
+        a.nextAt = now + FF_CONFIRM_MS;
         return;
       }
       if (ffCount(a, 'pending') + ffCount(a, 'sent') === 0) { await ffFinish(a, c, ffCount(a, 'failed') ? 'partial' : 'cleared', now); return; }

@@ -293,6 +293,8 @@
   "pl.mine-protection.set.wakeHint": "Pour chaque retrait : drapeaux tombés, mines hors de tout drapeau et les vôtres.",
   "pl.mine-protection.set.tryFor": "Continuer d'essayer un retrait pendant (min)",
   "pl.mine-protection.set.tryForHint": "Pour les mines hors de tout drapeau et celles que vous retirez.",
+  "pl.mine-protection.set.batch": "Mines retirées par étape",
+  "pl.mine-protection.set.batchHint": "Une étape dure environ 5 secondes. 1 retire les mines une par une.",
   "pl.mine-protection.set.kept": "Mines exclues du nettoyage : {n}.",
   "pl.mine-protection.set.forgetConfirm": "Oublier les mines gardées ({n}) ? Le nettoyage pourra alors les retirer.",
   "pl.mine-protection.set.forgotten": "Mines gardées oubliées.",

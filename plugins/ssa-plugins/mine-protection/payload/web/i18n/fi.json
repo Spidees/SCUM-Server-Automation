@@ -293,6 +293,8 @@
   "pl.mine-protection.set.wakeHint": "Kaikkiin poistoihin: kaatuneet liput, kaikkien lippujen ulkopuoliset miinat ja omasi.",
   "pl.mine-protection.set.tryFor": "Jatka poiston yrittämistä (min)",
   "pl.mine-protection.set.tryForHint": "Kaikkien lippujen ulkopuolisille miinoille ja itse poistamillesi.",
+  "pl.mine-protection.set.batch": "Poistettavat miinat per vaihe",
+  "pl.mine-protection.set.batchHint": "Vaihe kestää noin 5 sekuntia. 1 poistaa miinan kerrallaan.",
   "pl.mine-protection.set.kept": "Siivoukselta säilytetyt miinat: {n}.",
   "pl.mine-protection.set.forgetConfirm": "Unohdetaanko säilytetyt miinat ({n})? Siivous voi sitten poistaa ne.",
   "pl.mine-protection.set.forgotten": "Säilytetyt miinat unohdettu.",

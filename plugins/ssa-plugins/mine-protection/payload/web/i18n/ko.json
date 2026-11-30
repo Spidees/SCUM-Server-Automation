@@ -293,6 +293,8 @@
   "pl.mine-protection.set.wakeHint": "모든 제거에 적용: 무너진 깃발, 모든 깃발 밖의 지뢰, 직접 제거한 것.",
   "pl.mine-protection.set.tryFor": "제거를 계속 시도할 시간(분)",
   "pl.mine-protection.set.tryForHint": "모든 깃발 밖의 지뢰와 직접 제거한 지뢰에 적용됩니다.",
+  "pl.mine-protection.set.batch": "단계당 제거할 지뢰 수",
+  "pl.mine-protection.set.batchHint": "한 단계는 약 5초 걸립니다. 1이면 지뢰를 하나씩 제거합니다.",
   "pl.mine-protection.set.kept": "자동 정리에서 제외해 유지한 지뢰: {n}.",
   "pl.mine-protection.set.forgetConfirm": "유지한 지뢰({n})를 잊을까요? 그러면 자동 정리가 제거할 수 있습니다.",
   "pl.mine-protection.set.forgotten": "유지한 지뢰를 잊었습니다.",

@@ -293,6 +293,8 @@
   "pl.mine-protection.set.wakeHint": "Für jede Entfernung: gefallene Flaggen, Minen außerhalb jeder Flagge und deine eigenen.",
   "pl.mine-protection.set.tryFor": "Eine Entfernung weiter versuchen für (min)",
   "pl.mine-protection.set.tryForHint": "Für Minen außerhalb jeder Flagge und die, die du selbst entfernst.",
+  "pl.mine-protection.set.batch": "Pro Schritt entfernte Minen",
+  "pl.mine-protection.set.batchHint": "Ein Schritt dauert etwa 5 Sekunden. 1 entfernt eine Mine nach der anderen.",
   "pl.mine-protection.set.kept": "Von der Räumung ausgenommene Minen: {n}.",
   "pl.mine-protection.set.forgetConfirm": "Die behaltenen Minen ({n}) vergessen? Die Räumung kann sie dann entfernen.",
   "pl.mine-protection.set.forgotten": "Behaltene Minen vergessen.",

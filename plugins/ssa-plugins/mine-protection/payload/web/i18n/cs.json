@@ -293,6 +293,8 @@
   "pl.mine-protection.set.wakeHint": "Pro každé odstranění: padlé vlajky, miny mimo všechny vlajky i ty tvoje.",
   "pl.mine-protection.set.tryFor": "Zkoušet odstranění po dobu (min)",
   "pl.mine-protection.set.tryForHint": "Pro miny mimo všechny vlajky a ty, které odstraníš sám.",
+  "pl.mine-protection.set.batch": "Počet min odstraněných v jednom kroku",
+  "pl.mine-protection.set.batchHint": "Krok trvá asi 5 sekund. 1 odstraňuje jednu minu po druhé.",
   "pl.mine-protection.set.kept": "Miny vyjmuté z úklidu: {n}.",
   "pl.mine-protection.set.forgetConfirm": "Zapomenout zachované miny ({n})? Úklid je pak může odstranit.",
   "pl.mine-protection.set.forgotten": "Zachované miny zapomenuty.",
