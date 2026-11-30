@@ -117,7 +117,7 @@
 /* A kit that would give a player nothing. Dashed rather than filled: it is unfinished work, not a
    fault, and a red badge on a kit somebody is halfway through building is an alarm about nothing.
    Both halves of the pair are in this one rule so the cascade cannot leave unreadable text. */
-.ck-badge.empty{background:transparent;color:#e6b96a;border:1px dashed rgba(230,185,106,.55)}
+.ck-badge.is-empty{background:transparent;color:#e6b96a;border:1px dashed rgba(230,185,106,.55)}
 .ck-card-b{padding:14px;display:flex;flex-direction:column;gap:14px;background:var(--bg,#0b0c0e)}
 
 /* fields */

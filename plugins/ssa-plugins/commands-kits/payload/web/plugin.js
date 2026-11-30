@@ -1501,7 +1501,7 @@
           counts ? badge(counts > 1
             ? T('pl.commands-kits.badge.rewardsMany', '{n} rewards', { n: counts })
             : T('pl.commands-kits.badge.rewardsOne', '{n} reward', { n: counts }), 'mut') : null,
-          hasReward ? null : badge(T('pl.commands-kits.badge.empty', 'nothing in it'), 'empty'),
+          hasReward ? null : badge(T('pl.commands-kits.badge.empty', 'nothing in it'), 'is-empty'),
           pack.requireLinked ? badge(T('pl.commands-kits.badge.linkedOnly', 'linked only'), 'mut') : null,
           (pack.cost && pack.cost.currency !== 'free' && Number(pack.cost.amount) > 0) ? badge(pack.cost.amount + ' ' + pack.cost.currency, 'cost') : null,
           Number(pack.cooldownHours) > 0 ? badge(T('pl.commands-kits.badge.cooldown', '{n}h CD', { n: pack.cooldownHours }), 'mut') : null,
