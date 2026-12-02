@@ -164,6 +164,15 @@ export interface Host {
        */
       excludeDeleted(sql: string): string;
       /**
+       * A big read a page at a time, yielding to the event loop between pages, so a plugin never holds the
+       * manager up for one long query. Each page is its own query (`SELECT * FROM (sql) LIMIT ? OFFSET ?`),
+       * so ORDER BY a unique column or rows can repeat or go missing between pages. `size` is 1 to 1000
+       * (200 by default). A save that cannot be read, or bad SQL, yields no page. Feature-detect it.
+       *
+       *     for await (const rows of host.db.scum.page('SELECT id, name FROM user_profile ORDER BY id')) { … }
+       */
+      page?<T = any>(sql: string, params?: any[], opts?: { size?: number }): AsyncGenerator<T[], void, unknown>;
+      /**
        * Write the game save while the game server is STOPPED. Needs `"save:write"` in your
        * plugin.json `capabilities` (never covered by `"*"`) and the owner's **May edit the game
        * save** switch on your card. The statements run in ONE transaction after a checked backup of
@@ -239,6 +248,19 @@ export interface Host {
     /** @since 5.0.3 */
     byName(name: string): any | null;
     /**
+     * Every player in the save, a page at a time by the save's user id, as the management API's roster
+     * reads it. `limit` is 1 to 200 (50 by default); pass `next` back as `after`, `null` on the last page.
+     * A cursor that is not a whole number answers `code: 'bad_cursor'` with no rows.
+     * @since the release after 7.0.1
+     */
+    list(opts?: { limit?: number; after?: number }): PlayerPage;
+    /**
+     * The panel's search box: a 17-digit Steam ID exactly, an IP fragment (`kind: 'ip'`, which reads
+     * addresses and so is named by `"players:ip"`), or a partial name. Empty text answers `kind: 'none'`.
+     * @since the release after 7.0.1
+     */
+    search(q: string): PlayerSearch;
+    /**
      * Everyone online right now. Each row has the named fields `steamId`, `name` and `playerName`; the raw
      * columns (`SteamID`, `PlayerName`, …) are still on it. The named fields exist from 6.2.0,
      * so on an older manager read `SteamID` and `PlayerName`.
@@ -306,6 +328,14 @@ export interface Host {
      * @since 7.0.0
      */
     events: readonly PluginEvent[];
+    /** Every squad in the save, a page at a time by squad id, as the Squads screen lists them; `{ limit?, after? }` as `players.list`.
+     * @since the release after 7.0.1
+     */
+    list?(opts?: { limit?: number; after?: number }): SquadPage;
+    /** One squad with its members, or `null` when the id is not a whole number or the squad is gone.
+     * @since the release after 7.0.1
+     */
+    get?(squadId: number): (Record<string, any> & { id: number; members: Array<Record<string, any>> }) | null;
   };
 
   /** Game-code database — items AND vehicles/animals/zombies/NPCs by class code. Images are Premium.
@@ -621,12 +651,32 @@ export interface Host {
       /** Remove one of this plugin's folders; `removed: false` when it was not there. */
       remove(folder: string): ServerLootRemove;
     };
-    /** @since 5.0.3 */
+    /**
+     * Act on the game server now. Declare `"server:control"`: it is named on your card, warned once and
+     * let through in this version, as `before()` is.
+     * @since 5.0.3
+     */
     start(reason?: string): Promise<boolean>;
     /** @since 5.0.3 */
     stop(reason?: string): Promise<boolean>;
     /** @since 5.0.3 */
     restart(reason?: string): Promise<boolean>;
+    /**
+     * A restart, stop or update in `minutes` (1 or more), the same schedule the panel's Restart in… and
+     * Discord's `/server-restart` set: players are warned on the owner's warning times, and it shows on the
+     * dashboard. `cancel(action)` drops a pending one, `skipNext()` skips the next DAILY restart as the
+     * dashboard's switch does, and `pending()` is `restarts().pending`. Declare `"server:control"`.
+     * Refusals: `bad_args` (minutes under 1), `unknown_action`. Feature-detect it.
+     * @since the release after 7.0.1
+     */
+    schedule?: {
+      restart(minutes: number): Promise<ServerScheduleResult>;
+      stop(minutes: number): Promise<ServerScheduleResult>;
+      update(minutes: number): Promise<ServerScheduleResult>;
+      cancel(action: 'restart' | 'stop' | 'update'): { ok: true; cancelled: boolean } | { ok: false; code: string; reason: string };
+      skipNext(skip?: boolean): { ok: true; skip: boolean; cancelledManual: boolean } | { ok: false; code: string; reason: string };
+      pending(): Array<{ type: string; unix: number }>;
+    };
     /**
      * Manager 5.42.0+. Work the manager waits for right before EVERY server start (manual, restart,
      * scheduled, crash recovery, update), with the server stopped, so the save can be written with
@@ -757,7 +807,32 @@ export interface Host {
      * a refusal. `error` is the raw wire string and is unchanged from earlier manager versions.
      * @since 5.0.3
      */
-    command(moduleId: string, what: string): Promise<BridgeCommandResult>;
+    command(moduleId: string, what: string, opts?: { persist?: boolean }): Promise<BridgeCommandResult & PersistOutcome>;
+    /**
+     * The changes the bridge keeps across a game restart (`command(…, { persist: true })`), every
+     * caller's, or `null` when the bridge cannot be read.
+     * @since the release after 7.0.1
+     */
+    persisted?(): Promise<PersistedList | null>;
+    /**
+     * Stop replaying one of YOUR kept changes at the next boot (it does not undo it in this run). Another
+     * caller's record answers `not_yours`; others: `bad_args`, `not_found`, `failed`.
+     * @since the release after 7.0.1
+     */
+    forgetPersisted?(recordId: number): Promise<{ ok: true; forgotten?: number; left?: number } | { ok: false; code: string; reason?: string; error?: string }>;
+    /**
+     * The panel's curated actions (Bridge, Actions) in its groups, each action with its `risk`:
+     * `safe` (reads or changes nothing lasting), `reversible` or `destructive`.
+     * @since the release after 7.0.1
+     */
+    actions?(): { groups: Array<{ id: string; label: string; actions: Array<{ id: string; risk: 'safe' | 'reversible' | 'destructive' } & Record<string, any>> }>; ungrouped?: any[] };
+    /**
+     * Run one of those actions by id, as the panel's button and the management API do, with the
+     * module's own capability check. A `destructive` one answers `code: 'destructive_stage_4'` and runs
+     * nothing; an unknown id `unknown_action`; a bridge that is off the usual four refusal codes.
+     * @since the release after 7.0.1
+     */
+    action?(actionId: string, args?: Record<string, any>): Promise<BridgeCommandResult & { action?: string; module?: string; wire?: string }>;
     /**
      * What THIS plugin declared it needs switched on (`bridge` in plugin.json), resolved against the
      * bridge that is actually there.
@@ -4544,6 +4619,13 @@ export interface Host {
       message: string;
       details?: Record<string, string | number | boolean>;
     }): { ok: boolean; id?: number; code?: string; reason?: string };
+    /**
+     * The Events timeline as the panel and the management API read it, without the admin trail: the last
+     * `hours` (24 by default) or `fromMs`..`toMs`, of the `kinds` asked (all by default), at most `limit`
+     * rows (200 by default), newest first. `available: false` with no events when it cannot be read.
+     * @since the release after 7.0.1
+     */
+    list?(opts?: { hours?: number; kinds?: string | string[]; limit?: number; fromMs?: number; toMs?: number }): TimelinePage;
   };
   /** Adjust the player numbers others see; declare `"population:adjust"` so your card names it (see `HostPopulation`).
    * @since 7.0.0
@@ -4913,6 +4995,13 @@ export interface HostChatData {
    * @since 7.0.0
    */
   onBeforeRelay(fn: (line: RelayLine) => RelayVerdict): (() => void) | { ok: false; error: string; reason: string };
+  /**
+   * The chat history newest first, a page at a time, as the management API's /chat reads it. `limit` is
+   * 1 to 200 (50 by default); pass `next` back as `before`, `null` on the last page; `type` keeps one
+   * channel. Deleted lines are not in it. A cursor that is not `"<ts>:<id>"` answers `code: 'bad_cursor'`.
+   * @since the release after 7.0.1
+   */
+  history?(opts?: { limit?: number; before?: string; type?: string }): ChatPage;
 }
 
 /** A game chat line as the relay would post it, read only. `type` is the channel: global, local, squad, admin. */
@@ -5247,6 +5336,36 @@ export type BridgeResult = ({ ok: true; data: any; code: null; reason: null; rea
 export type BridgeCommandResult =
   ({ ok: true; accepted?: boolean; note?: string; changed?: boolean } & Record<string, any>)
   | BridgeFailure;
+
+/** What `host.bridge.command(…, { persist: true })` adds: kept (`persistId`) or why not. Absent when not asked. */
+export interface PersistOutcome {
+  persisted?: boolean;
+  persistId?: number;
+  /** `not_persistable`, `target_not_stable`, `store_full`, `store_unreadable`, `write_failed`, `refused`, or `not_supported` for a bridge too old to keep anything. */
+  persistCode?: string;
+  persistReason?: string;
+}
+/** One kept change, replayed by the bridge after a game restart. `by` names its caller (`plugin:<id>`). */
+export interface PersistRecord { id: number; module: string; what: string; by?: string; at?: number; lastReplay?: { at: number; ok: boolean; note?: string } }
+/** What `host.bridge.persisted()` answers. */
+export interface PersistedList { records: PersistRecord[]; max?: number; replay?: unknown }
+/** A page of `host.players.list()`: rows as the save has them (`UserId`, `SteamId`, `Name`, …). */
+export interface PlayerPage { available: boolean; rows: Array<Record<string, any>>; next: number | null; code?: 'bad_cursor' }
+/** What `host.players.search()` answers. `available: false` when the save cannot be read. */
+export interface PlayerSearch { available: boolean; kind: 'steamId' | 'ip' | 'name' | 'none' | null; players: Array<Record<string, any>> }
+/** A page of `host.squads.list()`. */
+export interface SquadPage { available: boolean; rows: Array<Record<string, any> & { id: number }>; next: number | null; code?: 'bad_cursor' }
+/** A page of `host.chat.history()`: newest first; pass `next` back as `before`. */
+export interface ChatPage { rows: Array<{ id: number; ts: number; steamId: string | null; name: string | null; type: string; message: string }>; next: string | null; code?: 'bad_cursor'; available?: false }
+/** What `host.timeline.list()` answers. */
+export interface TimelinePage {
+  events: Array<{ id: string; at: number; ts: string; kind: string; type: string; severity: 'info' | 'warn' | 'critical'; message: string | null; source: string } & Record<string, any>>;
+  hours?: number; since?: string; until?: string; kinds?: string[]; truncated?: boolean; available?: false;
+}
+/** What `host.server.schedule.restart/stop/update()` answers. */
+export type ServerScheduleResult =
+  | { ok: true; action: 'restart' | 'stop' | 'update'; minutes: number; at: string; unix: number }
+  | { ok: false; code: string; reason: string };
 
 /** Who is signed in on the Field Console, as a plugin route sees them (`req.visitor`). */
 export interface FcVisitor {
