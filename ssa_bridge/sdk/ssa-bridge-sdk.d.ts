@@ -580,7 +580,7 @@ export declare function bareCommand(command: string): string;
 
 // ── GENERATED: the module vocabulary ───────────────────────────────────────────────────────────
 //
-// 51 modules, 229 reads, 293 writes, 34 retired verbs, 396 settings.
+// 51 modules, 229 reads, 293 writes, 34 retired verbs, 403 settings.
 // Produced from the bridge's own source. Do not edit by hand.
 
 /** The words the despawn module's first field accepts. */
@@ -1298,15 +1298,23 @@ export type ActionsWrite_Spawnscreen =
   | `${string}:spawnscreen:${string}`;
 
 /**
- * `<steamid>:spectate:<target>:<mode>`
+ * `<viewer>:spectate:<target>[:<mode>[:<distance>[:<height>[:<side>[:<pitch>]]]]]`
  *
- * - `steamid`
+ * - `viewer`
  * - `target`
- * - `mode`
+ * - `mode` (optional)
+ * - `distance` (optional)
+ * - `height` (optional)
+ * - `side` (optional)
+ * - `pitch` (optional)
+ * - also `<viewer>:spectate:set:<distance|height|side|pitch>:<number>`
+ * - also `<steamid>:spectate:<target>:<mode>`
+ * - also `<viewer>:spectate:mode:<mode>`
  * - also `<steamid>:spectate:off`
- * - also `<steamid>:spectate:<steamid>`
+ * - also `<viewer>:spectate:abandon`
+ * - also `<viewer>:spectate:reset`
  *
- * Needs: That player online. Acts on the named player, who must be online. Note: the viewer must be a server admin and the player to watch online too; the optional mode is default, thirdperson or firstperson, and what the viewer then sees is not checked.
+ * Needs: That player online. Acts on the named player, who must be online. Note: per viewer: the viewer must be a server admin and the player to watch online too, and up to 8 viewers can watch one player; the mode is eyes, behind, shoulder, above or pawn (the older default, thirdperson and firstperson are the pawn view), followed by up to four numbers; spectate:mode, spectate:set and spectate:reset change the running view and spectate:off ends it; what the viewer then sees is not checked.
  * After a restart: Does not apply. Changes nothing that a restart could keep, such as a message or a read.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -7453,7 +7461,7 @@ export type ZonesWrite_Shape =
  */
 export interface ModuleVocabulary {
   /**
-   * In-game actions · 19 settings
+   * In-game actions · 26 settings
    *
    * Reads (`module_data`):
    * - `spectate`
@@ -7498,7 +7506,7 @@ export interface ModuleVocabulary {
    * - `<steamid>:silence:<hours>[:<channel>]`
    * - `<steamId>:sneeze:<intensity>`
    * - `<steamId>:spawnscreen:<withLoadout>`
-   * - `<steamid>:spectate:<target>:<mode>`
+   * - `<viewer>:spectate:<target>[:<mode>[:<distance>[:<height>[:<side>[:<pitch>]]]]]`
    * - `<steamId>:squadcreate:<v>`
    * - `<steamId>:squaddemote:<v>`
    * - `<steamId>:squadjoin:<v>`
@@ -9149,6 +9157,20 @@ export interface ModuleSettingsMap {
     silence?: boolean;
     /** Watch another player's view. Lets a server admin see what another online player sees. Their own prisoner stays put, open to anything nearby. */
     spectate?: boolean;
+    /** Spectate camera views: eyes, behind, shoulder, above (being tested). Puts the spectate camera at the player's eyes or behind them. Being tested: off keeps the game's body view. (default false, applies when `spectate`) */
+    spectateViews?: boolean;
+    /** Spectate camera to start with. The view a spectate opens with; admins switch it with #spectate mode. Camera views need the switch above. (default "eyes", applies when `spectate`) */
+    spectateMode?: "eyes" | "behind" | "shoulder" | "above" | "pawn";
+    /** Eyes view: distance in front of the face (cm). Moves the eyes view forward so the player's own head stays out of the picture. (default 12, min 0, max 100, applies when `spectate`) */
+    spectateEyesForward?: number;
+    /** Behind view: distance (cm). How far behind the player the behind view starts. (default 300, min 50, max 3000, applies when `spectate`) */
+    spectateBehindDistance?: number;
+    /** Behind view: height (cm). How far above the middle of the player's body the behind view starts. (default 80, min -200, max 3000, applies when `spectate`) */
+    spectateBehindHeight?: number;
+    /** Behind view: side offset (cm). Right of the player when positive, left when negative. (default 0, min -500, max 500, applies when `spectate`) */
+    spectateBehindSide?: number;
+    /** Behind view: tilt (degrees). Negative looks down at the player, positive looks up. (default -10, min -89, max 60, applies when `spectate`) */
+    spectateBehindPitch?: number;
   };
   "ai": {
     /** Read what creatures are doing, and allow the changes below. Reports each creature's stance, target, health and position. Creatures only exist near players. (default false) */
@@ -10012,31 +10034,72 @@ export interface ModuleSettingsMap {
  * Keys the In-game actions read `spectate` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingActions_Spectate {
+  /** Absent when the game did not give it. */
+  abandoned?: Record<string, unknown>;
   adminCommand?: string;
-  /** Unit: ms. On each item of a list. */
+  admins?: number;
+  /** Unit: ms. Absent when the game did not give it. */
   ageMs?: number;
+  anchor?: string;
+  askingPasses?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  attached?: unknown;
+  attaches?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  cameraGone?: unknown;
   chat?: Record<string, unknown>;
   chatMessage?: string;
+  class?: "MatineeActor";
+  configuredMode?: string;
+  defaultMode?: string;
+  defaults?: Record<string, unknown>;
+  destroyed?: number;
   done?: number;
   dropped?: number;
-  /** On each item of a list. */
   fails?: number;
   followMax?: number;
   following?: unknown[];
+  helper?: Record<string, unknown>;
+  helpers?: Record<string, unknown>;
+  leaseS?: number;
+  live?: number;
   lost?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  max?: number;
+  /** Unit: ms. Absent when the game did not give it. */
+  measuredAgoMs?: number;
+  min?: number;
   mode?: string;
+  modes?: unknown[];
+  numbers?: Record<string, unknown>;
   on?: boolean;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  onView?: unknown;
+  passed?: number;
   queued?: number;
-  /** On each item of a list. */
   reaims?: number;
+  recal?: number;
   refused?: number;
   seen?: number;
-  /** On each item of a list. */
+  seenAdminCommand?: number;
+  seenChatMessage?: number;
+  server?: Record<string, unknown>;
+  spawned?: number;
+  state?: string;
+  /** Absent when the game did not give it. */
+  style?: string;
   target?: string;
-  /** On each item of a list. */
+  /** Absent when the game did not give it. */
+  targetName?: string;
+  throttled?: number;
+  unit?: string;
+  verifies?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  viewBack?: unknown;
+  viewQuestion?: string;
+  /** Absent when the game did not give it. */
   viewer?: string;
-  /** On each item of a list. */
+  /** Type not readable from the source. */
+  views?: unknown;
   waits?: number;
 }
 

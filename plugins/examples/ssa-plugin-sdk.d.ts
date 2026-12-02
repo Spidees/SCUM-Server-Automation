@@ -1066,11 +1066,26 @@ export interface Host {
     /**
      * Put an admin's camera on another player, kept there by the bridge ('off' puts it back); the admin's
      * screen is not read back. Needs the spectate switch on the actions card; an older bridge is refused
-     * with `error: 'spectate_needs_newer_bridge'`.
+     * with `error: 'spectate_needs_newer_bridge'`. The views other than `pawn` need "Spectate camera
+     * views" switched on (`views_off` otherwise); an admin may watch himself only with behind, shoulder
+     * or above. `nums` place the camera, in metres and degrees; a gap before a given number is refused.
      * @since 7.0.0
      */
-    spectate(viewerSteamId: string, targetSteamId: string | 'off', mode?: 'default' | 'thirdperson' | 'firstperson'): Promise<BridgeCommandResult>;
-    /** Who is watching whom: `{ on, followMax, following: [...] }`, or null.
+    spectate(viewerSteamId: string, targetSteamId: string | 'off', mode?: 'eyes' | 'behind' | 'shoulder' | 'above' | 'pawn' | 'default' | 'thirdperson' | 'firstperson',
+             nums?: { distance?: number; height?: number; side?: number; pitch?: number }): Promise<BridgeCommandResult>;
+    /** Change the camera of a running spectate. Refused `not_watching` when they watch nobody.
+     * @since the release after 7.0.1
+     */
+    spectateMode(viewerSteamId: string, mode: 'eyes' | 'behind' | 'shoulder' | 'above' | 'pawn'): Promise<BridgeCommandResult>;
+    /** Move one number of the running view: distance -1..30, height -3..30, side -5..5 (metres), pitch -89..60 (degrees).
+     * @since the release after 7.0.1
+     */
+    spectateSet(viewerSteamId: string, key: 'distance' | 'height' | 'side' | 'pitch', value: number): Promise<BridgeCommandResult>;
+    /** Put the running view's numbers back to the server's.
+     * @since the release after 7.0.1
+     */
+    spectateReset(viewerSteamId: string): Promise<BridgeCommandResult>;
+    /** Who is watching whom: `{ on, views, followMax, following: [...] }`, or null.
      * @since 7.0.0
      */
     spectating(): Promise<any | null>;
