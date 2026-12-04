@@ -135,6 +135,9 @@ module.exports = {
         if (!Number.isFinite(mpid) || mpid === pid) continue;
         const sid = steamIdOfProfile(mpid);
         if (!sid) { unknown = true; continue; }         // in their squad, and we cannot test them
+        // One flag test per member, each a query on the manager's thread: the scan's pacing applies.
+        const due = cache.pace ? cache.pace() : null;
+        if (due) await due;
         const v = host.map.isInOwnerArea(sid, mine.x, mine.y, marginCm);
         if (v === true) return true;
         if (v !== false) unknown = true;                // null = the database could not say

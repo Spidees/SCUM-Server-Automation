@@ -4,6 +4,8 @@
 // live state (the scan timers, the removal jobs, the history), read and set through it so there is
 // one copy of each.
 
+const { performance } = require('perf_hooks');
+
 /**
  * Does one row of the Mines screen match its filters?
  *
@@ -100,9 +102,13 @@ module.exports = {
     // `host.db.scum` and the flag test run on the manager's own thread, so the Mines screen reads in
     // pages and hands the thread back between them: one pass over a large save held the manager up
     // for over a second.
+    // A turn also ends on time: the flag test costs 84 ms a row on a save of 80,000 base elements, and
+    // a hundred rows per turn held the manager for over eight seconds there.
     const PAGE_ROWS = 2000;
     const ROWS_PER_TURN = 100;
-    const nextTurn = () => new Promise((r) => setImmediate(r));
+    const TURN_MS = 40;
+    let turnAt = 0;
+    const nextTurn = () => new Promise((r) => setImmediate(r)).then(() => { turnAt = performance.now(); });
     let touched = { at: 0, map: null };
     let touchedRead = null;
     async function readTouched(now) {
@@ -168,8 +174,10 @@ module.exports = {
       const placers = new Map();
       await fillSectors(traps);
       const out = [];
+      turnAt = performance.now();
       for (let i = 0; i < traps.length; i++) {
         if (i > 0 && i % ROWS_PER_TURN === 0) await nextTurn();
+        if (performance.now() - turnAt >= TURN_MS) await nextTurn();
         const m = traps[i];
         const id = String(m.id);
         let placer = null;

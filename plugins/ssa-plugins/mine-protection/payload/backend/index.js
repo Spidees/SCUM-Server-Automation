@@ -45,6 +45,7 @@
 // under a motionless body). Which flag confers it (own, squad's, anybody's) was not measured, which is
 // why the rule here stays the plugin's own own-or-squad test.
 
+const { performance } = require('perf_hooks');
 const messages = require('./lib/messages');
 const live = require('./lib/live');
 const routes = require('./lib/routes');
@@ -479,6 +480,26 @@ module.exports = {
       host.logger.warn(`could not check whether ${placer.name || placer.steamId}'s ${displayName(mine)} is inside their flag: game database unreadable. Skipped until it answers.`);
     }
 
+    // ── pacing ──
+    // The flag test is a query on the manager's own thread, and its cost grows with the save: 3.5 ms
+    // a call on a save of 47 bases, 84 ms on one of 376 bases and 80,000 base elements. A scan that
+    // met a few hundred new mines in a row held the whole manager for seconds. So a scan hands the
+    // thread back every `SLICE_MS`, stops after `SCAN_BUDGET_MS`, and the next scan carries on where
+    // it stopped. A mine not reached yet is simply still unhandled: nothing is decided without the test.
+    const SLICE_MS = 40;
+    const SCAN_BUDGET_MS = 2500;
+    const handBack = () => new Promise((r) => setImmediate(r));
+    function pacer() {
+      const start = performance.now();
+      let since = start;
+      return {
+        over: () => performance.now() - start >= SCAN_BUDGET_MS,
+        // A promise to wait on when this slice is used up, else null (no await, so no cost per mine).
+        due: () => (performance.now() - since >= SLICE_MS ? handBack().then(() => { since = performance.now(); }) : null),
+      };
+    }
+    let pollCursor = 0;
+
     async function poll() {
       const c = cfg();
       if (!c.enabled || !c.punishEnabled) return;
@@ -492,7 +513,8 @@ module.exports = {
       const online = c.requireOnline ? onlineSet() : null;
       // Lives exactly as long as this pass. One live trap read and one live squad read per placer,
       // per scan, at most — and only if a scan actually finds something to act on.
-      const cache = { traps: undefined, squads: new Map() };
+      const pace = pacer();
+      const cache = { traps: undefined, squads: new Map(), pace: pace.due };
 
       if (!seeded) {                               // first successful scan: learn existing mines, punish none
         handled.clear(); for (const id of current) handled.add(id);
@@ -500,9 +522,17 @@ module.exports = {
         persistHandled(); return;
       }
 
-      for (const m of mines) {
+      // From where the last scan stopped, round the list, so a long backlog is worked through in turn.
+      const n = mines.length;
+      const from = n ? pollCursor % n : 0;
+      pollCursor = 0;
+      for (let k = 0; k < n; k++) {
+        const m = mines[(from + k) % n];
         const id = String(m.id);
         if (handled.has(id)) continue;             // already dealt with
+        if (pace.over()) { pollCursor = (from + k) % n; break; }   // the rest on the next scan
+        const due = pace.due();
+        if (due) await due;
         const placer = resolvePlacer(m.ownerId);
         if (!placer) continue;                      // can't resolve the placer yet → retry next scan
         if (exempt.has(placer.steamId)) { handled.add(id); continue; }
