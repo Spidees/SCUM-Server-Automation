@@ -466,6 +466,16 @@
 .ck-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
 .ck-vcard>.ck-warn,.ck-vcard>.ck-hint,.ck-vcard>.ck-card-sub+.ck-card-sub{margin:6px 0}
 .ck-vcard>.ck-grid{margin:12px 0 6px}
+/* The vote key: the field and its buttons on one row, the buttons under the field on a phone. */
+.ck-vkey{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 10px;margin:12px 0 6px}
+.ck-vkey-f{flex:1 1 18rem;min-width:0;margin:0}
+.ck-vkey-f .ck-in{width:100%}
+.ck-vkey-acts{display:flex;flex-wrap:wrap;gap:8px}
+.ck-vkey[hidden],.ck-vtype[hidden]{display:none}
+.ck-vtype{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.ck-vtype-link{font-family:var(--mono,ui-monospace,monospace);font-size:.86rem;color:var(--text,#e8edf2);background:var(--panel-2,#1c1f25);border:1px solid var(--line,#24272e);border-radius:6px;padding:2px 8px;overflow-wrap:anywhere}
+.ck-vtype-copy{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:480px){.ck-vkey-acts{flex:1 1 100%}.ck-vkey-acts>button{flex:1 1 auto}}
 .ck-dpanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:18px;align-items:start}
 .ck-dpanel-edit{display:flex;flex-direction:column;gap:12px;min-width:0}
 .ck-dpanel-edit>.ck-f{margin:0}

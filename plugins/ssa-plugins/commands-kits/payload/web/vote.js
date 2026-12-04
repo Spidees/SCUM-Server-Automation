@@ -36,51 +36,134 @@
     return '';
   }
 
+  /** Saves (or with null clears) the key in the manager's credential store, the route its settings form uses. */
+  function saveKey(value) {
+    return fetch('/api/plugins/commands-kits/settings/credential', {
+      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: 'voteApiKey', credential: value }),
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) throw Object.assign(new Error((d && (d.reason || d.error)) || ('HTTP ' + r.status)), { status: r.status, reason: d && d.reason });
+        return d;
+      });
+    });
+  }
+
+  /** Copies text, with the old selection route where the clipboard API is refused (plain http on a LAN address). */
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    return new Promise(function (resolve, reject) {
+      var t = document.createElement('textarea');
+      t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      t.remove();
+      if (ok) resolve(); else reject(new Error('copy'));
+    });
+  }
+
   /** The vote rewards card: key, link, count and kits. */
   function setupCard(ctx, redrawPanel) {
     var h = ctx.h, T = ctx.T, state = ctx.state;
     var v = state.vote;
     var kits = voteKits(state);
 
-    // The key: set or not, and a test of it.
+    // The key: typed here, masked, kept by the manager and never shown back; its state and a test of it.
     var keyLine = h('p', { class: 'ck-card-sub' });
-    var testOut = h('p', { class: 'ck-hint', hidden: true });
+    var testOut = h('p', { class: 'ck-hint', role: 'status', hidden: true });
+    var keyIn = h('input', { class: 'ck-in ck-vkey-in', type: 'password', autocomplete: 'new-password', spellcheck: 'false', maxlength: '64',
+      'aria-label': T('pl.commands-kits.vote.keyField', 'scumsa.com vote API key') });
+    function say(cls, text) { testOut.hidden = false; testOut.className = cls; testOut.textContent = text; }
+    function runTest() {
+      test.disabled = true;
+      say('ck-hint', T('pl.commands-kits.vote.testing', 'Asking scumsa.com…'));
+      return ctx.api('/vote/test', { method: 'POST', body: {} }).then(function (r) {
+        var l = testLine(T, r);
+        say(l.warn ? 'ck-warn' : 'ck-hint', l.text);
+        refresh(r);
+      }).catch(function (err) {
+        say('ck-warn', T('pl.commands-kits.vote.testFailed', 'The test did not run: {why}', { why: ctx.why(err) }));
+      }).then(function () { test.disabled = false; });
+    }
+    // A typed key is saved first, so "test" always tests the key the field holds.
+    function saveThenTest() {
+      var typed = keyIn.value.trim();
+      if (!typed) return runTest();
+      test.disabled = true;
+      say('ck-hint', T('pl.commands-kits.vote.saving', 'Saving the key…'));
+      return saveKey(typed).then(function () {
+        keyIn.value = ''; showTestLabel();
+        return runTest();
+      }).catch(function (err) {
+        test.disabled = false;
+        say('ck-warn', T('pl.commands-kits.vote.saveFailed', 'The key was not saved: {why}', { why: err.reason || ctx.why(err) }));
+      });
+    }
+    var test = h('button', { type: 'button', class: 'primary', onclick: saveThenTest }, T('pl.commands-kits.vote.test', 'Test the key'));
+    function showTestLabel() {
+      test.textContent = keyIn.value.trim() ? T('pl.commands-kits.vote.saveTest', 'Save and test') : T('pl.commands-kits.vote.test', 'Test the key');
+    }
+    keyIn.addEventListener('input', showTestLabel);
+    keyIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveThenTest(); } });
+    var clear = h('button', { type: 'button', class: 'secondary', hidden: true, onclick: function () {
+      ctx.SSA.confirm(T('pl.commands-kits.vote.clearAsk', 'Clear the vote API key? Vote kits answer "not set up" until a key is saved again.')).then(function (yes) {
+        if (!yes) return;
+        clear.disabled = true;
+        saveKey(null).then(function () {
+          testOut.hidden = true;
+          ctx.SSA.toast(T('pl.commands-kits.vote.cleared', 'The key is cleared.'), 'ok');
+          return ctx.api('/vote/state').then(refresh);
+        }).catch(function (err) {
+          say('ck-warn', T('pl.commands-kits.vote.saveFailed', 'The key was not saved: {why}', { why: err.reason || ctx.why(err) }));
+        }).then(function () { clear.disabled = false; });
+      });
+    } }, T('pl.commands-kits.vote.clear', 'Clear the key'));
+    var keyRow = h('div', { class: 'ck-vkey' }, [
+      h('label', { class: 'ck-f ck-vkey-f' }, [h('span', {}, T('pl.commands-kits.vote.keyField', 'scumsa.com vote API key')), keyIn]),
+      h('div', { class: 'ck-vkey-acts' }, [test, clear]),
+    ]);
     function showKey(s) {
       keyLine.className = 'ck-card-sub';
+      // A saved key's standing line steps aside while the answer of a test is on screen: one fact, said once.
+      keyLine.hidden = !!(s && !s.failed && s.keySet && !testOut.hidden);
+      // Without the manager's credential store there is nowhere to keep a key, so there is no field.
+      keyRow.hidden = !s || !!s.failed || !s.credentials;
+      clear.hidden = !(s && s.keySet);
+      keyIn.placeholder = (s && s.keySet)
+        ? T('pl.commands-kits.vote.keyPhSet', 'A key is saved. Paste a new one to replace it.')
+        : T('pl.commands-kits.vote.keyPh', 'Paste the key from scumsa.com');
       if (!s) { keyLine.textContent = T('pl.commands-kits.loading', 'Loading…'); return; }
       if (s.failed) { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.stateFailed', 'The vote settings could not be read: {why}', { why: s.failed }); return; }
       if (!s.credentials) { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.err.old', 'This manager is too old for vote rewards. They need manager 7.0.0 or newer.'); return; }
-      if (!s.keySet) { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.keyMissing', 'No vote API key yet. Copy it from scumsa.com (Manage your servers, Vote API) into the key field at the bottom of this tab.'); return; }
+      if (!s.keySet) { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.keyMissing', 'No vote API key yet. Copy it from scumsa.com (Your server listings, Votes & API) and paste it here.'); return; }
       if (s.key === 'rejected') { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.keyRejected', 'The key is saved, but scumsa.com refused it the last time it was used.'); return; }
       keyLine.textContent = s.key === 'ok' ? T('pl.commands-kits.vote.keyOk', 'The key is saved and scumsa.com accepted it.') : T('pl.commands-kits.vote.keySet', 'The key is saved. Test it to see the server it belongs to.');
     }
-    var toKey = h('button', { type: 'button', class: 'secondary', onclick: function () {
-      var f = document.getElementById('pl-ws-settings');
-      if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } }, T('pl.commands-kits.vote.toKey', 'Go to the key field'));
-    var test = h('button', { type: 'button', class: 'secondary', onclick: function () {
-      test.disabled = true;
-      testOut.hidden = false; testOut.className = 'ck-hint'; testOut.textContent = T('pl.commands-kits.vote.testing', 'Asking scumsa.com…');
-      ctx.api('/vote/test', { method: 'POST', body: {} }).then(function (r) {
-        var l = testLine(T, r);
-        testOut.className = l.warn ? 'ck-warn' : 'ck-hint';
-        testOut.textContent = l.text;
-        refresh(r);
-      }).catch(function (err) {
-        testOut.className = 'ck-warn';
-        testOut.textContent = T('pl.commands-kits.vote.testFailed', 'The test did not run: {why}', { why: ctx.why(err) });
-      }).then(function () { test.disabled = false; });
-    } }, T('pl.commands-kits.vote.test', 'Test the key'));
 
-    // The link: what players are given, where it came from, and the owner's own address.
+    // The link: what players are given, where it came from, what they type, and the owner's own address.
     var linkLine = h('p', { class: 'ck-card-sub' });
+    var typeLink = h('code', { class: 'ck-vtype-link' });
+    var copy = h('button', { type: 'button', class: 'secondary ck-vtype-copy', onclick: function () {
+      copyText(typeLink.textContent).then(function () {
+        ctx.SSA.toast(T('pl.commands-kits.vote.copied', 'Copied.'), 'ok');
+      }).catch(function () {
+        ctx.SSA.toast(T('pl.commands-kits.vote.copyFailed', 'Could not copy. Select the address and copy it by hand.'), 'error');
+      });
+    } }, [ctx.icon('copy'), T('pl.commands-kits.vote.copy', 'Copy')]);
+    // The sentence is split around {link} so each language keeps its own word order.
+    var typeParts = T('pl.commands-kits.vote.typeLine', 'Players type: {link}').split('{link}');
+    var typeLine = h('p', { class: 'ck-card-sub ck-vtype', hidden: true }, [typeParts[0] || '', typeLink, typeParts[1] || '', copy]);
     var countLine = h('p', { class: 'ck-card-sub' });
     function showLink(s) {
-      if (!s || s.failed) { linkLine.textContent = ''; countLine.hidden = true; return; }
+      if (!s || s.failed) { linkLine.textContent = ''; typeLine.hidden = true; countLine.hidden = true; return; }
       linkLine.className = s.link ? 'ck-card-sub' : 'ck-warn';
       linkLine.textContent = s.link
         ? T('pl.commands-kits.vote.link', 'Players are sent to {link} ({source}).', { link: 'https://' + s.link, source: sourceLabel(T, s.linkSource) })
         : T('pl.commands-kits.vote.noLink', 'There is no vote link yet. Test the key, or type your own address.');
+      typeLink.textContent = s.link || '';
+      // What players type is shown once a key is saved; a link remembered from a cleared key is not offered.
+      typeLine.hidden = !s.link || !(s.keySet || s.linkSource === 'own');
       var parts = [];
       if (s.month && s.month.votes != null) {
         parts.push(s.month.rank != null
@@ -133,13 +216,14 @@
     var el = h('div', { class: 'card ck-card ck-open-card ck-vcard' }, [
       h('h3', { class: 'ck-card-t' }, T('pl.commands-kits.vote.section', 'Vote rewards')),
       h('p', { class: 'ck-card-sub' }, T('pl.commands-kits.vote.sectionSub', 'Players vote for your server on scumsa.com, then take a kit once per vote with a command in game or a button in Discord.')),
-      keyLine,
-      h('div', { class: 'ck-actions' }, [test, toKey]),
+      keyRow,
       testOut,
+      keyLine,
       h('div', { class: 'ck-grid' }, [
         ctx.field(T('pl.commands-kits.vote.own', 'Your own vote address'), own, T('pl.commands-kits.vote.own.hint', 'Optional. Players get this address instead of the scumsa.com one.')),
       ]),
       linkLine,
+      typeLine,
       countLine,
       kitLine,
       add.length ? h('div', { class: 'ck-actions' }, add) : null,
