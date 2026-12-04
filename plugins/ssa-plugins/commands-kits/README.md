@@ -5,7 +5,8 @@ reply, an admin action, or both, and they claim **kits** of items, vehicles and 
 join, by command, or from a **button in Discord**. A kit can have **variants**, so it gives something
 different each time, by chance or in turn. Anything can be **free or cost money, gold or fame**, with
 cooldowns, claim limits, exclusive groups and time windows on **both the server's clock and the
-game's**, and **nothing is charged for a delivery that did not happen**.
+game's**, and **nothing is charged for a delivery that did not happen**. Players who **vote for your
+server on scumsa.com** can claim a reward kit for each vote, in game or from Discord.
 
 ## How it works
 - **Commands:** each has an optional reply (one message per line, with live tokens), a channel, a
@@ -50,6 +51,16 @@ game's**, and **nothing is charged for a delivery that did not happen**.
 - **Claim from Discord:** one message with a button opens a private menu of kits. The kit is delivered
   in game with exactly the same rules as the chat command. It needs a linked account and the player
   online in game. The private menu and its answers are in that player's own language too.
+- **Vote rewards:** a vote reward is an ordinary kit with *Needs a vote on scumsa.com* switched on, so
+  it has every option any other kit has. A player who voted for your server types its command
+  (**/reward** when you add it from the Settings tab) and gets the kit once for that vote. A player
+  who has not voted, or already took the reward for this vote, is told so with your vote link and
+  when they can vote again. **/vote** answers with the short link to your server's page on
+  scumsa.com, and both commands can be renamed.
+- **The Discord vote panel** always carries a **Vote** button that opens your server's page on
+  scumsa.com, and a **Claim reward** button beside it while a vote reward kit is switched on. Both
+  Discord panels take a title, a text, button labels, a colour, an image and a thumbnail, with a
+  preview beside the form that changes as you type.
 - **A failed charge is recorded.** If a kit was delivered but the payment did not go through, the
   delivery is marked **NOT PAID** in the log and an admin alert is raised.
 
@@ -63,6 +74,9 @@ game's**, and **nothing is charged for a delivery that did not happen**.
   **Plugins** page lists them and offers to switch them on. All of them only read; none of them
   changes anything in the game.
 - Manager **6.0.0+**.
+- For **vote rewards**: manager **7.0.0+**, which keeps your server's **vote API key** from scumsa.com
+  (Manage your servers, Vote API) in its own store. The key goes into the key field at the bottom of
+  this plugin's settings and is never shown again or written into the plugin's configuration.
 
 ## Configuration
 Everything is configured from the plugin's **admin tab** (💬 Commands & Kits), in five sections:
@@ -72,9 +86,11 @@ Everything is configured from the plugin's **admin tab** (💬 Commands & Kits),
   *Reply text*, *When this command works*, *Admin actions* and *Cost*.
 - **Kits & Packs**: *Give when* (on join or by chat command), *Command*, *Reply in*, *Cooldown (h)*,
   *Max / player*, *Exclusive group*, *Linked players only*, *Notify player*, *Claim from Discord*,
-  *Allow only* / *Deny*, *Items*, *Vehicles*, *Full containers*, *Variants*, *When this kit can be
-  claimed*, *…and at what time of day IN GAME*, *Message to player*, *Admin actions* and *Cost*.
-- **Messages**: every system line players see (cooldown, already claimed, cannot afford, and so on),
+  *Allow only* / *Deny*, *Needs a vote on scumsa.com*, *Items*, *Vehicles*, *Full containers*,
+  *Variants*, *When this kit can be claimed*, *…and at what time of day IN GAME*, *Message to player*,
+  *Admin actions* and *Cost*.
+- **Messages**: every system line players see (cooldown, already claimed, cannot afford, not voted
+  yet, and so on),
   the words that go inside them (the balance and currency names, the in-game window line), and every
   line of the Discord claim panel. A blank field uses the built-in message.
 
@@ -83,15 +99,17 @@ system message) has a **tab per language**, and each player gets the one for the
 - **Activity**: the live spawn queue, the delivery log, and **Player claims**, where claims can be
   reset for one player or for everyone. Items and rewards are shown by their names.
 - **Settings**: *Command prefix*, *Default reply channel*, *Welcome delay (s)*, *Spawn gap (ms)* and
-  *Spawn attempts*, the **Discord claim panel**, the **Welcome message**, and advanced spawn command
-  templates.
+  *Spawn attempts*, the **Discord claim panel**, **Vote rewards** (*Test the key*, *Your own vote
+  address*, *Add the /vote command*, *Add a vote reward kit*), the **Discord vote panel**, the **Welcome
+  message**, and advanced spawn command templates.
 
 **Tokens** work in every reply, message and action. The *Insert token* palette lists them all, each
 with a line saying what it shows:
 player (`{player}`, `{squad}`, `{ping}`, `{health}`, `{sector}`), server (`{online}`,
 `{maxplayers}`, `{address}`, `{date}`, `{gametime}`, `{temperature}`, `{nextrestart}`, `{restartin}`), balances
 (`{money}`, `{gold}`, `{fame}`), stats (`{kills}`, `{kd}`, `{playtime}` and more), attributes,
-position (`{location}`, `{x}`, `{saved_x}`) and command arguments (`{args}`, `{arg1}`, and `{prefix}`, the command prefix).
+position (`{location}`, `{x}`, `{saved_x}`), command arguments (`{args}`, `{arg1}`, and `{prefix}`, the command prefix)
+and voting (`{votelink}`, `{rewardcmd}`, `{rewards}`).
 
 ## Good to know
 - `{server}`, `{online}`, `{maxplayers}`, `{address}` and `{managerversion}` are the same figures the
@@ -137,6 +155,16 @@ position (`{location}`, `{x}`, `{saved_x}`) and command arguments (`{args}`, `{a
 - The Discord menu shows up to 25 kits. If you rename or re-price a kit while a player has the menu
   open, their pick is refused and they are asked to open the menu again.
 - Spawn counts are capped at 1000 per entry.
+- **One vote pays one reward**, even with several vote reward kits: the first one taken uses the vote.
+  The kit's own cooldown, limits and cost still apply on top, so most servers leave them empty and
+  let the vote be the limit.
+- **The vote link** players get is, in this order: *Your own vote address* if you typed one, the link the
+  manager holds for your server, or the link scumsa.com sent with the last answer to your key. On a
+  manager that does not hold one yet, test the key once on the Settings tab and the link is kept from
+  then on. The tab names which of the three is in use.
+- **If scumsa.com cannot be reached**, a vote reward is refused with a message saying so and nothing
+  is spent. A reward that was given but could not be reported to scumsa.com is retried every
+  5 minutes, and the same vote is not rewarded again meanwhile.
 
 ---
 

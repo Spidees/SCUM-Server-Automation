@@ -15,22 +15,22 @@ module.exports = {
       const p = v && typeof v === 'object' && v.panel;
       return p && typeof p === 'object' && !Array.isArray(p) ? p : {};
     };
-    // The built-in words, in the server's language: the panel is one message everybody reads.
-    const t = (k, en) => {
-      try { if (host.i18n && typeof host.i18n.t === 'function') return host.i18n.t('pl.commands-kits.default.vote.' + k, en); } catch { /* English */ }
-      return en;
-    };
+    // The built-in words, in the server's language: the panel is one message everybody reads. Read
+    // through `ENGLISH` when the manager has no translator or it throws.
+    const ENGLISH = { i18n: { t: (key, english) => english } };
+    const words = (host) => ({
+      title: host.i18n.t('pl.commands-kits.default.vote.title', '🗳️ Vote for {server}'),
+      description: host.i18n.t('pl.commands-kits.default.vote.description', 'Every vote helps {server} climb the server list on scumsa.com.'),
+      reward: host.i18n.t('pl.commands-kits.default.vote.reward', 'Reward: {rewards}. After voting, press Claim reward or type {prefix}{rewardcmd} in game.'),
+      voteLabel: host.i18n.t('pl.commands-kits.default.vote.voteLabel', '🗳️ Vote'),
+      claimLabel: host.i18n.t('pl.commands-kits.default.vote.claimLabel', '🎁 Claim reward'),
+      countName: host.i18n.t('pl.commands-kits.default.vote.countName', 'This month'),
+      countValue: host.i18n.t('pl.commands-kits.default.vote.countValue', 'Votes: {votes} · Rank: #{rank}'),
+      countNoRank: host.i18n.t('pl.commands-kits.default.vote.countNoRank', 'Votes: {votes}'),
+    });
     function defaults() {
-      return {
-        title: t('title', '🗳️ Vote for {server}'),
-        description: t('description', 'Every vote helps {server} climb the server list on scumsa.com.'),
-        reward: t('reward', 'Reward: {rewards}. After voting, press Claim reward or type {prefix}{rewardcmd} in game.'),
-        voteLabel: t('voteLabel', '🗳️ Vote'),
-        claimLabel: t('claimLabel', '🎁 Claim reward'),
-        countName: t('countName', 'This month'),
-        countValue: t('countValue', 'Votes: {votes} · Rank: #{rank}'),
-        countNoRank: t('countNoRank', 'Votes: {votes}'),
-      };
+      try { if (host.i18n && typeof host.i18n.t === 'function') return words(host); } catch { /* English below */ }
+      return words(ENGLISH);
     }
     const cut = (s, n) => { const x = String(s == null ? '' : s); return x.length > n ? x.slice(0, n - 1) + '…' : x; };
     const linkUrl = (link) => { try { const u = new URL('https://' + link); return /^https:$/.test(u.protocol) ? u.href : null; } catch { return null; } };
