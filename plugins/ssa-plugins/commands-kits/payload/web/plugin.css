@@ -475,6 +475,7 @@
 .ck-vtype{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
 .ck-vtype-link{font-family:var(--mono,ui-monospace,monospace);font-size:.86rem;color:var(--text,#e8edf2);background:var(--panel-2,#1c1f25);border:1px solid var(--line,#24272e);border-radius:6px;padding:2px 8px;overflow-wrap:anywhere}
 .ck-vtype-copy{display:inline-flex;align-items:center;gap:6px}
+.ck-vtype-src{color:var(--muted,#8b9099);font-size:.86em}
 @media (max-width:480px){.ck-vkey-acts{flex:1 1 100%}.ck-vkey-acts>button{flex:1 1 auto}}
 .ck-dpanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:18px;align-items:start}
 .ck-dpanel-edit{display:flex;flex-direction:column;gap:12px;min-width:0}

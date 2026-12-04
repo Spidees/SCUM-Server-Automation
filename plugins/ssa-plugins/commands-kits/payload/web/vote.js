@@ -136,13 +136,13 @@
       if (!s) { keyLine.textContent = T('pl.commands-kits.loading', 'Loading…'); return; }
       if (s.failed) { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.stateFailed', 'The vote settings could not be read: {why}', { why: s.failed }); return; }
       if (!s.credentials) { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.err.old', 'This manager is too old for vote rewards. They need manager 7.0.0 or newer.'); return; }
-      if (!s.keySet) { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.keyMissing', 'No vote API key yet. Copy it from scumsa.com (Your server listings, Votes & API) and paste it here.'); return; }
+      if (!s.keySet) { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.keyMissing', 'No vote API key yet. Find it on scumsa.com, in your server\'s settings, tab Votes & API, and paste it here.'); return; }
       if (s.key === 'rejected') { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.keyRejected', 'The key is saved, but scumsa.com refused it the last time it was used.'); return; }
       keyLine.textContent = s.key === 'ok' ? T('pl.commands-kits.vote.keyOk', 'The key is saved and scumsa.com accepted it.') : T('pl.commands-kits.vote.keySet', 'The key is saved. Test it to see the server it belongs to.');
     }
 
     // The link: what players are given, where it came from, what they type, and the owner's own address.
-    var linkLine = h('p', { class: 'ck-card-sub' });
+    var linkLine = h('p', { class: 'ck-warn', hidden: true });
     var typeLink = h('code', { class: 'ck-vtype-link' });
     var copy = h('button', { type: 'button', class: 'secondary ck-vtype-copy', onclick: function () {
       copyText(typeLink.textContent).then(function () {
@@ -153,17 +153,19 @@
     } }, [ctx.icon('copy'), T('pl.commands-kits.vote.copy', 'Copy')]);
     // The sentence is split around {link} so each language keeps its own word order.
     var typeParts = T('pl.commands-kits.vote.typeLine', 'Players type: {link}').split('{link}');
-    var typeLine = h('p', { class: 'ck-card-sub ck-vtype', hidden: true }, [typeParts[0] || '', typeLink, typeParts[1] || '', copy]);
+    // Where the link came from rides in the same row, quietly: the link is said once.
+    var typeSrc = h('span', { class: 'ck-vtype-src' });
+    var typeLine = h('p', { class: 'ck-card-sub ck-vtype', hidden: true }, [typeParts[0] || '', typeLink, typeParts[1] || '', copy, typeSrc]);
     var countLine = h('p', { class: 'ck-card-sub' });
     function showLink(s) {
-      if (!s || s.failed) { linkLine.textContent = ''; typeLine.hidden = true; countLine.hidden = true; return; }
-      linkLine.className = s.link ? 'ck-card-sub' : 'ck-warn';
-      linkLine.textContent = s.link
-        ? T('pl.commands-kits.vote.link', 'Players are sent to {link} ({source}).', { link: 'https://' + s.link, source: sourceLabel(T, s.linkSource) })
-        : T('pl.commands-kits.vote.noLink', 'There is no vote link yet. Test the key, or type your own address.');
+      if (!s || s.failed) { linkLine.hidden = true; typeLine.hidden = true; countLine.hidden = true; return; }
+      // A line of its own only when there is no link at all.
+      linkLine.hidden = !!s.link;
+      linkLine.textContent = T('pl.commands-kits.vote.noLink', 'There is no vote link yet. Test the key, or type your own address.');
       typeLink.textContent = s.link || '';
-      // What players type is shown once a key is saved; a link remembered from a cleared key is not offered.
-      typeLine.hidden = !s.link || !(s.keySet || s.linkSource === 'own');
+      typeSrc.textContent = sourceLabel(T, s.linkSource);
+      // A link remembered from a cleared key is not offered; the missing key is said above.
+      typeLine.hidden = !s.link || (s.linkSource === 'key' && !s.keySet);
       var parts = [];
       if (s.month && s.month.votes != null) {
         parts.push(s.month.rank != null

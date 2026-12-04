@@ -75,7 +75,7 @@ server on scumsa.com** can claim a reward kit for each vote, in game or from Dis
   changes anything in the game.
 - Manager **6.0.0+**.
 - For **vote rewards**: manager **7.0.0+**, which keeps your server's **vote API key** from scumsa.com
-  (Your server listings, Votes & API) in its own store. Paste the key into the **Vote rewards** card
+  (your server's settings, tab Votes & API) in its own store. Paste the key into the **Vote rewards** card
   on the tab's Settings screen and press *Save and test*; it is never shown again or written into the
   plugin's configuration.
 
