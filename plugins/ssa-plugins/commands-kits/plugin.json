@@ -18,6 +18,26 @@
     "i18n": "web/i18n"
   },
   "config": "config.json",
+  "settings": {
+    "groups": [
+      {
+        "id": "vote",
+        "title": "Vote rewards"
+      }
+    ],
+    "fields": [
+      {
+        "key": "voteApiKey",
+        "type": "credential",
+        "label": "scumsa.com vote API key",
+        "group": "vote",
+        "maxLength": 64
+      }
+    ]
+  },
+  "net": [
+    "scumsa.com"
+  ],
   "dependencies": [
     {
       "id": "ssa-bridge"

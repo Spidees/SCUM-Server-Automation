@@ -82,6 +82,23 @@
       "actions": [],
       "response": "Your ping: {ping} ms",
       "responseI18n": {}
+    },
+    {
+      "name": "vote",
+      "enabled": false,
+      "channel": "local",
+      "broadcast": false,
+      "cooldownHours": 0,
+      "requireLinked": false,
+      "cost": {
+        "currency": "free",
+        "amount": 0
+      },
+      "allow": [],
+      "deny": [],
+      "actions": [],
+      "response": "Vote for {server}: {votelink}\nThen type {prefix}{rewardcmd} to get your reward.",
+      "responseI18n": {}
     }
   ],
   "packs": [
@@ -130,12 +147,55 @@
       "replyChannel": "local",
       "message": "Here's your daily kit, {player}! Come back in 24h.",
       "messageI18n": {}
+    },
+    {
+      "id": "vote",
+      "name": "Vote Reward",
+      "enabled": false,
+      "trigger": "command",
+      "command": "reward",
+      "requireVote": true,
+      "cooldownHours": 0,
+      "requireLinked": false,
+      "maxClaims": 0,
+      "group": "",
+      "cost": {
+        "currency": "free",
+        "amount": 0
+      },
+      "allow": [],
+      "deny": [],
+      "items": [],
+      "vehicles": [],
+      "actions": [],
+      "replyChannel": "local",
+      "message": "Thanks for voting, {player}! Here is your reward.",
+      "messageI18n": {}
     }
   ],
   "discord": {
     "channelId": "",
     "buttonLabel": "",
     "title": "",
-    "description": ""
+    "description": "",
+    "color": "",
+    "image": "",
+    "thumbnail": ""
+  },
+  "vote": {
+    "link": "",
+    "site": "https://scumsa.com",
+    "panel": {
+      "channelId": "",
+      "title": "",
+      "description": "",
+      "voteLabel": "",
+      "claimLabel": "",
+      "claimButton": true,
+      "showCount": true,
+      "color": "",
+      "image": "",
+      "thumbnail": ""
+    }
   }
 }

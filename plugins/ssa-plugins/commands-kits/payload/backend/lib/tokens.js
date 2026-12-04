@@ -7,7 +7,7 @@
 module.exports = {
   make(host, deps, shared) {
     const {
-      chatPrefix, fill, GAME_CLOCK_MS, GAME_EN, gameClock, ledger, onlineCount, pad2, refreshMax, wordsFor,
+      chatPrefix, fill, GAME_CLOCK_MS, GAME_EN, gameClock, ledger, onlineCount, pad2, refreshMax, voteVars, wordsFor,
     } = deps;
 
     // ── context / tokens ────────────────────────────────────────────────────────
@@ -99,6 +99,8 @@ module.exports = {
         // The chat prefix, so "type {prefix}daily" stays right when an owner changes it.
         prefix: chatPrefix(),
       };
+      // The vote link, the first vote kit's command and the vote kits' names.
+      if (/\{(votelink|rewardcmd|rewards)\}/i.test(tpl)) Object.assign(map, voteVars());
       if (/\{(online|maxplayers)\}/i.test(tpl)) {
         refreshMax();
         const on = sharedValue('online') || onlineCount();
@@ -245,8 +247,11 @@ module.exports = {
       return subst(tpl, name, steamId, ctx, Object.assign({}, got, extra || {}));
     }
 
+    // The server's name as {server} prints it, for a line built without `subst`.
+    const serverLabel = () => sharedValue('serverName') || serverName();
+
     return {
-      nmOf, playerLoc, playerLocNow, playerName, prettyCode, sidOf, substLive, USES_POS,
+      nmOf, playerLoc, playerLocNow, playerName, prettyCode, serverLabel, sidOf, substLive, USES_POS,
     };
   },
 };

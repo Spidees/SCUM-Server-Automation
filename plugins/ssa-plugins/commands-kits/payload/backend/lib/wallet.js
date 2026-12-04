@@ -135,8 +135,8 @@ module.exports = {
     // every read merges the store again; the merge errs towards "already claimed".
     const LEDGER_KEY = 'ledger';
     // An allow-list: `mergeFrom` drops any other prefix on the next restart. `var:` is the place in
-    // a kit's variant rotation.
-    const LEDGER_ENTRY = /^(claim|count|group|pos|wmsg|var):/;
+    // a kit's variant rotation; `vote:` the last vote rewarded here, per player.
+    const LEDGER_ENTRY = /^(claim|count|group|pos|wmsg|var|vote):/;
     const WELCOME_MIN_GAP_MS = 5 * 60 * 1000;
     const ledger = (() => {
       const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

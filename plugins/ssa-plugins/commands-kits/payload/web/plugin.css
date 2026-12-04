@@ -458,3 +458,35 @@
   border: 1px solid var(--line, #333); color: var(--muted, #8b9099);
 }
 .ck-kind.gone { font-style: italic; }
+
+/* The Discord panels: the editor beside a preview drawn in Discord's own dark colours, whatever the
+   panel's theme, because that is where the message is read. The preview goes under the editor on a
+   narrow screen. */
+.ck-late{display:contents}
+.ck-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.ck-vcard>.ck-warn,.ck-vcard>.ck-hint,.ck-vcard>.ck-card-sub+.ck-card-sub{margin:6px 0}
+.ck-vcard>.ck-grid{margin:12px 0 6px}
+.ck-dpanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:18px;align-items:start}
+.ck-dpanel-edit{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ck-dpanel-edit>.ck-f{margin:0}
+.ck-dpanel-prev{position:sticky;top:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ck-color-row{display:flex;align-items:center;gap:8px}
+.ck-color{width:44px;height:34px;padding:2px;border:1px solid var(--line-2,#343943);border-radius:6px;background:var(--panel,#15171b);cursor:pointer}
+.ck-dc{background:#313338;border-radius:8px;padding:14px;color:#dbdee1;font-size:.86rem;line-height:1.4}
+.ck-dc-msg{display:flex;flex-direction:column;gap:8px;max-width:520px}
+.ck-dc-embed{background:#2b2d31;border-left:4px solid #ff6a1a;border-radius:4px;padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px}
+.ck-dc-body{display:flex;gap:14px;align-items:flex-start}
+.ck-dc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.ck-dc-title{color:#f2f3f5;font-weight:600;font-size:.95rem;overflow-wrap:anywhere}
+.ck-dc-desc{white-space:pre-wrap;overflow-wrap:anywhere}
+.ck-dc-fn{color:#f2f3f5;font-weight:600;font-size:.8rem}
+.ck-dc-img{max-width:100%;border-radius:4px;margin-top:4px}
+.ck-dc-thumb{width:72px;height:72px;object-fit:cover;border-radius:4px;flex:none}
+.ck-dc-foot{display:flex;align-items:center;gap:8px;color:#949ba4;font-size:.75rem}
+.ck-dc-foot img{width:18px;height:18px;border-radius:50%}
+.ck-dc-row{display:flex;flex-wrap:wrap;gap:8px}
+.ck-dc-btn{display:inline-flex;align-items:center;gap:6px;color:#fff;font-weight:500;font-size:.84rem;padding:6px 16px;border-radius:4px;background:#248046;min-height:32px}
+.ck-dc-btn.link{background:#4e5058}
+.ck-dc-ext{font-size:.75rem;opacity:.85}
+@media (max-width:1100px){ .ck-dpanel{grid-template-columns:minmax(0,1fr)} .ck-dpanel-prev{position:static} }
+@media (max-width:480px){ .ck-dc{padding:10px} .ck-dc-embed{padding:8px 10px 10px} .ck-dc-thumb{width:56px;height:56px} }
