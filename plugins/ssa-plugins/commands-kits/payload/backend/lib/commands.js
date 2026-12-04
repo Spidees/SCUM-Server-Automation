@@ -5,11 +5,11 @@
 module.exports = {
   make(host, deps, shared) {
     const {
-      affordGate, anyWindowWhy, blockReason, cfg, charge, clear, cooldownLeftH, cooldownLeftMs, curWord,
+      affordGate, anyWindowWhy, blockReason, cfg, charge, chatPrefix, clear, cooldownLeftH, cooldownLeftMs, curWord,
       DEFAULT_CHANNEL, deliver, dmLine, fill, fmtLeft, gameClock, gameClockCached, gameWindowOf, hasVariant, inFlight,
       isPaid, langOf, ledger, msgText, offs, packId, playerLocNow, playerName, recordUse, replyChannelFor, replyLine,
-      reportUnpaid, runActions, safeChannel, sendLine, serverLang, shortVars, sidOf, splitLines, substLive, textFor,
-      WELCOME_MIN_GAP_MS,
+      reportUnpaid, runActions, safeChannel, sendLine, serverLabel, serverLang, shortVars, sidOf, splitLines, substLive, textFor,
+      touchRecent, votes, WELCOME_MIN_GAP_MS,
     } = deps;
 
     /**
@@ -33,6 +33,7 @@ module.exports = {
       const lang = langOf(steamId);
       if (inFlight.has(lockKey)) return { ok: false, reason: 'inflight', message: msgText('inflight', lang) };
       inFlight.add(lockKey);
+      let voteG = null;
       try {
         // A FRESH reading of the game's clock, awaited, because this one decides a delivery. The
         // `/help` path deliberately uses the cached one instead — it draws a status line and must
@@ -48,6 +49,15 @@ module.exports = {
         };
         const block = blockReason(pack, id, steamId, false, clock);
         if (block) return { ok: false, reason: block, message: await substLive(fill(msgText(block, lang), vars), playerName, steamId, ctx || null, undefined, lang) };
+        // A vote kit: the player's vote on scumsa.com must not be rewarded yet. Last of the checks, so
+        // a kit the player could not take anyway costs no site call.
+        if (pack.requireVote === true) {
+          voteG = await votes.gate(steamId, lang);
+          if (!voteG.ok) {
+            Object.assign(vars, { cmd: vars.cmd || String(pack.command || '').replace(/^\/+/, '').trim() }, voteG.vars);
+            return { ok: false, reason: voteG.reason, message: await substLive(fill(msgText(voteG.reason, lang), vars), playerName, steamId, ctx || null, undefined, lang) };
+          }
+        }
         const res = await deliver(steamId, playerName, pack, i);
         if (!res.ok) {
           // Fill {have}/{pool} from the figure the refusal was ACTUALLY decided on, rather than
@@ -56,8 +66,12 @@ module.exports = {
           if (res.have != null) Object.assign(vars, shortVars({ have: res.have, source: res.balanceSource }, pack.cost && pack.cost.currency, lang));
           return { ok: false, reason: res.reason, message: await substLive(fill(msgText(res.reason, lang), vars), playerName, steamId, ctx || null, undefined, lang) };
         }
+        if (voteG) {
+          const v = await votes.claim(steamId, voteG);
+          if (v.twice && res.rec) { res.rec.voteTwice = true; touchRecent(); }
+        }
         return { ok: true, reason: null, message: null, result: res };
-      } finally { inFlight.delete(lockKey); }
+      } finally { inFlight.delete(lockKey); votes.release(voteG); }
     }
 
     // ── (re)register chat commands + pack commands ────────────────────────────────
@@ -201,6 +215,15 @@ module.exports = {
         // and that is what the panel's own "not being applied" note is for.
         const clock = gameClockCached();
         const block = blockReason(entry, id, sid, isCommand, clock);
+        if (!block && !isCommand && entry.requireVote === true) {
+          // A vote kit from the last site answer only; without one the player is told how to vote.
+          const v = votes.cached(sid);
+          if (v && v.status === 1) return { ready: true };
+          if (v && v.status === 2 && v.nextVoteSeconds > 0) return { ready: false, until: v.at + v.nextVoteSeconds * 1000 };
+          const vlang = langOf(sid);
+          const vv = Object.assign({ cmd: String(entry.command || '').replace(/^\/+/, '').trim(), server: serverLabel(), prefix: chatPrefix() }, votes.tokenVars());
+          return { ready: false, why: fill(msgText('voteNeeded', vlang), vv) };
+        }
         if (!block) return { ready: true };
         const lang = langOf(sid);
         const leftMs = cooldownLeftMs(id, entry.cooldownHours, sid);
@@ -290,7 +313,8 @@ module.exports = {
         });
       }
       (Array.isArray(c.packs) ? c.packs : []).forEach((pack, i) => {
-        if (pack.enabled === false || pack.trigger !== 'welcome') return;
+        // A vote kit is only ever claimed by its command.
+        if (pack.enabled === false || pack.trigger !== 'welcome' || pack.requireVote === true) return;
         const id = packId(pack, i);
         // Same in-flight guard as the command path: a fast reconnect / respawn re-fires join, and without
         // this a welcome pack could be delivered twice before the first claim is recorded.

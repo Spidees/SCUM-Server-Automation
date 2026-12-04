@@ -291,6 +291,7 @@ module.exports = {
       // me the same one" is a report nobody can answer without a list of what really went out.
       const rec = { at: Date.now(), player: name || null, steamId: steamId, reward: pack.name || id, kind: 'kit', spawned: spawned, total: total, failed: failed, failedItems: failedItems,
         variant: chosen ? ((chosen.variant && chosen.variant.name) || `#${chosen.index + 1}`) : null };
+      if (pack.requireVote === true) rec.vote = true;
       shared.stats.deliveries++; shared.stats.ok += spawned; shared.stats.failed += failed; persistStats();
       if (total > 0 && spawned === 0) {
         pushRecent(rec);
@@ -379,11 +380,13 @@ module.exports = {
         for (const line of splitLines(await substLive(fill(packMsg, paidVars), name, steamId, null, undefined, lang))) dmLine(steamId, line, { channel: ch }).catch(() => {});
       }
       host.logger.info(`delivered "${pack.name || id}" to ${name} (${spawned}/${total} spawned${failed ? `, ${failed} failed` : ''})${paid ? `, ${took.ok ? 'charged' : 'NOT charged'} ${Math.abs(Number(cost.amount) || 0)} ${cost.currency} from their ${poolEn(cost.currency)}` : ''}`);
-      return { ok: true, spawned, total, failed };
+      return { ok: true, spawned, total, failed, rec };
     }
+    /** A row already in the log was marked afterwards: save the log now. */
+    function touchRecent() { persistRecent(); }
 
     return {
-      deliver, persistStats, runActions, statusSnapshot,
+      deliver, persistStats, runActions, statusSnapshot, touchRecent,
     };
   },
 };

@@ -14,6 +14,7 @@ const delivery = require('./lib/delivery');
 const commands = require('./lib/commands');
 const discord = require('./lib/discord');
 const routes = require('./lib/routes');
+const vote = require('./lib/vote');
 
 const DEFAULT_ITEM_CMD = '#SpawnItem {item} {count} Location {steamid}';
 const DEFAULT_VEH_CMD  = '#SpawnVehicle {code} {count} Location {steamid}';
@@ -103,6 +104,10 @@ function messageTable(host, lang) {
     discordClosed: host.i18n.t('pl.commands-kits.default.messages.discordClosed', 'not available right now — {window}', lang),
     discordClosedGame: host.i18n.t('pl.commands-kits.default.messages.discordClosedGame', 'not at this time of day in game — {window}', lang),
     discordUnavailable: host.i18n.t('pl.commands-kits.default.messages.discordUnavailable', 'not available right now', lang),
+    voteNeeded: host.i18n.t('pl.commands-kits.default.messages.voteNeeded', 'Vote for {server} first: {votelink}, then type {prefix}{cmd} again.', lang),
+    voteTaken: host.i18n.t('pl.commands-kits.default.messages.voteTaken', 'You already took the reward for your last vote. You can vote again in {left}: {votelink}', lang),
+    voteUnreachable: host.i18n.t('pl.commands-kits.default.messages.voteUnreachable', 'scumsa.com could not check your vote right now. Nothing was taken, try again in a minute.', lang),
+    voteOff: host.i18n.t('pl.commands-kits.default.messages.voteOff', 'Vote rewards are not set up on this server yet. Tell an admin.', lang),
   };
 }
 
@@ -115,6 +120,7 @@ const MSG_GROUPS = {
   words: ['poolMoney', 'poolGold', 'poolFame', 'asofSave', 'curMoney', 'curGold', 'curFame', 'curFree',
     'windowGame', 'windowGameSpeed', 'windowNeedsUpdate'],
   discord: Object.keys(DEFAULT_MSG).filter((k) => /^discord[A-Z]/.test(k)),
+  vote: ['voteNeeded', 'voteTaken', 'voteUnreachable', 'voteOff'],
 };
 
 // The shipped welcome line, command replies and example kit messages. Saved in the config in English;
@@ -130,6 +136,8 @@ function shippedTable(host, lang) {
     cmdPing: host.i18n.t('pl.commands-kits.default.commands.ping', 'Your ping: {ping} ms', lang),
     packWelcome: host.i18n.t('pl.commands-kits.default.packs.welcome', 'Welcome to {server}, {player}! Enjoy your starter pack.', lang),
     packDaily: host.i18n.t('pl.commands-kits.default.packs.daily', "Here's your daily kit, {player}! Come back in 24h.", lang),
+    cmdVote: host.i18n.t('pl.commands-kits.default.commands.vote', 'Vote for {server}: {votelink}\nThen type {prefix}{rewardcmd} to get your reward.', lang),
+    packVote: host.i18n.t('pl.commands-kits.default.packs.vote', 'Thanks for voting, {player}! Here is your reward.', lang),
   };
 }
 const SHIPPED = shippedTable(ENGLISH);
@@ -195,6 +203,8 @@ const DEFAULTS = {
     // An example of a live token; a config that has its own `commands` list never gets it.
     { name: 'ping', enabled: true, channel: 'local', broadcast: false, cooldownHours: 0, requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], actions: [],
       response: SHIPPED.cmdPing, responseI18n: {} },
+    { name: 'vote', enabled: false, channel: 'local', broadcast: false, cooldownHours: 0, requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], actions: [],
+      response: SHIPPED.cmdVote, responseI18n: {} },
   ],
   packs: [
     { id: 'welcome', name: 'Welcome Pack', enabled: false, trigger: 'welcome', command: '', cooldownHours: 0, requireLinked: false, maxClaims: 0, group: '',
@@ -203,8 +213,17 @@ const DEFAULTS = {
     { id: 'daily', name: 'Daily Kit', enabled: false, trigger: 'command', command: 'daily', cooldownHours: 24, requireLinked: false, maxClaims: 0, group: '',
       cost: { currency: 'free', amount: 0 }, allow: [], deny: [], items: [], vehicles: [], actions: [], replyChannel: 'local',
       message: SHIPPED.packDaily, messageI18n: {} },
+    { id: 'vote', name: 'Vote Reward', enabled: false, trigger: 'command', command: 'reward', requireVote: true, cooldownHours: 0, requireLinked: false, maxClaims: 0, group: '',
+      cost: { currency: 'free', amount: 0 }, allow: [], deny: [], items: [], vehicles: [], actions: [], replyChannel: 'local',
+      message: SHIPPED.packVote, messageI18n: {} },
   ],
-  discord: { channelId: '', buttonLabel: '', title: '', description: '' },
+  // The look keys are blank in an owner's older config, which draws the panel as it always looked.
+  discord: { channelId: '', buttonLabel: '', title: '', description: '', color: '', image: '', thumbnail: '' },
+  // `link` is the owner's own address for {votelink}; blank uses the one scumsa.com gives.
+  vote: {
+    link: '', site: 'https://scumsa.com',
+    panel: { channelId: '', title: '', description: '', voteLabel: '', claimLabel: '', claimButton: true, showCount: true, color: '', image: '', thumbnail: '' },
+  },
 };
 const cloneDefault = (k) => JSON.parse(JSON.stringify(DEFAULTS[k]));
 function withDefaults(raw) {
@@ -233,6 +252,7 @@ module.exports = {
         for (const s of [
           { id: 'spawn-refused', title: 'Pack delivered nothing', describe: 'The game refused every spawn in a pack; nobody was charged.' },
           { id: 'charge-failed', title: 'Charge failed', describe: 'A player got a pack or command whose charge failed or was not confirmed.' },
+          { id: 'vote-key', title: 'Vote API key rejected', describe: 'scumsa.com refused the vote API key, so vote kits are not given until it is replaced.' },
         ]) { const k = host.notify.kind(s); if (k && k.ok) kinds[s.id] = k; }
       }
     } catch (e) { /* an older manager: admin.alert below */ }
@@ -349,10 +369,14 @@ module.exports = {
       atOf, fill, hasVariant, K, ledger, msgText, pad2, wordsFor,
     }, shared);
 
+    const votes = vote.make(host, {
+      adminAlert, cfg, chatPrefix, fmtLeft, inFlight, ledger,
+    }, shared);
+
     const {
-      nmOf, playerLoc, playerLocNow, playerName, prettyCode, sidOf, substLive, USES_POS,
+      nmOf, playerLoc, playerLocNow, playerName, prettyCode, serverLabel, sidOf, substLive, USES_POS,
     } = tokens.make(host, {
-      chatPrefix, fill, GAME_CLOCK_MS, GAME_EN, gameClock, ledger, onlineCount, pad2, refreshMax, wordsFor,
+      chatPrefix, fill, GAME_CLOCK_MS, GAME_EN, gameClock, ledger, onlineCount, pad2, refreshMax, voteVars: votes.tokenVars, wordsFor,
     }, shared);
 
     // ── serialized spawn queue ───────────────────────────────────────────────────
@@ -380,7 +404,7 @@ module.exports = {
     let statsDirty = false;
 
     const {
-      deliver, persistStats, runActions, statusSnapshot,
+      deliver, persistStats, runActions, statusSnapshot, touchRecent,
     } = delivery.make(host, {
       adminAlert, advanceVariant, affordGate, cfg, charge, cmdOutcome, curWord, DEFAULT_ITEM_CMD, DEFAULT_VEH_CMD, dmLine, fill,
       invCmd, isPaid, langOf, ledger, msgText, packId, pickVariant, playerLoc, playerLocNow, poolEn, prettyCode,
@@ -391,11 +415,11 @@ module.exports = {
     const {
       claimPack, reload,
     } = commands.make(host, {
-      affordGate, anyWindowWhy, blockReason, cfg, charge, clear, cooldownLeftH, cooldownLeftMs, curWord,
+      affordGate, anyWindowWhy, blockReason, cfg, charge, chatPrefix, clear, cooldownLeftH, cooldownLeftMs, curWord,
       DEFAULT_CHANNEL, deliver, dmLine, fill, fmtLeft, gameClock, gameClockCached, gameWindowOf, hasVariant, inFlight,
       isPaid, langOf, ledger, msgText, offs, packId, playerLocNow, playerName, recordUse, replyChannelFor, replyLine,
-      reportUnpaid, runActions, safeChannel, sendLine, serverLang, shortVars, sidOf, splitLines, substLive, textFor,
-      WELCOME_MIN_GAP_MS,
+      reportUnpaid, runActions, safeChannel, sendLine, serverLabel, serverLang, shortVars, sidOf, splitLines, substLive, textFor,
+      touchRecent, votes, WELCOME_MIN_GAP_MS,
     }, shared);
 
     const {
@@ -410,7 +434,7 @@ module.exports = {
       atOf, cfg, chatPrefix, claimDefault, clampN, DEFAULT_CHANNEL, DEFAULT_INV_CMD, DEFAULT_ITEM_CMD, DEFAULT_MSG,
       DEFAULT_VEH_CMD, gameClock, gameHHMM, K, ledger, MSG_GROUPS, nameOf, nmOf, NO_GAME_CLOCK, nonBlank,
       normalizeGameTime, normalizeVariants, normalizeWindows, packId, persistStats, playerName, reload, sidOf,
-      statusSnapshot, tablesFor, TARGET_OK, VAR_CURSOR, VARIANT_MODES, variantMode,
+      statusSnapshot, tablesFor, TARGET_OK, VAR_CURSOR, VARIANT_MODES, variantMode, votes,
     }, shared);
   },
 

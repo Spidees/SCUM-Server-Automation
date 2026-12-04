@@ -10,7 +10,7 @@ module.exports = {
       atOf, cfg, chatPrefix, claimDefault, clampN, DEFAULT_CHANNEL, DEFAULT_INV_CMD, DEFAULT_ITEM_CMD, DEFAULT_MSG,
       DEFAULT_VEH_CMD, gameClock, gameHHMM, K, ledger, MSG_GROUPS, nameOf, nmOf, NO_GAME_CLOCK, nonBlank,
       normalizeGameTime, normalizeVariants, normalizeWindows, packId, persistStats, playerName, reload, sidOf,
-      statusSnapshot, tablesFor, TARGET_OK, VAR_CURSOR, VARIANT_MODES, variantMode,
+      statusSnapshot, tablesFor, TARGET_OK, VAR_CURSOR, VARIANT_MODES, variantMode, votes,
     } = deps;
 
     host.routes.get('/config', (req, res) => res.json(cfg()));
@@ -140,12 +140,24 @@ module.exports = {
         // The Discord claim panel. Absent in every config written before this existed, which is why
         // it is read with defaults everywhere rather than assumed present.
         discord: (b.discord && typeof b.discord === 'object') ? b.discord : {},
+        // Vote rewards: the owner's link, the site, and the vote panel's look.
+        vote: (b.vote && typeof b.vote === 'object' && !Array.isArray(b.vote)) ? b.vote : {},
       });
       reload();
       res.json({ ok: true });
     });
     // Live status for the panel header + the activity log feed.
     host.routes.get('/status', (req, res) => res.json(statusSnapshot()));
+    // Vote rewards: what the tab shows (never the key itself), and one test call with the saved key.
+    host.routes.get('/vote/state', (req, res) => res.json(votes.state()));
+    host.routes.post('/vote/test', async (req, res) => {
+      let r;
+      try { r = await votes.info(); } catch (e) { r = { ok: false, error: 'net' }; }
+      // Whether the key's server is this one: the address the site holds against this manager's public IP.
+      let ip = null; try { ip = (host.server.info() || {}).publicIP || null; } catch { ip = null; }
+      const theirs = r.ok && r.server && r.server.addr ? String(r.server.addr).replace(/:\d+$/, '') : null;
+      res.json(Object.assign({}, r, { sameServer: (ip && theirs) ? theirs === String(ip) : null }, votes.state()));
+    });
     // Clear the activity log (keeps the running counters).
     host.routes.post('/clear-history', (req, res) => { shared.recent = []; try { host.store.set('recent', []); } catch { /* ignore */ } res.json({ ok: true }); });
     // Reset the running counters too.
