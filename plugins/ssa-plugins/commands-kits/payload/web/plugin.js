@@ -868,7 +868,9 @@
     }
 
     var status = h('span', { class: 'ck-status' });
-    var saveBtn = h('button', { class: '', onclick: save }, T('pl.commands-kits.save', 'Save'));
+    // Off until the config has loaded: a Save over the empty start state would replace every command and kit.
+    var loaded = false;
+    var saveBtn = h('button', { class: '', onclick: save, disabled: true }, T('pl.commands-kits.save', 'Save'));
     markDirty = function () { dirty = true; saveBtn.classList.add('ck-unsaved'); status.textContent = T('pl.commands-kits.unsaved', 'Unsaved changes'); };
 
     var body = h('div', { class: 'ck-view' }, [h('p', { class: 'ck-loading' }, T('pl.commands-kits.loading', 'Loading…'))]);
@@ -1713,6 +1715,7 @@
     }
 
     function save() {
+      if (!loaded) return;
       status.textContent = T('pl.commands-kits.saving', 'Saving…'); saveBtn.disabled = true;
       var clean = {
         commands: state.commands.filter(function (c) { return (c.name || '').trim(); }),
@@ -1769,7 +1772,10 @@
         if (typeof m.claimDefault === 'string' && m.claimDefault) META.claimDefault = m.claimDefault;
         if (m.voteTemplates && typeof m.voteTemplates === 'object') META.voteTemplates = m.voteTemplates;
         if (m.panelDefaults && typeof m.panelDefaults === 'object') META.panelDefaults = m.panelDefaults;
-        var cfg = r[1] || {};
+        // An answer that is not this plugin's config (a page from a manager mid-restart) would draw an empty editor
+        // whose Save wipes every kit; the backend always sends every default key, so `packs` is the test.
+        var cfg = r[1];
+        if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg) || !('packs' in cfg)) throw Object.assign(new Error('not_config'), { status: 0 });
         var obj = function (v) { return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; };
         state.discord = obj(cfg.discord);
         state.vote = obj(cfg.vote);
@@ -1785,6 +1791,7 @@
         state.joinDelaySeconds = cfg.joinDelaySeconds != null ? cfg.joinDelaySeconds : 0;
         state.spawnGapMs = cfg.spawnGapMs != null ? cfg.spawnGapMs : 180;
         state.spawnTries = cfg.spawnTries != null ? cfg.spawnTries : 3;
+        loaded = true; saveBtn.disabled = false;
         render();
         refreshStatus();   // pull live queue/counters for the header + activity log
       }).catch(loadFailed);
