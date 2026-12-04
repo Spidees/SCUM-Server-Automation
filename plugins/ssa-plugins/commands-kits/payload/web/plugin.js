@@ -8,6 +8,16 @@
 (function () {
   'use strict';
 
+  // The Settings cards of the Discord panels and vote rewards are two more files beside this one.
+  (function () {
+    var src = (document.currentScript && document.currentScript.src) || '';
+    var m = /^(.*\/)[^/?#]*(\?[^#]*)?/.exec(src);
+    if (!m) return;
+    ['panels.js', 'vote.js'].forEach(function (f) {
+      var el = document.createElement('script'); el.src = m[1] + f + (m[2] || ''); el.async = false; document.head.appendChild(el);
+    });
+  })();
+
   /* The panel's own translator. The English second argument is what renders when a reader's
    * language has no line for that key, so this screen with no locale data at all reads exactly as
    * it reads today.
@@ -162,6 +172,10 @@
       discordClosed: T('pl.commands-kits.msglabel.discordClosed', 'Menu: outside its time window'),
       discordClosedGame: T('pl.commands-kits.msglabel.discordClosedGame', 'Menu: outside its in-game window'),
       discordUnavailable: T('pl.commands-kits.msglabel.discordUnavailable', 'Menu: any other reason'),
+      voteNeeded: T('pl.commands-kits.msglabel.voteNeeded', 'Has not voted yet'),
+      voteTaken: T('pl.commands-kits.msglabel.voteTaken', 'Already took the reward for this vote'),
+      voteUnreachable: T('pl.commands-kits.msglabel.voteUnreachable', 'scumsa.com could not be asked'),
+      voteOff: T('pl.commands-kits.msglabel.voteOff', 'Vote rewards not set up'),
     };
   }
   function msgLabel(key) {
@@ -239,6 +253,11 @@
         ['{channel}', T('pl.commands-kits.tok.channel', 'The chat channel they used')],
         ['{prefix}', T('pl.commands-kits.tok.prefix', 'The command prefix players type, like /')],
       ]],
+      [T('pl.commands-kits.tokgrp.vote', 'Vote'), [
+        ['{votelink}', T('pl.commands-kits.tok.votelink', 'The address players vote for this server at')],
+        ['{rewardcmd}', T('pl.commands-kits.tok.rewardcmd', 'The command of the vote reward kit, without the prefix')],
+        ['{rewards}', T('pl.commands-kits.tok.rewards', 'The names of the vote reward kits')],
+      ]],
     ];
   }
   // What this reward costs, so a paid kit can say so on the way OUT rather than only in the refusal
@@ -275,10 +294,11 @@
     discordOffline: [], discordDelivering: [], discordFailed: [], discordError: [],
     discordDone: ['{pack}'], discordCooldown: ['{left}', '{h}', '{pack}'],
     discordClosed: ['{window}', '{pack}'], discordClosedGame: ['{window}', '{pack}'],
+    voteNeeded: ['{votelink}', '{prefix}', '{cmd}', '{server}'], voteTaken: ['{left}', '{votelink}'], voteUnreachable: [], voteOff: [],
   };
   // A message, its kit and the player — the tokens a kit's or a command's reply is most often written with.
-  var REPLY_TOKENS = ['{player}', '{pack}', '{cost}', '{currency}', '{server}', '{online}', '{maxplayers}'];
-  var WELCOME_TOKENS = ['{player}', '{server}', '{online}', '{maxplayers}', '{prefix}', '{sector}', '{ping}'];
+  var REPLY_TOKENS = ['{player}', '{pack}', '{cost}', '{currency}', '{server}', '{online}', '{maxplayers}', '{votelink}', '{rewardcmd}'];
+  var WELCOME_TOKENS = ['{player}', '{server}', '{online}', '{maxplayers}', '{prefix}', '{sector}', '{ping}', '{votelink}', '{rewardcmd}'];
   function msgTokens() {
     return [
       ['{pack}', T('pl.commands-kits.mtok.pack', 'The reward / command this message is about')],
@@ -606,6 +626,18 @@
   }
   function field(label, ctl, hint) { return h('label', { class: 'ck-f' }, [h('span', {}, label), ctl, hint ? h('small', { class: 'ck-hint' }, hint) : null]); }
   function inlineField(label, ctl, title) { return h('label', { class: 'ck-inl', title: title || undefined }, [h('span', {}, label), ctl]); }
+  // A card drawn by a late file: "Loading…" until the file has run, then the card.
+  function lateCard(get, ctx) {
+    var slot = h('div', { class: 'ck-late' }, [h('p', { class: 'ck-loading' }, T('pl.commands-kits.loading', 'Loading…'))]);
+    var tries = 0;
+    (function fill() {
+      var make = get();
+      if (make) { slot.innerHTML = ''; slot.appendChild(make(ctx)); return; }
+      if (++tries < 100) { setTimeout(fill, 100); return; }
+      slot.innerHTML = ''; slot.appendChild(h('p', { class: 'ck-warn' }, T('pl.commands-kits.lateFailed', 'This part of the tab did not load. Reload the page.')));
+    })();
+    return slot;
+  }
   // ── A TEXT A PLAYER READS, IN EVERY LANGUAGE ──────────────────────────────────────────────────
   // The field is the server's language, its …I18n sibling one variant per language; the map is written whole on every edit.
   function locEditor(label, obj, key, o) {
@@ -1357,6 +1389,7 @@
             : T('pl.commands-kits.badge.rewardsOne', '{n} reward', { n: counts }), 'mut') : null,
           hasReward ? null : badge(T('pl.commands-kits.badge.empty', 'nothing in it'), 'is-empty'),
           pack.requireLinked ? badge(T('pl.commands-kits.badge.linkedOnly', 'linked only'), 'mut') : null,
+          (pack.requireVote === true && pack.trigger === 'command') ? badge(T('pl.commands-kits.badge.vote', 'vote reward'), 'trig') : null,
           (pack.cost && pack.cost.currency !== 'free' && Number(pack.cost.amount) > 0) ? badge(pack.cost.amount + ' ' + pack.cost.currency, 'cost') : null,
           Number(pack.cooldownHours) > 0 ? badge(T('pl.commands-kits.badge.cooldown', '{n}h CD', { n: pack.cooldownHours }), 'mut') : null,
           // On the ROW, because a kit that hands out something different every time is the one fact
@@ -1388,6 +1421,8 @@
           inlineField(T('pl.commands-kits.kit.maxPer', 'Max / player'), numf(pack.maxClaims, function (v) { pack.maxClaims = v; }), T('pl.commands-kits.kit.maxPer.hint', '0 = unlimited (subject to cooldown).')),
           inlineField(T('pl.commands-kits.kit.group', 'Exclusive group'), txt(pack.group, T('pl.commands-kits.kit.group.ph', 'e.g. starter'), function (v) { pack.group = v.trim(); }), T('pl.commands-kits.kit.group.hint', 'Packs in the same group are mutually exclusive.')),
           h('div', { class: 'ck-inl', title: T('pl.commands-kits.linkedOnly.hint', 'On = only players with a character linked to Discord (Field Console). Off = anybody.') }, [h('span', {}, T('pl.commands-kits.linkedOnly', 'Linked players only')), toggle(!!pack.requireLinked, function (v) { pack.requireLinked = v; render(); })]),
+          // A vote kit is typed for, so the switch exists only on a command kit.
+          pack.trigger === 'command' ? h('div', { class: 'ck-inl', title: T('pl.commands-kits.kit.vote.hint', 'On: only a player who voted on scumsa.com gets it, once per vote. Set it up on the {where} tab.', { where: navLabels().settings }) }, [h('span', {}, T('pl.commands-kits.kit.vote', 'Needs a vote on scumsa.com')), toggle(pack.requireVote === true, function (v) { pack.requireVote = v; render(); })]) : null,
           h('div', { class: 'ck-inl', title: T('pl.commands-kits.kit.notify.hint', 'On: the player sees the game\'s spawn messages. Off: silent; your message still sends.') }, [h('span', {}, T('pl.commands-kits.notify', 'Notify player')), toggle(!!pack.notify, function (v) { pack.notify = v; })]),
           // Discord claiming is per-kit and OFF by default: turning it on for everything the moment
           // an owner updates would put kits in a public channel they never chose to publish there.
@@ -1468,6 +1503,7 @@
       if (pick('discord').length) wrap.appendChild(ckSection(T('pl.commands-kits.sysmsg.discord', 'Discord claim panel'), withCode(langs
         ? T('pl.commands-kits.sysmsg.discordSubLang', 'What a player reads in the private kit menu, in their own language. {pack}, {left} and {window} work.')
         : T('pl.commands-kits.sysmsg.discordSub', 'What players read in the private kit menu. {pack}, {left} and {window} work.')), [grid(pick('discord'))]));
+      if (pick('vote').length) wrap.appendChild(ckSection(T('pl.commands-kits.vote.section', 'Vote rewards'), withCode(T('pl.commands-kits.sysmsg.voteSub', 'What a player reads when a vote reward kit is refused. {votelink} is your vote address.')), [grid(pick('vote'))]));
       return wrap;
     }
 
@@ -1559,8 +1595,10 @@
               }
               return ub;
             }
-            if (!bad) return tag;
-            var box = h('div', { class: 'ck-result' }, [tag]);
+            // Another tool on the same vote key had already rewarded this vote: the player got two.
+            var twice = r.voteTwice ? SSA.cell.tag(T('pl.commands-kits.tag.voteTwice', 'vote rewarded twice'), 'warn') : null;
+            if (!bad) return twice ? h('div', { class: 'ck-result' }, [tag, twice]) : tag;
+            var box = h('div', { class: 'ck-result' }, [tag, twice]);
             // A kit is priced as a whole, so a partial delivery is charged in full. That is a
             // decision for the owner to make case by case — which they can only do if they can SEE
             // it, hence its own tag rather than a number in a column.
@@ -1633,69 +1671,12 @@
           inlineField(T('pl.commands-kits.set.spawnTries', 'Spawn attempts'), numf(state.spawnTries, function (v) { state.spawnTries = v; }, { min: 1, max: 6 }), T('pl.commands-kits.set.spawnTries.hint', 'Tries per item before giving up (1 = no retry). Recovers transient bridge faults.')),
         ]),
       ]));
-      // ── Discord claim panel ───────────────────────────────────────────────────
-      state.discord = state.discord || {};
-      var d = state.discord;
-      // The route answers a code; the sentence is this panel's, in the reader's language.
-      var postRefusal = function (r) {
-        var c = r && r.code;
-        if (c === 'noChannel') return T('pl.commands-kits.dc.err.noChannel', 'no channel is set for the Discord panel');
-        if (c === 'noKits') return T('pl.commands-kits.dc.err.noKits', 'no kit has "{switch}" on yet', { switch: T('pl.commands-kits.kit.discord', 'Claim from Discord') });
-        if (c === 'postFailed') return T('pl.commands-kits.dc.err.postFailed', 'the bot could not post there (missing channel or permission)');
-        return (r && r.reason) || (r && r.error) || T('pl.commands-kits.dc.unknown', 'unknown');
-      };
-      var dChan = h('select', { class: 'ck-in' }, [h('option', { value: d.channelId || '' }, d.channelId ? T('pl.commands-kits.dc.current', '(current)') : T('pl.commands-kits.dc.pick', '— pick a channel —'))]);
-      api('/discord-channels').then(function (list) {
-        dChan.innerHTML = '';
-        dChan.appendChild(h('option', { value: '' }, (list && list.length) ? T('pl.commands-kits.dc.pick', '— pick a channel —') : T('pl.commands-kits.dc.noChannels', 'No channels (bot offline?)')));
-        (list || []).forEach(function (ch) { dChan.appendChild(h('option', { value: ch.id }, '#' + ch.name)); });
-        dChan.value = d.channelId || '';
-      }).catch(function (err) {
-        // "No channels (bot offline?)" is a guess about the WORLD and is wrong here — the request
-        // itself failed, so say that instead of leaving an owner to read a guess as the answer.
-        dChan.innerHTML = '';
-        dChan.appendChild(h('option', { value: '' }, T('pl.commands-kits.dc.loadFailed', 'Could not load channels — {why}', { why: why(err) })));
-        dChan.value = '';
-      });
-      dChan.addEventListener('change', function () { d.channelId = dChan.value; markDirty(); });
-      var postStatus = h('span', { class: 'muted', style: 'font-size:.82rem' });
-      var claimable = state.packs.filter(function (p) { return p.discord && p.enabled !== false; });
-      var postBtn = h('button', { class: 'primary', onclick: function () {
-        postStatus.textContent = T('pl.commands-kits.dc.posting', 'Posting…');
-        api('/post-panel', { method: 'POST', body: { channelId: d.channelId } }).then(function (r) {
-          // Say WHY when nothing was posted. "Posted ✓" for a missing channel or a kit list with
-          // nothing marked claimable is the sort of answer that sends an owner looking in Discord
-          // for a message that was never sent. A 200 without `ok` is a refusal too, and the route's
-          // own `reason` is worth more than its bare `error` code when it sent one.
-          postStatus.textContent = (r && r.ok) ? T('pl.commands-kits.dc.posted', 'Posted ✓')
-            : T('pl.commands-kits.dc.notPosted', 'Not posted — {why}', { why: postRefusal(r) });
-        }).catch(function (err) { postStatus.textContent = T('pl.commands-kits.dc.notPosted', 'Not posted — {why}', { why: why(err) }); });
-      // `i-discord`, not `i-send`: there is no send icon in the panel's sprite, and a missing one
-      // renders NOTHING — no error, no broken-image mark, just a button that looks unfinished.
-      } }, [icon('discord'), T('pl.commands-kits.dc.post', 'Post the panel')]);
-      wrap.appendChild(h('div', { class: 'card ck-card ck-open-card' }, [
-        h('h3', { class: 'ck-card-t' }, T('pl.commands-kits.dc.section', 'Discord claim panel')),
-        h('p', { class: 'ck-card-sub' }, T('pl.commands-kits.dc.sectionSub', 'Post a button so players claim kits from Discord; the in-game rules still apply.')),
-        h('div', { class: 'ck-grid' }, [
-          inlineField(T('pl.commands-kits.dc.channel', 'Channel'), dChan, T('pl.commands-kits.dc.channel.hint', 'Where the panel message is posted.')),
-        ]),
-        // The panel itself is ONE message in a channel everybody reads, so it is one text in the bot's
-        // language — but it is prose, so each box is as tall as what is written in it.
-        field(T('pl.commands-kits.dc.button', 'Button label'), growArea(d.buttonLabel || '', META.claimDefault || '🎁 Claim a kit', function (v) { d.buttonLabel = v; }, 80)),
-        field(T('pl.commands-kits.dc.title', 'Title'), growArea(d.title || '', META.claimDefault || '🎁 Claim a kit', function (v) { d.title = v; }, 256)),
-        field(T('pl.commands-kits.dc.description', 'Description'), growArea(d.description, T('pl.commands-kits.dc.description.ph', 'Text inside the panel embed (optional).'), function (v) { d.description = v; }, 4096)),
-        // Which kits it will actually offer — the setting that decides this lives on each kit, so
-        // saying it here saves an owner opening every card to find out why the menu is empty. Both
-        // sentences name the switch and the screen it is on, and both names are read off the very
-        // keys those controls render from, so neither can be pointing somewhere that is not there.
-        h('p', { class: claimable.length ? 'ck-card-sub' : 'ck-warn' }, claimable.length
-          ? (claimable.length === 1
-            ? T('pl.commands-kits.dc.offers.one', 'Offers {n} kit: {list}. Turn "{switch}" on a kit to add it.', offersVars(claimable))
-            : T('pl.commands-kits.dc.offers', 'Offers {n} kits: {list}. Turn "{switch}" on a kit to add it.', offersVars(claimable)))
-          : T('pl.commands-kits.dc.offersNone', '⚠ No kit has "{switch}" on. Turn it on for one in the {where} tab.',
-            { switch: T('pl.commands-kits.kit.discord', 'Claim from Discord'), where: navLabels().packs })),
-        h('div', { class: 'ck-actions' }, [postBtn, postStatus]),
-      ]));
+      // The two Discord panels and the vote rewards live in panels.js and vote.js, loaded beside this file.
+      var ctx = { api: api, state: state, META: META, SSA: SSA, T: T, h: h, icon: icon, why: why, field: field, inlineField: inlineField,
+        growArea: growArea, toggle: toggle, txt: txt, offersVars: offersVars, navLabels: navLabels, cache: {},
+        markDirty: function () { markDirty(); }, render: function () { render(); } };
+      wrap.appendChild(lateCard(function () { return window.CKPanels && window.CKPanels.claimCard; }, ctx));
+      wrap.appendChild(lateCard(function () { return window.CKVote && window.CKVote.card; }, ctx));
 
       wrap.appendChild(h('div', { class: 'card ck-card ck-open-card' }, [
         h('h3', { class: 'ck-card-t' }, T('pl.commands-kits.welcome.section', 'Welcome message')),
@@ -1743,6 +1724,7 @@
         // here is silently dropped on every save — the Discord panel settings would have looked
         // like they saved and been gone on the next reload.
         discord: state.discord || {},
+        vote: state.vote || {},
       };
       api('/config', { method: 'POST', body: clean }).then(function (r) {
         saveBtn.disabled = false;
@@ -1785,7 +1767,12 @@
         if (m.defaultMessagesI18n && typeof m.defaultMessagesI18n === 'object') META.defaultMessagesI18n = m.defaultMessagesI18n;
         if (m.defaultMessagesServer && typeof m.defaultMessagesServer === 'object') META.defaultMessagesServer = m.defaultMessagesServer;
         if (typeof m.claimDefault === 'string' && m.claimDefault) META.claimDefault = m.claimDefault;
+        if (m.voteTemplates && typeof m.voteTemplates === 'object') META.voteTemplates = m.voteTemplates;
+        if (m.panelDefaults && typeof m.panelDefaults === 'object') META.panelDefaults = m.panelDefaults;
         var cfg = r[1] || {};
+        var obj = function (v) { return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; };
+        state.discord = obj(cfg.discord);
+        state.vote = obj(cfg.vote);
         state.commands = (Array.isArray(cfg.commands) ? cfg.commands : []).map(function (c) { c.channel = normCh(c.channel); return c; });
         state.welcome = (cfg.welcome && typeof cfg.welcome === 'object') ? cfg.welcome : {}; state.welcome.channel = normCh(state.welcome.channel);
         state.packs = (Array.isArray(cfg.packs) ? cfg.packs : []).map(function (p) { p.replyChannel = normCh(p.replyChannel); return p; });

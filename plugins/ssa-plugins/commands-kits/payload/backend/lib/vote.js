@@ -41,8 +41,8 @@ module.exports = {
       try { const v = host.server.vote(); return (v && typeof v === 'object') ? v : null; } catch { return null; }
     }
     /** The link and where it came from: the owner's own, the manager's, or the last one the key's answers carried. */
-    function linkInfo() {
-      const own = bare(voteCfg().link);
+    function linkInfo(skipOwn) {
+      const own = skipOwn ? '' : bare(voteCfg().link);
       if (own) return { link: own, source: 'own' };
       const m = managerVote();
       if (m && SAFE_LINK.test(bare(m.link))) return { link: bare(m.link), source: 'manager' };
@@ -269,12 +269,13 @@ module.exports = {
       return { ok: true, via, server: srv, month: mo, cooldownHours: b.cooldownHours != null ? Number(b.cooldownHours) : null };
     }
     function state() {
-      const li = linkInfo();
+      const li = linkInfo(), base = linkInfo(true);
       const pending = Object.keys(ledger.entries()).filter((k) => k.startsWith('vote:') && !ledger.get(k, {}).marked).length;
       const mo = managerMonth() || (monthWas ? monthWas.v : null);
       return {
         credentials: hasCreds(), keySet: !!keyOf(), key: keyState.state, keyAt: keyState.at || null, keyHttp: keyState.http,
         link: li.link, linkSource: li.source, own: bare(voteCfg().link), managerLink: !!managerVote(),
+        baseLink: base.link, baseSource: base.source,
         kits: votePacks().map((p) => ({ name: p.name || '', command: String(p.command).replace(/^\/+/, '').trim() })),
         prefix: chatPrefix(), month: mo, pending,
       };
