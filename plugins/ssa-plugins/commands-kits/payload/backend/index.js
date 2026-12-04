@@ -15,6 +15,7 @@ const commands = require('./lib/commands');
 const discord = require('./lib/discord');
 const routes = require('./lib/routes');
 const vote = require('./lib/vote');
+const votePanel = require('./lib/vote-panel');
 
 const DEFAULT_ITEM_CMD = '#SpawnItem {item} {count} Location {steamid}';
 const DEFAULT_VEH_CMD  = '#SpawnVehicle {code} {count} Location {steamid}';
@@ -423,11 +424,15 @@ module.exports = {
     }, shared);
 
     const {
-      claimDefault,
+      claimDefault, CLAIM_TEXT, D_VOTE, editKept, keep, keptOf, look,
     } = discord.make(host, {
       blockReason, cfg, claimPack, cooldownLeftH, cooldownLeftMs, curWord, dmLine, fill, fmtLeft, gameClock,
       gameWindowOf, gameWindowWhy, isPaid, langOf, msgText, packId, playerName, replyChannelFor, serverLang, sidOf,
-      windowWhy,
+      votes, windowWhy,
+    }, shared);
+
+    votePanel.make(host, {
+      cfg, chatPrefix, claimDefault, CLAIM_TEXT, D_VOTE, editKept, fill, keep, keptOf, look, serverLabel, votes,
     }, shared);
 
     routes.make(host, {
@@ -435,6 +440,11 @@ module.exports = {
       DEFAULT_VEH_CMD, gameClock, gameHHMM, K, ledger, MSG_GROUPS, nameOf, nmOf, NO_GAME_CLOCK, nonBlank,
       normalizeGameTime, normalizeVariants, normalizeWindows, packId, persistStats, playerName, reload, sidOf,
       statusSnapshot, tablesFor, TARGET_OK, VAR_CURSOR, VARIANT_MODES, variantMode, votes,
+      // The shipped /vote command and vote kit, for the tab's "Add" buttons on an older config.
+      voteTemplates: () => ({
+        command: cloneDefault('commands').find((c) => c.name === 'vote') || null,
+        pack: cloneDefault('packs').find((p) => p.id === 'vote') || null,
+      }),
     }, shared);
   },
 

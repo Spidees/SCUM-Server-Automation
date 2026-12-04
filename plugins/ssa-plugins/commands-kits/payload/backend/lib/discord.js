@@ -7,7 +7,7 @@ module.exports = {
     const {
       blockReason, cfg, claimPack, cooldownLeftH, cooldownLeftMs, curWord, dmLine, fill, fmtLeft, gameClock,
       gameWindowOf, gameWindowWhy, isPaid, langOf, msgText, packId, playerName, replyChannelFor, serverLang, sidOf,
-      windowWhy,
+      votes, windowWhy,
     } = deps;
 
     // ── Discord panel: claim a kit from Discord, exactly as if typed in game ──────
@@ -17,7 +17,7 @@ module.exports = {
     // the in-game command uses. Nothing here re-implements a rule: allow/deny, group locks, claim
     // limits, cooldowns, price and the per-player lock all apply because they live behind that one
     // call. A parallel Discord flow would eventually hand out a kit chat would have refused.
-    const D_OPEN = 'ck:open', D_PICK = 'ck:pick';
+    const D_OPEN = 'ck:open', D_PICK = 'ck:pick', D_VOTE = 'ck:vote';
     // Every reply here is private to whoever clicked. discord.js deprecated the `ephemeral: true`
     // option in favour of the flag; 64 is its fixed value in Discord's API, used as the fallback so
     // an older discord.js still gets a private reply rather than a public one.
@@ -55,12 +55,47 @@ module.exports = {
       return serverLang();
     }
 
-    /** Packs an owner has made claimable from Discord, with their real list positions kept. */
-    function discordPacks(c) {
+    /** Packs an owner has made claimable from Discord (or, for the vote panel, the vote kits), with their list positions. */
+    function discordPacks(c, kind) {
+      const fits = kind === 'vote' ? votes.isVoteKit : (pack) => pack && pack.enabled !== false && pack.discord === true;
       return (Array.isArray(c.packs) ? c.packs : [])
         .map((pack, i) => ({ pack, i }))
-        .filter(({ pack }) => pack && pack.enabled !== false && pack.discord === true);
+        .filter(({ pack }) => fits(pack));
     }
+
+    // ── a panel's look, and editing a posted panel in place ───────────────────────
+    /** The owner's colour, picture and thumbnail on a panel's embed; an unset field leaves today's look. */
+    function look(e, p, color) {
+      const hex = /^#?([0-9a-f]{6})$/i.exec(String((p && p.color) || '').trim());
+      e.setColor(hex ? parseInt(hex[1], 16) : color);
+      const pic = (u) => { const s = String(u || '').trim(); return s ? host.discord.imageUrl(s) : null; };
+      try { const im = pic(p && p.image); if (im) e.setImage(im); } catch { /* a picture Discord would refuse is left off */ }
+      try { const th = pic(p && p.thumbnail); if (th) e.setThumbnail(th); } catch { /* likewise */ }
+      return e;
+    }
+    /**
+     * Edit the panel posted last; false when it is gone or the bot cannot read the channel's history,
+     * and the caller posts a new one. An edit skips the send-time branding, so the footer is set here.
+     */
+    async function editKept(kept, embed, components) {
+      if (!kept || !kept.channelId || !kept.messageId) return false;
+      try {
+        const ch = await host.discord.channel(kept.channelId);
+        if (!ch || !ch.messages || typeof ch.messages.fetch !== 'function') return false;
+        const m = await ch.messages.fetch(kept.messageId);
+        if (!m || typeof m.edit !== 'function') return false;
+        const b = host.discord.branding();
+        if (b && b.text) embed.setFooter(Object.assign({ text: String(b.text) }, typeof b.iconURL === 'string' && /^https?:\/\//i.test(b.iconURL) ? { iconURL: b.iconURL } : {}));
+        embed.setTimestamp(new Date());
+        await m.edit(host.discord.attachUploads({ embeds: [embed], components, attachments: [] }));
+        return true;
+      } catch (e) {
+        host.logger.debug(`panel edit: ${e && e.message}`);
+        return false;
+      }
+    }
+    const keptOf = (k) => { try { const v = host.store.get(k, null); return v && typeof v === 'object' ? v : null; } catch { return null; } };
+    const keep = (k, v) => { try { host.store.set(k, v); } catch { /* the next post is a new message */ } };
     const priceText = (pack, lang) => (isPaid(pack.cost)
       ? `${Math.abs(Number(pack.cost.amount) || 0)} ${curWord(pack.cost.currency, lang)}`
       : msgText('discordFree', lang));
@@ -90,14 +125,24 @@ module.exports = {
       // and the panel then reports "the bot could not post there (missing channel or permission)",
       // which sends the owner to fix a permission that was never the problem.
       const cut = (s, n) => (typeof s === 'string' && s.length > n ? s.slice(0, n - 1) + '…' : s);
-      const e = host.discord.embed()
+      const e = look(host.discord.embed()
         .setTitle(cut(d.title || claimDefault(), 256))
-        .setDescription(cut(d.description || 'Click below to claim a kit. It is delivered in game, exactly as if you had typed the command yourself.', 4096))
-        .setColor(0xff6a1a);
+        .setDescription(cut(d.description || CLAIM_TEXT, 4096)), d, 0xff6a1a);
       const label = String(d.buttonLabel || claimDefault()).slice(0, 80);
+      // The panel posted last is edited in place when it is in the same channel; a panel from before
+      // this version has no known id and stays as it is until the owner posts once.
+      const kept = keptOf('claimPanelMsg');
       if (feedChannel) {
-        const sent = await panelFeed.send({ embed: e, buttons: [{ id: 'open', label, style: 'success' }] });
-        if (sent && sent.ok) return { ok: true, via: 'feed', channelId: feedChannel, id: sent.id };
+        const buttons = [{ id: 'open', label, style: 'success' }];
+        if (kept && kept.via === 'feed' && kept.channelId === feedChannel && typeof panelFeed.edit === 'function') {
+          const ed = await panelFeed.edit(kept.messageId, { embed: e, buttons });
+          if (ed && ed.ok) return { ok: true, via: 'feed', channelId: feedChannel, id: kept.messageId, edited: true };
+        }
+        const sent = await panelFeed.send({ embed: e, buttons });
+        if (sent && sent.ok) {
+          keep('claimPanelMsg', { via: 'feed', channelId: feedChannel, messageId: String(sent.id || ''), at: Date.now() });
+          return { ok: true, via: 'feed', channelId: feedChannel, id: sent.id, reposted: !!(kept && kept.channelId === feedChannel) };
+        }
         // A refusal (rate limit, bot off) is said as it is; only a feed with no channel falls back.
         if (!sent || sent.code !== 'off') return { ok: false, code: 'postFailed', error: (sent && sent.reason) || 'the bot could not post the panel' };
         if (!chId) return { ok: false, code: 'noChannel', error: 'no channel is set for the Discord panel' };
@@ -105,17 +150,22 @@ module.exports = {
       const row = host.discord.row(
         new B.ButtonBuilder().setCustomId(D_OPEN).setLabel(label).setStyle(B.ButtonStyle.Success),
       );
+      const same = kept && kept.via === 'channel' && kept.channelId === chId;
+      if (same && await editKept(kept, e, [row])) return { ok: true, via: 'channel', channelId: chId, id: kept.messageId, edited: true };
       const msg = await host.discord.send(chId, { embeds: [e], components: [row] });
       // `host.discord.send` RETURNS false rather than throwing, so "nothing happened" has to be
       // checked for — the panel would otherwise report a post that never existed.
       if (!msg) return { ok: false, code: 'postFailed', error: 'the bot could not post there (missing channel or permission)' };
-      return { ok: true, via: 'channel', channelId: chId };
+      keep('claimPanelMsg', { via: 'channel', channelId: chId, messageId: String(msg.id || ''), at: Date.now() });
+      return { ok: true, via: 'channel', channelId: chId, id: msg.id || null, reposted: !!same };
     }
+    const CLAIM_TEXT = 'Click below to claim a kit. It is delivered in game, exactly as if you had typed the command yourself.';
 
     host.discord.onInteraction(async (i) => {
       const isBtn = !!(i && i.isButton && i.isButton());
       const isSel = !!(i && i.isStringSelectMenu && i.isStringSelectMenu());
       if (isBtn && i.customId === D_OPEN) return await answer(i, true);   // a panel posted before plugin feeds
+      if (isBtn && i.customId === D_VOTE) return await answer(i, true, 'vote');   // the vote panel's Claim reward
       if (isSel && i.customId === D_PICK) return await answer(i, false);
     });
     if (panelFeed) panelFeed.onButton('open', (i) => answer(i, true));
@@ -125,8 +175,8 @@ module.exports = {
     if (pickFeed) pickFeed.onSelect('pick', (i) => answer(i, false));
     const pickId = pickFeed ? 'commands-kits:pick' : D_PICK;
 
-    /** One press on the panel's button (`isBtn`) or one pick from its private menu. */
-    async function answer(i, isBtn) {
+    /** One press on a panel's button (`isBtn`; `kind` 'vote' for the vote panel) or one pick from its private menu. */
+    async function answer(i, isBtn, kind) {
       // Every branch below `await`s before returning. `return somePromise()` inside a try does
       // NOT route its rejection through the catch — the function returns first and the rejection
       // escapes unhandled, which made the error handler at the bottom unreachable. The player then
@@ -143,8 +193,12 @@ module.exports = {
         const playerName = prof.name || prof.playerName || prof.discordUsername || '';
 
         if (isBtn) {
-          const list = discordPacks(c);
+          const list = discordPacks(c, kind);
           if (!list.length) return await i.reply({ content: msgText('discordNone', lang), ...EPHEMERAL });
+          // One vote kit needs no menu: the press is the claim, through the same checks as a pick.
+          if (kind === 'vote' && list.length === 1) {
+            return await give(i, true, list[0].pack, list[0].i, steamId, playerName, lang);
+          }
           const B = host.discord.js;
           // Show WHY a kit cannot be taken rather than hiding it: "the button does nothing" is the
           // complaint an owner gets, and a greyed-out reason answers it before they ask.
@@ -192,34 +246,41 @@ module.exports = {
         const sig = dot < 0 ? '' : raw.slice(dot + 1);
         const pack = (Array.isArray(c.packs) ? c.packs : [])[idx];
         const id = pack ? packId(pack, idx) : '';
-        if (!pack || pack.discord !== true || (sig && packSig(pack, id) !== sig)) {
+        if (!pack || (pack.discord !== true && !votes.isVoteKit(pack)) || (sig && packSig(pack, id) !== sig)) {
           return await i.update({ content: D_STALE(lang), components: [] });
         }
-        // Items are spawned onto the player, so they have to BE there. Saying so beats a kit that
-        // silently lands nowhere.
-        const online = (() => { try { return (host.players.online() || []).some((p) => String(sidOf(p)) === steamId); } catch { return null; } })();
-        if (online === false) return await i.update({ content: msgText('discordOffline', lang), components: [] });
-
-        await i.update({ content: msgText('discordDelivering', lang), components: [] });
-        const out = await claimPack(steamId, playerName, pack, idx, pack.command || '', null);
-        const said = out.ok
-          ? fill(msgText('discordDone', lang), { pack: pack.name || id })
-          : (out.message || msgText('discordFailed', lang));
-        // Discord's edit window is FIFTEEN MINUTES, and delivery can outlast it: every item goes
-        // through one global, throttled, retried spawn queue, and under a bridge outage on a busy
-        // server the queue alone takes longer than that. When the edit is refused the player's
-        // private message reads "⏳ Delivering…" for ever — they cannot tell whether they got the
-        // kit, and the claim HAS been recorded, so retrying is refused too.
-        //
-        // They are in game, which is where the kit landed. Say it there instead of swallowing it.
-        try { await i.editReply({ content: said }); }
-        catch (e) {
-          host.logger.warn(`Discord reply to ${playerName || steamId} expired; telling them in game instead`);
-          try { await dmLine(steamId, said, { channel: replyChannelFor(pack) }); } catch (x) { /* nothing left to try */ }
-        }
+        await give(i, false, pack, idx, steamId, playerName, lang);
       } catch (e) {
         host.logger.error('discord interaction: ' + e.message);
         try { if (i && !i.replied && i.reply) await i.reply({ content: msgText('discordError', i ? discordLang(i) : null), ...EPHEMERAL }); } catch (x) { /* nothing left to say */ }
+      }
+    }
+
+    /** Deliver one kit to the clicker: a fresh private reply on a button (`fresh`), the menu rewritten on a pick. */
+    async function give(i, fresh, pack, idx, steamId, playerName, lang) {
+      const id = packId(pack, idx);
+      const say = (content) => (fresh ? i.reply({ content, ...EPHEMERAL }) : i.update({ content, components: [] }));
+      // Items are spawned onto the player, so they have to BE there. Saying so beats a kit that
+      // silently lands nowhere.
+      const online = (() => { try { return (host.players.online() || []).some((p) => String(sidOf(p)) === steamId); } catch { return null; } })();
+      if (online === false) return await say(msgText('discordOffline', lang));
+
+      await say(msgText('discordDelivering', lang));
+      const out = await claimPack(steamId, playerName, pack, idx, pack.command || '', null);
+      const said = out.ok
+        ? fill(msgText('discordDone', lang), { pack: pack.name || id })
+        : (out.message || msgText('discordFailed', lang));
+      // Discord's edit window is FIFTEEN MINUTES, and delivery can outlast it: every item goes
+      // through one global, throttled, retried spawn queue, and under a bridge outage on a busy
+      // server the queue alone takes longer than that. When the edit is refused the player's
+      // private message reads "⏳ Delivering…" for ever — they cannot tell whether they got the
+      // kit, and the claim HAS been recorded, so retrying is refused too.
+      //
+      // They are in game, which is where the kit landed. Say it there instead of swallowing it.
+      try { await i.editReply({ content: said }); }
+      catch (e) {
+        host.logger.warn(`Discord reply to ${playerName || steamId} expired; telling them in game instead`);
+        try { await dmLine(steamId, said, { channel: replyChannelFor(pack) }); } catch (x) { /* nothing left to try */ }
       }
     }
 
@@ -261,7 +322,7 @@ module.exports = {
     }
 
     return {
-      claimDefault,
+      claimDefault, CLAIM_TEXT, D_VOTE, editKept, keep, keptOf, look,
     };
   },
 };

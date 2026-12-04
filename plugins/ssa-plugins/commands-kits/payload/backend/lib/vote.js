@@ -56,11 +56,12 @@ module.exports = {
       if (!l || !SAFE_LINK.test(l)) return;
       try { if (bare(host.store.get('votelink', '')) !== l) host.store.set('votelink', l); } catch { /* the next answer carries it again */ }
     }
-    // The enabled kits that need a vote and have a command to type.
+    // An enabled kit that needs a vote and has a command to type.
+    const isVoteKit = (p) => !!(p && p.requireVote === true && p.enabled !== false
+      && p.trigger === 'command' && String(p.command || '').replace(/^\/+/, '').trim());
     function votePacks() {
       const c = cfg();
-      return (Array.isArray(c.packs) ? c.packs : []).filter((p) => p && p.requireVote === true && p.enabled !== false
-        && p.trigger === 'command' && String(p.command || '').replace(/^\/+/, '').trim());
+      return (Array.isArray(c.packs) ? c.packs : []).filter(isVoteKit);
     }
     /** {votelink} {rewardcmd} {rewards}; `?` when there is nothing to name, as every unknown token. */
     function tokenVars() {
@@ -236,9 +237,14 @@ module.exports = {
     // ── for the tab and the vote panel ────────────────────────────────────────
     let monthWas = null;   // { at, v: { key, votes, rank } }
     /** Votes this month and the server's rank: the manager's own reading first, else the key, every 30 minutes. */
-    async function month(force) {
+    // The month's count from the manager's getter, which needs no site call; null when it has none.
+    function managerMonth() {
       const m = managerVote();
-      if (m && (m.votes != null || m.rank != null)) return { key: m.month || null, votes: m.votes, rank: m.rank, source: 'manager' };
+      return (m && (m.votes != null || m.rank != null)) ? { key: m.month || null, votes: m.votes, rank: m.rank, source: 'manager' } : null;
+    }
+    async function month(force) {
+      const mm = managerMonth();
+      if (mm) return mm;
       if (!force && monthWas && Date.now() - monthWas.at < MONTH_MS) return monthWas.v;
       const r = await info();
       if (r.ok && r.month) monthWas = { at: Date.now(), v: Object.assign({ source: 'key' }, r.month) };
@@ -265,14 +271,15 @@ module.exports = {
     function state() {
       const li = linkInfo();
       const pending = Object.keys(ledger.entries()).filter((k) => k.startsWith('vote:') && !ledger.get(k, {}).marked).length;
+      const mo = managerMonth() || (monthWas ? monthWas.v : null);
       return {
         credentials: hasCreds(), keySet: !!keyOf(), key: keyState.state, keyAt: keyState.at || null, keyHttp: keyState.http,
         link: li.link, linkSource: li.source, own: bare(voteCfg().link), managerLink: !!managerVote(),
         kits: votePacks().map((p) => ({ name: p.name || '', command: String(p.command).replace(/^\/+/, '').trim() })),
-        prefix: chatPrefix(), month: monthWas ? monthWas.v : null, pending,
+        prefix: chatPrefix(), month: mo, pending,
       };
     }
 
-    return { cached, claim, gate, info, linkInfo, month, release, state, tokenVars, votePacks };
+    return { cached, claim, gate, info, isVoteKit, linkInfo, month, release, state, tokenVars, votePacks };
   },
 };

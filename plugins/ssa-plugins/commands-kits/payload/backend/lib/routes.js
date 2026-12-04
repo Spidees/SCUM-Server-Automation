@@ -10,7 +10,7 @@ module.exports = {
       atOf, cfg, chatPrefix, claimDefault, clampN, DEFAULT_CHANNEL, DEFAULT_INV_CMD, DEFAULT_ITEM_CMD, DEFAULT_MSG,
       DEFAULT_VEH_CMD, gameClock, gameHHMM, K, ledger, MSG_GROUPS, nameOf, nmOf, NO_GAME_CLOCK, nonBlank,
       normalizeGameTime, normalizeVariants, normalizeWindows, packId, persistStats, playerName, reload, sidOf,
-      statusSnapshot, tablesFor, TARGET_OK, VAR_CURSOR, VARIANT_MODES, variantMode, votes,
+      statusSnapshot, tablesFor, TARGET_OK, VAR_CURSOR, VARIANT_MODES, variantMode, votes, voteTemplates,
     } = deps;
 
     host.routes.get('/config', (req, res) => res.json(cfg()));
@@ -197,6 +197,8 @@ module.exports = {
       // here was read by nothing and had drifted from what `subst` fills; the panel's palette is the
       // one list, with a sentence beside every token.
       messageGroups: MSG_GROUPS,
+      // The shipped /vote command and vote kit, which the Settings card adds when a config lacks them.
+      voteTemplates: voteTemplates(),
     }));
 
     // `GET /players` (online only) used to live here. Both jobs its comment claimed are done
