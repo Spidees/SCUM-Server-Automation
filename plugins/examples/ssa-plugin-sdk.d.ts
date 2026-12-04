@@ -609,6 +609,15 @@ export interface Host {
     /** @since 5.0.3 */
     isRunning(): boolean;
     /**
+     * The server's vote page on scumsa.com, as scumsa's heartbeat last named it and the manager kept it across
+     * restarts: `link` is the short address (`https://scumsa.com/v/<code>`), `votes` and `rank` this month's
+     * counts when scumsa sent them. `null` while the manager does not know the page (no scumsa account, no
+     * listing yet, or scumsa keeps the listing apart). Read-only, needs no capability. Feature-detect:
+     * `typeof host.server.vote === 'function'`.
+     * @since the release after 7.0.1
+     */
+    vote(): ServerVote | null;
+    /**
      * The server's own admin list, read from `AdminUsers.ini` on every call, in file order. `flags`
      * are the names inside the brackets after an id (`[]` for a bare id). Returns `[]` when the file
      * does not exist and `null` when it exists and could not be read: those are different answers.
@@ -5543,6 +5552,8 @@ export type Ue4ssResult = { ok: true; name: string; dir?: string; enabled?: bool
   code: 'capability' | 'bad-name' | 'server-running' | 'no-ue4ss' | 'bad-source' | 'not-ours' | 'failed';
   error: string;
 };
+/** `host.server.vote()`: the server's vote page on scumsa.com (`link` is `https://scumsa.com/v/<code>`) and this month's counts when scumsa sent them. */
+export interface ServerVote { code: string; link: string; votes?: number | null; rank?: number | null; month?: string | null }
 /** What `host.server.restarts()` returns. */
 export interface ServerRestarts { times: string[]; utcOffsetMinutes: number; next: { unix: number; manual: boolean } | null; skipNext: boolean; pending: { type: string; unix: number }[] }
 /** `server:settingsChanged`: the manager saved or undid `ServerSettings.ini`; `keys` are the bare keys whose value changed. A hand edit outside the manager raises nothing. */
