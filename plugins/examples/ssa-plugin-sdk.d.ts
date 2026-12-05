@@ -5774,7 +5774,25 @@ export interface PluginManifest {
   /** Field Console assets. `requireLogin: true` (the boolean) puts every tab behind the sign-in card.
    * @since 4.0.2
    */
-  fc?: { script?: string; style?: string; /** @since 5.53.0 */ requireLogin?: boolean };
+  fc?: {
+    /** @since 4.0.2 */
+    script?: string; style?: string; /** @since 5.53.0 */ requireLogin?: boolean;
+    /** Blocks the site builder offers in its Plugins group; your script draws them with `FC.blocks.register(id, …)`.
+     * @since the release after 7.0.1
+     */
+    blocks?: Array<{
+      /** Lower case, digits and dashes, at most 32. */
+      id: string; label: string; labelKey?: string;
+      /** A builder icon name (`star`, `users`, …); anything else shows `grid`. */
+      icon?: string;
+      /** At most 16. A `text` is stored per language; `choice` takes 2 to 12 values. */
+      settings?: Array<
+        | { k: string; type: 'text'; label?: string; labelKey?: string; max?: number; long?: boolean }
+        | { k: string; type: 'bool'; label?: string; labelKey?: string; dflt?: boolean }
+        | { k: string; type: 'choice'; label?: string; labelKey?: string; of: string[]; labels?: Record<string, string> }
+        | { k: string; type: 'count'; label?: string; labelKey?: string; min?: number; max?: number; dflt?: number }>;
+    }>;
+  };
   /** What must be switched on in the SSA Bridge. The owner applies `needs` in one click; `wants` is never written.
    * @since 5.3.0
    */
@@ -6505,7 +6523,7 @@ export interface SSA {
 // ── Public Field Console frontend: window.FC (payload/fc/plugin.js) ───────────
 // Mirrors SSA minus the admin-only bits. Feed it with PUBLIC routes (host.routes.public.*).
 export interface FC {
-  /** The Field Console SDK contract, `1`. Feature-detect newer calls: `typeof FC.apiClient === 'function'`.
+  /** The Field Console SDK contract: `2` once `blocks`, `site` and `style` exist, `1` before. Feature-detect newer calls: `typeof FC.apiClient === 'function'`.
    * @since 4.0.2
    */
   version: number;
@@ -6584,6 +6602,45 @@ export interface FC {
    * @since 5.53.0
    */
   self(): { id: string; registerTab(opts: Parameters<FC['registerTab']>[0]): void; api: FC['api']; apiClient: FC['apiClient'] };
+  /** Site blocks (`FC.version` 2): draw a block declared under `fc.blocks` in plugin.json wherever the owner placed it
+   *  in the site builder. `id` is the manifest's block id; call it while your script loads. `set` holds the owner's
+   *  settings (a text setting is a language map: `ctx.text(set.title)`); a throw shows the block's error note.
+   * @since the release after 7.0.1
+   */
+  blocks: {
+    /** @since the release after 7.0.1 */
+    register(id: string, def: {
+      render(el: HTMLElement, set: Record<string, any>, ctx: FCBlockContext): void;
+      /** Called once a second while the block is on screen. */
+      tick?(el: HTMLElement, set: Record<string, any>, ctx: FCBlockContext): void;
+    }): void;
+  };
+  /** The published site as this visitor gets it (`GET /api/public/site`), and one page with its blocks. Rejects with `{ status, code }`.
+   * @since the release after 7.0.1
+   */
+  site: { get<T = any>(): Promise<T>; page<T = any>(id: string): Promise<T> };
+  /** The theme's colours as the page has them now (`--bg`, `--panel`, `--accent`… or the names you ask for).
+   * @since the release after 7.0.1
+   */
+  style: { vars(names?: string[]): Record<string, string> };
+}
+
+/** What a site block's `render` gets beside its settings. */
+export interface FCBlockContext {
+  lang: string;
+  t(key: string, fallback?: string, vars?: Record<string, any>): string;
+  /** The visitor's language out of a language map. */
+  text(map: Record<string, string> | undefined): string;
+  /** True on the first paint, false on a repaint (a language change, a late register). */
+  first: boolean;
+  /** The reader asked for less motion. */
+  still: boolean;
+  /** The page is the site builder's preview. */
+  editing: boolean;
+  /** Your plugin's API client, as `FC.apiClient()` gives it. */
+  api: <T = any>(path: string, opts?: RequestInit) => Promise<T>;
+  /** Your plugin id. */
+  plugin: string;
 }
 
 declare global { interface Window { SSA: SSA; FC: FC } }
