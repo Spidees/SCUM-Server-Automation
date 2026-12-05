@@ -69,7 +69,7 @@
 
   // ── The site's menus and colours ─────────────────────────────────────────────────────
 
-  // What a built-in page is called when the owner gave it no title of their own.
+  // What a built-in page is called when the server sends no `name` (an older manager) and the owner gave no title.
   var BUILT_IN = {
     overview: 'Overview', leaderboards: 'Leaderboards', squads: 'Squads', mystats: 'My stats',
     bunkers: 'Bunkers', economy: 'Economy', killfeed: 'Kill feed', chat: 'Chat', events: 'Events',
@@ -85,8 +85,9 @@
     return keys.length ? String(map[keys[0]]) : '';
   }
 
+  // `name` is what the page's menu button reads in `lang`, the owner's title or the console's own word.
   function pageName(p) {
-    return word(p.title) || BUILT_IN[p.id] || p.id;
+    return p.name || word(p.title) || BUILT_IN[p.id] || p.id;
   }
 
   // One menu item as a list entry, or null for what a static page cannot follow (a divider, the vote button).
@@ -153,7 +154,7 @@
   // own tabs and theme from /server.
   function loadSite() {
     if (!menuOn) return Promise.resolve();
-    return get('/site').then(function (r) {
+    return get('/site' + (cfg.lang ? '?lang=' + encodeURIComponent(cfg.lang) : '')).then(function (r) {
       var d = r.data || r;
       if (!d.available) return get('/server').then(function (s) {
         var fc = (s.data && s.data.fieldConsole) || {};
