@@ -1,6 +1,6 @@
 # Field Console example site
 
-A small static website that shows your SCUM server on your own hosting: the server status, who is online, one leaderboard and the kill feed. It reads the Field Console API of your SCUM Server Automation manager with a read-only key.
+A small static website that shows your SCUM server on your own hosting: the server status, who is online, one leaderboard and the kill feed. It reads the Field Console API of your SCUM Server Automation manager with a read-only key, and it takes the menu and the colours of your Field Console site, so both look like one site.
 
 There is no build step. Five plain files, any web hosting.
 
@@ -14,12 +14,22 @@ There is no build step. Five plain files, any web hosting.
 
 To try it on your own computer first, add `http://localhost:8000` as an allowed website, then run `python -m http.server 8000` in this folder and open that address.
 
+## The menu and the colours
+
+The page reads your Field Console site as you last published it in the site builder:
+
+- **Menu:** the main menu and the footer menu, in the same order and with the same groups and buttons. A page link opens that page on your Field Console. If you have not built a menu, the page lists the pages shown in your Field Console's navigation, in their order.
+- **Colours:** the accent, background, panel and text colours, and the extra colours of your theme, become the variables in `style.css`.
+
+A draft you have not published yet is not shown. Set `menu: false` in `config.js` to keep your own colours and show no menu.
+
 ## Make it yours
 
-- **Colours and font:** change the variables at the top of `style.css`.
+- **Colours and font:** change the variables at the top of `style.css`. With the menu on, your Field Console's colours replace them.
+- **Where menu links go:** set `site` to the address your Field Console opens on, if it is not the same as `server`.
 - **Title:** set `title` in `config.js`, or leave it empty to use your server's own name.
 - **Leaderboard:** set `board` to a category key such as `kills`. Empty shows the first board your Field Console shows.
-- **Language of item and weapon names:** set `lang`, for example `de` or `cs`.
+- **Language of item and weapon names and of the menu:** set `lang`, for example `de` or `cs`.
 - **How often it refreshes:** `refreshSeconds`. The page asks only for kills newer than the last one it has.
 
 ## Good to know

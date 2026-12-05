@@ -12,6 +12,9 @@
     <p id="state" class="state state-unknown">Connecting</p>
   </header>
 
+  <!-- The main menu of your Field Console site, filled from the API. Hidden until there is one. -->
+  <nav id="menu" class="menu" aria-label="Site menu" hidden><ul id="menu-items"></ul></nav>
+
   <p id="error" class="error" hidden></p>
 
   <main class="grid">
@@ -34,7 +37,10 @@
     </section>
   </main>
 
-  <footer class="foot">Data from the server's Field Console. <span id="updated"></span></footer>
+  <footer class="foot">
+    <nav id="foot-menu" class="foot-menu" aria-label="Footer menu" hidden><ul id="foot-items"></ul></nav>
+    <p>Data from the server's Field Console. <span id="updated"></span></p>
+  </footer>
 
   <script src="config.js"></script>
   <script src="app.js"></script>

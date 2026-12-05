@@ -6,6 +6,7 @@ Copy one, make it yours, and upload it under the kind in the second column.
 | Example | Upload as | What it is |
 |---|---|---|
 | [`hello-plugin`](hello-plugin) | Manager plugin | A complete manager plugin: config, events, routes, the game database, in-game chat, Discord, an admin tab and a Field Console tab. |
+| [`site-blocks-example`](site-blocks-example) | Manager plugin | Two blocks an owner places on the Field Console site with the builder, each with its own settings, and a ring on the zone map. |
 | [`ue4ss-example`](ue4ss-example) | UE4SS mod | A small, safe Lua mod that reads a live game object on the game thread. Ships as a plain mod folder or wrapped as a manager plugin. |
 | [`server-pak-example`](server-pak-example) | Server pak | How to cook, pack and publish a `.pak` the dedicated server loads. |
 | [`client-pak-example`](client-pak-example) | Client pak | How to cook, pack and publish a `.pak` a player's game loads, and what players need the SCUMSA Launcher for. |
@@ -34,7 +35,7 @@ The mock knows only the names in `ssa-plugin-sdk.d.ts`. Reading any other name t
 node plugins/examples/test-hello-plugin-web.js [path/to/your-plugin]
 ```
 
-`mock-sdk.js` has every `SSA` and `FC` name the panel has, with the same number of arguments. It records what your script registers (tabs, cards, actions, commands, toasts), answers its requests from the `routes` your test gives it, and reads your plugin's own `i18n` files for `SSA.t`. A request nothing answers is a 404 and is listed in `unanswered`. The page is a small stand-in for a browser: elements, classes, selectors, events and `innerHTML` work, but nothing is laid out or styled, timers run only when the test calls `runTimers()`, and there is no map. The top of `mock-sdk.js` says what it does and does not do, and `test-hello-plugin-web.js` shows the options in use. Look at the screens in a real panel before you publish.
+`mock-sdk.js` has every `SSA` and `FC` name the panel has, with the same number of arguments. It records what your script registers (tabs, cards, actions, commands, toasts), answers its requests from the `routes` your test gives it, and reads your plugin's own `i18n` files for `SSA.t`. A request nothing answers is a 404 and is listed in `unanswered`. The page is a small stand-in for a browser: elements, classes, selectors, events and `innerHTML` work, but nothing is laid out or styled, and timers run only when the test calls `runTimers()`. `renderBlock(type, settings, ctx)` draws one of your site blocks, and `drawMapLayer(id, 'zones')` runs your map layer's `draw` on a stand-in map. The top of `mock-sdk.js` says what it does and does not do, and `test-hello-plugin-web.js` shows the options in use. Look at the screens in a real panel before you publish.
 
 ## Uploading
 

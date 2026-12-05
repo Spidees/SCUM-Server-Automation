@@ -5,6 +5,7 @@
 // It has every SSA and FC member with the real name and arity. Registrations (tabs, mounts, sections, card sections,
 // actions, map layers, console commands, pickers, site blocks) are recorded; data calls answer from fixtures (players,
 // items, site, routes); network calls reach a fake fetch; SSA.t reads the plugin's own payload/web/i18n files.
+// A site block draws with m.renderBlock(type, settings, ctx?), an FC map layer with m.drawMapLayer(id, 'zones' | 'mine').
 // Its limits: no layout, no CSS and every size is 0; the panel's own screens, the map, the pickers and the player
 // card are not drawn (calls are recorded and answered from `answers`); timers run only on m.runTimers(); a
 // permission or premium gate answers what the fixtures say, not what a real server would.
@@ -961,6 +962,9 @@ const SURFACE = {
     "site": "object",
     "site.get": 0,
     "site.page": 1,
+    "map": "object",
+    "map.layers": "object",
+    "map.layers.add": 2,
     "style": "object",
     "style.vars": 1,
     "visitor": 0,
@@ -1033,7 +1037,7 @@ function createMockSDK(opts) {
     SSA: { tabs: [], replaces: {}, ready: [], mounts: [], sections: [], playerActions: [], entityActions: [], cardSections: {},
       layers: [], mapView: [], mapContext: [], commands: {}, menus: [], toasts: [], modals: [], css: [], services: {}, sockets: {},
       opened: [], pickers: [], refreshes: 0, needsApplied: [] },
-    FC: { tabs: [], mounts: [], replaces: {}, ready: [], css: [], services: {}, toasts: [], modals: [], go: [], blocks: [] },
+    FC: { tabs: [], mounts: [], replaces: {}, ready: [], css: [], services: {}, toasts: [], modals: [], go: [], blocks: [], mapLayers: [] },
   };
   const pages = { SSA: makePage(S, 'SSA', '/admin/'), FC: makePage(S, 'FC', '/') };
   pages.SSA.api = build(S, pages.SSA, ssaImpl(S, pages.SSA));
@@ -1067,12 +1071,15 @@ function createMockSDK(opts) {
         if (P.booted) continue;
         P.booted = true;
         S.reg[n].ready.forEach((r) => P.withCtx(r.pluginId, () => r.fn(P.api)));
+        // FC.on('site', fn) hears the site once every plugin has loaded, fetched only when somebody listens, as on the real page.
+        if (n === 'FC' && P.bus.has('site')) fcSiteGet(P, '').then((s) => P.bus.emit('site', s), () => {});
       }
       return mock;
     },
     renderTab(id, ns) { return (ns === 'FC' ? renderFcTab : renderSsaTab)(S, pages[ns === 'FC' ? 'FC' : 'SSA'], id); },
     open(pid) { return openPlugin(S, pages.SSA, pid); },
-    renderBlock(type, set) { return renderFcBlock(S, pages.FC, type, set); },
+    renderBlock(type, set, ctx) { return renderFcBlock(S, pages.FC, type, set, ctx); },
+    drawMapLayer(id, kind) { return drawFcMapLayer(S, pages.FC, id, kind); },
     runMounts(anchor, ns) { return runMounts(S, pages[ns === 'FC' ? 'FC' : 'SSA'], anchor); },
     sections(anchor) { return pages.SSA.viewSections(anchor); },
     cardSections(kind, marker) { return pages.SSA.cardSectionsFor(kind, marker); },
@@ -1337,13 +1344,40 @@ function renderFcTab(S, P, id) {
   P.withCtx(t.pluginId, () => t.render(view));
   return view;
 }
-// One site block (`p-<plugin>-<id>`, or the block id alone) drawn with the owner's `set`, as the page calls it.
-function renderFcBlock(S, P, type, set) {
+// A text setting in the reader's language, as the page's ctx.text(map) picks it: the reader's, then English, then any.
+function fcPageText(S, map) {
+  const m = map && typeof map === 'object' ? map : {};
+  for (const k of [S.lang, 'en']) if (typeof m[k] === 'string' && m[k].trim()) return m[k];
+  const any = Object.keys(m).find((k) => typeof m[k] === 'string' && m[k].trim());
+  return any ? m[any] : '';
+}
+// One site block (`p-<plugin>-<id>`, or the block id alone) drawn with the owner's `set`, as the page calls it: the
+// visitor's first draw, motion allowed, outside the builder. `opts` overrides any of those ctx fields.
+function renderFcBlock(S, P, type, set, opts) {
   const b = S.reg.FC.blocks.filter((x) => x.type === type || x.id === type).pop();
   if (!b) return null;
   const el = P.el('div', { class: 'fcb-plugin', 'data-type': b.type });
   P.doc.body.appendChild(el);
-  P.withCtx(b.plugin, () => b.render(el, set || {}, { api: fcClientFor(P, b.plugin), plugin: b.plugin, t: P.t }));
+  const ctx = Object.assign({ lang: S.lang, t: P.t, text: (map) => fcPageText(S, map), first: true, still: false, editing: false,
+    data: {}, value: () => null }, opts || {}, { api: fcClientFor(P, b.plugin), plugin: b.plugin });
+  P.withCtx(b.plugin, () => b.render(el, set || {}, ctx));
+  return el;
+}
+// One FC.map.layers draw into a fresh box, over the `world` fixture's box: by default the island's calibration as
+// the live map hands it, in cm, with min above max on both axes (the image's left and top are the world's +X and +Y).
+function drawFcMapLayer(S, P, id, kind) {
+  const L = S.reg.FC.mapLayers.filter((x) => x.id === id || x.key === id).pop();
+  const k = String(kind || 'zones');
+  if (!L || (L.maps && L.maps.indexOf(k) < 0)) return null;
+  const w = Object.assign({ minX: 619200, maxX: -904800, minY: 619200, maxY: -904800 }, S.o.world || {});
+  const el = P.el('div', { class: 'map-ovl', 'data-ovl': L.key });
+  P.doc.body.appendChild(el);
+  const map = { kind: k, plugin: L.plugin, lang: S.lang, world: w,
+    pos: (x, y) => ({ left: ((Number(x) - w.minX) / (w.maxX - w.minX)) * 100, top: ((Number(y) - w.minY) / (w.maxY - w.minY)) * 100 }),
+    size: (cm) => (Number(cm) / Math.abs(w.maxX - w.minX)) * 100, px: (n) => 'calc(' + (Number(n) || 0) + 'px * var(--mz, 1))',
+    patch: (node, html) => { node.innerHTML = String(html == null ? '' : html); },
+    esc: (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') };
+  P.withCtx(L.plugin, () => L.draw(el, map));
   return el;
 }
 function runMounts(S, P, anchor) {
@@ -1462,6 +1496,7 @@ function makeBus(P) {
       return () => { const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); };
     },
     emit(evt, payload) { (bus[evt] || []).slice().forEach((f) => { try { f(payload); } catch (e) { P.console.error(e); } }); },
+    has(evt) { return !!(bus[evt] && bus[evt].length); },
   };
 }
 function addI18n(P, lang, dict) {
@@ -2035,7 +2070,7 @@ function fcImpl(S, P) {
     provide: (name, api) => { R.services[name] = { pluginId: P.curId(), api }; },
     consume: (name) => (R.services[name] ? R.services[name].api : null),
     go: (viewId) => { R.go.push(viewId); },
-    // Site blocks (version 2): recorded under registered.FC.blocks; m.renderBlock(type, set) draws one.
+    // Site blocks (version 2): recorded under registered.FC.blocks; m.renderBlock(type, set, ctx?) draws one.
     'blocks.register': (id, def) => {
       if (!id || !def || typeof def.render !== 'function') return;
       const pid = P.curId();
@@ -2046,6 +2081,18 @@ function fcImpl(S, P) {
     // The site as data: answered from the `site` and `sitePages` fixtures, or a route of the same path.
     'site.get': () => fcSiteGet(P, ''),
     'site.page': (id) => fcSiteGet(P, '/pages/' + encodeURIComponent(String(id))),
+    // Map layers: recorded under registered.FC.mapLayers; m.drawMapLayer(id, kind) runs one draw over a linear world.
+    'map.layers.add': (id, def) => {
+      const none = () => {};
+      if (!id || !def || typeof def.draw !== 'function') return none;
+      const pid = P.curId();
+      if (pid === '_') { P.console.error('[FC] FC.map.layers.add("' + id + '") was called outside a plugin script.'); return none; }
+      const key = 'p-' + pid.toLowerCase() + '-' + String(id);
+      const drop = () => { for (let i = R.mapLayers.length - 1; i >= 0; i--) if (R.mapLayers[i].key === key) R.mapLayers.splice(i, 1); };
+      drop();
+      R.mapLayers.push({ plugin: pid, id: String(id), key, draw: def.draw, legend: def.legend, maps: Array.isArray(def.maps) ? def.maps.map(String) : null });
+      return drop;
+    },
     // No CSS here: each colour is the `styleVars` fixture's, or ''.
     'style.vars': (names) => {
       const fx = S.o.styleVars || {}; const out = {};

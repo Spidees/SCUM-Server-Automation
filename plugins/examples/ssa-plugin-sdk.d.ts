@@ -4655,6 +4655,11 @@ export interface Host {
    * @since 7.0.0
    */
   population: HostPopulation;
+  /** The owner's Field Console site: read it, hear a publish, write a draft (`"fc:layout:write"`) or publish a post
+   * (`"fc:posts:write"`); see `HostFieldConsole`.
+   * @since the release after 7.0.1
+   */
+  fieldConsole: HostFieldConsole;
 
   /** Record an action of yours in the manager's admin audit trail, as `plugin:<your id>`; `details` pass the trail's sanitiser (credential-like keys redacted, 4000 characters). Refusals: `bad_action` (not 1 to 80 printable characters), `capability_refused` (the `audit` word, enforce mode), `quota_audit`.
    * @since 7.0.0
@@ -5009,6 +5014,49 @@ export interface PopulationSpec {
   kills?: Array<{ killer: string; victim: string; at?: number; weapon?: string; distance?: number }>;
   boards?: Record<string, Array<{ name: string; value: number }>>;
   ttlMs?: number;
+}
+
+/** `host.fieldConsole`: the owner's Field Console site. Each write is in the admin audit as `plugin:<your id>`. */
+export interface HostFieldConsole {
+  /** The site in force: the published site, else today's page as the builder would open it. A copy; null on a fault.
+   * @since the release after 7.0.1
+   */
+  site(): Record<string, any> | null;
+  /** Call `fn` after each publish of the site; returns `off()`. No plugin can emit this event.
+   * @since the release after 7.0.1
+   */
+  onPublished(fn: (e: { rev: number; at: number; mode: string; pages: string[] }) => void): () => void;
+  /** The draft being edited, or the site in force with `rev` 0 when there is none; needs `"fc:layout:write"`.
+   * @since the release after 7.0.1
+   */
+  draft(): { rev: number; by: string; at: number; site: Record<string, any> } | { ok: false; code: string; reason: string } | null;
+  /** Replace whole top-level keys of the draft (`pages`, `home`, `notFound`, `menus`, `regions`, `tokens`, `styles`,
+   * `palette`, `lib`, `css`, `seo`, `server`, `preset`) and save it as a DRAFT; the owner publishes it in the builder.
+   * Needs `"fc:layout:write"` (`"*"` does not cover it). `opts.rev` is the draft revision you read; a change in between
+   * answers `draft_conflict`. `problems` are the builder's own findings. Refused with a `code`: capability_refused,
+   * bad_patch, rate_limited (20 a minute), draft_conflict, too_large.
+   * @since the release after 7.0.1
+   */
+  saveDraft(patch: Record<string, any>, opts?: { rev?: number }): { ok: true; rev: number; problems: Array<{ level: string; code: string; at?: string }> } | { ok: false; code: string; reason: string };
+  /** @since the release after 7.0.1 */
+  posts: {
+    /** Publish a post on the site's news at once, or at `at` (epoch ms) when that is later. A text is one string
+     * (English) or an object by language. Needs `"fc:posts:write"` (`"*"` does not cover it); nothing goes to Discord.
+     * Refused with a `code`: capability_refused, bad_post, title_missing, slug_taken, too_many, too_large, rate_limited (10 a minute).
+     */
+    create(post: FcPostInput): { ok: true; id: string; slug: string; at: number } | { ok: false; code: string; reason: string };
+  };
+}
+
+export interface FcPostInput {
+  title: string | Record<string, string>;
+  body?: string | Record<string, string>;
+  summary?: string | Record<string, string>;
+  /** A picture uploaded to the site (`/uploads/img_...`); anything else is left out. */
+  cover?: string;
+  tags?: string[];
+  at?: number;
+  slug?: string;
 }
 
 /** Members of `host.chat` declared in this file. */
@@ -5501,7 +5549,7 @@ export type ChatCommandStatus =
  * Every event the manager raises on the plugin bus. Two more names reach you that no list can hold:
  * `<yourId>:config` (your own config was saved, the payload is the new config; `config.onChange` is
  * the same thing) and anything another plugin `emit()`s as `<itsId>:<name>`. `service:back` and `service:gone` carry `{ name, provider, version }`.
- * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `discord:gone` 7.0.0, `discord:messageDeleted` 7.0.0, `discord:ready` 7.0.0, `player:banned` 7.0.0, `player:linked` 7.0.0, `player:unbanned` 7.0.0, `player:unlinked` 7.0.0, `server:lootOverrideChanged` 7.0.0, `server:settingsChanged` 7.0.0, `service:back` 7.0.0, `service:gone` 7.0.0, `squad:created` 7.0.0, `squad:disbanded` 7.0.0, `squad:joined` 7.0.0, `squad:left` 7.0.0.
+ * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `discord:gone` 7.0.0, `discord:messageDeleted` 7.0.0, `discord:ready` 7.0.0, `player:banned` 7.0.0, `player:linked` 7.0.0, `player:unbanned` 7.0.0, `player:unlinked` 7.0.0, `server:lootOverrideChanged` 7.0.0, `server:settingsChanged` 7.0.0, `service:back` 7.0.0, `service:gone` 7.0.0, `squad:created` 7.0.0, `squad:disbanded` 7.0.0, `squad:joined` 7.0.0, `squad:left` 7.0.0, `fc:published` the release after 7.0.1.
  */
 export type PluginEvent =
   | 'server:online' | 'server:offline' | 'server:starting' | 'server:loading' | 'server:stopping'
@@ -5512,7 +5560,7 @@ export type PluginEvent =
   | 'kill' | 'economy' | 'player:join' | 'player:leave' | 'player:chat' | 'player:intel' | 'raid:alert'
   | 'player:linked' | 'player:unlinked' | 'player:banned' | 'player:unbanned' | 'service:back' | 'service:gone'
   | 'discord:ready' | 'discord:gone' | 'discord:messageDeleted' | 'server:settingsChanged' | 'server:lootOverrideChanged'
-  | 'squad:joined' | 'squad:left' | 'squad:created' | 'squad:disbanded';
+  | 'squad:joined' | 'squad:left' | 'squad:created' | 'squad:disbanded' | 'fc:published';
 
 /** `squad:joined` / `squad:left`: one player's squad membership changed between two reads of the save, at most 30 s apart. A switch is `left` then `joined`. */
 export interface SquadMemberEvent { steamId: string; squadId: number; squadName: string | null; at: number }
@@ -5805,7 +5853,7 @@ export interface PluginManifest {
    * `"*"` does not include it, and the owner must also allow it on the plugin's card. `"ue4ss:mods"`
    * (for `host.ue4ss`), `"discord:raw"` (for `host.discord.client()`) and `"backups:write"` (for
    * `host.backups.create()`; listing and reading the settings need no word) are named the same way, and so are
-   * the strict data words (`"players:link"`, `"players:ban"`, `"population:adjust"`, `"discord:roles"`; an undeclared call to the first three works, marked on the card).
+   * the strict data words (`"players:link"`, `"players:ban"`, `"population:adjust"`, `"discord:roles"`, `"fc:layout:write"`, `"fc:posts:write"`; an undeclared call to the first three works, marked on the card).
    * `"players:intel"` (risk verdicts and the `player:intel` event) and `"players:ip"` (addresses) name
    * the player data a plugin reads; an undeclared read still answers, logged once and named on the card,
    * and a later version will withhold it.
@@ -6616,9 +6664,28 @@ export interface FC {
     }): void;
   };
   /** The published site as this visitor gets it (`GET /api/public/site`), and one page with its blocks. Rejects with `{ status, code }`.
+   *  Inside the site builder's preview it is the draft as the chosen audience gets it. `FC.on('site', fn)` hears the
+   *  same answer once every plugin has loaded (a listener added later gets it at once).
    * @since the release after 7.0.1
    */
   site: { get<T = any>(): Promise<T>; page<T = any>(id: string): Promise<T> };
+  /** A layer of your own on the console's maps (the zone map and the My Stuff map): `draw` paints into its own box over
+   *  the island on every refresh while the reader has it switched on, the legend names it in the map's layer list.
+   *  Your drawing never takes a press: the map's gestures go on working over it. Returns the call that takes it off.
+   * @since the release after 7.0.1
+   */
+  map: {
+    /** @since the release after 7.0.1 */
+    layers: {
+      add(id: string, def: {
+        draw(el: HTMLElement, map: FCMapDraw): void;
+        /** A plain label, or a label with a colour and up to 12 coloured keys. */
+        legend?: string | { label: string; color?: string; items?: Array<{ label: string; color?: string }> };
+        /** Which maps it goes on; both when absent. */
+        maps?: Array<'zones' | 'mine'>;
+      }): () => void;
+    };
+  };
   /** The theme's colours as the page has them now (`--bg`, `--panel`, `--accent`… or the names you ask for).
    * @since the release after 7.0.1
    */
@@ -6641,6 +6708,24 @@ export interface FCBlockContext {
   api: <T = any>(path: string, opts?: RequestInit) => Promise<T>;
   /** Your plugin id. */
   plugin: string;
+}
+
+/** What a map layer's `draw` gets: the island's box in world centimetres and the helpers that place a thing on it. */
+export interface FCMapDraw {
+  /** 'zones' or 'mine'. */
+  kind: string;
+  plugin: string;
+  lang: string;
+  world: { minX: number; maxX: number; minY: number; maxY: number };
+  /** A world point as `left`/`top` percentages of the map, for `style="left:..%;top:..%"`. */
+  pos(x: number, y: number): { left: number; top: number };
+  /** A world length in centimetres as a percentage of the map's width. */
+  size(cm: number): number;
+  /** A screen length that stays the same size at every zoom, as a CSS value. */
+  px(n: number): string;
+  /** Write markup into an element, keeping the nodes that did not change. */
+  patch(el: HTMLElement, markup: string): void;
+  esc(s: unknown): string;
 }
 
 declare global { interface Window { SSA: SSA; FC: FC } }

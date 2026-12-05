@@ -7,7 +7,12 @@ window.FIELD_CONSOLE = {
   // Optional: the page title (empty: your server's name) and a leaderboard key such as 'kills' (empty: the first board).
   title: '',
   board: '',
-  // The language of item and weapon names (en, de, cs, fr, ...), kill feed rows kept, seconds between refreshes.
+  // Your Field Console's address for the menu's links (empty: the same as server).
+  site: '',
+  // true: show your site's menus and use its colours. false: keep the colours in style.css and show no menu.
+  menu: true,
+  // The language of item and weapon names and of the menu (en, de, cs, fr, ...), kill feed rows kept, seconds
+  // between refreshes.
   lang: 'en',
   killRows: 15,
   refreshSeconds: 30,
