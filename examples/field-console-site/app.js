@@ -8,6 +8,9 @@
   var killRows = Math.min(100, Math.max(1, Number(cfg.killRows) || 15));
   var lang = cfg.lang ? '&lang=' + encodeURIComponent(cfg.lang) : '';
 
+  var site = String(cfg.site || cfg.server || '').replace(/\/+$/, '');
+  var menuOn = cfg.menu !== false;
+
   var kills = [];
   var killCursor = null;
   var titleSet = false;
@@ -62,6 +65,113 @@
     $('title').textContent = t;
     document.title = t;
     titleSet = true;
+  }
+
+  // ── The site's menus and colours ─────────────────────────────────────────────────────
+
+  // What a built-in page is called when the server sends no `name` (an older manager) and the owner gave no title.
+  var BUILT_IN = {
+    overview: 'Overview', leaderboards: 'Leaderboards', squads: 'Squads', mystats: 'My stats',
+    bunkers: 'Bunkers', economy: 'Economy', killfeed: 'Kill feed', chat: 'Chat', events: 'Events',
+    banlist: 'Ban list', items: 'Database', zonemap: 'Zones',
+  };
+
+  // The owner's words come as { "en": "...", "de": "..." }: the reader's language, then English, then any.
+  function word(map) {
+    if (!map || typeof map !== 'object') return '';
+    var pick = map[cfg.lang || 'en'] || map.en;
+    if (pick) return String(pick);
+    var keys = Object.keys(map);
+    return keys.length ? String(map[keys[0]]) : '';
+  }
+
+  // `name` is what the page's menu button reads in `lang`, the owner's title or the console's own word.
+  function pageName(p) {
+    return p.name || word(p.title) || BUILT_IN[p.id] || p.id;
+  }
+
+  // One menu item as a list entry, or null for what a static page cannot follow (a divider, the vote button).
+  function menuItem(item, pages) {
+    var li = el('li');
+    if (item.kind === 'group') {
+      var kids = (item.children || []).map(function (c) { return menuItem(c, pages); }).filter(Boolean);
+      if (!kids.length) return null;
+      li.className = 'group';
+      li.appendChild(el('span', 'group-name', word(item.label) || 'More'));
+      var sub = el('ul');
+      sub.replaceChildren.apply(sub, kids);
+      li.appendChild(sub);
+      return li;
+    }
+    var a = el('a');
+    if (item.kind === 'page') {
+      var p = pages[item.page];
+      if (!p) return null;
+      a.href = site + '/#' + encodeURIComponent(p.slug || p.id);
+      a.textContent = word(item.label) || pageName(p);
+    } else if ((item.kind === 'url' || item.kind === 'button') && /^https?:\/\//i.test(item.url || '')) {
+      a.href = item.url;
+      a.textContent = word(item.label) || item.url;
+      if (item.kind === 'button') a.className = 'button';
+    } else {
+      return null;
+    }
+    if (item.newTab) { a.target = '_blank'; a.rel = 'noopener'; }
+    li.appendChild(a);
+    return li;
+  }
+
+  function drawMenu(navId, listId, menu, pages, fallback) {
+    var items = menu ? menu.items : fallback;
+    var nodes = (items || []).map(function (i) { return menuItem(i, pages); }).filter(Boolean);
+    var nav = $(navId);
+    nav.className = nav.className.replace(/\s*menu-\S+/g, '') + (menu && menu.style ? ' menu-' + menu.style : '');
+    $(listId).replaceChildren.apply($(listId), nodes);
+    nav.hidden = nodes.length === 0;
+  }
+
+  // A colour the API gives is used only when it is a plain hex; anything else keeps style.css's value.
+  function setColour(name, value) {
+    if (typeof value === 'string' && /^#[0-9a-f]{3,8}$/i.test(value)) {
+      document.documentElement.style.setProperty(name, value);
+    }
+  }
+
+  function drawColours(theme, tokens, palette) {
+    theme = theme || {};
+    tokens = tokens || {};
+    setColour('--accent', theme.accent);
+    setColour('--bg', theme.background);
+    setColour('--card', theme.panel);
+    setColour('--text', theme.text);
+    setColour('--accent-2', tokens.accent2);
+    setColour('--good', tokens.online);
+    setColour('--bad', tokens.alarm);
+    (palette || []).forEach(function (c, i) { setColour('--palette-' + (i + 1), c); });
+  }
+
+  // The menus in the owner's order and the owner's colours. With no site built, the Field Console's
+  // own tabs and theme from /server.
+  function loadSite() {
+    if (!menuOn) return Promise.resolve();
+    return get('/site' + (cfg.lang ? '?lang=' + encodeURIComponent(cfg.lang) : '')).then(function (r) {
+      var d = r.data || r;
+      if (!d.available) return get('/server').then(function (s) {
+        var fc = (s.data && s.data.fieldConsole) || {};
+        drawColours(fc.theme);
+      });
+      var pages = {};
+      var inNav = [];
+      (d.pages || []).forEach(function (p) {
+        if (p.draft) return;
+        pages[p.id] = p;
+        if (p.nav) inNav.push({ kind: 'page', page: p.id });
+      });
+      var menus = d.menus || {};
+      drawMenu('menu', 'menu-items', menus.main, pages, inNav);
+      drawMenu('foot-menu', 'foot-items', menus.footer, pages, []);
+      drawColours(d.theme, d.tokens, d.palette);
+    });
   }
 
   function drawStatus(r) {
@@ -140,6 +250,7 @@
   function refresh() {
     var jobs = [
       setTitle(),
+      loadSite(),
       get('/status').then(drawStatus),
       get('/players?limit=100').then(drawPlayers),
       get('/leaderboards?limit=10').then(drawBoard),

@@ -1,0 +1,47 @@
+{
+  "id": "site-blocks-example",
+  "name": "Site Blocks Example",
+  "type": "manager",
+  "version": "1.0.0",
+  "updated": "2026-12-05",
+  "author": "SCUMSA",
+  "website": "https://scumsa.com",
+  "description": "A small example of a plugin that adds its own blocks to the Field Console site builder and draws its own layer on the console's maps.",
+  "image": "icon.png",
+  "apiVersion": 1,
+  "minManagerVersion": "7.0.1",
+  "dependencies": [],
+  "capabilities": [],
+  "main": "backend/index.js",
+  "web": { "i18n": "web/i18n" },
+  "fc": {
+    "script": "fc/plugin.js",
+    "blocks": [
+      { "id": "countdown", "label": "Event countdown", "labelKey": "pl.site-blocks-example.block.countdown", "icon": "clock",
+        "settings": [
+          { "k": "title", "type": "text", "label": "Title", "labelKey": "pl.site-blocks-example.set.title", "max": 80 },
+          { "k": "at", "type": "datetime", "label": "Starts at", "labelKey": "pl.site-blocks-example.set.at" },
+          { "k": "parts", "type": "count", "label": "Units shown", "labelKey": "pl.site-blocks-example.set.parts", "min": 1, "max": 4, "dflt": 3 },
+          { "k": "big", "type": "bool", "label": "Large numbers", "labelKey": "pl.site-blocks-example.set.big", "dflt": true },
+          { "k": "look", "type": "choice", "label": "Look", "labelKey": "pl.site-blocks-example.set.look", "of": ["boxed", "plain"],
+            "labels": { "boxed": "Boxed", "plain": "Plain" } }
+        ] },
+      { "id": "event-spot", "label": "Event spot", "labelKey": "pl.site-blocks-example.block.spot", "icon": "target",
+        "settings": { "fields": [
+          { "key": "heading", "type": "text", "label": "Heading", "labelKey": "pl.site-blocks-example.set.heading", "maxLength": 60 },
+          { "key": "showRadius", "type": "toggle", "label": "Show the radius", "labelKey": "pl.site-blocks-example.set.showRadius", "default": true }
+        ] } }
+    ]
+  },
+  "config": "config.json",
+  "settings": {
+    "fields": [
+      { "key": "eventName", "type": "text", "label": "Event name", "help": "Shown on the map ring and in the Event spot block.", "default": "Weekend convoy", "maxLength": 80 },
+      { "key": "eventX", "type": "number", "label": "Event X (world cm)", "help": "The centre of the ring, in the game's world centimetres.", "default": 0, "min": -1000000, "max": 1000000 },
+      { "key": "eventY", "type": "number", "label": "Event Y (world cm)", "default": 0, "min": -1000000, "max": 1000000 },
+      { "key": "eventRadius", "type": "number", "label": "Radius (m)", "default": 500, "min": 10, "max": 5000, "step": 10 },
+      { "key": "showOnMap", "type": "toggle", "label": "Draw the ring on the Field Console maps", "default": true }
+    ]
+  },
+  "readme": "README.md"
+}
