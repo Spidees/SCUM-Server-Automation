@@ -6265,6 +6265,8 @@ export interface SSA {
     placeholder?: string;
     /** The panel's Public URL, for a picture Discord fetches by ADDRESS: when empty, an upload says Discord cannot reach it. */
     publicUrl?: string | (() => string);
+    /** Adds "Choose from uploads": a grid of the pictures already stored on this manager, so one file serves many places. */
+    uploads?: boolean;
   }): { el: HTMLElement; input: HTMLInputElement; get(): string; set(url: string): void };
   /**
    * A fetch bound to your backend routes (`/api/plugin-host/<id>/…`), resolving WHICH plugin is
