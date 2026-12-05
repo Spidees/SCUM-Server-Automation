@@ -18,7 +18,7 @@ A small plugin that gives the Field Console site builder two blocks of its own a
 - In the Field Console builder, open **Add block**. Both blocks are under **Plugins**.
 - Open the zone map on your site: the ring is there, and **Plugin layers** in the legend turns it on and off.
 
-The plugin needs no Bridge, no Discord and no Premium.
+The plugin needs no Bridge and no Discord.
 
 ## How it is built
 
