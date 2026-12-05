@@ -9,7 +9,7 @@
   "description": "A small example of a plugin that adds its own blocks to the Field Console site builder and draws its own layer on the console's maps.",
   "image": "icon.png",
   "apiVersion": 1,
-  "minManagerVersion": "7.0.1",
+  "minManagerVersion": "7.0.2",
   "dependencies": [],
   "capabilities": [],
   "main": "backend/index.js",
