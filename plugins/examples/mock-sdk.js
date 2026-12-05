@@ -3,8 +3,8 @@
 //   const { createMockSDK } = require('./mock-sdk'); const m = createMockSDK({ routes: { 'GET /config': {} } });
 //   m.load('payload/web/plugin.js'); m.boot(); m.renderTab('my-tab'); await m.settle(); then read m.registered, m.calls.
 // It has every SSA and FC member with the real name and arity. Registrations (tabs, mounts, sections, card sections,
-// actions, map layers, console commands, pickers) are recorded; data calls answer from fixtures (players, items,
-// routes); network calls reach a fake fetch; SSA.t reads the plugin's own payload/web/i18n files.
+// actions, map layers, console commands, pickers, site blocks) are recorded; data calls answer from fixtures (players,
+// items, site, routes); network calls reach a fake fetch; SSA.t reads the plugin's own payload/web/i18n files.
 // Its limits: no layout, no CSS and every size is 0; the panel's own screens, the map, the pickers and the player
 // card are not drawn (calls are recorded and answered from `answers`); timers run only on m.runTimers(); a
 // permission or premium gate answers what the fixtures say, not what a real server would.
@@ -929,7 +929,7 @@ const SURFACE = {
     "console.command": 1,
   },
   FC: {
-    "version": ["value",1],
+    "version": ["value",2],
     "ready": 1,
     "registerTab": 1,
     "views": "object",
@@ -956,6 +956,13 @@ const SURFACE = {
     "provide": 2,
     "consume": 1,
     "go": 1,
+    "blocks": "object",
+    "blocks.register": 2,
+    "site": "object",
+    "site.get": 0,
+    "site.page": 1,
+    "style": "object",
+    "style.vars": 1,
     "visitor": 0,
     "self": 0,
   },
@@ -1026,7 +1033,7 @@ function createMockSDK(opts) {
     SSA: { tabs: [], replaces: {}, ready: [], mounts: [], sections: [], playerActions: [], entityActions: [], cardSections: {},
       layers: [], mapView: [], mapContext: [], commands: {}, menus: [], toasts: [], modals: [], css: [], services: {}, sockets: {},
       opened: [], pickers: [], refreshes: 0, needsApplied: [] },
-    FC: { tabs: [], mounts: [], replaces: {}, ready: [], css: [], services: {}, toasts: [], modals: [], go: [] },
+    FC: { tabs: [], mounts: [], replaces: {}, ready: [], css: [], services: {}, toasts: [], modals: [], go: [], blocks: [] },
   };
   const pages = { SSA: makePage(S, 'SSA', '/admin/'), FC: makePage(S, 'FC', '/') };
   pages.SSA.api = build(S, pages.SSA, ssaImpl(S, pages.SSA));
@@ -1065,6 +1072,7 @@ function createMockSDK(opts) {
     },
     renderTab(id, ns) { return (ns === 'FC' ? renderFcTab : renderSsaTab)(S, pages[ns === 'FC' ? 'FC' : 'SSA'], id); },
     open(pid) { return openPlugin(S, pages.SSA, pid); },
+    renderBlock(type, set) { return renderFcBlock(S, pages.FC, type, set); },
     runMounts(anchor, ns) { return runMounts(S, pages[ns === 'FC' ? 'FC' : 'SSA'], anchor); },
     sections(anchor) { return pages.SSA.viewSections(anchor); },
     cardSections(kind, marker) { return pages.SSA.cardSectionsFor(kind, marker); },
@@ -1178,6 +1186,9 @@ function makeFetch(S, P) {
     if (m && m[2]) { S.reg.SSA.needsApplied.push({ plugin: decodeURIComponent(m[1]), body: req.body }); return { ok: true, applied: (req.body && req.body.only) || [] }; }
     if (m) return fx.bridgeNeeds;
     if (/^\/api\/plugin-host\/ui\/used\//.test(p)) return { ok: true };
+    if (p === '/api/public/site' && S.o.site) return S.o.site;
+    const sp = p.match(/^\/api\/public\/site\/pages\/([^/]+)$/);
+    if (sp && S.o.sitePages) { const pg = S.o.sitePages[decodeURIComponent(sp[1])]; return pg || reply(404, { error: 'not_found' }); }
     return undefined;
   };
   return async function fetch(url, init) {
@@ -1326,6 +1337,15 @@ function renderFcTab(S, P, id) {
   P.withCtx(t.pluginId, () => t.render(view));
   return view;
 }
+// One site block (`p-<plugin>-<id>`, or the block id alone) drawn with the owner's `set`, as the page calls it.
+function renderFcBlock(S, P, type, set) {
+  const b = S.reg.FC.blocks.filter((x) => x.type === type || x.id === type).pop();
+  if (!b) return null;
+  const el = P.el('div', { class: 'fcb-plugin', 'data-type': b.type });
+  P.doc.body.appendChild(el);
+  P.withCtx(b.plugin, () => b.render(el, set || {}, { api: fcClientFor(P, b.plugin), plugin: b.plugin, t: P.t }));
+  return el;
+}
 function runMounts(S, P, anchor) {
   let target = P.doc.getElementById(anchor + '-screen') || P.doc.getElementById(anchor);
   if (!target) { target = P.el('div', { id: anchor + '-screen' }); P.doc.body.appendChild(target); }
@@ -1423,6 +1443,13 @@ function fcClientFor(P, id) {
       throw err;
     }, (e) => { throw Object.assign(new P.Err('network'), { code: 'network', status: 0, cause: e }); });
   };
+}
+function fcSiteGet(P, p) {
+  return P.win.fetch('/api/public/site' + p, { credentials: 'same-origin' }).then((r) => readBody(r, false).then((b) => {
+    if (r.ok) return b;
+    const code = (b && b.error) || 'http_' + r.status;
+    throw Object.assign(new P.Err((b && b.error) || 'HTTP ' + r.status), { status: r.status, code });
+  }));
 }
 function getJson(P, url, init) { return P.win.fetch(url, Object.assign({ credentials: 'same-origin' }, init || {})).then((r) => r.json()); }
 
@@ -2008,6 +2035,24 @@ function fcImpl(S, P) {
     provide: (name, api) => { R.services[name] = { pluginId: P.curId(), api }; },
     consume: (name) => (R.services[name] ? R.services[name].api : null),
     go: (viewId) => { R.go.push(viewId); },
+    // Site blocks (version 2): recorded under registered.FC.blocks; m.renderBlock(type, set) draws one.
+    'blocks.register': (id, def) => {
+      if (!id || !def || typeof def.render !== 'function') return;
+      const pid = P.curId();
+      if (pid === '_') { P.console.error('[FC] FC.blocks.register("' + id + '") was called outside a plugin script.'); return; }
+      R.blocks.push({ plugin: pid, id: String(id), type: 'p-' + pid.toLowerCase() + '-' + String(id), render: def.render,
+        tick: typeof def.tick === 'function' ? def.tick : null });
+    },
+    // The site as data: answered from the `site` and `sitePages` fixtures, or a route of the same path.
+    'site.get': () => fcSiteGet(P, ''),
+    'site.page': (id) => fcSiteGet(P, '/pages/' + encodeURIComponent(String(id))),
+    // No CSS here: each colour is the `styleVars` fixture's, or ''.
+    'style.vars': (names) => {
+      const fx = S.o.styleVars || {}; const out = {};
+      (names && names.length ? names : ['--bg', '--panel', '--panel-2', '--line', '--text', '--muted', '--accent'])
+        .forEach((n) => { out[n] = own(fx, n) ? String(fx[n]) : ''; });
+      return out;
+    },
     visitor: () => S.fx.visitor || null,
     self: () => {
       const id = P.curId();
