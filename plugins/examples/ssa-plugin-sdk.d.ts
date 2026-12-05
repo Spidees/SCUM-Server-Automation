@@ -5416,6 +5416,27 @@ export interface FcVisitor {
 export interface RouteAdmin {
   id: string | null;
   name: string;
+  /** `session` for a signed-in admin, `apikey` for a management API key calling one of the manifest's `api`
+   * rows (then `id` is `null` and `name` is `api:<key name>`; never read that `null` as the recovery admin). */
+  via?: 'session' | 'apikey';
+}
+
+/** One read row a plugin opens to the management API (`PluginManifest.api`), served at
+ * `/api/manage/v1/plugin-api/<id><path>` by the admin route of the same path, for a key holding
+ * `plugin:<id>:<permission>`. A row that breaks a rule is left out. */
+export interface PluginApiRow {
+  /** `GET` only; absent means `GET`. */
+  method?: 'GET';
+  /** Literal segments of `A-Za-z0-9._-` and `:name` parameters, at most 200 characters, no query string. */
+  path: string;
+  /** One of the plugin's own `permissions` ids. */
+  permission: string;
+  /** `json` (wrapped as `{ apiVersion, data }`, the default) or `file` (passed through, Range included). */
+  kind?: 'json' | 'file';
+  /** Shown in the API's index and OpenAPI document, at most 120 characters. */
+  summary?: string;
+  /** 1000 to 120000, 15000 when absent; for a file, the time to the first byte. */
+  timeoutMs?: number;
 }
 
 export interface RouteApi {
@@ -5783,6 +5804,9 @@ export interface PluginManifest {
    * @since 7.0.0
    */
   permissions?: Array<{ id: string; label?: string; labelKey?: string }>;
+  /** Read rows of your admin routes opened to the management API, each behind one of your `permissions`
+   * held as the key scope `plugin:<id>:<permission>`. At most 20. Older managers ignore it. */
+  api?: PluginApiRow[];
   /** Player signal families defined when the plugin loads, as `host.players.signals.define()` takes them. */ signals?: PlayerSignalDef[];
   /** Squad signal families defined when the plugin loads, as `host.squads.signals.define()` takes them. */ squadSignals?: PlayerSignalDef[];
   /**
