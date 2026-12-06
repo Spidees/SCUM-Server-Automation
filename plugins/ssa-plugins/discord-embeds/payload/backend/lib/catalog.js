@@ -402,7 +402,7 @@ module.exports = {
         const tpl = templateFromSample(k.sample, k.tokens);
         return {
           key: k.key,
-          label: k.label,
+          label: k.label, labelKey: k.labelKey || null, labelVars: k.labelVars || null,   // the panel names it in the admin's language
           group: k.group,
           live: !!k.live,                       // shape came from an embed the manager really sent
           seenAt: k.at || null,

@@ -79,8 +79,6 @@
   "pl.better-squads.text.info": "小隊資訊",
   "pl.better-squads.text.infomotd": "小隊每日訊息",
   "pl.better-squads.text.nobodyonline": "沒有其他人在線上",
-  "pl.better-squads.master.noton": "並未開啟——{why}",
-  "pl.better-squads.master.notoff": "並未關閉——{why}",
   "pl.better-squads.ago.seconds": "{n} 秒前",
   "pl.better-squads.ago.minutes": "{n} 分鐘前",
   "pl.better-squads.ago.hours": "{n} 小時前",

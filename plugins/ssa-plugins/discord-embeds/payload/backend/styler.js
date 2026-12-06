@@ -291,7 +291,7 @@ module.exports = {
     SH.styleStats = () => {
       const st = loadStyles();
       const enabledKinds = Object.keys(st).filter((k) => st[k] && st[k].enabled && st[k].model).length;
-      return { enabledKinds, kinds: JSON.parse(JSON.stringify(styleCounts)), labels: Object.assign({}, kindLabels), on: S().styling.enabled };
+      return { enabledKinds, kinds: JSON.parse(JSON.stringify(styleCounts)), labels: Object.assign({}, kindLabels), labelKeys: Object.assign({}, kindKeys), on: S().styling.enabled };
     };
 
     /**
@@ -387,10 +387,10 @@ module.exports = {
     // The name of each kind as the manager gives it, kept from this one call: the Activity screen
     // shows it beside the counters, and asking `embedKinds()` again on every status poll would run
     // every builder each time.
-    const kindLabels = {};
+    const kindLabels = {}, kindKeys = {};
     const styleable = (() => {
       const real = realKinds();
-      if (real) { real.forEach((k) => { kindLabels[k.key] = k.label || k.key; }); return real.map((k) => k.key); }
+      if (real) { real.forEach((k) => { kindLabels[k.key] = k.label || k.key; if (k.labelKey) kindKeys[k.key] = { key: k.labelKey, vars: k.labelVars || null }; }); return real.map((k) => k.key); }
       KIND_META.forEach((k) => { kindLabels[k.key] = k.label; });
       return KIND_META.map((k) => k.key);
     })();

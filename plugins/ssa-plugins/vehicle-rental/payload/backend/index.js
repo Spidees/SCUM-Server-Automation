@@ -301,7 +301,13 @@ module.exports = {
         textsI18n: {},
       };
     }
-    const cfg = () => Object.assign(defaultConfig(), host.store.get('config', {}));
+    // `enabled` lives in config.json, where the panel's own switch above the tab writes it; an older build's
+    // stored value is moved there once.
+    const masterOn = () => { try { const v = host.config && host.config.get().enabled; return typeof v === 'boolean' ? v : null; } catch (e) { return null; } };
+    const cfg = () => { const c = Object.assign(defaultConfig(), host.store.get('config', {})); const m = masterOn(); if (m !== null) c.enabled = m; return c; };
+    if (host.config && !host.store.get('enabledMoved', false)) {
+      try { if ((host.store.get('config', {}) || {}).enabled === false) host.config.set({ enabled: false }); host.store.set('enabledMoved', true); } catch (e) { host.logger.warn('moving the on/off switch to config.json failed: ' + e.message); }
+    }
     const setCfg = (c) => host.store.set('config', Object.assign(defaultConfig(), c || {}));
     // A caller's body laid over what is already stored, one level deep, by KEY PRESENCE: a section nobody
     // sent is kept, not reset to the template. `"vehicles": []` stays empty; an array replaces, never merges.
@@ -518,6 +524,7 @@ module.exports = {
     // on/off switch takes effect without a restart.
     let cmdOffs = [];
     registerCommands();
+    if (host.config && typeof host.config.onChange === 'function') host.config.onChange(() => { try { registerCommands(); } catch (e) { host.logger.warn('re-registering chat commands failed: ' + e.message); } });
 
     // ── lifecycle: reminders + expiry + auto-removal ──
     // `host.schedule.every` does not await an async callback, and one sweep is a bridge round-trip

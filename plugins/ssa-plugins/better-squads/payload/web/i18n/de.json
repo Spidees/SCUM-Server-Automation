@@ -79,8 +79,6 @@
   "pl.better-squads.text.info": "Squad-Info",
   "pl.better-squads.text.infomotd": "Squad-MOTD",
   "pl.better-squads.text.nobodyonline": "Sonst niemand online",
-  "pl.better-squads.master.noton": "NICHT eingeschaltet — {why}",
-  "pl.better-squads.master.notoff": "NICHT ausgeschaltet — {why}",
   "pl.better-squads.ago.seconds": "vor {n}s",
   "pl.better-squads.ago.minutes": "vor {n}m",
   "pl.better-squads.ago.hours": "vor {n}h",

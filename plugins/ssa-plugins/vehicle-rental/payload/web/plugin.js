@@ -624,7 +624,8 @@
       if (problem) { statusHold = true; saveStatus.textContent = T('pl.vehicle-rental.save.notSaved', '⚠ Not saved — {why}', { why: problem }); fail(); return; }
       busy = true; statusHold = false;
       saveStatus.textContent = T('pl.vehicle-rental.save.saving', 'Saving…');
-      api('/config', { method: 'POST', body: config }).then(function (r) {
+      var sent = Object.assign({}, config); delete sent.enabled; // the panel's own switch above the tab owns it
+      api('/config', { method: 'POST', body: sent }).then(function (r) {
         busy = false;
         if (!r || r.ok !== true) {
           statusHold = true;
@@ -730,7 +731,7 @@
       var s = status || {};
       var d = s.day || {};
       var next = h('div', {}, []);
-      var on = c.enabled !== false;
+      var on = s.enabled != null ? s.enabled !== false : c.enabled !== false; // the panel's switch moves it between saves
       next.appendChild(h('div', { class: 'vr-stat ' + (on ? 'ok' : 'off') }, [h('span', { class: 'vr-stat-dot' }),
         h('span', { class: 'vr-stat-l' }, on ? T('pl.vehicle-rental.stat.on', 'Rentals on') : T('pl.vehicle-rental.stat.off', 'Rentals off'))]));
       var vehicles = (c.vehicles || []);
@@ -1442,8 +1443,6 @@
       var out = h('div', { class: 'vr-view' });
       var L = navLabels();
       out.appendChild(card(T('pl.vehicle-rental.set.master', 'Rentals'), [
-        switchRow(T('pl.vehicle-rental.set.enabled', 'Rentals enabled'), T('pl.vehicle-rental.set.enabledHint', 'Off: nobody can rent or extend. Returning still works.'),
-          function () { return config.enabled !== false; }, function (v) { config.enabled = v; renderStat(); }),
         switchRow(T('pl.vehicle-rental.set.free', 'Free rentals (no charge)'), T('pl.vehicle-rental.set.freeHint', 'Nobody pays; prices are kept and hidden.'),
           function () { return config.free === true; }, function (v) { config.free = v; }),
         switchRow(T('pl.vehicle-rental.set.requireOnline', 'Must be online to rent or extend'), T('pl.vehicle-rental.set.requireOnlineHint', 'Stops renting from Discord while the player is offline.'),

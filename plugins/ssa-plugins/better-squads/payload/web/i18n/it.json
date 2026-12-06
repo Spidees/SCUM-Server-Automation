@@ -79,8 +79,6 @@
   "pl.better-squads.text.info": "Info sulla squadra",
   "pl.better-squads.text.infomotd": "MOTD della squadra",
   "pl.better-squads.text.nobodyonline": "Nessun altro online",
-  "pl.better-squads.master.noton": "NON attivato — {why}",
-  "pl.better-squads.master.notoff": "NON disattivato — {why}",
   "pl.better-squads.ago.seconds": "{n} s fa",
   "pl.better-squads.ago.minutes": "{n} min fa",
   "pl.better-squads.ago.hours": "{n} h fa",

@@ -79,8 +79,6 @@
   "pl.better-squads.text.info": "스쿼드 정보",
   "pl.better-squads.text.infomotd": "스쿼드 공지",
   "pl.better-squads.text.nobodyonline": "다른 온라인 인원 없음",
-  "pl.better-squads.master.noton": "켜지지 않았습니다 — {why}",
-  "pl.better-squads.master.notoff": "꺼지지 않았습니다 — {why}",
   "pl.better-squads.ago.seconds": "{n}초 전",
   "pl.better-squads.ago.minutes": "{n}분 전",
   "pl.better-squads.ago.hours": "{n}시간 전",

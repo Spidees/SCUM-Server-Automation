@@ -647,7 +647,9 @@
       var whole = !body;
       if (saveBtn && whole) saveBtn.disabled = true;
       if (saveMsg && whole) saveMsg.textContent = T('pl.raid-window.save.saving', 'Saving…');
-      return api('/config', { method: 'POST', body: body || cfg }).then(function (r) {
+      var sent = body || Object.assign({}, cfg); // never `enabled` whole: the panel's switch above the tab owns it
+      if (whole) delete sent.enabled;
+      return api('/config', { method: 'POST', body: sent }).then(function (r) {
         if (saveBtn) saveBtn.disabled = false;
         if (r && r.ok) {
           saved = Object.assign({}, DEF, r.config || saved);
@@ -699,9 +701,9 @@
       if (!status) return out;
       var L = navLabels();
       if (status.enabled === false) {
-        out.push(note('flat', T('pl.raid-window.note.offOn',
-          'The plugin is switched off, so nothing is pushed. Turn on "{setting}" on {screen}.',
-          { setting: labelOf('enabled'), screen: L.settings })));
+        out.push(note('flat', T('pl.raid-window.note.offTop',
+          'The plugin is switched off, so nothing is pushed. Turn on "{setting}" at the top of this page.',
+          { setting: labelOf('enabled') })));
         return out;
       }
       var saveUnreadable = status.save === 'unreadable';
@@ -1297,8 +1299,6 @@
 
     function renderSettings() {
       body.appendChild(card('sliders', T('pl.raid-window.card.settings', 'Settings'), [
-        row(labelOf('enabled'), toggle('enabled'),
-          T('pl.raid-window.set.enabled.hint', 'Off stops all pushing. A push already made is left as it is.')),
         row(labelOf('pollSeconds'), num('pollSeconds', 1, T('pl.raid-window.unit.seconds', 'seconds'), 5, 300),
           T('pl.raid-window.set.poll.hint', 'How often the plugin checks the bridge for new raid damage.')),
       ], 'settings'));

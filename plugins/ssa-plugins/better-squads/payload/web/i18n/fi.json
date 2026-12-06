@@ -79,8 +79,6 @@
   "pl.better-squads.text.info": "Ryhmän tiedot",
   "pl.better-squads.text.infomotd": "Ryhmän MOTD",
   "pl.better-squads.text.nobodyonline": "Kukaan muu ei ole paikalla",
-  "pl.better-squads.master.noton": "EI kytketty päälle — {why}",
-  "pl.better-squads.master.notoff": "EI kytketty pois — {why}",
   "pl.better-squads.ago.seconds": "{n} s sitten",
   "pl.better-squads.ago.minutes": "{n} min sitten",
   "pl.better-squads.ago.hours": "{n} h sitten",

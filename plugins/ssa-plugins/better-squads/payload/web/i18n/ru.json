@@ -79,8 +79,6 @@
   "pl.better-squads.text.info": "Инфо об отряде",
   "pl.better-squads.text.infomotd": "Сообщение дня отряда",
   "pl.better-squads.text.nobodyonline": "Больше никого в сети",
-  "pl.better-squads.master.noton": "НЕ включено — {why}",
-  "pl.better-squads.master.notoff": "НЕ выключено — {why}",
   "pl.better-squads.ago.seconds": "{n} с назад",
   "pl.better-squads.ago.minutes": "{n} мин назад",
   "pl.better-squads.ago.hours": "{n} ч назад",

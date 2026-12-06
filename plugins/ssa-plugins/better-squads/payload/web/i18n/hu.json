@@ -79,8 +79,6 @@
   "pl.better-squads.text.info": "Osztaginfó",
   "pl.better-squads.text.infomotd": "Osztag MOTD",
   "pl.better-squads.text.nobodyonline": "Senki más nincs online",
-  "pl.better-squads.master.noton": "NEM lett bekapcsolva — {why}",
-  "pl.better-squads.master.notoff": "NEM lett kikapcsolva — {why}",
   "pl.better-squads.ago.seconds": "{n} másodperce",
   "pl.better-squads.ago.minutes": "{n} perce",
   "pl.better-squads.ago.hours": "{n} órája",

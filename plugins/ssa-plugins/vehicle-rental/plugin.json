@@ -10,12 +10,26 @@
   "image": "icon.png",
   "readme": "README.md",
   "apiVersion": 1,
-  "minManagerVersion": "6.0.0",
+  "minManagerVersion": "7.0.2",
   "main": "backend/index.js",
   "web": {
     "script": "web/plugin.js",
     "style": "web/plugin.css",
     "i18n": "web/i18n"
+  },
+  "config": "config.json",
+  "settings": {
+    "fields": [
+      {
+        "key": "enabled",
+        "type": "toggle",
+        "label": "Rentals enabled",
+        "labelKey": "pl.vehicle-rental.set.enabled",
+        "help": "Off: nobody can rent or extend. Returning still works.",
+        "helpKey": "pl.vehicle-rental.set.enabledHint",
+        "default": true
+      }
+    ]
   },
   "dependencies": [
     {

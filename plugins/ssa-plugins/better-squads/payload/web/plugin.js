@@ -449,7 +449,6 @@
     var navEl = h('nav', { class: 'bs-nav', 'aria-label': T('pl.better-squads.nav.label', 'Better Squads sections') });
     var statusMsg = h('span', { class: 'bs-savemsg', 'aria-live': 'polite' });
     var saveBtn = h('button', { class: 'primary', onclick: save }, [icon('check'), T('pl.better-squads.save', 'Save')]);
-    var masterHolder = h('span', { class: 'bs-master' });
     var firstRun = h('div', { class: 'bs-firstrun' });
     var statBar = h('div', { class: 'bs-stats' });
     var body = h('div', { class: 'bs-view' });
@@ -477,30 +476,6 @@
       refreshLive(false);
     }
     if (ROUTE) ROUTE.onChange(function (sub) { var v = viewOfRoute(sub); if (v !== st.view && wrap.isConnected) { st.view = v; paintNav(); renderView(); renderStat(); refreshLive(false); } });
-
-    // The master switch posts at once, and ONLY itself: it used to post the whole page, which also
-    // saved every unsaved edit on every screen without saying so. A refusal puts the switch back.
-    function paintMaster() {
-      masterHolder.innerHTML = '';
-      masterHolder.appendChild(switchCtl(function () { return st.cfg.enabled; }, function (v) {
-        var prev = st.cfg.enabled;
-        st.cfg.enabled = v; renderStat();
-        api('/config', { method: 'POST', body: { enabled: v } }).then(function (r) {
-          if (r && r.ok) { refreshLive(true); return; }
-          st.cfg.enabled = prev; paintMaster(); renderStat();
-          toast(masterFailed(v, refusal(r)), 'err');
-        }).catch(function (err) {
-          st.cfg.enabled = prev; paintMaster(); renderStat();
-          toast(masterFailed(v, why(err)), 'err');
-        });
-      }, T('pl.better-squads.master.label', 'Plugin on'), { cls: 'bs-sw-master' }));
-    }
-    /* The master switch refusing, as one sentence per direction rather than a word glued into the
-     * middle of another: which way round "on"/"off" reads is a language's own business. */
-    function masterFailed(on, w) {
-      return on ? T('pl.better-squads.master.noton', 'NOT turned on — {why}', { why: w })
-        : T('pl.better-squads.master.notoff', 'NOT turned off — {why}', { why: w });
-    }
 
     // The first-run note names the screens worth visiting first, by their nav names. It shows only
     // while the plugin has done nothing yet: no line sent, no command run, nothing in the log.
@@ -590,7 +565,9 @@
     // gone in four seconds while the owner's unsaved edits are still in front of them.
     function save() {
       statusMsg.textContent = T('pl.better-squads.save.saving', 'Saving…'); saveBtn.disabled = true;
-      api('/config', { method: 'POST', body: st.cfg }).then(function (r) {
+      // Never `enabled`: the panel's own switch above the tab owns it, and this copy may be older than its last click.
+      var sent = Object.assign({}, st.cfg); delete sent.enabled;
+      api('/config', { method: 'POST', body: sent }).then(function (r) {
         saveBtn.disabled = false;
         if (!(r && r.ok)) {
           var line = T('pl.better-squads.save.failed', 'NOT saved — {why}', { why: refusal(r) });
@@ -602,7 +579,7 @@
         setTimeout(function () { if (!st.dirty) statusMsg.textContent = ''; }, 2500);
         // What the backend stored, which it may have tidied (a name cut to 16 letters, a number put
         // back inside its range), so the screen shows what will really happen.
-        api('/config').then(function (c) { st.cfg = normal(c); paintMaster(); renderStat(); if (st.view !== 'alerts' && st.view !== 'commands') renderView(); }).catch(function () { /* the save itself landed */ });
+        api('/config').then(function (c) { st.cfg = normal(c); renderStat(); if (st.view !== 'alerts' && st.view !== 'commands') renderView(); }).catch(function () { /* the save itself landed */ });
       }).catch(function (err) {
         saveBtn.disabled = false;
         var line = T('pl.better-squads.save.failed', 'NOT saved — {why}', { why: why(err) });
@@ -1213,10 +1190,10 @@
         ]),
       ]));
       wrap.appendChild(firstRun);
-      wrap.appendChild(h('div', { class: 'bs-top' }, [navEl, h('div', { class: 'bs-top-r' }, [masterHolder, statusMsg, saveBtn])]));
+      wrap.appendChild(h('div', { class: 'bs-top' }, [navEl, h('div', { class: 'bs-top-r' }, [statusMsg, saveBtn])]));
       wrap.appendChild(statBar);
       wrap.appendChild(body);
-      paintNav(); paintMaster(); renderStat(); renderView();
+      paintNav(); renderStat(); renderView();
     }
 
     // ── the live half ──────────────────────────────────────────────────────────

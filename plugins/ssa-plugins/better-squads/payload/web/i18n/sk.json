@@ -79,8 +79,6 @@
   "pl.better-squads.text.info": "Info o squade",
   "pl.better-squads.text.infomotd": "MOTD squadu",
   "pl.better-squads.text.nobodyonline": "Nikto ďalší nie je online",
-  "pl.better-squads.master.noton": "NEzapnuté — {why}",
-  "pl.better-squads.master.notoff": "NEvypnuté — {why}",
   "pl.better-squads.ago.seconds": "pred {n} s",
   "pl.better-squads.ago.minutes": "pred {n} min",
   "pl.better-squads.ago.hours": "pred {n} h",
