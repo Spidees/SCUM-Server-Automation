@@ -34,7 +34,7 @@ is online, where they are and how far away. Nobody outside the squad sees any of
     one who just joined starts.
 - `{sector}` and `{direction}` need the manager's map calibration, which it downloads from scumsa.
   Without it those tokens stay empty.
-- Manager **6.0.0+**.
+- Manager **7.0.2+**.
 
 ## Configuration
 Everything is configured from the plugin's **admin tab** (👥 Better Squads). It has five screens, and
@@ -61,7 +61,8 @@ each has its own address, so a screen can be opened in a new tab:
   *Ceiling on messages per minute*), the roster check interval, the two live game reads, and
   **Muted by an admin**: players who receive none of these messages and cannot undo it in game.
 
-The plugin's own switch is beside *Save* on every screen.
+The plugin's own switch, **Plugin on**, is the first row of its page in the panel, above the five
+screens.
 
 ## Good to know
 - **Every player's language**: each message has a tab per language, and every player reads the one
