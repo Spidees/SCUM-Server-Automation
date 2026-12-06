@@ -20,11 +20,12 @@ const votePanel = require('./lib/vote-panel');
 const DEFAULT_ITEM_CMD = '#SpawnItem {item} {count} Location {steamid}';
 const DEFAULT_VEH_CMD  = '#SpawnVehicle {code} {count} Location {steamid}';
 // A container filled with {fill}. No Location arg: it spawns on whoever runs it, so it runs through
-// the target player. No {sets}: the game reads every word after the container as an item.
-const DEFAULT_INV_CMD  = '#SpawnInventoryFullOf {container} {fill}';
-// The old default as earlier versions saved it; replaced when read. An owner's own template stays.
-const OLD_DEFAULT_INV_CMD = '#SpawnInventoryFullOf {container} {sets} {fill}';
-const invCmd = (t) => (!t || t === OLD_DEFAULT_INV_CMD) ? DEFAULT_INV_CMD : t;
+// the target player. {sets} is the game's count of sets, and 0 fills the container to the top.
+const DEFAULT_INV_CMD  = '#SpawnInventoryFullOf {container} {sets} {fill}';
+// A template with no count (the default of earlier versions) gets {sets} after the container when
+// read: the game now makes nothing without it. Anything else in an owner's template stays.
+const NO_COUNT_INV_CMD = /^(\s*#?\s*SpawnInventoryFullOf\s+\{container\})(\s+\{fill\})/i;
+const invCmd = (t) => (!t ? DEFAULT_INV_CMD : String(t).replace(NO_COUNT_INV_CMD, '$1 {sets}$2'));
 const DEFAULT_CHANNEL  = 'local';   // channels that reliably show to ONE targeted player
 
 // The system messages, editable in config. Tokens: {player} {pack} {cmd} {h} {left} {cost} {currency}

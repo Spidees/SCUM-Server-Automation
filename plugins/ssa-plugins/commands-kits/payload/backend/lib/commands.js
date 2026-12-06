@@ -307,7 +307,7 @@ module.exports = {
           // …and in the language this player reads, asked at send time as well: a `/lang` typed in the
           // seconds before still counts.
           const lang = langOf(steamId);
-          substLive(textFor(w.message, w.messageI18n, lang), name, steamId, { channel: w.channel }, undefined, lang).then((text) => {
+          substLive(textFor(w.message, w.messageI18n, lang), name, steamId, { channel: w.channel, joined: true }, undefined, lang).then((text) => {
             for (const line of splitLines(text)) dmLine(steamId, line, { channel: ch }).catch(() => {});
           }).catch(() => {});
         });

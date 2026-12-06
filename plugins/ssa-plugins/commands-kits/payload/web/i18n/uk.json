@@ -144,6 +144,7 @@
   "pl.commands-kits.inv.fill": "Наповнення",
   "pl.commands-kits.inv.fill.none": "(предмет для наповнення)",
   "pl.commands-kits.inv.of": "з",
+  "pl.commands-kits.inv.sets.hint": "Скільки наборів предмета покласти. 0 заповнює доверху.",
   "pl.commands-kits.var.title": "Варіанти",
   "pl.commands-kits.var.intro": "Предмети набору видаються завжди, плюс один варіант. Для «або–або» залиште предмети набору порожніми.",
   "pl.commands-kits.var.mode": "Вибрати один",

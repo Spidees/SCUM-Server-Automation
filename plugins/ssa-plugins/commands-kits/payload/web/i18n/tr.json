@@ -144,6 +144,7 @@
   "pl.commands-kits.inv.fill": "Dolgu",
   "pl.commands-kits.inv.fill.none": "(dolgu eşyası)",
   "pl.commands-kits.inv.of": "içinde",
+  "pl.commands-kits.inv.sets.hint": "Kaç set eşya konacağı. 0 ağzına kadar doldurur.",
   "pl.commands-kits.var.title": "Çeşitler",
   "pl.commands-kits.var.intro": "Kit eşyaları her zaman verilir, artı bir varyant. Ya biri ya öteki için kit eşyalarını boş bırakın.",
   "pl.commands-kits.var.mode": "Bir tane seç",

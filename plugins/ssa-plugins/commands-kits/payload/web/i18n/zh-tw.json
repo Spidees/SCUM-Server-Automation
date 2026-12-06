@@ -144,6 +144,7 @@
   "pl.commands-kits.inv.fill": "填充物",
   "pl.commands-kits.inv.fill.none": "（填充用的物品）",
   "pl.commands-kits.inv.of": "裝",
+  "pl.commands-kits.inv.sets.hint": "放入的物品套數。0 表示裝滿。",
   "pl.commands-kits.var.title": "變體",
   "pl.commands-kits.var.intro": "套件物品一定會給，外加一個變體。要二選一，就把套件物品留空。",
   "pl.commands-kits.var.mode": "挑出一個",

@@ -144,6 +144,7 @@
   "pl.commands-kits.inv.fill": "Töltelék",
   "pl.commands-kits.inv.fill.none": "(töltelék tárgy)",
   "pl.commands-kits.inv.of": "ebből:",
+  "pl.commands-kits.inv.sets.hint": "Hány készlet tárgy kerüljön bele. A 0 színültig tölti.",
   "pl.commands-kits.var.title": "Változatok",
   "pl.commands-kits.var.intro": "A csomag tárgyai mindig járnak, plusz egy változat. Vagy-vagyhoz hagyd üresen a csomag tárgyait.",
   "pl.commands-kits.var.mode": "Válassz egyet",

@@ -144,6 +144,7 @@
   "pl.commands-kits.inv.fill": "Enchimento",
   "pl.commands-kits.inv.fill.none": "(item de enchimento)",
   "pl.commands-kits.inv.of": "de",
+  "pl.commands-kits.inv.sets.hint": "Quantos conjuntos do item colocar. 0 enche até cima.",
   "pl.commands-kits.var.title": "Variantes",
   "pl.commands-kits.var.intro": "Os itens do kit vêm sempre, mais uma variante. Para um ou outro, deixe os do kit vazios.",
   "pl.commands-kits.var.mode": "Escolher uma",

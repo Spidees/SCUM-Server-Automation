@@ -103,7 +103,14 @@ module.exports = {
       if (/\{(votelink|rewardcmd|rewards)\}/i.test(tpl)) Object.assign(map, voteVars());
       if (/\{(online|maxplayers)\}/i.test(tpl)) {
         refreshMax();
-        const on = sharedValue('online') || onlineCount();
+        let on = sharedValue('online') || onlineCount();
+        // The welcome line greets a player who is in the game: the count includes them, also when
+        // their join has not reached the player list yet.
+        if (ctx && ctx.joined && on != null && Number.isFinite(Number(on))) {
+          let listed = false;
+          try { listed = (host.players.online() || []).some((pl) => sidOf(pl) === String(steamId)); } catch { listed = false; }
+          on = Math.max(1, Number(on) + (listed ? 0 : 1));
+        }
         const max = sharedValue('max') || shared._maxPlayers;
         map.online = on != null ? on : '?'; map.maxplayers = max != null ? max : '?';
       }

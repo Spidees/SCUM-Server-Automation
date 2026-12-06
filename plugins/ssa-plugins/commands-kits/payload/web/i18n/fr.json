@@ -144,6 +144,7 @@
   "pl.commands-kits.inv.fill": "Remplissage",
   "pl.commands-kits.inv.fill.none": "(objet de remplissage)",
   "pl.commands-kits.inv.of": "de",
+  "pl.commands-kits.inv.sets.hint": "Nombre de lots de l'objet à mettre. 0 le remplit à ras bord.",
   "pl.commands-kits.var.title": "Variantes",
   "pl.commands-kits.var.intro": "Les objets du kit sont toujours donnés, plus une variante. Pour l'un ou l'autre, videz ceux du kit.",
   "pl.commands-kits.var.mode": "En choisir une",

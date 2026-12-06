@@ -144,6 +144,7 @@
   "pl.commands-kits.inv.fill": "채우기",
   "pl.commands-kits.inv.fill.none": "(채울 아이템)",
   "pl.commands-kits.inv.of": "/",
+  "pl.commands-kits.inv.sets.hint": "넣을 아이템 세트 수. 0이면 가득 채웁니다.",
   "pl.commands-kits.var.title": "변형",
   "pl.commands-kits.var.intro": "키트 아이템은 항상 지급되고, 변형 하나가 추가됩니다. 둘 중 하나만 주려면 키트 아이템을 비워 두세요.",
   "pl.commands-kits.var.mode": "하나 선택",

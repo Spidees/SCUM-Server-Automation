@@ -1201,7 +1201,11 @@
       return h('div', { class: 'ck-itemrow ck-invrow' }, [
         cImg, h('span', { class: 'ck-picked' }, entry.container ? (entry.containerName || entry.container) : T('pl.commands-kits.inv.container.none', '(container)')),
         h('button', { class: 'secondary', onclick: function () { pick('container', 'containerName', 'containerImage'); } }, entry.container ? T('pl.commands-kits.change', 'Change') : T('pl.commands-kits.inv.container', 'Container')),
-        h('span', { class: 'ck-times' }, '×'), numf(entry.sets, function (v) { entry.sets = v; }),
+        h('span', { class: 'ck-times' }, '×'), (function () {
+          var n = numf(entry.sets, function (v) { entry.sets = v; });
+          n.title = T('pl.commands-kits.inv.sets.hint', 'Sets of the item to put in. 0 fills it to the top.');
+          return n;
+        })(),
         h('span', { class: 'ck-times' }, T('pl.commands-kits.inv.of', 'of')), fImg, h('span', { class: 'ck-picked' }, entry.fill ? (entry.fillName || entry.fill) : T('pl.commands-kits.inv.fill.none', '(fill item)')),
         h('button', { class: 'secondary', onclick: function () { pick('fill', 'fillName', 'fillImage'); } }, entry.fill ? T('pl.commands-kits.change', 'Change') : T('pl.commands-kits.inv.fill', 'Fill')),
         h('button', { class: 'ck-del', title: T('pl.commands-kits.remove', 'Remove'), onclick: function () { arr.splice(i, 1); markDirty(); render(); } }, [icon('close')]),
@@ -1212,7 +1216,7 @@
       var g = h('div', { class: 'ck-sub' }, [h('div', { class: 'ck-sub-h' }, T('pl.commands-kits.inv.title', 'Full containers (backpack / vest / crate filled with an item)'))]);
       if (pack.inventories.length) pack.inventories.forEach(function (entry, i) { g.appendChild(invRow(entry, pack.inventories, i)); });
       else g.appendChild(h('p', { class: 'ck-empty' }, T('pl.commands-kits.inv.none', 'No full containers in this kit.')));
-      g.appendChild(h('button', { class: 'secondary', onclick: function () { pack.inventories.push({ sets: 1 }); markDirty(); render(); } }, [icon('box'), T('pl.commands-kits.inv.add', 'Add full container')]));
+      g.appendChild(h('button', { class: 'secondary', onclick: function () { pack.inventories.push({ sets: 0 }); markDirty(); render(); } }, [icon('box'), T('pl.commands-kits.inv.add', 'Add full container')]));
       return g;
     }
 
@@ -1787,7 +1791,9 @@
         state.commandPrefix = cfg.commandPrefix || '/';
         state.itemSpawnCmd = cfg.itemSpawnCmd || '#SpawnItem {item} {count} Location {steamid}';
         state.vehicleSpawnCmd = cfg.vehicleSpawnCmd || '#SpawnVehicle {code} {count} Location {steamid}';
-        state.invSpawnCmd = (!cfg.invSpawnCmd || cfg.invSpawnCmd === '#SpawnInventoryFullOf {container} {sets} {fill}') ? '#SpawnInventoryFullOf {container} {fill}' : cfg.invSpawnCmd;
+        // A template with no count gets {sets} after the container, as the backend reads it.
+        state.invSpawnCmd = !cfg.invSpawnCmd ? '#SpawnInventoryFullOf {container} {sets} {fill}'
+          : String(cfg.invSpawnCmd).replace(/^(\s*#?\s*SpawnInventoryFullOf\s+\{container\})(\s+\{fill\})/i, '$1 {sets}$2');
         state.joinDelaySeconds = cfg.joinDelaySeconds != null ? cfg.joinDelaySeconds : 0;
         state.spawnGapMs = cfg.spawnGapMs != null ? cfg.spawnGapMs : 180;
         state.spawnTries = cfg.spawnTries != null ? cfg.spawnTries : 3;

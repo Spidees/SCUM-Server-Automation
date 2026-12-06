@@ -144,6 +144,7 @@
   "pl.commands-kits.inv.fill": "Füllung",
   "pl.commands-kits.inv.fill.none": "(Füllgegenstand)",
   "pl.commands-kits.inv.of": "mit",
+  "pl.commands-kits.inv.sets.hint": "Wie viele Sätze des Gegenstands hinein. 0 füllt ihn bis oben.",
   "pl.commands-kits.var.title": "Varianten",
   "pl.commands-kits.var.intro": "Kit-Gegenstände kommen immer, dazu eine Variante. Für Entweder-oder die Kit-Gegenstände leer lassen.",
   "pl.commands-kits.var.mode": "Eine auswählen",

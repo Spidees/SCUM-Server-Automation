@@ -144,6 +144,7 @@
   "pl.commands-kits.inv.fill": "Täyte",
   "pl.commands-kits.inv.fill.none": "(täyte-esine)",
   "pl.commands-kits.inv.of": "sisältö:",
+  "pl.commands-kits.inv.sets.hint": "Montako sarjaa esinettä laitetaan. 0 täyttää sen ääriään myöten.",
   "pl.commands-kits.var.title": "Muunnelmat",
   "pl.commands-kits.var.intro": "Paketin tavarat tulevat aina, lisäksi yksi muunnelma. Joko–tai-valintaan jätä paketin tavarat tyhjiksi.",
   "pl.commands-kits.var.mode": "Valitse yksi",

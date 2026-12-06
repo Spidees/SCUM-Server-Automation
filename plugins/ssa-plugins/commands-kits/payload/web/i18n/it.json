@@ -144,6 +144,7 @@
   "pl.commands-kits.inv.fill": "Riempimento",
   "pl.commands-kits.inv.fill.none": "(oggetto di riempimento)",
   "pl.commands-kits.inv.of": "di",
+  "pl.commands-kits.inv.sets.hint": "Quanti set dell'oggetto inserire. 0 lo riempie fino all'orlo.",
   "pl.commands-kits.var.title": "Varianti",
   "pl.commands-kits.var.intro": "Gli oggetti del kit arrivano sempre, più una variante. Per l'uno o l'altro, lascia vuoti quelli del kit.",
   "pl.commands-kits.var.mode": "Scegline una",

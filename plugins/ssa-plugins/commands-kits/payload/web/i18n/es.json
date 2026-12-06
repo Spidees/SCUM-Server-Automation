@@ -144,6 +144,7 @@
   "pl.commands-kits.inv.fill": "Relleno",
   "pl.commands-kits.inv.fill.none": "(objeto de relleno)",
   "pl.commands-kits.inv.of": "de",
+  "pl.commands-kits.inv.sets.hint": "Cuántos lotes del objeto meter. 0 lo llena hasta arriba.",
   "pl.commands-kits.var.title": "Variantes",
   "pl.commands-kits.var.intro": "Los objetos del kit siempre se dan, más una variante. Para uno u otro, deja vacíos los del kit.",
   "pl.commands-kits.var.mode": "Elegir una",

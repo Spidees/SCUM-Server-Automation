@@ -144,6 +144,7 @@
   "pl.commands-kits.inv.fill": "Náplň",
   "pl.commands-kits.inv.fill.none": "(predmet na naplnenie)",
   "pl.commands-kits.inv.of": "s",
+  "pl.commands-kits.inv.sets.hint": "Koľko sád predmetu vložiť. 0 ho naplní až po okraj.",
   "pl.commands-kits.var.title": "Varianty",
   "pl.commands-kits.var.intro": "Predmety sady prídu vždy, k tomu jedna varianta. Pre buď–alebo nechaj predmety sady prázdne.",
   "pl.commands-kits.var.mode": "Vybrať jeden",

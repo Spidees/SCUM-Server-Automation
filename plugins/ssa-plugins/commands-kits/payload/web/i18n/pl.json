@@ -144,6 +144,7 @@
   "pl.commands-kits.inv.fill": "Wypełnienie",
   "pl.commands-kits.inv.fill.none": "(przedmiot do wypełnienia)",
   "pl.commands-kits.inv.of": "z",
+  "pl.commands-kits.inv.sets.hint": "Ile zestawów przedmiotu włożyć. 0 wypełnia go po brzegi.",
   "pl.commands-kits.var.title": "Warianty",
   "pl.commands-kits.var.intro": "Przedmioty zestawu są zawsze, plus jeden wariant. Dla albo–albo zostaw przedmioty zestawu puste.",
   "pl.commands-kits.var.mode": "Wybierz jeden",

@@ -144,6 +144,7 @@
   "pl.commands-kits.inv.fill": "Γέμισμα",
   "pl.commands-kits.inv.fill.none": "(αντικείμενο γεμίσματος)",
   "pl.commands-kits.inv.of": "με",
+  "pl.commands-kits.inv.sets.hint": "Πόσα σετ του αντικειμένου να μπουν. Το 0 το γεμίζει ως πάνω.",
   "pl.commands-kits.var.title": "Παραλλαγές",
   "pl.commands-kits.var.intro": "Τα αντικείμενα του kit δίνονται πάντα, μαζί με μία παραλλαγή. Για «ή το ένα ή το άλλο», αφήστε τα κενά.",
   "pl.commands-kits.var.mode": "Επιλογή μίας",

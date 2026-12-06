@@ -144,6 +144,7 @@
   "pl.commands-kits.inv.fill": "Fyllning",
   "pl.commands-kits.inv.fill.none": "(föremål att fylla med)",
   "pl.commands-kits.inv.of": "med",
+  "pl.commands-kits.inv.sets.hint": "Hur många uppsättningar av föremålet som läggs i. 0 fyller den helt.",
   "pl.commands-kits.var.title": "Varianter",
   "pl.commands-kits.var.intro": "Kitets föremål ges alltid, plus en variant. För antingen–eller, lämna kitets föremål tomma.",
   "pl.commands-kits.var.mode": "Välj en",

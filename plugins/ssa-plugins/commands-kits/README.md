@@ -131,8 +131,9 @@ and voting (`{votelink}`, `{rewardcmd}`, `{rewards}`).
   kit the game refused keeps their place in the rotation as well as their cooldown and their claim.
 - **Resetting a player's claims resets their place in the rotation too**, so they start again at the
   first variant.
-- **A full container is filled to the top.** The game takes no count for it, so the number of sets
-  does not change what arrives.
+- **A full container is filled to the top at 0 sets**, which is what a new one starts with. Any
+  other number puts that many sets of the item in. A full-container command of your own that has
+  no count gets `{sets}` after the container.
 - **The item picker stays open.** Pick as many as you like in one go, with the quantity in the
   picker's own footer, and press Done.
 - **The Discord claim panel can have its own feed channel.** On a manager with plugin feeds it is

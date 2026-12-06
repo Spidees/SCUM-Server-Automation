@@ -144,6 +144,7 @@
   "pl.commands-kits.inv.fill": "Punjenje",
   "pl.commands-kits.inv.fill.none": "(predmet za punjenje)",
   "pl.commands-kits.inv.of": "s",
+  "pl.commands-kits.inv.sets.hint": "Koliko kompleta predmeta staviti. 0 ga puni do vrha.",
   "pl.commands-kits.var.title": "Varijante",
   "pl.commands-kits.var.intro": "Predmeti kompleta dolaze uvijek, plus jedna varijanta. Za ili–ili ostavite predmete kompleta prazne.",
   "pl.commands-kits.var.mode": "Odaberi jednu",

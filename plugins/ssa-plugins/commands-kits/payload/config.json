@@ -4,7 +4,7 @@
   "replyChannel": "local",
   "itemSpawnCmd": "#SpawnItem {item} {count} Location {steamid}",
   "vehicleSpawnCmd": "#SpawnVehicle {code} {count} Location {steamid}",
-  "invSpawnCmd": "#SpawnInventoryFullOf {container} {fill}",
+  "invSpawnCmd": "#SpawnInventoryFullOf {container} {sets} {fill}",
   "spawnGapMs": 180,
   "spawnTries": 3,
   "messages": {},

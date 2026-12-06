@@ -280,7 +280,8 @@ module.exports = {
       // so it's run THROUGH the target player (executor) and appears on them.
       for (const inv of (pack.inventories || [])) {
         if (!inv.container || !inv.fill) continue; total++;
-        const sets = clampCount(inv.sets);
+        // The game's count of sets: 0 (and a row with none) fills the container to the top.
+        const sets = Math.max(0, Math.min(1000, Math.floor(Number(inv.sets) || 0)));
         const label = `${inv.container} + ${inv.fill}`;
         const view = { code: inv.container, name: prettyCode(inv.container), fill: inv.fill, fillName: prettyCode(inv.fill), player: name || '' };
         const cmd = fill(invCmd(c.invSpawnCmd), { container: inv.container, sets: sets, fill: inv.fill, x: lp.x, y: lp.y, z: lp.z, steamid: steamId });

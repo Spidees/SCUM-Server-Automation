@@ -144,6 +144,7 @@
   "pl.commands-kits.inv.fill": "บรรจุด้วย",
   "pl.commands-kits.inv.fill.none": "(สิ่งของที่บรรจุ)",
   "pl.commands-kits.inv.of": "จาก",
+  "pl.commands-kits.inv.sets.hint": "จำนวนชุดของไอเทมที่จะใส่ 0 คือเติมจนเต็ม",
   "pl.commands-kits.var.title": "รูปแบบย่อย",
   "pl.commands-kits.var.intro": "สิ่งของในชุดได้รับเสมอ บวกอีกหนึ่งรูปแบบย่อย หากต้องการแบบเลือกอย่างใดอย่างหนึ่ง ให้เว้นสิ่งของในชุดว่างไว้",
   "pl.commands-kits.var.mode": "เลือกหนึ่ง",
