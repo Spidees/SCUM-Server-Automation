@@ -335,6 +335,8 @@ export type BridgeErrorCode =
   | 'bad_exclude'
   /** No game frame came in time, so a chat line was sent to nobody. The server was stalled or shutting down. Retry later. */
   | 'no_frame'
+  /** The game server was exiting when the request came, so nothing ran; `status` says `shuttingDown: true` meanwhile. Ask again once the server is back. */
+  | 'shutting_down'
   /** `chat` on a game version whose chat call changed in a way the bridge cannot vouch for: a parameter it leaves empty has no empty value, or the call gained an output. The reason names the parameter and its type. Nothing was sent; it needs a bridge update. */
   | 'game_changed'
   /** A `batch` holding more than one spawn command. Send spawns one at a time. */
@@ -7490,8 +7492,10 @@ export type ZonesWrite_Shape =
  * retired. Each verb is a type of its own above, with its usage and fields in its doc comment;
  * `${string}` also matches a colon, so the compiler checks the verb and not the count.
  *
- * Every module ships switched off, and a module that is off refuses its verbs and names the
- * setting to turn on.
+ * The built-in default of every module is off. A new install starts with the new-install set:
+ * 48 of the 51 modules on, with Door Shuffle, the server-browser report and the
+ * action rules off, and every setting that acts by itself left where it does nothing; an existing
+ * install is not changed. A module that is off refuses its verbs and names the setting to turn on.
  */
 export interface ModuleVocabulary {
   /**

@@ -85,6 +85,7 @@ BRIDGE_CODES = {
     "bad_targets",
     "bad_exclude",
     "no_frame",
+    "shutting_down",
     "game_changed",
     "too_many_spawns",
     "too_many_commands",
