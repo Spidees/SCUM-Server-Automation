@@ -79,8 +79,6 @@
   "pl.better-squads.text.info": "Ekip bilgisi",
   "pl.better-squads.text.infomotd": "Ekip MOTD'si",
   "pl.better-squads.text.nobodyonline": "Başka kimse çevrimiçi değil",
-  "pl.better-squads.master.noton": "AÇILMADI — {why}",
-  "pl.better-squads.master.notoff": "KAPATILMADI — {why}",
   "pl.better-squads.ago.seconds": "{n} sn önce",
   "pl.better-squads.ago.minutes": "{n} dk önce",
   "pl.better-squads.ago.hours": "{n} sa önce",

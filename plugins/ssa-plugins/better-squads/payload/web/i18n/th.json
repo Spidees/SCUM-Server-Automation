@@ -79,8 +79,6 @@
   "pl.better-squads.text.info": "ข้อมูลหมู่รบ",
   "pl.better-squads.text.infomotd": "MOTD ของหมู่รบ",
   "pl.better-squads.text.nobodyonline": "ไม่มีใครออนไลน์อีก",
-  "pl.better-squads.master.noton": "ไม่ได้เปิด — {why}",
-  "pl.better-squads.master.notoff": "ไม่ได้ปิด — {why}",
   "pl.better-squads.ago.seconds": "{n} วินาทีที่แล้ว",
   "pl.better-squads.ago.minutes": "{n} นาทีที่แล้ว",
   "pl.better-squads.ago.hours": "{n} ชม. ที่แล้ว",

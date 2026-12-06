@@ -10,7 +10,7 @@
   "image": "icon.png",
   "readme": "README.md",
   "apiVersion": 1,
-  "minManagerVersion": "6.0.0",
+  "minManagerVersion": "7.0.2",
   "main": "backend/index.js",
   "web": {
     "script": "web/plugin.js",
@@ -18,6 +18,17 @@
     "i18n": "web/i18n"
   },
   "config": "config.json",
+  "settings": {
+    "fields": [
+      {
+        "key": "enabled",
+        "type": "toggle",
+        "label": "Plugin on",
+        "labelKey": "pl.better-squads.master.label",
+        "default": true
+      }
+    ]
+  },
   "dependencies": [
     {
       "id": "ssa-bridge"

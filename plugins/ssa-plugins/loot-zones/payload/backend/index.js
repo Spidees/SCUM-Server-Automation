@@ -8860,6 +8860,12 @@ module.exports = {
       timer = setInterval(() => { tick().catch(() => {}); }, every);
     }
     arm();
+    let masterOn = cfgRaw().enabled === true; // a save here and the panel's own switch above the tab both move it
+    const masterMoved = () => {
+      if ((cfgRaw().enabled === true) === masterOn) return;
+      if ((masterOn = !masterOn)) journal('master', null, { on: true, by: 'owner' }); else standDown('owner').catch((e) => log.warn(`${e && e.message}`));
+    };
+    host.config.onChange(() => { try { arm(); masterMoved(); } catch (e) { log.warn(`${e && e.message}`); } });
     // The patrol's clock. One second is how finely a zone's own `nearbyPatrolSeconds` is honoured; a
     // tick with nothing due returns before it touches the bridge.
     const patrolTimer = setInterval(() => { patrolDue().catch(() => {}); }, 1000);
@@ -9884,15 +9890,9 @@ module.exports = {
             breaks: broken });
         }
       }
-      const wasOn = merge(stored || {}, DEFAULTS).enabled === true;
       host.config.set(next);
-      arm();
+      arm(); masterMoved();
       syncOwnConfig().catch(() => {});
-      {
-        const nowOn = cfgRaw().enabled === true;
-        if (wasOn && !nowOn) standDown('owner').catch((e) => log.warn(`${e && e.message}`));
-        else if (!wasOn && nowOn) journal('master', null, { on: true, by: 'owner' });
-      }
       // A pipe is the kill feed's field separator and the bridge REFUSES text carrying one rather
       // than mangling it, so a message that can never be delivered is said here, at the save, and
       // not discovered when a zone switches at three in the morning.
@@ -10538,7 +10538,7 @@ module.exports = {
        * switch, it is named that now, and a zone is not switched on while it is off.
        */
       if (!cfg().enabled) {
-        const why = saidFixed('plugin_off', {}, 'Loot Zones is switched off. Switch it on under Settings first.');
+        const why = saidFixed('plugin_off', {}, 'Loot Zones is switched off. Switch it on at the top of its page first.');
         journal('on', (cfg().zones || []).find((z) => z && String(z.id) === id) || { id }, { by: 'owner', ok: false, why });
         return res.json({ ok: false, code: 'plugin_off', why });
       }

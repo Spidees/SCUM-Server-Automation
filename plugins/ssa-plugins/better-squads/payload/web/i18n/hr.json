@@ -79,8 +79,6 @@
   "pl.better-squads.text.info": "Info o odredu",
   "pl.better-squads.text.infomotd": "MOTD odreda",
   "pl.better-squads.text.nobodyonline": "Nitko drugi nije online",
-  "pl.better-squads.master.noton": "NIJE uključeno — {why}",
-  "pl.better-squads.master.notoff": "NIJE isključeno — {why}",
   "pl.better-squads.ago.seconds": "prije {n} s",
   "pl.better-squads.ago.minutes": "prije {n} min",
   "pl.better-squads.ago.hours": "prije {n} h",

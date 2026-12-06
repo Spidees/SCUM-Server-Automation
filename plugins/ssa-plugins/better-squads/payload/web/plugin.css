@@ -18,7 +18,6 @@
 .bs-tab.active{color:var(--text,#f1f3f5);background:color-mix(in srgb,var(--accent,#ff6a1a) 14%,var(--panel-2,#1c1f25));border-color:var(--accent,var(--amber,#ff6a1a))}
 .bs-tab.active .ico{color:var(--accent,var(--amber,#ff6a1a))}
 .bs-top-r{margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.bs-master{display:inline-flex}
 .bs-top-r .bs-savemsg{flex:0 1 auto}
 /* Unsaved edits are worth seeing from any screen: the Save button carries a ring until they land. */
 .bs-unsaved{box-shadow:0 0 0 2px var(--accent,var(--amber,#ff6a1a))}
@@ -33,7 +32,6 @@
 .bs-sw input:focus-visible + .bs-sw-track{outline:2px solid var(--accent,var(--amber,#ff6a1a));outline-offset:2px}
 .bs-sw input:disabled + .bs-sw-track{opacity:.5}
 .bs-sw-l{min-width:0}
-.bs-sw-master .bs-sw-l{font-weight:600}
 /* A switch with no words beside it is still a fingertip wide. */
 .bs-sw-bare{min-width:44px;justify-content:center}
 

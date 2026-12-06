@@ -204,7 +204,7 @@
         return T('pl.loot-zones.c.prefixEmpty',
           'Nothing was saved: the zone name prefix cannot be empty. It is how this plugin tells its zones from yours.');
       case 'plugin_off':
-        return T('pl.loot-zones.c.pluginOff', 'Loot Zones is switched off. Turn it on under {tab} first.', { tab: navLabels().settings });
+        return T('pl.loot-zones.c.pluginOffTop', 'Loot Zones is switched off. Turn on "{control}" at the top of this page first.', { control: labMasterOn() });
       case 'config_unreadable':
         return T('pl.loot-zones.c.configUnreadable',
           'Nothing was saved: the plugin\'s config.json could not be read. Try again; if it repeats, check nothing holds it open.');
@@ -509,7 +509,9 @@
 
   function save() {
     syncDraft();
-    return api('/config', { method: 'POST', body: state.cfg })
+    // Never `enabled`: the panel's own switch above the tab owns it, and this copy may be older than its last click.
+    var sent = Object.assign({}, state.cfg); delete sent.enabled;
+    return api('/config', { method: 'POST', body: sent })
       .then(function (r) {
         if (!r || !r.config) {
           var whyNot = r && (r.code ? codedText({ code: r.code, vars: r.vars }, r.why || r.code) : (r.why || r.reason || r.error));
@@ -2001,7 +2003,7 @@
      */
     var isNew = !!savedIds && savedIds.indexOf(String(z.id)) < 0;
     var onBlocked = c.enabled !== true
-      ? T('pl.loot-zones.c.pluginOff', 'Loot Zones is switched off. Turn it on under {tab} first.', { tab: navLabels().settings })
+      ? T('pl.loot-zones.c.pluginOffTop', 'Loot Zones is switched off. Turn on "{control}" at the top of this page first.', { control: labMasterOn() })
       : !z.set
       ? T('pl.loot-zones.zone.blockedNoSet', 'Pick a loot set for this zone first.')
       : (isNew ? T('pl.loot-zones.zone.blockedNew', 'This zone is not on the server yet. Press {save}, then switch it on.', { save: labSave() }) : null);
@@ -4994,7 +4996,7 @@
   function nowCard(c, st) {
     var kids = [];
     if (c.enabled !== true) {
-      kids.push(note('bad', T('pl.loot-zones.now.off', 'Loot Zones is switched off: nothing is switched, guarded or announced. Turn it on under {tab}.', { tab: navLabels().settings })));
+      kids.push(note('bad', T('pl.loot-zones.now.offTop', 'Loot Zones is switched off: nothing is switched, guarded or announced. Turn on "{control}" at the top of this page.', { control: labMasterOn() })));
     }
     kids.push(rotationNote(c, null, true));
     var live = st.active || [];
@@ -6762,12 +6764,6 @@
       ].concat(MESSAGES.map(function (d) { return messageBlock(d, c); }))));
 
     } else if (view === 'settings') {
-      // ── the plugin's own switch, on a card of its own ────────────────────────────────────────────
-      root.appendChild(card('power', T('pl.loot-zones.card.master', 'Loot Zones'),
-        T('pl.loot-zones.card.master.lead', 'The plugin\'s own switch. Every zone, message and guard has its own switch too.'), [
-        row(labMasterOn(), toggle(c.enabled === true, function (v) { c.enabled = v; markDirty(); }),
-          T('pl.loot-zones.set.masterOn.hint', 'Off: nothing is switched on, guarded or announced, and spawn plans go back. Live zones keep their loot.')),
-      ]));
       // ── the zone as players meet it ──────────────────────────────────────────────────────────────
       var own = c.zone.configMode === 'own';
       root.appendChild(card('map', cardRectangle(),
@@ -6991,12 +6987,12 @@
       /**
        * ⚠ **A SCHEDULE THAT WILL NEVER RUN LOOKED EXACTLY LIKE A SCHEDULE THAT WORKS.** Rotation ships
        * OFF, and every zone's days and hours draw, verdict and all, whether or not anything will ever
-       * read them. That is one switch on a card further down the page, and it is the first thing to
+       * read them. That is the panel's own switch at the top of the page, and it is the first thing to
        * check when the answer to "why does nothing happen" is "nothing is meant to".
        */
       if (c.enabled === false) {
-        live.push(note('bad', T('pl.loot-zones.live.pluginOff', 'Loot Zones is off: no zone is switched on, guarded or announced. Turn on "{control}" under {tab}.',
-          { control: labMasterOn(), tab: navLabels().settings })));
+        live.push(note('bad', T('pl.loot-zones.live.pluginOffTop', 'Loot Zones is off: no zone is switched on, guarded or announced. Turn on "{control}" at the top of this page.',
+          { control: labMasterOn() })));
       }
       if (st.nextSwitchInMs > 0) {
         live.push(note('', T('pl.loot-zones.live.held', 'Next switch waits {n} more min: each switch resets containers across the whole map.',

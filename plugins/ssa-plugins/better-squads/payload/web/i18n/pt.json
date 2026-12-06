@@ -79,8 +79,6 @@
   "pl.better-squads.text.info": "Info do esquadrão",
   "pl.better-squads.text.infomotd": "MOTD do esquadrão",
   "pl.better-squads.text.nobodyonline": "Ninguém mais online",
-  "pl.better-squads.master.noton": "NÃO foi ligado — {why}",
-  "pl.better-squads.master.notoff": "NÃO foi desligado — {why}",
   "pl.better-squads.ago.seconds": "há {n}s",
   "pl.better-squads.ago.minutes": "há {n}m",
   "pl.better-squads.ago.hours": "há {n}h",

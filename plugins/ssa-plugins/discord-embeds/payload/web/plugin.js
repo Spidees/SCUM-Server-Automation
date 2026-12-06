@@ -2227,7 +2227,7 @@
     load();
 
     function render(cfg, channels) {
-      var kinds = cfg.kinds || [];
+      var kinds = (cfg.kinds || []).map(function (k) { return k.labelKey ? Object.assign({}, k, { label: T(k.labelKey, k.label, k.labelVars || undefined) }) : k; });
       var styles = cfg.styles || {};
       var liveImages = cfg.liveImages || {};
       var configuredImages = cfg.configuredImages || {};
@@ -2873,8 +2873,8 @@
         { key: 'f', label: T('pl.discord-embeds.col.problem', 'Problem'), render: function (r) { return r.failed ? h('span', { class: 'ee-bad' }, '⚠ ' + r.lastFailure) : h('span', { class: 'ee-hmeta' }, ''); } },
       ],
       rows: function () {
-        var s = window.eeStatus(); var st = (s && s.styling) || {}; var k = st.kinds || {}; var lb = st.labels || {};
-        return Object.keys(k).map(function (key) { return Object.assign({ key: key, label: lb[key] || key }, k[key]); });
+        var s = window.eeStatus(); var st = (s && s.styling) || {}; var k = st.kinds || {}; var lb = st.labels || {}; var lk = st.labelKeys || {};
+        return Object.keys(k).map(function (key) { return Object.assign({ key: key, label: lk[key] ? T(lk[key].key, lb[key] || key, lk[key].vars || undefined) : (lb[key] || key) }, k[key]); });
       },
       search: function (r) { return r.label + ' ' + r.key; },
       pageSize: 10,

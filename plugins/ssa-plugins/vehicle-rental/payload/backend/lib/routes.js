@@ -119,7 +119,10 @@ module.exports = {
       const ids = (req.body && Array.isArray(req.body.vehicles)) ? ensureVehicleIds(req.body.vehicles) : null;
       // Over what is STORED first, filled from the template second. The other order resets every
       // setting the caller did not name — see `overlay`.
-      setCfg(overlay(host.store.get('config', {}), req.body || {}));
+      // An `enabled` sent here (an older tab, a script) goes where the panel's own switch keeps it.
+      const body = Object.assign({}, req.body || {});
+      if (typeof body.enabled === 'boolean' && host.config) { host.config.set({ enabled: body.enabled }); delete body.enabled; }
+      setCfg(overlay(host.store.get('config', {}), body));
       // The chat commands are named in this config, so saving it re-registers them. Without this a
       // rename or an on/off toggle needed a manager restart to take effect, and nothing said so.
       try { registerCommands(); } catch (e) { host.logger.warn('re-registering chat commands failed: ' + e.message); }

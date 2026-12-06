@@ -79,8 +79,6 @@
   "pl.better-squads.text.info": "Squadinfo",
   "pl.better-squads.text.infomotd": "Squadens MOTD",
   "pl.better-squads.text.nobodyonline": "Ingen annan är online",
-  "pl.better-squads.master.noton": "Slogs INTE på — {why}",
-  "pl.better-squads.master.notoff": "Slogs INTE av — {why}",
   "pl.better-squads.ago.seconds": "för {n} s sedan",
   "pl.better-squads.ago.minutes": "för {n} min sedan",
   "pl.better-squads.ago.hours": "för {n} h sedan",

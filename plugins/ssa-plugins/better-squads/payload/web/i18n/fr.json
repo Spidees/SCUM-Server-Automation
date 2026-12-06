@@ -79,8 +79,6 @@
   "pl.better-squads.text.info": "Infos sur l'escouade",
   "pl.better-squads.text.infomotd": "MOTD de l'escouade",
   "pl.better-squads.text.nobodyonline": "Personne d'autre en ligne",
-  "pl.better-squads.master.noton": "NON activé — {why}",
-  "pl.better-squads.master.notoff": "NON désactivé — {why}",
   "pl.better-squads.ago.seconds": "il y a {n} s",
   "pl.better-squads.ago.minutes": "il y a {n} min",
   "pl.better-squads.ago.hours": "il y a {n} h",

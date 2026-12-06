@@ -79,8 +79,6 @@
   "pl.better-squads.text.info": "Інформація про загін",
   "pl.better-squads.text.infomotd": "Повідомлення дня загону",
   "pl.better-squads.text.nobodyonline": "Більше нікого онлайн",
-  "pl.better-squads.master.noton": "НЕ ввімкнено — {why}",
-  "pl.better-squads.master.notoff": "НЕ вимкнено — {why}",
   "pl.better-squads.ago.seconds": "{n}с тому",
   "pl.better-squads.ago.minutes": "{n}хв тому",
   "pl.better-squads.ago.hours": "{n}год тому",
