@@ -351,7 +351,7 @@
     return s;
   }
   function txt(value, ph, oninput, cls) { var i = h('input', { class: cls || 'ck-in', type: 'text', placeholder: ph || '', oninput: function () { oninput(i.value); markDirty(); } }); i.value = value == null ? '' : value; return i; }
-  function numf(value, oninput, o) { o = o || {}; var i = h('input', { class: 'ck-in ck-num', type: 'number', min: o.min != null ? o.min : 0, step: o.step || 1, oninput: function () { oninput(Number(i.value) || 0); markDirty(); } }); i.value = value == null ? 0 : value; return i; }
+  function numf(value, oninput, o) { o = o || {}; var i = h('input', { class: 'ck-in ck-num', type: 'number', min: o.min != null ? o.min : 0, step: o.step || 1, oninput: function () { oninput(Number(i.value) || 0); markDirty(); } }); i.value = value == null ? 0 : value; if (o.title) i.title = o.title; return i; }
   // A text box that is as tall as what is in it — for prose people read, where a one-line input hides
   // everything past its own width. Starts at one line for a short label and grows as it is typed into.
   function growArea(value, ph, oninput, max) {
@@ -1201,11 +1201,7 @@
       return h('div', { class: 'ck-itemrow ck-invrow' }, [
         cImg, h('span', { class: 'ck-picked' }, entry.container ? (entry.containerName || entry.container) : T('pl.commands-kits.inv.container.none', '(container)')),
         h('button', { class: 'secondary', onclick: function () { pick('container', 'containerName', 'containerImage'); } }, entry.container ? T('pl.commands-kits.change', 'Change') : T('pl.commands-kits.inv.container', 'Container')),
-        h('span', { class: 'ck-times' }, '×'), (function () {
-          var n = numf(entry.sets, function (v) { entry.sets = v; });
-          n.title = T('pl.commands-kits.inv.sets.hint', 'Sets of the item to put in. 0 fills it to the top.');
-          return n;
-        })(),
+        h('span', { class: 'ck-times' }, '×'), numf(entry.sets, function (v) { entry.sets = v; }, { title: T('pl.commands-kits.inv.sets.hint', 'Sets of the item to put in. 0 fills it to the top.') }),
         h('span', { class: 'ck-times' }, T('pl.commands-kits.inv.of', 'of')), fImg, h('span', { class: 'ck-picked' }, entry.fill ? (entry.fillName || entry.fill) : T('pl.commands-kits.inv.fill.none', '(fill item)')),
         h('button', { class: 'secondary', onclick: function () { pick('fill', 'fillName', 'fillImage'); } }, entry.fill ? T('pl.commands-kits.change', 'Change') : T('pl.commands-kits.inv.fill', 'Fill')),
         h('button', { class: 'ck-del', title: T('pl.commands-kits.remove', 'Remove'), onclick: function () { arr.splice(i, 1); markDirty(); render(); } }, [icon('close')]),
@@ -1791,9 +1787,7 @@
         state.commandPrefix = cfg.commandPrefix || '/';
         state.itemSpawnCmd = cfg.itemSpawnCmd || '#SpawnItem {item} {count} Location {steamid}';
         state.vehicleSpawnCmd = cfg.vehicleSpawnCmd || '#SpawnVehicle {code} {count} Location {steamid}';
-        // A template with no count gets {sets} after the container, as the backend reads it.
-        state.invSpawnCmd = !cfg.invSpawnCmd ? '#SpawnInventoryFullOf {container} {sets} {fill}'
-          : String(cfg.invSpawnCmd).replace(/^(\s*#?\s*SpawnInventoryFullOf\s+\{container\})(\s+\{fill\})/i, '$1 {sets}$2');
+        state.invSpawnCmd = !cfg.invSpawnCmd ? '#SpawnInventoryFullOf {container} {sets} {fill}' : String(cfg.invSpawnCmd).replace(/^(\s*#?\s*SpawnInventoryFullOf\s+\{container\})(\s+\{fill\})/i, '$1 {sets}$2');
         state.joinDelaySeconds = cfg.joinDelaySeconds != null ? cfg.joinDelaySeconds : 0;
         state.spawnGapMs = cfg.spawnGapMs != null ? cfg.spawnGapMs : 180;
         state.spawnTries = cfg.spawnTries != null ? cfg.spawnTries : 3;

@@ -5378,7 +5378,7 @@ export interface BridgeSwitchTo {
 }
 
 /** Why the manager will not switch something on. `null` means it will. */
-export type BridgeNeedBlock = 'wants' | 'core' | 'never_module' | 'tier' | 'unclassified' | 'absent' | 'not_a_switch';
+export type BridgeNeedBlock = 'wants' | 'core' | 'never_module' | 'auto' | 'tier' | 'unclassified' | 'absent' | 'not_a_switch';
 
 export interface BridgeNeedSwitch {
   key: string;

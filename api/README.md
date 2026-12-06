@@ -11,4 +11,5 @@ SCUM Server Automation serves two HTTP APIs from the manager itself. Both answer
 Each folder holds the reference, the OpenAPI document, TypeScript types and three runnable examples (curl, Node and
 Python, no dependencies). The guides: https://scumsa.com/docs/dev/manage-api and https://scumsa.com/docs/dev/field-console-api.
 
-The files under `api/` are MIT licensed (`LICENSE`).
+The files under `api/` are MIT licensed, under the same licence text as the developer examples
+([plugins/examples/LICENSE](../plugins/examples/LICENSE)).
