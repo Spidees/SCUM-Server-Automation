@@ -271,6 +271,8 @@ export type BridgeErrorCode =
   | 'too_many_clients'
   /** This installation's DLL is not the signed file. The owner reinstalls from an official download. */
   | 'tampered'
+  /** The bridge holds no licence token it serves on, so it answers only `status`, `auth` and `auth_nonce`. `reason` is the sentence to show; `status` says `served:false`. A `subscribe` answers ok with `held:"no_account"`: subscribed, and events flow once a token is written. A manager writes the token by itself once its scumsa.com account is set; a bridge without the manager needs `clientId` and `clientSecret` under `license` in SSABridge.config.json. */
+  | 'no_account'
   /** No module with that id. `modules` lists them. */
   | 'unknown_module'
   /** A module refused a verb without a reason: the verb may not exist. */
@@ -333,6 +335,8 @@ export type BridgeErrorCode =
   | 'bad_exclude'
   /** No game frame came in time, so a chat line was sent to nobody. The server was stalled or shutting down. Retry later. */
   | 'no_frame'
+  /** `chat` on a game version whose chat call changed in a way the bridge cannot vouch for: a parameter it leaves empty has no empty value, or the call gained an output. The reason names the parameter and its type. Nothing was sent; it needs a bridge update. */
+  | 'game_changed'
   /** A `batch` holding more than one spawn command. Send spawns one at a time. */
   | 'too_many_spawns'
   /** `where` found the player but could not read the location. Retry in a moment. */
