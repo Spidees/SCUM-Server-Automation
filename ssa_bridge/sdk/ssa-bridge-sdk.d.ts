@@ -2742,7 +2742,6 @@ export type EntitiesWrite_Set =
  *
  * - `since`: the word `since`
  * - `seq`
- * - also `events`
  *
  * Live game events, `module_data`.
  */
@@ -10528,6 +10527,8 @@ export interface ReadingBases_Bases {
   protectedFlags?: unknown[];
   /** Absent when the game did not give it. */
   protectedFlagsAre?: string;
+  /** Absent when the game did not give it. */
+  protectedFlagsTruncated?: boolean;
   /** Only present when the answer is a null, which is the only case it explains. Absent when the game did not give it. */
   protectedFlagsWhy?: string;
   repairBands?: Record<string, unknown>;
@@ -10569,6 +10570,8 @@ export interface ReadingBases_Protection {
   protectedFlags?: unknown[];
   /** Absent when the game did not give it. */
   protectedFlagsAre?: string;
+  /** Absent when the game did not give it. */
+  protectedFlagsTruncated?: boolean;
   /** Absent when the game did not give it. */
   protectedFlagsWhy?: string;
   /** Absent when the game did not give it. */
@@ -14672,7 +14675,7 @@ export interface ReadingProtect_Calls {
   snapshot?: boolean;
   unit?: "seconds";
   unitsVerified?: boolean;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** On each item of a list. */
   verb?: string;
 }
 
