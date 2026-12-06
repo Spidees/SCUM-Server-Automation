@@ -565,7 +565,7 @@
   "pl.commands-kits.tag.voteTwice": "โหวตได้รับรางวัลสองครั้ง",
   "pl.commands-kits.vote.testOk": "คีย์ใช้งานได้ เป็นของ {name} ({addr})",
   "pl.commands-kits.vote.otherServer": "นี่ไม่ใช่ที่อยู่ของเซิร์ฟเวอร์นี้: ผู้เล่นที่โหวตที่นั่นจะได้รับรางวัลที่นี่",
-  "pl.commands-kits.vote.err.old": "manager นี้เก่าเกินไปสำหรับรางวัลการโหวต ต้องใช้ manager 7.0.0 หรือใหม่กว่า",
+  "pl.commands-kits.vote.err.old": "manager นี้เก่าเกินไปสำหรับรางวัลการโหวต ต้องใช้ manager 7.0.3 หรือใหม่กว่า",
   "pl.commands-kits.vote.err.noKey": "ยังไม่มีคีย์ที่บันทึกไว้",
   "pl.commands-kits.vote.err.key": "scumsa.com ปฏิเสธคีย์นี้ คัดลอกใหม่จากหน้าเซิร์ฟเวอร์ของคุณ",
   "pl.commands-kits.vote.err.rate": "คำขอมากเกินไป ลองอีกครั้งในอีกหนึ่งนาที",

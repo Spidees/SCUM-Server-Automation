@@ -565,7 +565,7 @@
   "pl.commands-kits.tag.voteTwice": "ääni palkittu kahdesti",
   "pl.commands-kits.vote.testOk": "Avain toimii. Se kuuluu palvelimelle {name} ({addr}).",
   "pl.commands-kits.vote.otherServer": "Tämä ei ole tämän palvelimen osoite: siellä äänestävät pelaajat saavat palkinnon täällä.",
-  "pl.commands-kits.vote.err.old": "Tämä manager on liian vanha äänestyspalkinnoille. Ne vaativat manager 7.0.0:n tai uudemman.",
+  "pl.commands-kits.vote.err.old": "Tämä manager on liian vanha äänestyspalkinnoille. Ne vaativat manager 7.0.3:n tai uudemman.",
   "pl.commands-kits.vote.err.noKey": "Avainta ei ole vielä tallennettu.",
   "pl.commands-kits.vote.err.key": "scumsa.com hylkäsi tämän avaimen. Kopioi se uudelleen palvelimesi sivulta.",
   "pl.commands-kits.vote.err.rate": "Liian monta pyyntöä. Yritä uudelleen minuutin kuluttua.",

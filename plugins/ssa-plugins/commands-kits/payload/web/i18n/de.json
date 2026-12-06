@@ -565,7 +565,7 @@
   "pl.commands-kits.tag.voteTwice": "Stimme doppelt belohnt",
   "pl.commands-kits.vote.testOk": "Der Schlüssel funktioniert. Er gehört zu {name} ({addr}).",
   "pl.commands-kits.vote.otherServer": "Das ist nicht die Adresse dieses Servers: Spieler, die dort abstimmen, bekommen die Belohnung hier.",
-  "pl.commands-kits.vote.err.old": "Dieser Manager ist zu alt für Abstimmungsbelohnungen. Sie brauchen manager 7.0.0 oder neuer.",
+  "pl.commands-kits.vote.err.old": "Dieser Manager ist zu alt für Abstimmungsbelohnungen. Sie brauchen manager 7.0.3 oder neuer.",
   "pl.commands-kits.vote.err.noKey": "Es ist noch kein Schlüssel gespeichert.",
   "pl.commands-kits.vote.err.key": "scumsa.com hat diesen Schlüssel abgelehnt. Kopiere ihn erneut von der Seite deines Servers.",
   "pl.commands-kits.vote.err.rate": "Zu viele Anfragen. Versuch es in einer Minute noch einmal.",

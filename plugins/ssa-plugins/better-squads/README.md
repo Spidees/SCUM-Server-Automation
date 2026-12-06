@@ -34,7 +34,7 @@ is online, where they are and how far away. Nobody outside the squad sees any of
     one who just joined starts.
 - `{sector}` and `{direction}` need the manager's map calibration, which it downloads from scumsa.
   Without it those tokens stay empty.
-- Manager **7.0.2+**.
+- Manager **7.0.3+**.
 
 ## Configuration
 Everything is configured from the plugin's **admin tab** (👥 Better Squads). It has five screens, and

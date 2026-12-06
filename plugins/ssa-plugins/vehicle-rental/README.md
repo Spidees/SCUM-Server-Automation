@@ -35,7 +35,7 @@ has to be online, and an **Activity screen** shows every rental, refusal and ref
   vehicle is identified, and found again at return or expiry, in the running game. The plugin's card
   on the **Plugins** page lists these switches and offers to switch them on.
 - Optional: the **Discord Embeds** plugin, to design the Discord menu embed.
-- Manager **7.0.2+**.
+- Manager **7.0.3+**.
 
 ## Configuration
 Everything is configured from the plugin's **admin tab** (🚗 Rentals), in five screens. All of it can

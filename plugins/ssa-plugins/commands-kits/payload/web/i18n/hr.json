@@ -566,7 +566,7 @@
   "pl.commands-kits.tag.voteTwice": "glas nagrađen dvaput",
   "pl.commands-kits.vote.testOk": "Ključ radi. Pripada serveru {name} ({addr}).",
   "pl.commands-kits.vote.otherServer": "To nije adresa ovog servera: igrači koji glasaju tamo dobivaju nagradu ovdje.",
-  "pl.commands-kits.vote.err.old": "Ovaj manager je prestar za nagrade za glasanje. Trebaju manager 7.0.0 ili noviji.",
+  "pl.commands-kits.vote.err.old": "Ovaj manager je prestar za nagrade za glasanje. Trebaju manager 7.0.3 ili noviji.",
   "pl.commands-kits.vote.err.noKey": "Još nije spremljen nijedan ključ.",
   "pl.commands-kits.vote.err.key": "scumsa.com je odbio ovaj ključ. Ponovno ga kopiraj sa stranice svog servera.",
   "pl.commands-kits.vote.err.rate": "Previše zahtjeva. Pokušaj ponovno za minutu.",

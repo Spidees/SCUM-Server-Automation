@@ -565,7 +565,7 @@
   "pl.commands-kits.tag.voteTwice": "투표 보상 중복 지급",
   "pl.commands-kits.vote.testOk": "키가 작동합니다. {name}({addr})의 키입니다.",
   "pl.commands-kits.vote.otherServer": "이 서버의 주소가 아닙니다. 그곳에 투표한 플레이어가 여기서 보상을 받게 됩니다.",
-  "pl.commands-kits.vote.err.old": "이 매니저는 투표 보상을 쓰기에는 너무 오래되었습니다. manager 7.0.0 이상이 필요합니다.",
+  "pl.commands-kits.vote.err.old": "이 매니저는 투표 보상을 쓰기에는 너무 오래되었습니다. manager 7.0.3 이상이 필요합니다.",
   "pl.commands-kits.vote.err.noKey": "저장된 키가 아직 없습니다.",
   "pl.commands-kits.vote.err.key": "scumsa.com이 이 키를 거부했습니다. 서버 페이지에서 다시 복사하세요.",
   "pl.commands-kits.vote.err.rate": "요청이 너무 많습니다. 1분 뒤에 다시 시도하세요.",

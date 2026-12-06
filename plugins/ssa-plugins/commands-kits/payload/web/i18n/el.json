@@ -565,7 +565,7 @@
   "pl.commands-kits.tag.voteTwice": "ψήφος με διπλή ανταμοιβή",
   "pl.commands-kits.vote.testOk": "Το κλειδί λειτουργεί. Ανήκει στο {name} ({addr}).",
   "pl.commands-kits.vote.otherServer": "Αυτή δεν είναι η διεύθυνση αυτού του server: οι παίκτες που ψηφίζουν εκεί παίρνουν την ανταμοιβή εδώ.",
-  "pl.commands-kits.vote.err.old": "Αυτός ο manager είναι πολύ παλιός για ανταμοιβές ψήφου. Χρειάζονται manager 7.0.0 ή νεότερο.",
+  "pl.commands-kits.vote.err.old": "Αυτός ο manager είναι πολύ παλιός για ανταμοιβές ψήφου. Χρειάζονται manager 7.0.3 ή νεότερο.",
   "pl.commands-kits.vote.err.noKey": "Δεν έχει αποθηκευτεί κλειδί ακόμα.",
   "pl.commands-kits.vote.err.key": "Το scumsa.com απέρριψε αυτό το κλειδί. Αντίγραψέ το ξανά από τη σελίδα του server σου.",
   "pl.commands-kits.vote.err.rate": "Πάρα πολλά αιτήματα. Δοκίμασε ξανά σε ένα λεπτό.",

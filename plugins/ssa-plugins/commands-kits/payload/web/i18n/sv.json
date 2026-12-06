@@ -565,7 +565,7 @@
   "pl.commands-kits.tag.voteTwice": "röst belönad två gånger",
   "pl.commands-kits.vote.testOk": "Nyckeln fungerar. Den tillhör {name} ({addr}).",
   "pl.commands-kits.vote.otherServer": "Det är inte den här serverns adress: spelare som röstar där får belöningen här.",
-  "pl.commands-kits.vote.err.old": "Den här managern är för gammal för röstbelöningar. De kräver manager 7.0.0 eller nyare.",
+  "pl.commands-kits.vote.err.old": "Den här managern är för gammal för röstbelöningar. De kräver manager 7.0.3 eller nyare.",
   "pl.commands-kits.vote.err.noKey": "Ingen nyckel är sparad ännu.",
   "pl.commands-kits.vote.err.key": "scumsa.com nekade den här nyckeln. Kopiera den igen från din servers sida.",
   "pl.commands-kits.vote.err.rate": "För många förfrågningar. Försök igen om en minut.",

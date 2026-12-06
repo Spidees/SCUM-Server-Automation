@@ -565,7 +565,7 @@
   "pl.commands-kits.tag.voteTwice": "投票獎勵發放兩次",
   "pl.commands-kits.vote.testOk": "金鑰有效。它屬於 {name}（{addr}）。",
   "pl.commands-kits.vote.otherServer": "這不是此伺服器的網址：在那裡投票的玩家會在這裡拿到獎勵。",
-  "pl.commands-kits.vote.err.old": "這個管理器太舊，無法使用投票獎勵。需要 manager 7.0.0 或更新版本。",
+  "pl.commands-kits.vote.err.old": "這個管理器太舊，無法使用投票獎勵。需要 manager 7.0.3 或更新版本。",
   "pl.commands-kits.vote.err.noKey": "尚未儲存任何金鑰。",
   "pl.commands-kits.vote.err.key": "scumsa.com 拒絕了這組金鑰。請從你的伺服器頁面重新複製。",
   "pl.commands-kits.vote.err.rate": "請求太多。請一分鐘後再試。",

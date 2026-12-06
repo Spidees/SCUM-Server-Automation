@@ -565,7 +565,7 @@
   "pl.commands-kits.tag.voteTwice": "vote récompensé deux fois",
   "pl.commands-kits.vote.testOk": "La clé fonctionne. Elle appartient à {name} ({addr}).",
   "pl.commands-kits.vote.otherServer": "Ce n'est pas l'adresse de ce serveur : les joueurs qui votent là-bas reçoivent la récompense ici.",
-  "pl.commands-kits.vote.err.old": "Ce manager est trop ancien pour les récompenses de vote. Elles nécessitent manager 7.0.0 ou plus récent.",
+  "pl.commands-kits.vote.err.old": "Ce manager est trop ancien pour les récompenses de vote. Elles nécessitent manager 7.0.3 ou plus récent.",
   "pl.commands-kits.vote.err.noKey": "Aucune clé n'est encore enregistrée.",
   "pl.commands-kits.vote.err.key": "scumsa.com a refusé cette clé. Copie-la à nouveau depuis la page de ton serveur.",
   "pl.commands-kits.vote.err.rate": "Trop de requêtes. Réessaie dans une minute.",

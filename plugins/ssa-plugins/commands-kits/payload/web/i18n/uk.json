@@ -567,7 +567,7 @@
   "pl.commands-kits.tag.voteTwice": "голос нагороджено двічі",
   "pl.commands-kits.vote.testOk": "Ключ працює. Він належить {name} ({addr}).",
   "pl.commands-kits.vote.otherServer": "Це не адреса цього сервера: гравці, що голосують там, отримають нагороду тут.",
-  "pl.commands-kits.vote.err.old": "Цей менеджер надто старий для нагород за голосування. Потрібен manager 7.0.0 або новіший.",
+  "pl.commands-kits.vote.err.old": "Цей менеджер надто старий для нагород за голосування. Потрібен manager 7.0.3 або новіший.",
   "pl.commands-kits.vote.err.noKey": "Ключ ще не збережено.",
   "pl.commands-kits.vote.err.key": "scumsa.com відхилив цей ключ. Скопіюй його знову зі сторінки свого сервера.",
   "pl.commands-kits.vote.err.rate": "Забагато запитів. Спробуй знову за хвилину.",

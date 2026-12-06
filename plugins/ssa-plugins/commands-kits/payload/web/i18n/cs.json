@@ -566,7 +566,7 @@
   "pl.commands-kits.tag.voteTwice": "hlas odměněn dvakrát",
   "pl.commands-kits.vote.testOk": "Klíč funguje. Patří k {name} ({addr}).",
   "pl.commands-kits.vote.otherServer": "To není adresa tohoto serveru: hráči, kteří hlasují tam, dostanou odměnu tady.",
-  "pl.commands-kits.vote.err.old": "Tento manager je na odměny za hlasování moc starý. Potřebují manager 7.0.0 nebo novější.",
+  "pl.commands-kits.vote.err.old": "Tento manager je na odměny za hlasování moc starý. Potřebují manager 7.0.3 nebo novější.",
   "pl.commands-kits.vote.err.noKey": "Zatím není uložený žádný klíč.",
   "pl.commands-kits.vote.err.key": "scumsa.com tento klíč odmítl. Zkopíruj ho znovu ze stránky svého serveru.",
   "pl.commands-kits.vote.err.rate": "Příliš mnoho požadavků. Zkus to za minutu.",

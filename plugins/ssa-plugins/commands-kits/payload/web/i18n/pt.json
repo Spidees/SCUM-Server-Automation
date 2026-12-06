@@ -565,7 +565,7 @@
   "pl.commands-kits.tag.voteTwice": "voto recompensado duas vezes",
   "pl.commands-kits.vote.testOk": "A chave funciona. Pertence a {name} ({addr}).",
   "pl.commands-kits.vote.otherServer": "Esse não é o endereço deste servidor: os jogadores que votam lá recebem a recompensa aqui.",
-  "pl.commands-kits.vote.err.old": "Este manager é demasiado antigo para as recompensas de voto. Precisam de manager 7.0.0 ou mais recente.",
+  "pl.commands-kits.vote.err.old": "Este manager é demasiado antigo para as recompensas de voto. Precisam de manager 7.0.3 ou mais recente.",
   "pl.commands-kits.vote.err.noKey": "Ainda não há nenhuma chave guardada.",
   "pl.commands-kits.vote.err.key": "O scumsa.com recusou esta chave. Copia-a de novo a partir da página do teu servidor.",
   "pl.commands-kits.vote.err.rate": "Demasiados pedidos. Tenta de novo dentro de um minuto.",

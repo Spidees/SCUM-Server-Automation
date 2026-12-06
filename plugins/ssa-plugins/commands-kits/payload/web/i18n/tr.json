@@ -565,7 +565,7 @@
   "pl.commands-kits.tag.voteTwice": "oy iki kez ödüllendirildi",
   "pl.commands-kits.vote.testOk": "Anahtar çalışıyor. {name} ({addr}) sunucusuna ait.",
   "pl.commands-kits.vote.otherServer": "Bu, bu sunucunun adresi değil: orada oy veren oyuncular ödülü burada alır.",
-  "pl.commands-kits.vote.err.old": "Bu manager oy ödülleri için çok eski. manager 7.0.0 veya daha yenisi gerekir.",
+  "pl.commands-kits.vote.err.old": "Bu manager oy ödülleri için çok eski. manager 7.0.3 veya daha yenisi gerekir.",
   "pl.commands-kits.vote.err.noKey": "Henüz kaydedilmiş bir anahtar yok.",
   "pl.commands-kits.vote.err.key": "scumsa.com bu anahtarı reddetti. Sunucunun sayfasından yeniden kopyala.",
   "pl.commands-kits.vote.err.rate": "Çok fazla istek. Bir dakika sonra tekrar dene.",

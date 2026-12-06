@@ -41,7 +41,7 @@ was**, and the pushing stops once the base has been **quiet for a while**.
 - **Offline or flag-specific raid protection switched on in your server settings.** Without it there
   is nothing to push. Postponing offline protection needs an SSA Bridge that has *Postpone offline
   protection*; an older one is named on the tab.
-- Manager **7.0.2+**.
+- Manager **7.0.3+**.
 
 ## Configuration
 Everything is configured from the plugin's **admin tab** (⏳ Raid Window):

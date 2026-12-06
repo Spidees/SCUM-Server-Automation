@@ -20,7 +20,7 @@
       return { warn: false, text: text };
     }
     var e = r && r.error;
-    if (e === 'no-credentials') return { warn: true, text: T('pl.commands-kits.vote.err.old', 'This manager is too old for vote rewards. They need manager 7.0.0 or newer.') };
+    if (e === 'no-credentials') return { warn: true, text: T('pl.commands-kits.vote.err.old', 'This manager is too old for vote rewards. They need manager 7.0.3 or newer.') };
     if (e === 'no-key') return { warn: true, text: T('pl.commands-kits.vote.err.noKey', 'No key is saved yet.') };
     if (e === 'key') return { warn: true, text: T('pl.commands-kits.vote.err.key', 'scumsa.com refused this key. Copy it again from your server\'s page.') };
     if (e === 'rate') return { warn: true, text: T('pl.commands-kits.vote.err.rate', 'Too many requests. Try again in a minute.') };
@@ -135,7 +135,7 @@
         : T('pl.commands-kits.vote.keyPh', 'Paste the key from scumsa.com');
       if (!s) { keyLine.textContent = T('pl.commands-kits.loading', 'Loading…'); return; }
       if (s.failed) { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.stateFailed', 'The vote settings could not be read: {why}', { why: s.failed }); return; }
-      if (!s.credentials) { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.err.old', 'This manager is too old for vote rewards. They need manager 7.0.0 or newer.'); return; }
+      if (!s.credentials) { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.err.old', 'This manager is too old for vote rewards. They need manager 7.0.3 or newer.'); return; }
       if (!s.keySet) { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.keyMissing', 'No vote API key yet. Find it on scumsa.com, in your server\'s settings, tab Votes & API, and paste it here.'); return; }
       if (s.key === 'rejected') { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.keyRejected', 'The key is saved, but scumsa.com refused it the last time it was used.'); return; }
       keyLine.textContent = s.key === 'ok' ? T('pl.commands-kits.vote.keyOk', 'The key is saved and scumsa.com accepted it.') : T('pl.commands-kits.vote.keySet', 'The key is saved. Test it to see the server it belongs to.');

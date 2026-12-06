@@ -567,7 +567,7 @@
   "pl.commands-kits.tag.voteTwice": "głos nagrodzony dwa razy",
   "pl.commands-kits.vote.testOk": "Klucz działa. Należy do {name} ({addr}).",
   "pl.commands-kits.vote.otherServer": "To nie jest adres tego serwera: gracze głosujący tam dostają nagrodę tutaj.",
-  "pl.commands-kits.vote.err.old": "Ten manager jest za stary na nagrody za głosowanie. Wymagają wersji manager 7.0.0 lub nowszej.",
+  "pl.commands-kits.vote.err.old": "Ten manager jest za stary na nagrody za głosowanie. Wymagają wersji manager 7.0.3 lub nowszej.",
   "pl.commands-kits.vote.err.noKey": "Nie zapisano jeszcze żadnego klucza.",
   "pl.commands-kits.vote.err.key": "scumsa.com odrzucił ten klucz. Skopiuj go ponownie ze strony swojego serwera.",
   "pl.commands-kits.vote.err.rate": "Za dużo żądań. Spróbuj ponownie za minutę.",

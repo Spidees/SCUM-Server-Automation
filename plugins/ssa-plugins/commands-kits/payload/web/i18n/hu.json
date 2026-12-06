@@ -565,7 +565,7 @@
   "pl.commands-kits.tag.voteTwice": "a szavazat kétszer jutalmazva",
   "pl.commands-kits.vote.testOk": "A kulcs működik. A(z) {name} szerverhez tartozik ({addr}).",
   "pl.commands-kits.vote.otherServer": "Ez nem ennek a szervernek a címe: az ott szavazó játékosok itt kapják meg a jutalmat.",
-  "pl.commands-kits.vote.err.old": "Ez a manager túl régi a szavazási jutalmakhoz. Legalább manager 7.0.0 kell hozzájuk.",
+  "pl.commands-kits.vote.err.old": "Ez a manager túl régi a szavazási jutalmakhoz. Legalább manager 7.0.3 kell hozzájuk.",
   "pl.commands-kits.vote.err.noKey": "Még nincs elmentett kulcs.",
   "pl.commands-kits.vote.err.key": "A scumsa.com elutasította ezt a kulcsot. Másold ki újra a szervered oldaláról.",
   "pl.commands-kits.vote.err.rate": "Túl sok kérés. Próbáld újra egy perc múlva.",

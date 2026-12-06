@@ -101,7 +101,7 @@ refusal** with its time and zone, what is live now and what comes next.
 
 - The **SSA Bridge** plugin. **2.22.2+** to reload loot without a restart, and **2.27.0+** for the
   route that places an ordinary guard directly.
-- Manager **7.0.2+**.
+- Manager **7.0.3+**.
 - The **Bridge** box at the top of the tab lists every bridge switch your own settings use, shows
   its live state and turns on the ones it is allowed to. The rest you switch on yourself: **Custom
   zones** for the rectangle, **Live player data** for knowing who is near, **Remove from the world**
