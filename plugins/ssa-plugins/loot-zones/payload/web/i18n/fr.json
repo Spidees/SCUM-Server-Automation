@@ -999,7 +999,7 @@
   "pl.loot-zones.first.title": "Nouveau ici ? Trois écrans pour commencer.",
   "pl.loot-zones.first.on": " Dans ",
   "pl.loot-zones.first.zones": " créez des zones à partir de vos lots de butin. Dans ",
-  "pl.loot-zones.first.settings": " activez Loot Zones et choisissez comment les zones changent. ",
+  "pl.loot-zones.first.settings": " choisissez comment les zones changent. ",
   "pl.loot-zones.first.activity": " montre ensuite chaque basculement, chaque garde et chaque refus.",
   "pl.loot-zones.act.noJournal": "Le plugin n'a pas renvoyé son activité. Mettez le plugin à jour ou consultez le journal du manager.",
   "pl.loot-zones.j.by.schedule": "par l'horaire",

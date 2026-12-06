@@ -999,7 +999,7 @@
   "pl.loot-zones.first.title": "Ny här? Börja med tre skärmar.",
   "pl.loot-zones.first.on": " På ",
   "pl.loot-zones.first.zones": " skapar du zoner av dina loot-set. På ",
-  "pl.loot-zones.first.settings": " slår du på Loot Zones och väljer hur zonerna byts. ",
+  "pl.loot-zones.first.settings": " väljer du hur zonerna byts. ",
   "pl.loot-zones.first.activity": " visar sedan varje växling, vakt och avvisning.",
   "pl.loot-zones.act.noJournal": "Pluginet svarade inte med sin aktivitet. Uppdatera pluginet eller titta i managerns logg.",
   "pl.loot-zones.j.by.schedule": "enligt schemat",

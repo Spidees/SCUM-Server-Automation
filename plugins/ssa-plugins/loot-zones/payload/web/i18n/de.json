@@ -999,7 +999,7 @@
   "pl.loot-zones.first.title": "Neu hier? Drei Seiten für den Anfang.",
   "pl.loot-zones.first.on": " Unter ",
   "pl.loot-zones.first.zones": " legst du Zonen aus deinen Loot-Sets an. Unter ",
-  "pl.loot-zones.first.settings": " schaltest du Loot Zones ein und wählst, wie Zonen wechseln. ",
+  "pl.loot-zones.first.settings": " wählst du, wie Zonen wechseln. ",
   "pl.loot-zones.first.activity": " zeigt dann jeden Wechsel, jede Wache und jede Ablehnung.",
   "pl.loot-zones.act.noJournal": "Das Plugin hat seine Aktivität nicht geliefert. Aktualisiere das Plugin oder sieh im Manager-Log nach.",
   "pl.loot-zones.j.by.schedule": "vom Zeitplan",

@@ -999,7 +999,7 @@
   "pl.loot-zones.first.title": "처음이신가요? 먼저 볼 화면은 세 개입니다.",
   "pl.loot-zones.first.on": " 먼저 ",
   "pl.loot-zones.first.zones": " 화면에서 전리품 세트로 존을 만드세요. ",
-  "pl.loot-zones.first.settings": " 화면에서 Loot Zones를 켜고 존이 바뀌는 방식을 고르세요. 그러면 ",
+  "pl.loot-zones.first.settings": " 화면에서 존이 바뀌는 방식을 고르세요. 그러면 ",
   "pl.loot-zones.first.activity": " 화면에 모든 전환, 경비병, 거부가 표시됩니다.",
   "pl.loot-zones.act.noJournal": "플러그인이 활동 기록을 보내지 않았습니다. 플러그인을 업데이트하거나 매니저 로그를 확인하세요.",
   "pl.loot-zones.j.by.schedule": "일정에 따라",

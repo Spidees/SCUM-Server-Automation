@@ -4800,7 +4800,7 @@
       h('b', {}, T('pl.loot-zones.first.title', 'New here? Three screens to start with.')),
       T('pl.loot-zones.first.on', ' On '), h('b', {}, L.zones),
       T('pl.loot-zones.first.zones', ' you create zones from your loot sets. On '), h('b', {}, L.settings),
-      T('pl.loot-zones.first.settings', ' you switch Loot Zones on and pick how zones change. '),
+      T('pl.loot-zones.first.settings', ' you pick how zones change. '),
       h('b', {}, L.activity),
       T('pl.loot-zones.first.activity', ' then shows every switch, guard and refusal.'),
     ]);

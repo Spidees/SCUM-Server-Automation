@@ -1031,7 +1031,7 @@
   "pl.loot-zones.first.title": "Впервые здесь? Начните с трёх экранов.",
   "pl.loot-zones.first.on": " На экране ",
   "pl.loot-zones.first.zones": " создайте зоны из своих наборов лута. На экране ",
-  "pl.loot-zones.first.settings": " включите Loot Zones и выберите, как меняются зоны. Экран ",
+  "pl.loot-zones.first.settings": " выберите, как меняются зоны. Экран ",
   "pl.loot-zones.first.activity": " затем покажет каждое переключение, охранника и отказ.",
   "pl.loot-zones.act.noJournal": "Плагин не прислал свою активность. Обновите плагин или проверьте лог менеджера.",
   "pl.loot-zones.j.by.schedule": "по расписанию",

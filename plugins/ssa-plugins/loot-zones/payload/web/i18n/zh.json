@@ -999,7 +999,7 @@
   "pl.loot-zones.first.title": "第一次使用？先看这三个页面。",
   "pl.loot-zones.first.on": " 在 ",
   "pl.loot-zones.first.zones": " 页面，用你的战利品组创建区域。在 ",
-  "pl.loot-zones.first.settings": " 页面，开启 Loot Zones 并选择区域如何变化。之后 ",
+  "pl.loot-zones.first.settings": " 页面，选择区域如何变化。之后 ",
   "pl.loot-zones.first.activity": " 页面会显示每次切换、守卫和拒绝。",
   "pl.loot-zones.act.noJournal": "插件没有返回活动记录。请更新插件，或查看管理器日志。",
   "pl.loot-zones.j.by.schedule": "按时间表",

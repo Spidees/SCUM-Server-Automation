@@ -999,7 +999,7 @@
   "pl.loot-zones.first.title": "第一次使用？先看這三個頁面。",
   "pl.loot-zones.first.on": " 在 ",
   "pl.loot-zones.first.zones": " 頁面，用你的戰利品組建立區塊。在 ",
-  "pl.loot-zones.first.settings": " 頁面，開啟 Loot Zones 並選擇區塊如何變化。之後 ",
+  "pl.loot-zones.first.settings": " 頁面，選擇區塊如何變化。之後 ",
   "pl.loot-zones.first.activity": " 頁面會顯示每次切換、守衛和拒絕。",
   "pl.loot-zones.act.noJournal": "外掛沒有回傳活動紀錄。請更新外掛，或查看管理器日誌。",
   "pl.loot-zones.j.by.schedule": "依時間表",

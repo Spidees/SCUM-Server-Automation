@@ -999,7 +999,7 @@
   "pl.loot-zones.first.title": "¿Eres nuevo? Tres pantallas para empezar.",
   "pl.loot-zones.first.on": " En ",
   "pl.loot-zones.first.zones": " crea zonas a partir de tus conjuntos de botín. En ",
-  "pl.loot-zones.first.settings": " enciende Loot Zones y elige cómo cambian las zonas. ",
+  "pl.loot-zones.first.settings": " elige cómo cambian las zonas. ",
   "pl.loot-zones.first.activity": " muestra después cada cambio, cada guardia y cada rechazo.",
   "pl.loot-zones.act.noJournal": "El plugin no devolvió su actividad. Actualiza el plugin o revisa el registro del manager.",
   "pl.loot-zones.j.by.schedule": "por el horario",
