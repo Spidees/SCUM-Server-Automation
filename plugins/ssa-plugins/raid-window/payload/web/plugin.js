@@ -27,6 +27,11 @@
   function bridgeWhere() {
     return T('nav.plugins', 'Plugins') + ' → ' + T('plugins.viewInGame', 'SSA Bridge');
   }
+  /** A bridge module card's name in the panel's own words: the key its card renders from, with the
+   *  backend's English name as the fallback for an older manager. */
+  function modName(id, fb) {
+    return id ? T('modname.' + id + '.' + id, fb || id) : (fb || '');
+  }
   var DEF = {
     enabled: true, pollSeconds: 20, pushSeconds: 3600, reapplySeconds: 600, holdSeconds: 3600,
     minHits: 3, destroyedOpens: true, acceptDeclared: false, useOwnerAlerts: true, resetCooldownFirst: false,
@@ -41,6 +46,8 @@
   // An address for each screen (`#plugins/p/raid-window/activity`) on a manager that has one. An
   // older manager draws the same screens with no address; nothing else depends on it.
   var route = (SSA.route && typeof SSA.route.client === 'function') ? SSA.route.client() : null;
+  // The manager's own bridge-switch calls, held for the click; an older manager is reached by hand.
+  var needs = (SSA.bridgeNeeds && typeof SSA.bridgeNeeds.client === 'function') ? SSA.bridgeNeeds.client() : null;
 
   /* THE FOUR SCREEN NAMES, IN ONE PLACE. The nav buttons, the first-run note and every sentence that
    * sends an owner to a screen read the SAME key, so the route in a sentence cannot drift from the
@@ -107,11 +114,11 @@
     var mins = Math.round(n / 60);
     if (mins < 60) return T('pl.raid-window.dur.minutes', '{n} min', { n: mins });
     var hh = Math.floor(mins / 60), mm = mins % 60;
-    if (hh < 48) {
+    if (hh < 48 || (hh === 48 && !mm)) {
       return mm ? T('pl.raid-window.dur.hoursMinutes', '{h} h {m} min', { h: hh, m: mm })
         : T('pl.raid-window.dur.hours', '{h} h', { h: hh });
     }
-    return T('pl.raid-window.dur.hours', '{h} h', { h: Math.round(n / 3600) });
+    return T('pl.raid-window.dur.days', '{n} d', { n: Math.round(n / 86400) });
   }
   function ago(ms) { return ms ? T('pl.raid-window.ago', '{t} ago', { t: dur((serverNow() - ms) / 1000) }) : ''; }
   function inTime(ms) { return T('pl.raid-window.inTime', 'in {t}', { t: dur((ms - serverNow()) / 1000) }); }
@@ -220,7 +227,7 @@
   /** A source that could not answer: `{ code, module, text }`. */
   function whyText(n) {
     if (!n) return '';
-    var mod = n.module || '';
+    var mod = modName(n.moduleId, n.module);
     if (n.code === 'module_off') return T('pl.raid-window.why.moduleOffOn', 'The bridge\'s {module} module is switched off. The Bridge box on {screen} turns it on.',
       { module: mod, screen: navLabels().settings });
     if (n.code === 'no_module') return T('pl.raid-window.why.noModule', 'This server runs an older SSA Bridge with no {module} module. Update the SSA Bridge.', { module: mod });
@@ -261,14 +268,14 @@
       case 'range':
         return sentence(v.text || '') + ' ' + T('pl.raid-window.why.rangeOn',
           'Raise "{setting}"{limit} on the {module} card in {where}, or set a shorter fixed length on {screen}.',
-          { setting: p.setting || '', limit: p.limit != null ? ' (' + p.limit + ')' : '', module: p.module || '', where: bridgeWhere(),
+          { setting: p.setting || '', limit: p.limit != null ? ' (' + p.limit + ')' : '', module: modName(p.moduleId, p.module), where: bridgeWhere(),
             screen: navLabels().protect });
       case 'bridge':
         return v.text ? sentence(v.text) : T('pl.raid-window.why.noReason', 'The bridge did not say why.');
       case 'bridge_too_old':
         return T('pl.raid-window.why.bridgeTooOld', 'This SSA Bridge cannot postpone offline protection yet. Update the SSA Bridge.');
       case 'note':
-        return whyText({ code: p.note, module: p.module, text: v.text });
+        return whyText({ code: p.note, module: p.module, moduleId: p.moduleId, text: v.text });
       case 'quiet':
         return T('pl.raid-window.why.quiet', 'No damage for {n} minutes, so the raid is over. Protection starts when the last push set it.', { n: p.minutes });
       case 'admin':
@@ -640,7 +647,9 @@
       var whole = !body;
       if (saveBtn && whole) saveBtn.disabled = true;
       if (saveMsg && whole) saveMsg.textContent = T('pl.raid-window.save.saving', 'Saving…');
-      return api('/config', { method: 'POST', body: body || cfg }).then(function (r) {
+      var sent = body || Object.assign({}, cfg); // never `enabled` whole: the panel's switch above the tab owns it
+      if (whole) delete sent.enabled;
+      return api('/config', { method: 'POST', body: sent }).then(function (r) {
         if (saveBtn) saveBtn.disabled = false;
         if (r && r.ok) {
           saved = Object.assign({}, DEF, r.config || saved);
@@ -692,9 +701,9 @@
       if (!status) return out;
       var L = navLabels();
       if (status.enabled === false) {
-        out.push(note('flat', T('pl.raid-window.note.offOn',
-          'The plugin is switched off, so nothing is pushed. Turn on "{setting}" on {screen}.',
-          { setting: labelOf('enabled'), screen: L.settings })));
+        out.push(note('flat', T('pl.raid-window.note.offTop',
+          'The plugin is switched off, so nothing is pushed. Turn on "{setting}" at the top of this page.',
+          { setting: labelOf('enabled') })));
         return out;
       }
       var saveUnreadable = status.save === 'unreadable';
@@ -1167,7 +1176,7 @@
       var lines = items.map(function (x) {
         var warn = x.key === 'postpone' ? T('pl.raid-window.bridge.warn.postpone', ' (it only ever moves the start of offline protection later)')
           : (x.noUndo ? T('pl.raid-window.bridge.warn.noUndo', ' (a changed protection window cannot be undone)') : '');
-        return T('pl.raid-window.bridge.line', '• {module}: {label}{warn}', { module: x.moduleName, label: x.label, warn: warn });
+        return T('pl.raid-window.bridge.line', '• {module}: {label}{warn}', { module: modName(x.module, x.moduleName), label: x.label, warn: warn });
       });
       return Promise.resolve(SSA.confirm(
         T('pl.raid-window.bridge.confirm',
@@ -1176,10 +1185,12 @@
         { okLabel: T('pl.raid-window.bridge.confirmOk', 'Turn on') }))
         .then(function (yes) {
           if (!yes) return null;
+          var only = items.map(function (x) { return x.module + '.' + x.key; });
+          if (needs) return needs.apply({ confirm: true, only: only });
           return fetch('/api/plugins/' + PLUGIN + '/bridge-needs/apply', {
             method: 'POST', credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ confirm: true, only: items.map(function (x) { return x.module + '.' + x.key; }) }),
+            body: JSON.stringify({ confirm: true, only: only }),
           }).then(function (r) { return r.json().catch(function () { return { ok: false, error: 'http_' + r.status }; }); })
             .catch(function () { return { ok: false, error: T('pl.raid-window.bridge.unreachable', 'the manager could not be reached') }; });
         })
@@ -1220,19 +1231,20 @@
 
       if (unknown.length && !bridge.known) {
         kids.push(note('wait', T('pl.raid-window.bridge.cannotRead',
-          'Cannot read bridge settings. In {where}, turn on Raid detection and Raid protection control.', { where: bridgeWhere() })));
+          'Cannot read bridge settings. In {where}, turn on {raid} and {protect}.',
+          { where: bridgeWhere(), raid: modName('raid', 'Raid detection'), protect: modName('protect', 'Raid protection control') })));
       } else if (!off.length && !gone.length && !byHand.length) {
         kids.push(note('good', T('pl.raid-window.bridge.allOn', 'Everything this plugin needs is switched on in the bridge.')));
       }
       off.filter(function (x) { return canOn.indexOf(x) >= 0; }).forEach(function (x) {
         kids.push(h('div', { class: 'rw-need' }, [icon('alert'),
           h('span', {}, [h('b', {}, forWhatText(x) + ': '),
-            T('pl.raid-window.bridge.isOff', '{module}, "{label}" is off', { module: x.moduleName, label: x.label })])]));
+            T('pl.raid-window.bridge.isOff', '{module}, "{label}" is off', { module: modName(x.module, x.moduleName), label: x.label })])]));
       });
       byHand.forEach(function (x) {
         kids.push(h('div', { class: 'rw-need' }, [icon('alert'),
           h('span', {}, [h('b', {}, forWhatText(x) + ': '),
-            T('pl.raid-window.bridge.byHand', 'turn on "{label}" on the {module} card in {where}', { label: x.label, module: x.moduleName, where: bridgeWhere() })
+            T('pl.raid-window.bridge.byHand', 'turn on "{label}" on the {module} card in {where}', { label: x.label, module: modName(x.module, x.moduleName), where: bridgeWhere() })
             + (x.state === 'unknown' ? T('pl.raid-window.bridge.byHand.unknown', ' (the server is not running, so it cannot be checked from here)') : '')])]));
       });
       gone.forEach(function (x) {
@@ -1287,8 +1299,6 @@
 
     function renderSettings() {
       body.appendChild(card('sliders', T('pl.raid-window.card.settings', 'Settings'), [
-        row(labelOf('enabled'), toggle('enabled'),
-          T('pl.raid-window.set.enabled.hint', 'Off stops all pushing. A push already made is left as it is.')),
         row(labelOf('pollSeconds'), num('pollSeconds', 1, T('pl.raid-window.unit.seconds', 'seconds'), 5, 300),
           T('pl.raid-window.set.poll.hint', 'How often the plugin checks the bridge for new raid damage.')),
       ], 'settings'));

@@ -117,11 +117,12 @@
 /* A kit that would give a player nothing. Dashed rather than filled: it is unfinished work, not a
    fault, and a red badge on a kit somebody is halfway through building is an alarm about nothing.
    Both halves of the pair are in this one rule so the cascade cannot leave unreadable text. */
-.ck-badge.empty{background:transparent;color:#e6b96a;border:1px dashed rgba(230,185,106,.55)}
+.ck-badge.is-empty{background:transparent;color:#e6b96a;border:1px dashed rgba(230,185,106,.55)}
 .ck-card-b{padding:14px;display:flex;flex-direction:column;gap:14px;background:var(--bg,#0b0c0e)}
 
 /* fields */
-.ck-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;align-items:start}
+/* 230px: a field's dropdown shows its choice on one line ("Pri dolasku (dobrodošlica)"); a phone gets one column. */
+.ck-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;align-items:start}
 .ck-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ck-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ck-f{display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -286,7 +287,7 @@
   --hov-fg: var(--text, #e8edf2);
 }
 .tw-day.on:hover { background: var(--hov-bg); color: var(--hov-fg); }
-.tw-times { display: flex; align-items: center; gap: 5px; font-size: .78rem; color: var(--muted, #9aa3ad); }
+.tw-times { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: .78rem; color: var(--muted, #9aa3ad); }
 .tw-t { width: auto; max-width: 100%; min-width: 0; font-size: .8rem; padding: 4px 6px; }
 .tw-del {
   margin-left: auto; font-size: .9rem; line-height: 1; padding: 4px 8px; border-radius: 6px;
@@ -330,8 +331,13 @@
    declaration and takes its 44×44 hit area from transparent slop instead, so the
    switch stays the size it is drawn and the finger gets the room. */
 @media (max-width: 760px) {
+  /* The row head wraps: switches, badges and the remove button on the first line, the name on a
+     line of its own, so the name keeps a usable width and the remove button stays inside the card. */
+  .ck-card-h { flex-wrap: wrap; row-gap: 8px; }
+  .ck-card-h > .ck-card-title { order: 9; flex: 1 1 100%; }
+  .ck-card-title > .ck-cmdfield { flex: 1 1 auto; }
   .ck-card-title { flex-wrap: wrap; row-gap: 6px; }
-  .ck-name { flex: 1 1 7rem; min-width: 7rem; max-width: 100%; }
+  .ck-name { flex: 1 1 140px; min-width: 140px; max-width: 100%; }
   .ck-chev, .ck-tokbtn { min-width: 44px; }
   /* The 3px the reach goes out each side is audited rather than assumed: the manager's own render
      check drives this tab at 310px and asks whether any control's transparent hit area covers a
@@ -415,6 +421,8 @@
   /* The odds wrap under the name instead of squeezing it: the name is what somebody is looking
      for and the percentage is what they are checking, and a phone has room for one line each. */
   .ck-varodds { flex: 1 1 100%; white-space: normal; }
+  /* An item's amount, Pick and Remove wrap inside the group instead of pushing Remove past it. */
+  .ck-item-ctl { flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
   .ck-varhead { row-gap: 6px; }
   .ck-link { min-width: 44px; }
 }
@@ -433,6 +441,12 @@
    falling into a staircase of boxes, one per line, each at its own width. */
 @media (max-width: 480px) {
   .ck-nav > * { flex: 1 1 auto; }
+  /* Four boxes inside each other left an add button 160px on a 320px phone, too narrow for two words.
+     The outer boxes keep a slimmer frame and a sub-group keeps only its heading. */
+  .ck-sect.card { padding-left: .6rem; padding-right: .6rem; }
+  .ck-card-b { padding: 10px; }
+  .ck-sub { padding: 0; border: 0; background: none; }
+  .ck-var-b { padding: 8px; }
 }
 
 /* The token tip is a sentence and opens with a capital in every language. */
@@ -444,3 +458,46 @@
   border: 1px solid var(--line, #333); color: var(--muted, #8b9099);
 }
 .ck-kind.gone { font-style: italic; }
+
+/* The Discord panels: the editor beside a preview drawn in Discord's own dark colours, whatever the
+   panel's theme, because that is where the message is read. The preview goes under the editor on a
+   narrow screen. */
+.ck-late{display:contents}
+.ck-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.ck-vcard>.ck-warn,.ck-vcard>.ck-hint,.ck-vcard>.ck-card-sub+.ck-card-sub{margin:6px 0}
+.ck-vcard>.ck-grid{margin:12px 0 6px}
+/* The vote key: the field and its buttons on one row, the buttons under the field on a phone. */
+.ck-vkey{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 10px;margin:12px 0 6px}
+.ck-vkey-f{flex:1 1 18rem;min-width:0;margin:0}
+.ck-vkey-f .ck-in{width:100%}
+.ck-vkey-acts{display:flex;flex-wrap:wrap;gap:8px}
+.ck-vkey[hidden],.ck-vtype[hidden]{display:none}
+.ck-vtype{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.ck-vtype-link{font-family:var(--mono,ui-monospace,monospace);font-size:.86rem;color:var(--text,#e8edf2);background:var(--panel-2,#1c1f25);border:1px solid var(--line,#24272e);border-radius:6px;padding:2px 8px;overflow-wrap:anywhere}
+.ck-vtype-copy{display:inline-flex;align-items:center;gap:6px}
+.ck-vtype-src{color:var(--muted,#8b9099);font-size:.86em}
+@media (max-width:480px){.ck-vkey-acts{flex:1 1 100%}.ck-vkey-acts>button{flex:1 1 auto}}
+.ck-dpanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:18px;align-items:start}
+.ck-dpanel-edit{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ck-dpanel-edit>.ck-f{margin:0}
+.ck-dpanel-prev{position:sticky;top:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ck-color-row{display:flex;align-items:center;gap:8px}
+.ck-color{width:44px;height:34px;padding:2px;border:1px solid var(--line-2,#343943);border-radius:6px;background:var(--panel,#15171b);cursor:pointer}
+.ck-dc{background:#313338;border-radius:8px;padding:14px;color:#dbdee1;font-size:.86rem;line-height:1.4}
+.ck-dc-msg{display:flex;flex-direction:column;gap:8px;max-width:520px}
+.ck-dc-embed{background:#2b2d31;border-left:4px solid #ff6a1a;border-radius:4px;padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px}
+.ck-dc-body{display:flex;gap:14px;align-items:flex-start}
+.ck-dc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.ck-dc-title{color:#f2f3f5;font-weight:600;font-size:.95rem;overflow-wrap:anywhere}
+.ck-dc-desc{white-space:pre-wrap;overflow-wrap:anywhere}
+.ck-dc-fn{color:#f2f3f5;font-weight:600;font-size:.8rem}
+.ck-dc-img{max-width:100%;border-radius:4px;margin-top:4px}
+.ck-dc-thumb{width:72px;height:72px;object-fit:cover;border-radius:4px;flex:none}
+.ck-dc-foot{display:flex;align-items:center;gap:8px;color:#949ba4;font-size:.75rem}
+.ck-dc-foot img{width:18px;height:18px;border-radius:50%}
+.ck-dc-row{display:flex;flex-wrap:wrap;gap:8px}
+.ck-dc-btn{display:inline-flex;align-items:center;gap:6px;color:#fff;font-weight:500;font-size:.84rem;padding:6px 16px;border-radius:4px;background:#248046;min-height:32px}
+.ck-dc-btn.link{background:#4e5058}
+.ck-dc-ext{font-size:.75rem;opacity:.85}
+@media (max-width:1100px){ .ck-dpanel{grid-template-columns:minmax(0,1fr)} .ck-dpanel-prev{position:static} }
+@media (max-width:480px){ .ck-dc{padding:10px} .ck-dc-embed{padding:8px 10px 10px} .ck-dc-thumb{width:56px;height:56px} }

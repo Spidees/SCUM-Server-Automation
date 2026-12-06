@@ -284,7 +284,8 @@ module.exports = {
       try { return (host.discord && typeof host.discord.client === 'function') ? host.discord.client() : null; } catch (e) { return null; }
     };
     const botUp = () => {
-      const c = botClient();
+      if (host.discord && typeof host.discord.ready === 'function') { try { return !!host.discord.ready(); } catch (e) { return false; } }
+      const c = botClient();   // a manager without host.discord.ready()
       if (!c) return false;
       try { return typeof c.isReady === 'function' ? !!c.isReady() : true; } catch (e) { return true; }
     };
@@ -344,7 +345,20 @@ module.exports = {
       },
     });
 
+    // A manager with host.discord.guild hands the channels and roles over as plain data; an older one
+    // gets the client, below. Both answer [{ id, name }] sorted by name.
+    async function guildList(key, opts) {
+      const gl = host.discord.guild;
+      if (!gl || typeof gl[key] !== 'function') return null;
+      try {
+        const r = await gl[key](opts);
+        return (r && r.ok ? r[key] : []).map((x) => ({ id: x.id, name: x.name })).sort((a, b) => a.name.localeCompare(b.name));
+      } catch (e) { return []; }
+    }
+
     host.routes.get('/channels', async (req, res) => {
+      const viaHost = await guildList('channels', { types: [0] });
+      if (viaHost) return res.json(viaHost);
       const c = host.discord.client();
       if (!c) return res.json([]);
       try {
@@ -361,6 +375,8 @@ module.exports = {
     // to go and copy out of Discord's developer mode. `@everyone` is filtered out: it is every member
     // and therefore the same as no restriction, and offering it would read as a restriction.
     host.routes.get('/roles', async (req, res) => {
+      const viaHost = await guildList('roles');
+      if (viaHost) return res.json(viaHost);
       const c = host.discord.client();
       if (!c) return res.json([]);
       try {
@@ -797,7 +813,16 @@ module.exports = {
     host.routes.post('/history/clear', (req, res) => { host.store.set('history', []); res.json({ ok: true }); });
 
     // The guild's own emoji, in the <:name:id> form Discord needs inside message text.
+    // A newer manager lists them itself; the raw client stays the path on an older one.
+    const hostEmojis = host.discord && host.discord.guild && typeof host.discord.guild.emojis === 'function' ? host.discord.guild.emojis : null;
     host.routes.get('/emojis', async (req, res) => {
+      if (hostEmojis) {
+        try {
+          const r = await hostEmojis();
+          return res.json((r && r.ok ? r.emojis : []).map((e) => ({ name: e.name, id: e.id, animated: e.animated, text: e.text,
+            url: `https://cdn.discordapp.com/emojis/${e.id}.${e.animated ? 'gif' : 'png'}?size=64` })));
+        } catch (e) { return res.json([]); }
+      }
       const c = host.discord.client();
       if (!c) return res.json([]);
       try {
@@ -874,13 +899,21 @@ module.exports = {
     host.routes.post('/activity/clear', (req, res) => { activity = []; activityDirty = true; flushActivity(); res.json({ ok: true }); });
 
     // ── the header every screen draws: is the bot there, is the game running, what is going on ──
+    // A newer manager names the bot itself; an older one is read off the raw client.
+    const hostBot = host.discord && typeof host.discord.bot === 'function' ? host.discord.bot : null;
     host.routes.get('/status', async (req, res) => {
       const s = settings();
       const c = botClient();
-      const bot = { connected: !!c, ready: botUp(), tag: '', guild: null, channels: null };
+      const up = botUp();
+      const bot = { connected: typeof host.discord.ready === 'function' ? up : !!c, ready: up, tag: '', guild: null, channels: null };
+      let gl = null;
+      try { if (host.discord.guild && typeof host.discord.guild.channels === 'function') gl = await host.discord.guild.channels({ types: [0] }); } catch (e) { gl = null; }
+      if (gl && gl.ok && gl.guild) { bot.guild = { id: String(gl.guild.id), name: String(gl.guild.name || '') }; bot.channels = (gl.channels || []).length; }
       try {
-        if (c && c.user) bot.tag = String(c.user.tag || c.user.username || '');
-        const g = c && c.guilds && c.guilds.cache && typeof c.guilds.cache.first === 'function' ? c.guilds.cache.first() : null;
+        const me = hostBot ? hostBot() : null;
+        if (me && me.ok && me.bot) bot.tag = String(me.bot.name || '');
+        else if (!hostBot && c && c.user) bot.tag = String(c.user.tag || c.user.username || '');
+        const g = !bot.guild && c && c.guilds && c.guilds.cache && typeof c.guilds.cache.first === 'function' ? c.guilds.cache.first() : null;
         if (g) {
           bot.guild = { id: String(g.id), name: String(g.name || '') };
           try { if (g.channels && g.channels.cache) bot.channels = g.channels.cache.filter((ch) => ch && ch.type === 0).size; } catch (e) { bot.channels = null; }

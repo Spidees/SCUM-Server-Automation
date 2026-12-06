@@ -27,7 +27,7 @@
     orphanCleanup: false, orphanTypes: 'watched', orphanGraceMinutes: 60, orphanOfflineOnly: true,
     orphanAlert: true, orphanAnnounce: false,
     orphanMessage: 'Mines left outside every flag area have been removed.', orphanMessageI18n: {},
-    removeTryMinutes: 120, keepMineIds: [],
+    removeTryMinutes: 120, removeBatch: 5, keepMineIds: [],
   };
 
   // ── the five screens, in one place ──────────────────────────────────────────────────────────
@@ -133,6 +133,8 @@
 
   // ── the house controls ──────────────────────────────────────────────────────
   function sw(label, get, set, hint) {
+    // The manager's own switch in its own form row when the shared page is there.
+    if (SSA.ui) return SSA.ui.row({ label: label, hint: hint, control: SSA.ui.switch({ checked: get() === true, title: label, onChange: function (v) { set(v); } }) });
     var b = h('input', { type: 'checkbox', role: 'switch', onchange: function () { set(b.checked); } });
     b.checked = get() === true;
     return h('label', { class: 'mpr-sw' }, [b, h('span', { class: 'mpr-sw-t' }, label), hint ? h('small', { class: 'mpr-hint' }, hint) : null]);
@@ -188,23 +190,56 @@
     var L = navLabels();
 
     root.innerHTML = '';
-    var wrap = h('div', { class: 'mpr-wrap' });
-    root.appendChild(wrap);
-    wrap.appendChild(h('p', { class: 'mpr-lead' }, T('pl.mine-protection.lead', 'Punishes mines armed outside their flag, and clears the mines no flag protects any more.')));
-    var firstRun = h('div', { class: 'mpr-firstrun' });
-    var nav = h('div', { class: 'mpr-nav', role: 'tablist' });
-    var saveMsg = h('span', { class: 'mpr-savemsg' });
-    var saveBtn = h('button', { type: 'button', onclick: save }, T('pl.mine-protection.btn.saveShort', 'Save'));
-    var statBar = h('div', { class: 'mpr-stat' });
-    var liveBar = h('div', { class: 'mpr-live' });
-    var body = h('div', { class: 'mpr-body' }, [h('p', { class: 'mpr-loading' }, T('pl.mine-protection.loading', 'Loading…'))]);
-    wrap.appendChild(firstRun);
-    wrap.appendChild(h('div', { class: 'mpr-top' }, [nav, h('div', { class: 'mpr-top-r' }, [saveMsg, saveBtn])]));
-    wrap.appendChild(statBar);
-    wrap.appendChild(liveBar);
-    wrap.appendChild(body);
+    var lead = T('pl.mine-protection.lead', 'Punishes mines armed outside their flag, and clears the mines no flag protects any more.');
+    // The manager's shared page (header switch, tabs, status strip, notices, one save bar) when it
+    // has one; an older manager keeps the plugin's own frame below.
+    var pg = null, firstRun, nav, saveMsg, saveBtn, statBar, liveBar, body;
+    if (SSA.page && SSA.ui) {
+      pg = SSA.page(root, {
+        intro: lead,
+        enabled: {
+          label: T('pl.mine-protection.set.master', 'Mine Protection is on'),
+          get: function () { return !!(S.config && S.config.enabled); },
+          set: function (v) {
+            if (!S.config) return false;
+            // Only the switch: the backend lays a partial body over what is stored, so unsaved edits stay unsaved.
+            return api('/config', { method: 'POST', body: { enabled: v } }).then(function (r) {
+              if (r && r.ok) { S.config.enabled = v; refreshLive(); }
+              return r;
+            });
+          },
+        },
+        tabs: SCREENS.map(function (sc) { return { id: sc[0], label: L[sc[0]], icon: sc[1], readOnly: sc[0] !== 'settings' }; }),
+        active: S.screen,
+        href: route ? function (id) { return route.href(id === 'overview' ? '' : id); } : null,
+        onTab: function (id) { go(id); },
+        save: { run: saveRun, discard: function () { S.dirty = false; pg.dirty(false); load(); } },
+      });
+      body = pg.body;
+      body.appendChild(h('p', { class: 'mpr-loading' }, T('pl.mine-protection.loading', 'Loading…')));
+    } else {
+      var wrap = h('div', { class: 'mpr-wrap' });
+      root.appendChild(wrap);
+      wrap.appendChild(h('p', { class: 'mpr-lead' }, lead));
+      firstRun = h('div', { class: 'mpr-firstrun' });
+      nav = h('div', { class: 'mpr-nav', role: 'tablist' });
+      saveMsg = h('span', { class: 'mpr-savemsg' });
+      saveBtn = h('button', { type: 'button', onclick: save }, T('pl.mine-protection.btn.saveShort', 'Save'));
+      statBar = h('div', { class: 'mpr-stat' });
+      liveBar = h('div', { class: 'mpr-live' });
+      body = h('div', { class: 'mpr-body' }, [h('p', { class: 'mpr-loading' }, T('pl.mine-protection.loading', 'Loading…'))]);
+      wrap.appendChild(firstRun);
+      wrap.appendChild(h('div', { class: 'mpr-top' }, [nav, h('div', { class: 'mpr-top-r' }, [saveMsg, saveBtn])]));
+      wrap.appendChild(statBar);
+      wrap.appendChild(liveBar);
+      wrap.appendChild(body);
+    }
 
-    function markDirty() { S.dirty = true; saveBtn.classList.add('mpr-unsaved'); saveMsg.textContent = T('pl.mine-protection.save.unsaved', 'Unsaved changes'); }
+    function markDirty() {
+      S.dirty = true;
+      if (pg) { pg.dirty(true); return; }
+      saveBtn.classList.add('mpr-unsaved'); saveMsg.textContent = T('pl.mine-protection.save.unsaved', 'Unsaved changes');
+    }
 
     function go(screen, fromRoute) {
       if (SCREEN_IDS.indexOf(screen) < 0) screen = 'overview';
@@ -215,6 +250,7 @@
     }
     if (route) route.onChange(function (sub) { if (mpActive !== editorToken) return; var s = String(sub || '').split('/')[0] || 'overview'; if (s !== S.screen) go(s, true); });
     function paintNav() {
+      if (pg) { pg.tab(S.screen); pg.refreshEnabled(); return; }
       nav.innerHTML = '';
       SCREENS.forEach(function (sc) {
         var id = sc[0];
@@ -232,6 +268,11 @@
     // ── loading ────────────────────────────────────────────────────────────────
     function loadFailed(err) {
       body.innerHTML = '';
+      if (pg) {
+        pg.notice('load', 'err', why(err), { title: T('pl.mine-protection.err.loadFailed', 'This tab could not load its settings. '),
+          action: { label: T('pl.mine-protection.btn.tryAgain', 'Try again'), run: function () { pg.notice('load', null); load(); } } });
+        return;
+      }
       var retry = h('button', { type: 'button', class: 'secondary', onclick: function () { body.innerHTML = ''; body.appendChild(h('p', { class: 'mpr-loading' }, T('pl.mine-protection.loading', 'Loading…'))); load(); } }, T('pl.mine-protection.btn.tryAgain', 'Try again'));
       body.appendChild(h('div', { class: 'mpr-err' }, [
         h('strong', {}, T('pl.mine-protection.err.loadFailed', 'This tab could not load its settings. ')),
@@ -308,6 +349,19 @@
       var c = st.counts || null;
       var on = S.config.enabled;
       var waiting = ((st.fallen && st.fallen.areas) || []).filter(function (a) { return a.state === 'waiting' || a.state === 'removing'; }).length;
+      if (pg) {
+        // The header switch already says on or off, so the strip does not repeat it.
+        pg.status([
+          { label: st.serverRunning ? T('pl.mine-protection.status.serverOnline', 'Server online') : T('pl.mine-protection.status.serverOffline', 'Server offline'), tone: st.serverRunning ? 'ok' : 'warn' },
+          { label: T('pl.mine-protection.badge.placed', 'Placed'), value: c ? c.placed : '–' },
+          { label: T('pl.mine-protection.badge.watched', 'Watched'), value: (S.config.watchedTypes || []).length },
+          { label: T('pl.mine-protection.badge.outside', 'Outside every flag'), value: c && c.outside != null ? c.outside : '–', tone: c && c.outside ? 'warn' : '' },
+          { label: T('pl.mine-protection.badge.fallen', 'Fallen flags waiting'), value: waiting, tone: waiting ? 'warn' : '' },
+          { label: T('pl.mine-protection.badge.removed24', 'Removed today'), value: st.removed24h != null ? st.removed24h : '–' },
+          { label: T('pl.mine-protection.badge.flaggedPlayers', 'Flagged players'), value: st.warnedPlayers != null ? st.warnedPlayers : '–' },
+        ]);
+        return;
+      }
       var nodes = [
         dotBadge(on ? 'ok' : 'off', on ? T('pl.mine-protection.status.active', 'Active') : T('pl.mine-protection.status.disabled', 'Disabled')),
         dotBadge(st.serverRunning ? 'ok' : 'warn', st.serverRunning ? T('pl.mine-protection.status.serverOnline', 'Server online') : T('pl.mine-protection.status.serverOffline', 'Server offline')),
@@ -324,23 +378,35 @@
       traps: T('pl.mine-protection.live.traps', 'Whether a mine is really still armed is being read from the last save'),
       squads: T('pl.mine-protection.live.squads', 'Who is in a squad is being read from the last save'),
     };
-    function note(cls, title, text) { return h('div', { class: 'mpr-note ' + (cls || '') }, [h('strong', {}, title), document.createTextNode(text)]); }
+    // A note is keyed so the shared notice slot replaces it in place; the old frame draws it as before.
+    var NOTE_KIND = { 'mpr-note-err': 'err', 'mpr-note-off': 'info', '': 'warn' };
+    function note(cls, title, text, key) {
+      if (pg) return { key: key, kind: NOTE_KIND[cls || ''], title: String(title).trim(), text: text };
+      return h('div', { class: 'mpr-note ' + (cls || '') }, [h('strong', {}, title), document.createTextNode(text)]);
+    }
+    var NOTE_KEYS = ['stalled', 'serverOff', 'idle', 'live-traps', 'live-squads', 'destroy', 'wake'];
+    function showNotes(out) {
+      if (!pg) { patch(liveBar, out); return; }
+      var seen = {};
+      out.forEach(function (n) { seen[n.key] = 1; pg.notice(n.key, n.kind, n.text, { title: n.title }); });
+      NOTE_KEYS.forEach(function (k) { if (!seen[k]) pg.notice(k, null); });
+    }
     function renderNotes() {
       var st = S.status || {};
       var c = S.config || DEF;
       var out = [];
       if (S.pollErr) {
         out.push(note('mpr-note-err', T('pl.mine-protection.live.stalledTitle', 'The live figures below have stopped updating. '),
-          T('pl.mine-protection.live.stalledDetail', '{err} Showing the last answer received; settings here are unaffected.', { err: S.pollErr })));
+          T('pl.mine-protection.live.stalledDetail', '{err} Showing the last answer received; settings here are unaffected.', { err: S.pollErr }), 'stalled'));
       }
       // The server being off is not a fault. The lists are a photograph of the running world; every
       // rule on this tab is the owner's and the best moment to write it is before the first start.
       if (S.status && st.serverRunning === false) {
         out.push(note('mpr-note-off', T('pl.mine-protection.live.serverOffTitle', 'The server is not running. '),
-          T('pl.mine-protection.live.serverOffDetail2', 'Set everything up now. The lists, counters and removals wait for it.')));
+          T('pl.mine-protection.live.serverOffDetail2', 'Set everything up now. The lists, counters and removals wait for it.'), 'serverOff'));
       }
       if (st.idle === 'manager_too_old') {
-        out.push(note('mpr-note-err', T('pl.mine-protection.live.idleTitle', 'Nothing is being enforced. '), T('pl.mine-protection.live.idleOld', 'This manager is too old for this plugin. Update the manager.')));
+        out.push(note('mpr-note-err', T('pl.mine-protection.live.idleTitle', 'Nothing is being enforced. '), T('pl.mine-protection.live.idleOld', 'This manager is too old for this plugin. Update the manager.'), 'idle'));
       }
       var lv = st.live || {};
       Object.keys(LIVE_WHAT).forEach(function (k) {
@@ -351,7 +417,7 @@
           : n.code === 'no_module' ? T('pl.mine-protection.live.noModule', 'this server runs an older SSA Bridge without this module.')
             : n.code === 'bridge_off' ? T('pl.mine-protection.live.bridgeOff', 'the SSA Bridge did not answer.')
               : (n.text ? n.text + '.' : null);
-        if (say) out.push(note('', LIVE_WHAT[k] + ': ', say));
+        if (say) out.push(note('', LIVE_WHAT[k] + ': ', say, 'live-' + k));
       });
       // What a removal needs, said only while a removal could be asked for.
       var b = st.bridge || null;
@@ -359,20 +425,25 @@
       if (b && wantsRemoval) {
         if (b.items === false || b.destroy === false) {
           out.push(note('mpr-note-err', T('pl.mine-protection.need.destroyTitle', 'Mines cannot be removed yet. '),
-            T('pl.mine-protection.need.destroy', 'Turn on "{switch}" in {where}.', { switch: b.items === false ? T('pl.mine-protection.sw.items', 'Read live inventories') : T('pl.mine-protection.sw.destroy', 'Destroy an item'), where: bridgeWhere() })));
+            T('pl.mine-protection.need.destroy', 'Turn on "{switch}" in {where}.', { switch: b.items === false ? T('pl.mine-protection.sw.items', 'Read live inventories') : T('pl.mine-protection.sw.destroy', 'Destroy an item'), where: bridgeWhere() }), 'destroy'));
         }
         if (c.fallenFlagWake && b.wake === false) {
           out.push(note('', T('pl.mine-protection.need.wakeTitle', 'Empty areas cannot be loaded. '),
-            T('pl.mine-protection.need.wake', 'Mines there wait for a player. Turn on "{switch}" in {where}.', { switch: T('pl.mine-protection.sw.wake', 'Work far from players'), where: bridgeWhere() })));
+            T('pl.mine-protection.need.wake', 'Mines there wait for a player. Turn on "{switch}" in {where}.', { switch: T('pl.mine-protection.sw.wake', 'Work far from players'), where: bridgeWhere() }), 'wake'));
         }
       }
-      patch(liveBar, out);
+      showNotes(out);
     }
     function renderFirstRun() {
       var c = S.config;
       if (!c) return;
       var st = S.status || {};
       var fresh = !c.fallenFlagCleanup && !c.orphanCleanup && !((st.removals || []).length) && !((st.recent || []).length);
+      if (pg) {
+        pg.notice('first', 'info', fresh ? T('pl.mine-protection.first.short', 'Under Settings, pick the watched mines and switch on clean-ups. Flags shows mines no flag protects any more.') : null,
+          { title: T('pl.mine-protection.first.title', 'New here? Two screens to start with.') });
+        return;
+      }
       if (!fresh) { patch(firstRun, []); return; }
       patch(firstRun, [h('div', { class: 'mpr-note mpr-note-off' }, [
         h('b', {}, T('pl.mine-protection.first.title', 'New here? Two screens to start with.')),
@@ -405,6 +476,17 @@
       var latest = h('div', { class: 'mpr-rows' });
       function paintRuns() {
         var c = S.config;
+        if (pg && SSA.ui) {
+          // One form row per rule: its name and what it does, the state at the right (F11).
+          var r = function (on, t, s) { return SSA.ui.row({ label: t, hint: s, control: onOff(on) }); };
+          patch(runs, [
+            r(c.enabled && c.punishEnabled, T('pl.mine-protection.ov.punish', 'Punishment'), c.action === 'warn' ? T('pl.mine-protection.ov.punishWarn', 'Warns whoever arms a mine outside their flag.')
+              : T('pl.mine-protection.ov.punishTeleport', 'Warns first, then teleports the placer onto their own mine.')),
+            r(c.enabled && c.fallenFlagCleanup, T('pl.mine-protection.ov.fallen', 'Mines of a fallen flag'), T('pl.mine-protection.ov.fallenSay', 'Removed {n} min after the flag falls, unless a new flag stands there.', { n: c.fallenFlagDelayMinutes })),
+            r(c.enabled && c.orphanCleanup, T('pl.mine-protection.ov.orphan', 'Mines outside every flag'), T('pl.mine-protection.ov.orphanSay', 'Removed once they have sat outside every flag for {n} min.', { n: c.orphanGraceMinutes })),
+          ]);
+          return;
+        }
         patch(runs, [
           h('div', { class: 'mpr-row' }, [onOff(c.enabled && c.punishEnabled), h('span', { class: 'mpr-row-t' }, T('pl.mine-protection.ov.punish', 'Punishment')),
             h('span', { class: 'mpr-row-s' }, c.action === 'warn' ? T('pl.mine-protection.ov.punishWarn', 'Warns whoever arms a mine outside their flag.')
@@ -481,7 +563,11 @@
     // Both `armed` and `inArea` are THREE-valued. Null is not false, and showing it as one is how a
     // table came to describe a mine as an offence the plugin was declining to act on.
     function mineStatus(m) {
-      if (!m.watched) return SSA.cell.tag(T('pl.mine-protection.mine.notWatched', 'Not watched'), 'muted');
+      if (!m.watched) {
+        var nw = SSA.cell.tag(T('pl.mine-protection.mine.notWatched', 'Not watched'), 'muted');
+        // On the shared page the Armed column is folded in here, so an unwatched mine still says it is armed.
+        return pg && m.armed === true ? h('span', { class: 'mpr-tags' }, [nw, armedCell(true)]) : nw;
+      }
       return m.armed == null ? SSA.cell.tag(T('pl.mine-protection.mine.armedUnknown', 'Armed state unknown'), 'muted')
         : !m.armed ? SSA.cell.tag(T('pl.mine-protection.mine.notArmed', 'Not armed'), 'muted')
           : m.exempt ? SSA.cell.tag(T('pl.mine-protection.mine.exempt', 'Exempt'), 'muted')
@@ -503,6 +589,7 @@
     }
     function placerCell(r) { return (r.placerName || r.placerSteamId) ? SSA.cell.player(r.placerName, r.placerSteamId) : h('span', { class: 'mpr-dim' }, T('pl.mine-protection.placer.unknown', 'Not recorded')); }
     function workCell(r) {
+      if (r.workParked) return SSA.cell.tag(T('pl.mine-protection.work.parkedOne', 'Waiting until the area loads'), 'muted');
       if (r.work) return SSA.cell.tag(r.work === 'sent' ? T('pl.mine-protection.work.sent', 'Being removed') : T('pl.mine-protection.work.queued', 'Queued for removal'), 'warn');
       if (r.kept) return SSA.cell.tag(T('pl.mine-protection.work.kept', 'Kept'), 'muted');
       if (r.orphanSince) return document.createTextNode(T('pl.mine-protection.work.outsideSince', 'Outside a flag since {when}', { when: ago(r.orphanSince) }));
@@ -549,9 +636,26 @@
           field(T('pl.mine-protection.f.sector', 'Sector'), select(sectorOpts, f.sector, set('sector'))),
           field(T('pl.mine-protection.f.age', 'Last handled'), select([['0', T('pl.mine-protection.f.ageAny', 'Any time')], ['1', T('pl.mine-protection.f.age1', 'Over a day ago')],
             ['7', T('pl.mine-protection.f.age7', 'Over a week ago')], ['30', T('pl.mine-protection.f.age30', 'Over 30 days ago')]], String(f.age || 0), set('age')),
-            T('pl.mine-protection.f.ageHint', 'When the game last saw anybody handle it.')),
+            pg ? null : T('pl.mine-protection.f.ageHint', 'When the game last saw anybody handle it.')),
         ].forEach(function (x) { bar.appendChild(x); });
+        if (pg) {
+          var age = bar.lastChild && bar.lastChild.querySelector('select');
+          if (age) age.title = T('pl.mine-protection.f.ageHint', 'When the game last saw anybody handle it.');
+          paintFilterSum();
+        }
       }
+      // The shared page folds the six filters behind one control whose line names the active ones.
+      var fDet = pg ? h('details', { class: 'mpr-fdet' }) : null, fSum = pg ? h('summary', { class: 'mpr-fsum' }) : null;
+      function paintFilterSum() {
+        if (!fSum) return;
+        var on = [];
+        Array.prototype.forEach.call(bar.querySelectorAll('select'), function (s) {
+          if (s.value && s.value !== '0') on.push(h('span', { class: 'mpr-fchip' }, s.options[s.selectedIndex] ? s.options[s.selectedIndex].text : s.value));
+        });
+        patch(fSum, [icon('sliders'), h('span', {}, T('pl.mine-protection.f.filters', 'Filters')),
+          on.length ? h('span', { class: 'mpr-fn' }, String(on.length)) : null].concat(on).filter(Boolean));
+      }
+      if (fDet) { fDet.appendChild(fSum); fDet.appendChild(bar); }
       function paintCount() {
         var all = (S.mines || []).length;
         var m = matchingNow().rows.length;
@@ -579,7 +683,7 @@
         var ids = pickedIds();
         if (!ids.length) return;
         SSA.confirm(T('pl.mine-protection.confirm.ticked', 'Remove the ticked mines ({n}) from the world? This cannot be undone.', { n: ids.length }),
-          { okLabel: T('pl.mine-protection.confirm.ok', 'Remove them') }).then(function (yes) {
+          { title: T('pl.mine-protection.confirm.removeTitle', 'Remove mines'), okLabel: T('pl.mine-protection.confirm.ok', 'Remove them') }).then(function (yes) {
           if (!yes) return;
           api('/remove', { method: 'POST', body: { ids: ids } }).then(afterQueue).catch(queueFailed);
         });
@@ -588,7 +692,7 @@
         var m = matchingNow();
         if (!m.rows.length) return;
         SSA.confirm(T('pl.mine-protection.confirm.matching', 'Remove every matching mine ({n})? This cannot be undone.', { n: m.rows.length }),
-          { okLabel: T('pl.mine-protection.confirm.ok', 'Remove them') }).then(function (yes) {
+          { title: T('pl.mine-protection.confirm.removeTitle', 'Remove mines'), okLabel: T('pl.mine-protection.confirm.ok', 'Remove them') }).then(function (yes) {
           if (!yes) return;
           api('/remove', { method: 'POST', body: { filter: m.f, expect: m.rows.length } }).then(afterQueue).catch(queueFailed);
         });
@@ -617,7 +721,7 @@
           { key: 'loc', label: T('pl.mine-protection.col.location', 'Location'), render: function (r) { return SSA.cell.location(r.x, r.y, r.z); } },
           { key: 'sector', label: T('pl.mine-protection.f.sector', 'Sector'), sort: true, sortVal: function (r) { return r.sector || ''; }, render: function (r) { return document.createTextNode(r.sector || '–'); } },
           { key: 'flag', label: T('pl.mine-protection.col.flag', 'Flag'), sort: true, sortVal: function (r) { return r.insideFlag === false ? 0 : r.insideFlag == null ? 1 : 2; }, render: function (r) { return flagCell(r.insideFlag); } },
-          { key: 'armed', label: T('pl.mine-protection.f.armed', 'Armed'), render: function (r) { return armedCell(r.armed); } },
+          pg ? null : { key: 'armed', label: T('pl.mine-protection.f.armed', 'Armed'), render: function (r) { return armedCell(r.armed); } },
           { key: 'status', label: T('pl.mine-protection.col.status', 'Status'), sort: true, sortVal: mineStatusRank, render: mineStatus },
           { key: 'touched', label: T('pl.mine-protection.f.age', 'Last handled'), sort: true, sortVal: function (r) { return r.lastTouched || 0; }, tdClass: 'dim', render: function (r) { return document.createTextNode(r.lastTouched ? ago(r.lastTouched) : '–'); } },
           { key: 'work', label: T('pl.mine-protection.col.removal', 'Removal'), render: workCell },
@@ -635,11 +739,11 @@
               },
             }, T('pl.mine-protection.btn.forgive', 'Forgive'))]);
           } },
-        ],
+        ].filter(Boolean),
       });
       paintBar(); paintCount();
       body.appendChild(card(navLabels().mines, T('pl.mine-protection.mines.sub', 'Every mine and trap in the server\'s last save. Filter, tick, and remove what you choose.'),
-        [bar, countLine, tbl.el], 'mpr-mines'));
+        [fDet || bar, countLine, tbl.el], 'mpr-mines'));
       // Typing in the table's search box changes what "matching" is, so the count follows it.
       if (tbl.search) tbl.search.addEventListener('input', paintCount);
       // The filter bar is drawn again only when its CHOICES change (a new placer, a new sector), never
@@ -665,6 +769,9 @@
     };
     function stateCell(r) {
       var m = FF_STATE[r.state] ? FF_STATE[r.state]() : [String(r.state || ''), 'muted'];
+      // Mines nobody is near wait for their area to load; that is not a failure, so it reads as a wait.
+      if (r.parked > 0) return h('span', {}, [SSA.cell.tag(T('pl.mine-protection.work.parked', 'Waiting until the area loads: {n}', { n: r.parked }), 'muted'),
+        h('small', { class: 'mpr-hint' }, ' ' + T('pl.mine-protection.work.parkedHint', 'They go once a player comes near and the game loads them.'))]);
       // The reason a pass could not act is the backend's own sentence, shown under the state.
       return h('span', {}, [SSA.cell.tag(m[0], m[1]), r.note ? h('small', { class: 'mpr-hint' }, ' ' + r.note) : null]);
     }
@@ -698,7 +805,7 @@
             if (r.state === 'waiting' || r.state === 'removing') acts.push(h('button', { type: 'button', class: 'secondary', onclick: function () { post(api('/fallen-keep', { method: 'POST', body: { id: r.id } }), T('pl.mine-protection.toast.kept', 'The mines stay')); } }, T('pl.mine-protection.btn.keep', 'Keep mines')));
             if (r.state !== 'removing' && r.state !== 'cleared') {
               acts.push(h('button', { type: 'button', class: 'mpr-danger', onclick: function () {
-                SSA.confirm(T('pl.mine-protection.confirm.fallenNow', 'Remove the mines in this flag\'s area now? This cannot be undone.'), { okLabel: T('pl.mine-protection.confirm.ok', 'Remove them') })
+                SSA.confirm(T('pl.mine-protection.confirm.fallenNow', 'Remove the mines in this flag\'s area now? This cannot be undone.'), { title: T('pl.mine-protection.confirm.removeTitle', 'Remove mines'), okLabel: T('pl.mine-protection.confirm.ok', 'Remove them') })
                   .then(function (yes) { if (yes) post(api('/fallen-now', { method: 'POST', body: { id: r.id } }), function (res) { return res.now ? T('pl.mine-protection.toast.startedNow', 'Removal starts now.') : queuedText(res); }); });
               } }, T('pl.mine-protection.btn.removeNow', 'Remove now')));
             }
@@ -735,11 +842,11 @@
           { key: 'act', label: '', render: function (g) {
             return h('span', { class: 'mpr-acts' }, [
               h('button', { type: 'button', class: 'secondary', onclick: function () {
-                SSA.confirm(T('pl.mine-protection.confirm.keep', 'Keep the mines here ({n})? The clean-up then never removes them.', { n: g.n }), { okLabel: T('pl.mine-protection.btn.keep', 'Keep mines') })
+                SSA.confirm(T('pl.mine-protection.confirm.keep', 'Keep the mines here ({n})? The clean-up then never removes them.', { n: g.n }), { title: T('pl.mine-protection.btn.keep', 'Keep mines'), okLabel: T('pl.mine-protection.btn.keep', 'Keep mines') })
                   .then(function (yes) { if (yes) post(api('/orphans-keep', { method: 'POST', body: { key: g.key } }), function (res) { return T('pl.mine-protection.toast.keptN', 'Mines kept: {n}.', { n: res.kept || 0 }); }); });
               } }, T('pl.mine-protection.btn.keep', 'Keep mines')),
               h('button', { type: 'button', class: 'mpr-danger', disabled: g.removing >= g.n ? true : null, onclick: function () {
-                SSA.confirm(T('pl.mine-protection.confirm.orphanNow', 'Remove the mines here ({n}) now? This cannot be undone.', { n: g.n }), { okLabel: T('pl.mine-protection.confirm.ok', 'Remove them') })
+                SSA.confirm(T('pl.mine-protection.confirm.orphanNow', 'Remove the mines here ({n}) now? This cannot be undone.', { n: g.n }), { title: T('pl.mine-protection.confirm.removeTitle', 'Remove mines'), okLabel: T('pl.mine-protection.confirm.ok', 'Remove them') })
                   .then(function (yes) { if (yes) post(api('/orphans-now', { method: 'POST', body: { key: g.key } }), queuedText); });
               } }, T('pl.mine-protection.btn.removeNow', 'Remove now')),
             ]);
@@ -770,9 +877,12 @@
       var w = g.waits || {};
       var c = S.config;
       var parts = [];
-      if (g.removing) parts.push(SSA.cell.tag(T('pl.mine-protection.work.queued', 'Queued for removal'), 'warn'));
+      var parked = g.parked || 0;
+      if (parked) parts.push(SSA.cell.tag(T('pl.mine-protection.work.parked', 'Waiting until the area loads: {n}', { n: parked }), 'muted'));
+      if ((g.removing || 0) > parked) parts.push(SSA.cell.tag(T('pl.mine-protection.work.queued', 'Queued for removal'), 'warn'));
       if (!(c.enabled && c.orphanCleanup)) parts.push(SSA.cell.tag(T('pl.mine-protection.or.wouldGo', 'Would be removed'), 'muted'));
       else {
+        if (w.retry && g.retryAt) parts.push(document.createTextNode(T('pl.mine-protection.or.retryIn', 'tried again in {n} min', { n: Math.max(0, Math.ceil((g.retryAt - Date.now()) / 60000)) })));
         if (w.grace && g.dueAt) parts.push(document.createTextNode(T('pl.mine-protection.or.dueIn', 'goes in {n} min', { n: Math.max(0, Math.ceil((g.dueAt - Date.now()) / 60000)) })));
         if (w.online) parts.push(SSA.cell.tag(T('pl.mine-protection.or.online', 'Placer online'), 'muted'));
         if (w.exempt) parts.push(SSA.cell.tag(T('pl.mine-protection.mine.exempt', 'Exempt'), 'muted'));
@@ -783,6 +893,7 @@
 
     // ── Activity ──
     function renderActivity() {
+      var clearAsk = { title: T('pl.mine-protection.btn.clearHistory', 'Clear history'), okLabel: T('pl.mine-protection.btn.clearHistory', 'Clear history') };
       var rmTbl = SSA.table({
         rows: function () { return S.allRemovals || (S.status && S.status.removals) || []; },
         searchPlaceholder: T('pl.mine-protection.act.search', 'Search removed mines…'),
@@ -792,7 +903,7 @@
         toolbar: [
           h('button', { type: 'button', class: 'secondary', onclick: function () { api('/removals').then(function (r) { S.allRemovals = (r && r.removals) || []; rmTbl.refresh(); }).catch(function (err) { toast(why(err), 'error'); }); } }, T('pl.mine-protection.act.showAll', 'Show all')),
           h('button', { type: 'button', class: 'secondary', onclick: function () {
-            SSA.confirm(T('pl.mine-protection.act.clearConfirm', 'Clear the list of removed mines? The mines stay removed.')).then(function (yes) {
+            SSA.confirm(T('pl.mine-protection.act.clearConfirm', 'Clear the list of removed mines? The mines stay removed.'), clearAsk).then(function (yes) {
               if (!yes) return;
               api('/removals-clear', { method: 'POST' }).then(function () { S.allRemovals = []; if (S.status) S.status.removals = []; rmTbl.refresh(); poll(); })
                 .catch(function (err) { toast(T('pl.mine-protection.toast.historyNotCleared', 'The history was NOT cleared — {err}', { err: why(err) }), 'error'); });
@@ -828,8 +939,10 @@
           } },
         ],
       });
-      var reset = h('button', { type: 'button', class: 'secondary', onclick: function () { api('/reset-offenses', { method: 'POST' }).then(function () { toast(T('pl.mine-protection.toast.warningsReset', 'Warnings reset')); poll(); }).catch(function (err) { toast(T('pl.mine-protection.toast.warningsNotReset', 'Warnings were NOT reset — {err}', { err: why(err) }), 'error'); }); } }, T('pl.mine-protection.btn.resetWarnings', 'Reset warnings'));
-      var clear = h('button', { type: 'button', class: 'secondary', onclick: function () { api('/clear-history', { method: 'POST' }).then(function () { if (S.status) S.status.recent = []; recTbl.refresh(); }).catch(function (err) { toast(T('pl.mine-protection.toast.historyNotCleared', 'The history was NOT cleared — {err}', { err: why(err) }), 'error'); }); } }, T('pl.mine-protection.btn.clearHistory', 'Clear history'));
+      var reset = h('button', { type: 'button', class: 'secondary', onclick: function () { SSA.confirm(T('pl.mine-protection.act.resetConfirm', 'Reset every player\'s warning count? Their next offence counts as the first.'), { title: T('pl.mine-protection.btn.resetWarnings', 'Reset warnings'), okLabel: T('pl.mine-protection.btn.resetWarnings', 'Reset warnings') }).then(function (yes) { if (yes) resetNow(); }); } }, T('pl.mine-protection.btn.resetWarnings', 'Reset warnings'));
+      function resetNow() { api('/reset-offenses', { method: 'POST' }).then(function () { toast(T('pl.mine-protection.toast.warningsReset', 'Warnings reset')); poll(); }).catch(function (err) { toast(T('pl.mine-protection.toast.warningsNotReset', 'Warnings were NOT reset — {err}', { err: why(err) }), 'error'); }); }
+      var clear = h('button', { type: 'button', class: 'secondary', onclick: function () { SSA.confirm(T('pl.mine-protection.act.recentClearConfirm', 'Clear the list of recent actions? Warnings already counted stay.'), clearAsk).then(function (yes) { if (yes) clearNow(); }); } }, T('pl.mine-protection.btn.clearHistory', 'Clear history'));
+      function clearNow() { api('/clear-history', { method: 'POST' }).then(function () { if (S.status) S.status.recent = []; recTbl.refresh(); }).catch(function (err) { toast(T('pl.mine-protection.toast.historyNotCleared', 'The history was NOT cleared — {err}', { err: why(err) }), 'error'); }); }
       var recTbl = SSA.table({
         rows: function () { return (S.status && S.status.recent) || []; },
         searchPlaceholder: T('pl.mine-protection.recent.search', 'Search recent actions…'),
@@ -861,8 +974,8 @@
     function renderSettings() {
       var c = S.config;
       var d = markDirty;
-      // the master switch
-      body.appendChild(card(T('pl.mine-protection.set.masterTitle', 'Mine Protection'), T('pl.mine-protection.set.masterSub', 'Off stops the punishment and every removal. Settings are kept.'), [
+      // the master switch (the shared page has it in its head)
+      if (!pg) body.appendChild(card(T('pl.mine-protection.set.masterTitle', 'Mine Protection'), T('pl.mine-protection.set.masterSub', 'Off stops the punishment and every removal. Settings are kept.'), [
         sw(T('pl.mine-protection.set.master', 'Mine Protection is on'), function () { return c.enabled; }, function (v) { c.enabled = v; d(); }),
       ]));
 
@@ -967,11 +1080,12 @@
           T('pl.mine-protection.set.wakeHint', 'For every removal: fallen flags, mines outside every flag, and your own.')),
         h('div', { class: 'mpr-grid' }, [
           field(T('pl.mine-protection.set.tryFor', 'Keep trying a removal for (min)'), numInput(function () { return c.removeTryMinutes; }, function (v) { c.removeTryMinutes = Math.max(5, Math.min(10080, Number(v) || 5)); d(); }, { min: 5, max: 10080 }), T('pl.mine-protection.set.tryForHint', 'For mines outside every flag and the ones you remove.')),
+          field(T('pl.mine-protection.set.batch', 'Mines removed per step'), numInput(function () { return c.removeBatch; }, function (v) { c.removeBatch = Math.max(1, Math.min(20, Math.floor(Number(v)) || 1)); d(); }, { min: 1, max: 20 }), T('pl.mine-protection.set.batchHint', 'A step takes about 5 seconds. 1 removes one mine at a time.')),
         ]),
-        h('div', { class: 'mpr-keptrow' }, [
+        pg && !keptN ? null : h('div', { class: 'mpr-keptrow' }, [
           h('span', {}, T('pl.mine-protection.set.kept', 'Mines kept from the clean-up: {n}.', { n: keptN })),
           keptN ? h('button', { type: 'button', class: 'secondary', onclick: function () {
-            SSA.confirm(T('pl.mine-protection.set.forgetConfirm', 'Forget the kept mines ({n})? The clean-up may then remove them.', { n: keptN })).then(function (yes) {
+            SSA.confirm(T('pl.mine-protection.set.forgetConfirm', 'Forget the kept mines ({n})? The clean-up may then remove them.', { n: keptN }), { title: T('pl.mine-protection.set.forget', 'Forget kept mines'), okLabel: T('pl.mine-protection.set.forget', 'Forget kept mines') }).then(function (yes) {
               if (!yes) return;
               api('/keep-forget', { method: 'POST' }).then(function () { c.keepMineIds = []; S.config.keepMineIds = []; toast(T('pl.mine-protection.set.forgotten', 'Kept mines forgotten.')); render(); })
                 .catch(function (err) { toast(why(err), 'error'); });
@@ -1008,7 +1122,15 @@
           h('button', { type: 'button', class: 'secondary', onclick: function () { SSA.pickPlayer({ title: T('pl.mine-protection.exempt.pickTitle', 'Exempt a player') }).then(function (p) { if (p && p.steamId) addExempt(p.steamId); }); } }, T('pl.mine-protection.btn.pickOnline', 'Pick online player…'))]),
       ]));
       renderExempt();
-      body.appendChild(h('div', { class: 'mpr-actions' }, [h('button', { type: 'button', onclick: save }, T('pl.mine-protection.btn.save', 'Save configuration'))]));
+      if (!pg) body.appendChild(h('div', { class: 'mpr-actions' }, [h('button', { type: 'button', onclick: save }, T('pl.mine-protection.btn.save', 'Save configuration'))]));
+    }
+
+    // The shared save bar's save: a promise of the answer; a refusal comes back as {ok:false, error}.
+    function saveRun() {
+      return api('/config', { method: 'POST', body: S.config }).then(function (r) {
+        if (r && r.ok) { S.config = Object.assign({}, DEF, r.config || S.config); S.dirty = false; refreshLive(); poll(); return r; }
+        return { ok: false, error: (r && r.reason) || (r && r.error) || T('pl.mine-protection.save.noReason', 'the manager did not say why') };
+      }, function (err) { return { ok: false, error: why(err) }; });
     }
 
     function save() {

@@ -67,11 +67,15 @@
 .mpr-hint{color:var(--muted,#8b9099);font-size:.72rem}
 .mpr-sw{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.85rem;color:var(--text,#f1f3f5);cursor:pointer;margin:6px 0}
 .mpr-sw input{width:16px;height:16px;cursor:pointer;accent-color:var(--accent,var(--amber,#ff6a1a))}
-.mpr-sw .mpr-hint{flex:1 0 100%;margin-left:26px}
+.mpr-sw-t{flex:1 1 0;min-width:0}
+.mpr-sw .mpr-hint{flex:1 0 calc(100% - 26px);margin-left:26px}
 .mpr-keptrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.84rem}
 
 /* ── the Mines screen ── */
-.mpr-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:0 0 10px}
+/* Each filter is as wide as its chosen words and the row wraps, so a long label in any language stays one line. */
+.mpr-filters{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px}
+.mpr-filters>.mpr-f{flex:1 1 auto;max-width:100%}
+.mpr-filters .mpr-hint{contain:inline-size}
 .mpr-count-in{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
 .mpr-count-n{font-size:.84rem;color:var(--text,#f1f3f5);margin-right:auto}
 .mpr-acts{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -128,6 +132,10 @@ tr:hover .mpr-off-x, .mpr-off-x:focus-visible { opacity: 1; }
 .mpr-danger .ico{width:13px;height:13px}
 .mpr-acts button,.mpr-count-in button{white-space:nowrap}
 .mpr-card td.dim{white-space:nowrap}
+/* On a phone a long caption ("Alle passenden entfernen") wraps inside its own button rather than run past the card. */
+@media (max-width: 480px) {
+  .mpr-count-in > button{white-space:normal;max-width:100%;min-width:0;text-align:center}
+}
 .mpr-tick{width:1.05rem;height:1.05rem;margin:0;cursor:pointer;accent-color:var(--accent,var(--amber,#ff6a1a))}
 @media (max-width: 480px) {
   /* A tick decides what a removal acts on; a chip's ✕ removes an exemption. Both are one glyph,
@@ -135,3 +143,12 @@ tr:hover .mpr-off-x, .mpr-off-x:focus-visible { opacity: 1; }
   .mpr-tick { min-width: 44px; min-height: 44px; width: 44px; height: 44px; }
   .mpr-chip-x { min-width: 44px; min-height: 44px; }
 }
+/* the shared page: six filters behind one control, the active ones named on its line */
+.mpr-fdet{margin:0 0 10px}
+.mpr-fsum{display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;min-height:44px;font-size:.85rem;color:var(--text,#f1f3f5);list-style:none}
+.mpr-fsum::-webkit-details-marker{display:none}
+.mpr-fn{min-width:20px;padding:0 6px;border-radius:999px;background:var(--accent,var(--amber,#ff6a1a));color:#111;font-size:.72rem;font-weight:700;text-align:center}
+.mpr-fchip{border:1px solid var(--line-2,#343943);border-radius:999px;padding:.1rem .55rem;font-size:.75rem;color:var(--muted,#8b9099);white-space:nowrap}
+.mpr-fdet[open] .mpr-filters{margin-top:8px}
+.mpr-tags{display:inline-flex;gap:6px;flex-wrap:wrap}
+.mpr-mines td{white-space:nowrap}

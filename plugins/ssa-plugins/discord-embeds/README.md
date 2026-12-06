@@ -45,9 +45,9 @@ whether the bot is online and the game is running, and what is switched off.
 
 - **📝 Embeds**: the editor, with *Editor*, *Templates* (saved embeds, JSON import and export) and
   *Sent messages* (scheduled and sent messages, with search, pages and bulk delete).
-- **🎨 Built-in Embeds**: every embed the manager sends in one table, each with *Customize this embed*
-  and *Replace fields*, filters by group and state, and ticks to switch many at once. Open one to
-  design it, then *Save styles*.
+- **🎨 Built-in Embeds**: every embed the manager sends in one table, named in the panel's language
+  where your manager names it, each with *Customize this embed* and *Replace fields*, filters by
+  group and state, and ticks to switch many at once. Open one to design it, then *Save styles*.
 - **📡 Custom Live Embeds**: a table of your live embeds with their channel, refresh, *Active* switch
   and last update. Each has a *Name*, *Channel*, *Refresh (sec)* and *Active*. Use *Save & post now*
   to put it in the channel.

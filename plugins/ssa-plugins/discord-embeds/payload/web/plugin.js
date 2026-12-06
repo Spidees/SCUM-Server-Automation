@@ -503,10 +503,10 @@
       code = String(code).trim(); var ck = key + ':' + code;
       if (_itemCache[ck] !== undefined) return _itemCache[ck];
       _itemCache[ck] = '';
-      fetch('/api/public/items?domain=all&q=' + encodeURIComponent(code), { credentials: 'same-origin' })
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-          var items = (d && d.items) || [], hit = null;
+      var ask = typeof SSA.searchItems === 'function' ? SSA.searchItems(code, { domain: 'all' }) // the reader's language
+        : fetch('/api/public/items?domain=all&q=' + encodeURIComponent(code), { credentials: 'same-origin' })
+          .then(function (r) { return r.json(); }).then(function (d) { return (d && d.items) || []; });
+      ask.then(function (items) { items = items || []; var hit = null;
           for (var i = 0; i < items.length; i++) { if ((items[i].code || items[i].id || items[i].name) === code) { hit = items[i]; break; } }
           if (!hit) hit = items[0];
           _itemCache[ck] = hit ? (key === 'img' ? (hit.image || '') : (hit.name || code)) : (key === 'img' ? '' : code);
@@ -847,15 +847,13 @@
       var tmr = null;
       function run() {
         grid.innerHTML = '<span class="ee-empty">' + esc(T('pl.discord-embeds.db.searching', 'Searching…')) + '</span>';
-        // This is a PANEL route, not a plugin one, so it goes through a plain fetch rather than
-        // apiClient — but it is a real picker, and `r.json()` resolves for a 4xx/5xx just as happily
-        // as for a 200. Without the status check a refused search reads as "nothing found" instead
-        // of "this could not be asked", exactly the confusion the rest of this file is being fixed
-        // to avoid.
-        fetch('/api/public/items?domain=' + encodeURIComponent(domain) + '&q=' + encodeURIComponent(search.value.trim()), { credentials: 'same-origin' })
-          .then(function (r) { if (!r.ok) throw new Error('http_' + r.status); return r.json(); })
-          .then(function (d) {
-            var list = (d && d.items) || [];
+        // A refused search reads "could not be asked", never "nothing found" (`reject: true`, which came
+        // with `SSA.bridgeNeeds`; an older manager is asked by hand with the same status check).
+        var q = search.value.trim(), ask = SSA.bridgeNeeds ? SSA.searchItems(q, { domain: domain, reject: true })
+          : fetch('/api/public/items?domain=' + encodeURIComponent(domain) + '&q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+            .then(function (r) { if (!r.ok) throw new Error('http_' + r.status); return r.json(); }).then(function (d) { return (d && d.items) || []; });
+        ask.then(function (list) {
+            list = list || [];
             grid.innerHTML = '';
             if (pagerBox) pagerBox.innerHTML = '';
             var pager = paginate(grid, list, function (it) {
@@ -2229,7 +2227,7 @@
     load();
 
     function render(cfg, channels) {
-      var kinds = cfg.kinds || [];
+      var kinds = (cfg.kinds || []).map(function (k) { return k.labelKey ? Object.assign({}, k, { label: T(k.labelKey, k.label, k.labelVars || undefined) }) : k; });
       var styles = cfg.styles || {};
       var liveImages = cfg.liveImages || {};
       var configuredImages = cfg.configuredImages || {};
@@ -2875,8 +2873,8 @@
         { key: 'f', label: T('pl.discord-embeds.col.problem', 'Problem'), render: function (r) { return r.failed ? h('span', { class: 'ee-bad' }, '⚠ ' + r.lastFailure) : h('span', { class: 'ee-hmeta' }, ''); } },
       ],
       rows: function () {
-        var s = window.eeStatus(); var st = (s && s.styling) || {}; var k = st.kinds || {}; var lb = st.labels || {};
-        return Object.keys(k).map(function (key) { return Object.assign({ key: key, label: lb[key] || key }, k[key]); });
+        var s = window.eeStatus(); var st = (s && s.styling) || {}; var k = st.kinds || {}; var lb = st.labels || {}; var lk = st.labelKeys || {};
+        return Object.keys(k).map(function (key) { return Object.assign({ key: key, label: lk[key] ? T(lk[key].key, lb[key] || key, lk[key].vars || undefined) : (lb[key] || key) }, k[key]); });
       },
       search: function (r) { return r.label + ' ' + r.key; },
       pageSize: 10,

@@ -2,15 +2,15 @@
   "id": "commands-kits",
   "name": "Chat Commands & Kits",
   "type": "manager",
-  "version": "1.11.2",
-  "updated": "2026-10-12",
+  "version": "1.11.6",
+  "updated": "2026-12-06",
   "author": "SCUMSA",
   "website": "https://scumsa.com/plugins.php?p=commands-kits",
   "description": "Your own in-game chat commands and reward kits. Players type a command and get a reply, an admin action, or a kit of items, vehicles and containers. A kit can have variants, so it gives something different each time — by chance or in turn. Free or priced in money, gold or fame, with cooldowns, claim limits and time windows on both the server's clock and the game's, and nothing is charged for a delivery that did not happen.",
   "image": "icon.png",
   "readme": "README.md",
   "apiVersion": 1,
-  "minManagerVersion": "6.0.0",
+  "minManagerVersion": "6.1.0",
   "main": "backend/index.js",
   "web": {
     "script": "web/plugin.js",
@@ -18,6 +18,31 @@
     "i18n": "web/i18n"
   },
   "config": "config.json",
+  "settings": {
+    "groups": [
+      {
+        "id": "vote",
+        "title": "Vote rewards"
+      }
+    ],
+    "fields": [
+      {
+        "key": "voteApiKey",
+        "type": "credential",
+        "label": "scumsa.com vote API key",
+        "group": "vote",
+        "maxLength": 64
+      }
+    ]
+  },
+  "net": [
+    "scumsa.com"
+  ],
+  "capabilities": [
+    "*",
+    "discord:read",
+    "credentials"
+  ],
   "dependencies": [
     {
       "id": "ssa-bridge"

@@ -45,6 +45,17 @@
 // under a motionless body). Which flag confers it (own, squad's, anybody's) was not measured, which is
 // why the rule here stays the plugin's own own-or-squad test.
 
+const { performance } = require('perf_hooks');
+const messages = require('./lib/messages');
+const live = require('./lib/live');
+const routes = require('./lib/routes');
+
+/** Store version 1: `seen` became `handled` (+ `seeded`), `warned` became `offenses` (one each, already warned). */
+function pre14Keys(d) {
+  if (d.handled == null && Array.isArray(d.seen)) { d.handled = d.seen.map(String); d.seeded = true; }
+  if (d.offenses == null && Array.isArray(d.warned)) { d.offenses = {}; for (const sid of d.warned) d.offenses[String(sid)] = 1; }
+}
+
 // ── the mine/trap catalog (mirrors the manager's live-map TRAP_CLASSES, keyed by the stable `type`) ──
 // `type` matches host.map.world().traps[].type (the class with the _ES suffix stripped, C4 folded).
 // `code` is a representative item code used only to fetch a display name + icon for the picker UI.
@@ -114,6 +125,8 @@ const DEFAULTS = {
   orphanMessageI18n: {},
   // How long an orphan or manual removal keeps trying (the area has to be loaded to remove a mine).
   removeTryMinutes: 120,
+  // Mines sent to the game per removal step, in every kind of removal (1 = one at a time, as before 1.10.3).
+  removeBatch: 5,
   // Mines the owner chose to keep: never removed by the orphan clean-up.
   keepMineIds: [],
 };
@@ -200,6 +213,7 @@ function normalizeConfig(raw) {
   c.orphanMessage = String(c.orphanMessage || DEFAULTS.orphanMessage);
   c.orphanMessageI18n = cleanI18n(r.orphanMessageI18n);
   c.removeTryMinutes = boundedNumber(r.removeTryMinutes, 5, 10080, DEFAULTS.removeTryMinutes);
+  c.removeBatch = Math.floor(boundedNumber(r.removeBatch, 1, 20, DEFAULTS.removeBatch));
   c.keepMineIds = [...new Set((Array.isArray(r.keepMineIds) ? r.keepMineIds : [])
     .map((s) => String(s).trim()).filter((s) => /^[\w-]{1,40}$/.test(s)))].slice(0, 5000);
   return c;
@@ -249,82 +263,18 @@ function overlayConfig(stored, body) {
   return out;
 }
 
-/**
- * Does one row of the Mines screen match its filters?
- *
- * ⚠ THE SCREEN HAS A COPY OF THIS, and the two must agree: "Remove all matching" names a count that
- * the screen worked out, and the backend works the match out again at the press. A difference
- * between the two is a refusal ("the list changed"), never a different removal from the one the
- * admin confirmed. Every unknown matches nothing: a mine whose flag could not be told is neither
- * inside nor outside one, and a mine with no recorded age is not "older than" anything.
- */
-function mineMatches(r, f, now) {
-  f = f || {};
-  if (f.type === '*watched') { if (!r.watched) return false; }
-  else if (f.type && r.type !== f.type) return false;
-  if (f.placer === '*unknown') { if (r.placerSteamId) return false; }
-  else if (f.placer && r.placerSteamId !== f.placer) return false;
-  if (f.flag === 'inside' && r.insideFlag !== true) return false;
-  if (f.flag === 'outside' && r.insideFlag !== false) return false;
-  if (f.flag === 'unknown' && r.insideFlag !== null && r.insideFlag !== undefined) return false;
-  if (f.armed === 'armed' && r.armed !== true) return false;
-  if (f.armed === 'disarmed' && r.armed !== false) return false;
-  if (f.armed === 'unknown' && r.armed !== null && r.armed !== undefined) return false;
-  if (f.sector && r.sector !== f.sector) return false;
-  const days = Number(f.age) || 0;
-  if (days > 0 && !(Number.isFinite(r.lastTouched) && now - r.lastTouched >= days * 86400000)) return false;
-  const q = String(f.q || '').trim().toLowerCase();
-  if (q && mineSearchText(r).toLowerCase().indexOf(q) < 0) return false;
-  return true;
-}
-function mineSearchText(r) { return [r.id, r.name, r.type, r.placerName, r.placerSteamId, r.sector].join(' '); }
-
 module.exports = {
   async register(host) {
-    // ── what the offender reads, in their own language ──────────────────────────────────────
-    // A player picks their language with /lang in game, on the Field Console or on Discord; the
-    // manager delivers each one the variant written for it, else the text in the server's language.
-    // While a text is still the shipped English and no language has been written, the plugin's own
-    // translation goes out instead, so a fresh install already speaks every language. A manager
-    // without `host.i18n` gets the plain text, exactly as before.
-    function shippedText(field, lang) {
-      if (!host.i18n) return null;
-      if (field === 'warnMessage') return host.i18n.t('pl.mine-protection.default.warnMessage', 'Warning: arm mines only inside your own or your squad\'s flag area. The next one takes you with it.', lang);
-      if (field === 'fallenFlagMessage') return host.i18n.t('pl.mine-protection.default.fallenFlagMessage', 'The mines left in a fallen flag\'s area have been removed.', lang);
-      if (field === 'orphanMessage') return host.i18n.t('pl.mine-protection.default.orphanMessage', 'Mines left outside every flag area have been removed.', lang);
-      return host.i18n.t('pl.mine-protection.default.message', 'Arming a mine outside your own or your squad\'s flag area is not allowed. Enjoy your own trap.', lang);
-    }
-    // Per language: the owner's own line, else the plugin's translation while the text is still the
-    // shipped one, else the owner's text. A language the owner left empty keeps its built-in line
-    // even when another language has one, which is what the language editor shows for that tab.
-    function playerText(c, field) {
-      const value = String(c[field] || DEFAULTS[field]);
-      const map = cleanI18n(c[field + 'I18n']);
-      if (!host.i18n) return { text: value, i18n: map };
-      const shipped = value === DEFAULTS[field];
-      const srv = host.i18n.serverLang();
-      const i18n = {};
-      for (const l of host.i18n.languages()) {
-        if (!l || !l.code || l.code === srv) continue;
-        i18n[l.code] = map[l.code] || (shipped ? shippedText(field, l.code) : value);
+    // ── what the offender reads, in their own language (lib/messages.js) ──────────────────────
+    const { playerText, textDefaults } = messages.make(host, { DEFAULTS, cleanI18n });
+    // The removal alert is a notification kind of this plugin's own (with a timeline row) where the manager has kinds.
+    let minesKind = null;
+    try {
+      if (typeof host.notify.kind === 'function' && host.timeline && typeof host.timeline.add === 'function') {
+        const k = host.notify.kind({ id: 'mines-removed', title: 'Mines removed', describe: 'Mines removed outside every flag or left at a fallen flag.' });
+        if (k && k.ok) minesKind = k;
       }
-      return { text: shipped ? shippedText(field, srv) : value, i18n };
-    }
-    /** The shipped lines in every player language, for the language editor's built-in text. */
-    function textDefaults() {
-      const fields = ['message', 'warnMessage', 'fallenFlagMessage', 'orphanMessage'];
-      const english = {};
-      for (const f of fields) english[f] = DEFAULTS[f];
-      const byLang = {};
-      if (host.i18n && typeof host.i18n.languages === 'function') {
-        for (const l of host.i18n.languages()) {
-          if (!l || !l.code) continue;
-          byLang[l.code] = {};
-          for (const f of fields) byLang[l.code][f] = shippedText(f, l.code);
-        }
-      }
-      return { english, byLang };
-    }
+    } catch (e) { /* an older manager: admin.alert */ }
 
     // The config is held in memory. The heartbeat below runs every second, and reading it from the
     // store there parsed the plugin's whole store file once a second, enabled or not. It is re-read
@@ -363,6 +313,12 @@ module.exports = {
     // why nothing happens. The routes are mounted regardless and `/status` says `idle`.
     const mapOk = !!(host.map && typeof host.map.isInOwnerArea === 'function' && typeof host.map.world === 'function');
     if (!mapOk) host.logger.error('Mine Protection needs a newer manager (host.map.world + isInOwnerArea) — it enforces nothing until then.');
+
+    // The pre-1.4 store keys, moved once by the manager's own migration where it has one (a copy, stamped,
+    // verified); the block after the reads below is the same move on an older manager.
+    if (typeof host.store.migrate === 'function') {
+      try { host.store.migrate(1, [pre14Keys]); } catch (e) { host.logger.warn(`store migration skipped: ${e && e.message}`); }
+    }
 
     // ── persisted state ──
     const handled = new Set((host.store.get('handled', []) || []).map(String));  // mine ids already acted on / cleared
@@ -442,143 +398,8 @@ module.exports = {
       return traps.filter((t) => t.armed === true && t.ownerId);
     }
 
-    // ── asking the running game, when the save is not good enough ────────────────────────────────
-    //
-    // Both readers below share three rules, and all three exist because the alternative kills people:
-    //   1. A refusal is reported with the MODULE'S OWN sentence where there is one, and by naming the
-    //      switch an owner has to find where there is not. "It failed" is not something anyone can act
-    //      on, and this plugin already had one silent-enforcement bug of exactly that shape.
-    //   2. An ABSENT value is never read as a "no". The bridge omits what it could not read, on
-    //      purpose, so that "unknown" and "no" stay apart — the same rule this plugin already follows
-    //      for the three-valued `armed` and `inArea`.
-    //   3. Nothing here has a timer. Both are called from inside a scan that is already running, at
-    //      most once per scan, and only when there is actually an offender to judge.
-    const liveNote = { traps: null, squads: null };     // last live-read verdict, for the admin panel
-    const liveSaid = { traps: 0, squads: 0 };
-    // What an owner has to do about each way a live read can come back empty. `refused` is the
-    // module's own sentence and is used verbatim; the rest have no sentence on the wire, so the
-    // switch is named here — by the label the panel actually shows, not by the config key. The label
-    // travels as its own field and the panel builds the route in front of it out of its own nav keys.
-    const SWITCH = {
-      traps: "Read live inventories",
-      squads: "Read live squads, and allow the changes below",
-    };
-    function noteLive(key, q) {
-      const code = (q && q.code) || 'bridge_off';
-      let text;
-      if (code === 'refused') text = (q && q.reason) || null;
-      else if (code === 'module_off') text = `the in-game module is switched off — turn on '${SWITCH[key]}'`;
-      else if (code === 'no_module') text = 'this server runs an older SSA Bridge that does not have this module';
-      else text = 'the SSA Bridge did not answer';
-      liveNote[key] = { code, text, at: Date.now(), switch: code === 'module_off' ? SWITCH[key] : undefined };
-      // `bridge_off` is the ordinary state on a server without the bridge running and deserves
-      // silence; the other three are one switch or one update away and deserve saying — once an
-      // hour, because this sits inside a scan that runs every few seconds.
-      if (code === 'bridge_off' || !text) return;
-      if (Date.now() - liveSaid[key] < 3600000) return;
-      liveSaid[key] = Date.now();
-      host.logger.warn(`the live ${key === 'traps' ? 'armed-state' : 'squad'} check could not run: ${text}. Mine Protection uses the last save meanwhile.`);
-    }
-    const clearLive = (key) => { liveNote[key] = null; };
-    const canQuery = () => !!(host.bridge && typeof host.bridge.query === 'function');
-
-    /**
-     * Every trap the RUNNING GAME has, or null when it could not say.
-     *
-     * One read per scan at most — the cache is created by poll() and dies with it, so this never
-     * becomes a poll of its own.
-     */
-    async function liveTraps(cache) {
-      if (cache.traps !== undefined) return cache.traps;
-      cache.traps = null;
-      if (!canQuery()) return null;
-      const q = await host.bridge.query('items', 'traps');
-      if (!q || !q.ok) { noteLive('traps', q); return null; }
-      clearLive('traps');
-      cache.traps = (q.data && Array.isArray(q.data.traps)) ? q.data.traps : null;
-      return cache.traps;
-    }
-
-    // How close a live trap actor has to be to a saved trap row to be the same trap. The live read
-    // carries no entity id — game actors are not database rows — so a position is the only thing the
-    // two views share, and 1.5 m is far tighter than any two mines a player can place apart.
-    const TRAP_MATCH_CM = 150;
-
-    /**
-     * Does the running game say this trap is NOT armed?
-     *
-     * TRUE only on an explicit live `armed: false`. Everything else — no live answer, the trap not in
-     * the live list, the key absent because the game could not read it — is UNKNOWN and answers
-     * false, i.e. "carry on with the saved value". A mine sitting in a level that is not streamed in
-     * has no actor to find, and "I did not see it" is not "it is safe".
-     */
-    async function liveSaysDisarmed(mine, cache) {
-      const list = await liveTraps(cache);
-      if (!list) return false;
-      let best = null, bestD = Infinity;
-      for (const t of list) {
-        const tx = Number(t && t.x), ty = Number(t && t.y);
-        if (!Number.isFinite(tx) || !Number.isFinite(ty)) continue;
-        const d = Math.hypot(tx - Number(mine.x), ty - Number(mine.y));
-        if (d < bestD) { bestD = d; best = t; }
-      }
-      if (!best || bestD > TRAP_MATCH_CM) return false;
-      return best.armed === false;
-    }
-
-    // profile id → Steam ID. A profile id never changes hands, so unlike membership this is identity
-    // rather than state and the database is the right place for it.
-    const sidByProfile = new Map();
-    function steamIdOfProfile(profileId) {
-      const key = Number(profileId);
-      if (!Number.isFinite(key) || key <= 0) return null;
-      if (sidByProfile.has(key)) return sidByProfile.get(key);
-      let sid = null;
-      try { const r = host.db.scum.get('SELECT user_id AS steamId FROM user_profile WHERE id = ?', key); sid = (r && r.steamId) ? String(r.steamId) : null; }
-      catch (e) { return null; }                        // a failed lookup is not a cacheable answer
-      sidByProfile.set(key, sid);
-      return sid;
-    }
-
-    /**
-     * The saved answer said "outside their flag". Ask the game whether the placer's squad, as it
-     * holds it right now, makes the same mine legal.
-     *
-     * `true`  — a squadmate the save did not know about owns that ground. Legal, do not punish.
-     * `null`  — the live roster named somebody this manager cannot resolve, so the answer is
-     *           incomplete. Skip and retry, exactly as for an unresolvable placer.
-     * `false` — nothing live changes the verdict, INCLUDING every case where the game could not be
-     *           asked at all. That is deliberately the old behaviour: this check may only ever
-     *           rescue a mine, never create an offence.
-     */
-    async function liveSquadAllows(mine, marginCm, profileId, cache) {
-      const pid = Number(profileId);
-      if (!Number.isFinite(pid) || pid <= 0 || !canQuery()) return false;
-      if (!cache.squads.has(pid)) cache.squads.set(pid, await host.bridge.query('squads', `member:${pid}`));
-      const q = cache.squads.get(pid);
-      // A solo placer is the common case and the module says so by name ("profile N is not in any
-      // loaded squad"). That is a real answer, not a fault, so it is not worth a panel note.
-      if (!q || !q.ok) {
-        if (!(q && q.code === 'refused' && /not in any/i.test(String(q.reason || '')))) noteLive('squads', q);
-        return false;
-      }
-      clearLive('squads');
-      const members = (q.data && Array.isArray(q.data.members)) ? q.data.members : null;
-      // The roster rides on the module's own "Include the member list" switch. Counts without names
-      // cannot answer this, and guessing from a count is how somebody gets teleported onto a mine.
-      if (!members) { noteLive('squads', { code: 'module_off' }); return false; }
-      let unknown = false;
-      for (const mem of members) {
-        const mpid = Number(mem && mem.profileId);
-        if (!Number.isFinite(mpid) || mpid === pid) continue;
-        const sid = steamIdOfProfile(mpid);
-        if (!sid) { unknown = true; continue; }         // in their squad, and we cannot test them
-        const v = host.map.isInOwnerArea(sid, mine.x, mine.y, marginCm);
-        if (v === true) return true;
-        if (v !== false) unknown = true;                // null = the database could not say
-      }
-      return unknown ? null : false;
-    }
+    // ── asking the running game, when the save is not good enough (lib/live.js) ─────────────────
+    const { liveNote, canQuery, TRAP_MATCH_CM, liveSaysDisarmed, liveSquadAllows } = live.make(host);
 
     function pushRecent(rec) {
       recent.unshift(rec);
@@ -659,6 +480,26 @@ module.exports = {
       host.logger.warn(`could not check whether ${placer.name || placer.steamId}'s ${displayName(mine)} is inside their flag: game database unreadable. Skipped until it answers.`);
     }
 
+    // ── pacing ──
+    // The flag test is a query on the manager's own thread, and its cost grows with the save: 3.5 ms
+    // a call on a save of 47 bases, 84 ms on one of 376 bases and 80,000 base elements. A scan that
+    // met a few hundred new mines in a row held the whole manager for seconds. So a scan hands the
+    // thread back every `SLICE_MS`, stops after `SCAN_BUDGET_MS`, and the next scan carries on where
+    // it stopped. A mine not reached yet is simply still unhandled: nothing is decided without the test.
+    const SLICE_MS = 40;
+    const SCAN_BUDGET_MS = 2500;
+    const handBack = () => new Promise((r) => setImmediate(r));
+    function pacer() {
+      const start = performance.now();
+      let since = start;
+      return {
+        over: () => performance.now() - start >= SCAN_BUDGET_MS,
+        // A promise to wait on when this slice is used up, else null (no await, so no cost per mine).
+        due: () => (performance.now() - since >= SLICE_MS ? handBack().then(() => { since = performance.now(); }) : null),
+      };
+    }
+    let pollCursor = 0;
+
     async function poll() {
       const c = cfg();
       if (!c.enabled || !c.punishEnabled) return;
@@ -672,7 +513,8 @@ module.exports = {
       const online = c.requireOnline ? onlineSet() : null;
       // Lives exactly as long as this pass. One live trap read and one live squad read per placer,
       // per scan, at most — and only if a scan actually finds something to act on.
-      const cache = { traps: undefined, squads: new Map() };
+      const pace = pacer();
+      const cache = { traps: undefined, squads: new Map(), pace: pace.due };
 
       if (!seeded) {                               // first successful scan: learn existing mines, punish none
         handled.clear(); for (const id of current) handled.add(id);
@@ -680,9 +522,17 @@ module.exports = {
         persistHandled(); return;
       }
 
-      for (const m of mines) {
+      // From where the last scan stopped, round the list, so a long backlog is worked through in turn.
+      const n = mines.length;
+      const from = n ? pollCursor % n : 0;
+      pollCursor = 0;
+      for (let k = 0; k < n; k++) {
+        const m = mines[(from + k) % n];
         const id = String(m.id);
         if (handled.has(id)) continue;             // already dealt with
+        if (pace.over()) { pollCursor = (from + k) % n; break; }   // the rest on the next scan
+        const due = pace.due();
+        if (due) await due;
         const placer = resolvePlacer(m.ownerId);
         if (!placer) continue;                      // can't resolve the placer yet → retry next scan
         if (exempt.has(placer.steamId)) { handled.add(id); continue; }
@@ -775,6 +625,15 @@ module.exports = {
     const FF_MAX_TRIES = 5;                // destroy calls per mine before it is reported as failed
     const FF_KEEP_DONE = 30;               // finished areas kept for the panel
     const FF_SAY_EVERY_MS = 10 * 60000;    // the same reason is logged again at most this often
+    // Mines nobody is near and no visitor can load are not a failure: the game removes nothing it has
+    // not loaded, so the job is parked until a player (or a visitor) brings the area in, never given up.
+    const FF_PARK_RETRY_MS = 5 * 60000;    // a parked job asks for a visitor again this often
+    const FF_PARK_LOOK_MS = 10000;         // with somebody online, parked mines are looked for this often
+    // Several mines per step (`removeBatch`): sent one after another, one confirmation wait for the
+    // lot, each mine then judged on its own row or the save. The bridge re-checks only its LAST
+    // destroy, so its counter can credit a mine only when one is in flight (`removeBatch: 1`).
+    const RM_MAX_INFLIGHT = 20;            // destroys in flight at once across every area and job
+    const FF_WAKE_BUSY = 'the visitor is loading another place first';
     const FF_LIVE_STATES = new Set(['waiting', 'removing']);
     // The labels the bridge panel shows for the switches a refusal can point at.
     const FF_SWITCH = { items: 'Read live inventories', wake: 'Work far from players' };
@@ -784,7 +643,7 @@ module.exports = {
     let ffAreas = (() => { const a = host.store.get('ffAreas', []); return Array.isArray(a) ? a.filter((x) => x && typeof x === 'object') : []; })();
     let ffFlagsSig = Object.keys(ffFlags).sort().join(',');
     let ffDirty = false;
-    let ffBusy = false, ffNextRun = 0;
+    let ffBusy = false, ffNextRun = 0, ffParkLookAt = 0, ffLastSent = null;
 
     // ── 1.10.0: one removal engine, three kinds of job ──────────────────────────────────────────
     //
@@ -806,7 +665,8 @@ module.exports = {
     const RM_KEEP_DONE = 30;               // finished jobs kept for the panel
     const RM_LOG_MAX = 300;                // one row per removed mine, newest first
     const OR_SCAN_MS = 60000;              // how often the world is searched for mines outside every flag
-    const OR_MAX_LIVE = 4;                 // orphan jobs running at once; the rest wait for the next scan
+    const OR_MAX_LIVE = 4;                 // orphan jobs running at once (parked ones aside); the rest wait
+    const OR_RETRY_MS = 30 * 60000;        // a mine a job gave up on is queued again after this, not at once
     let rmJobs = (() => { const a = host.store.get('rmJobs', []); return Array.isArray(a) ? a.filter((x) => x && typeof x === 'object' && x.mines) : []; })();
     let removals = (() => { const a = host.store.get('removals', []); return Array.isArray(a) ? a.filter((x) => x && typeof x === 'object').slice(0, RM_LOG_MAX) : []; })();
     let orphans = (() => { const o = host.store.get('orphans', {}); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; })();
@@ -894,6 +754,9 @@ module.exports = {
       }
       return out;
     }
+    /** Destroys sent and not yet judged, over every live area and job: what `RM_MAX_INFLIGHT` caps. */
+    const rmInFlight = () => liveWork().reduce((n, a) => n + (a.inflight ? 1 : 0)
+      + (a.batch && Array.isArray(a.batch.ids) ? a.batch.ids.filter((id) => a.mines && a.mines[id] && a.mines[id].state === 'sent').length : 0), 0);
 
     /**
      * One mine the game confirmed gone: counted, logged on its own line, and kept for Activity.
@@ -1022,10 +885,10 @@ module.exports = {
     async function ffWake(a, c, now) {
       if (!c.fallenFlagWake) return false;
       if (a.wake && a.wake.until > now) return true;
-      if (!canQuery()) return false;
+      if (!canQuery()) { a.wakeWhy = 'the SSA Bridge did not answer'; return false; }
       // One place at a time. Another job is using the visitor; this one waits its turn.
       if (wakeHolder && wakeHolder !== a.id && liveWork().some((x) => x.id === wakeHolder && x.wake)) {
-        a.wakeWhy = 'the visitor is loading another place first';
+        a.wakeWhy = FF_WAKE_BUSY;
         return false;
       }
       const v = await host.bridge.query('wake', 'visitors');
@@ -1043,13 +906,44 @@ module.exports = {
       return true;
     }
 
+    /**
+     * Park a job whose mines are not loaded and that no visitor can load now. The game destroys only
+     * what it has loaded, so this is a wait, not a failure: one info line when it starts (and when the
+     * reason changes, at most every `FF_SAY_EVERY_MS`), no give-up while it lasts, and a quiet retry.
+     */
+    function ffPark(a, c, now, n) {
+      const why = !c.fallenFlagWake ? 'loading far areas with a bridge visitor is off' : (a.wakeWhy || null);
+      const busy = why === FF_WAKE_BUSY;
+      const p = a.parked;
+      if (!p || (p.why !== why && now - (p.saidAt || 0) >= FF_SAY_EVERY_MS)) {
+        a.parked = { since: p ? p.since : now, n, why, saidAt: now };
+        host.logger.info(`${jobLabel(a)}: ${n} mine(s) are not loaded because nobody is near; they are removed once the game loads their area${why ? ` (${why})` : ''}`);
+      } else { p.n = n; p.why = why; }
+      a.note = null; ffDirty = true;
+      a.nextAt = now + (busy ? FF_RETRY_MS : FF_PARK_RETRY_MS);
+    }
+    /** The area is loaded (or a visitor is loading it): the job works again, with a fresh window. */
+    function ffUnpark(a, c, now, loaded) {
+      if (!a.parked) return;
+      a.parked = null; ffDirty = true;
+      a.giveUpAt = Math.max(Number(a.giveUpAt) || 0, now + (isJob(a) ? c.removeTryMinutes : c.fallenFlagGraceMinutes) * 60000);
+      if (loaded) host.logger.info(`${jobLabel(a)}: the game has loaded the area now, removing its mines`);
+    }
+
     async function ffFinish(a, c, state, now) {
       const removed = ffCount(a, 'removed'), gone = ffCount(a, 'gone'), failed = ffCount(a, 'failed');
       const left = ffCount(a, 'pending') + ffCount(a, 'sent'), skipped = ffCount(a, 'skipped');
       a.state = state; a.endedAt = now; a.removed = removed; a.gone = gone; a.failed = failed; a.left = left; a.skipped = skipped;
       a.total = Object.keys(a.mines || {}).length;
-      ffDirty = true;
+      a.parked = null; ffDirty = true;
       await ffReleaseWake(a);
+      // A mine an orphan job could not remove is queued again later, not on the next scan.
+      if (a.kind === 'orphan') {
+        for (const id of Object.keys(a.mines || {})) {
+          const st = a.mines[id].state;
+          if ((st === 'pending' || st === 'sent' || st === 'failed') && orphans[id]) { orphans[id].retryAt = now + OR_RETRY_MS; orDirty = true; }
+        }
+      }
       const counts = `removed ${removed} of ${a.total} mine(s), ${gone} already gone, ${failed + left} not removed${skipped ? `, ${skipped} left alone` : ''}`;
       const label = jobLabel(a);
       if (state === 'gaveup') host.logger.warn(`${label}: gave up after the grace period; ${counts}${a.note ? ` (last reason: ${a.note})` : ''}`);
@@ -1066,7 +960,12 @@ module.exports = {
       const field = kind === 'orphan' ? 'orphanMessage' : 'fallenFlagMessage';
       if (alert) {
         const what = kind === 'orphan' ? `outside every flag${a.sector ? ` in ${a.sector}` : ''}` : `left at fallen flag ${ffLabel(a)}`;
-        try { host.notify('admin.alert', { message: `Mine Protection: removed ${removed} mine(s) ${what}.`, severity: 'info' }); } catch (e) { /* alerts optional */ }
+        const message = `Mine Protection: removed ${removed} mine(s) ${what}.`;
+        if (!minesKind) { try { host.notify('admin.alert', { message, severity: 'info' }); } catch (e) { /* optional */ } }
+        else {
+          try { minesKind.send({ description: message }); } catch (e) { /* the bus is down */ }
+          try { if (host.timeline && typeof host.timeline.add === 'function') host.timeline.add({ severity: 'info', message }); } catch (e) { /* optional */ }
+        }
       }
       if (announce) {
         const vars = { count: removed };
@@ -1079,7 +978,7 @@ module.exports = {
     async function ffCancel(a, now, why) {
       const removed = ffCount(a, 'removed');
       a.state = 'kept'; a.endedAt = now; a.keptBy = why; a.removed = removed; a.total = Object.keys(a.mines || {}).length;
-      ffDirty = true;
+      a.parked = null; ffDirty = true;
       await ffReleaseWake(a);
       host.logger.info(`fallen flag ${ffLabel(a)}: ${why}; its mines stay${removed ? ` (${removed} were already removed)` : ''}`);
     }
@@ -1173,7 +1072,7 @@ module.exports = {
         host.logger.info(`fallen flag ${ffLabel(a)}: no new flag in time, removing the mines in its area`);
       }
       if (a.state !== 'removing') return;
-      if (now >= a.giveUpAt) { await ffFinish(a, c, 'gaveup', now); return; }
+      if (now >= a.giveUpAt && !a.parked) { await ffFinish(a, c, 'gaveup', now); return; }
       if (a.nextAt && now < a.nextAt) return;
       a.nextAt = now + FF_RETRY_MS;
       const mines = a.mines || (a.mines = {});
@@ -1220,6 +1119,7 @@ module.exports = {
       const q = await host.bridge.query('items', 'traps');
       if (!q || !q.ok) { ffNote(a, ffWhy('items', q)); return; }
       const live = (q.data && Array.isArray(q.data.traps)) ? q.data.traps : [];
+      if (a.parked && open.some((id) => mines[id].state === 'pending' && ffLiveRow(live, id, mines[id]))) ffUnpark(a, c, now, true);
 
       // 3. The destroy in flight: confirmed, still pending, or still standing.
       for (const id of open) {
@@ -1230,7 +1130,9 @@ module.exports = {
         if (a.inflight === id) {
           if (now - m.sentAt < FF_CONFIRM_MS) { a.nextAt = m.sentAt + FF_CONFIRM_MS; return; }
           const after = await ffDestroyedCount();
-          if (after && Number.isFinite(m.before) && after.n > m.before && after.data.confirmed === true) {
+          // The counter answers for the bridge's last destroy only, so it credits this mine only
+          // when no other destroy (another area's, another job's) was sent after it.
+          if (after && Number.isFinite(m.before) && after.n > m.before && after.data.confirmed === true && ffLastSent === `${a.id}:${id}`) {
             markRemoved(a, id, m, 'bridge'); a.inflight = null; continue;
           }
           if (after && after.data.destroyPending === true && now - m.sentAt < FF_PENDING_MAX_MS) { a.nextAt = now + 2000; return; }
@@ -1239,8 +1141,29 @@ module.exports = {
         if (row && now - m.sentAt >= FF_RESEND_MS) { m.state = 'pending'; ffDirty = true; }        // still standing: again
         else if (!row && now - m.sentAt >= FF_SAVE_SETTLE_MS) { m.state = 'pending'; ffDirty = true; } // no save settled it
       }
+      // 3b. A batch is judged once, after one wait. The loop above credited every row that reads
+      //     destroyed; a row gone waits for the save, a row still standing is sent again later.
+      if (a.batch) {
+        const b = a.batch;
+        if (now - b.sentAt < FF_CONFIRM_MS) { a.nextAt = b.sentAt + FF_CONFIRM_MS; return; }
+        const after = await ffDestroyedCount();
+        const standing = b.ids.filter((id) => mines[id] && mines[id].state === 'sent' && ffLiveRow(live, id, mines[id]));
+        if (standing.length && after && after.data.destroyPending === true && now - b.sentAt < FF_PENDING_MAX_MS) { a.nextAt = now + 2000; return; }
+        // The counter checks the batch as a whole and credits one mine only: the newest destroy, the
+        // one the bridge re-checks, and only while no other destroy has been sent since.
+        const moved = after && Number.isFinite(b.before) ? after.n - b.before : null;
+        const last = b.ids[b.ids.length - 1], lm = mines[last];
+        if (moved > 0 && after.data.confirmed === true && lm && lm.state === 'sent' && ffLastSent === `${a.id}:${last}`) markRemoved(a, last, lm, 'bridge');
+        if (moved !== null && moved < b.ids.length && typeof host.logger.debug === 'function') {
+          host.logger.debug(`${jobLabel(a)}: the bridge confirmed ${moved} of ${b.ids.length} destroys itself; the rest are judged by their rows and the save`);
+        }
+        a.batch = null; ffDirty = true;
+      }
 
-      // 4. The next loaded mine, one destroy per pass so its confirmation is unambiguous.
+      // 4. The next loaded mines: one destroy (`removeBatch: 1`, confirmed by the bridge's counter) or
+      //    a batch, never more in flight than `RM_MAX_INFLIGHT` over every job.
+      const room = Math.min(c.removeBatch || 1, RM_MAX_INFLIGHT - rmInFlight());
+      const ids = [];
       let unloaded = 0;
       for (const id of Object.keys(mines)) {
         const m = mines[id];
@@ -1248,29 +1171,48 @@ module.exports = {
         const row = ffLiveRow(live, id, m);
         if (row && row.destroyed === true) { markRemoved(a, id, m, 'bridge'); continue; }
         if (!row) { unloaded++; continue; }
+        if (ids.length < room) ids.push(id);
+      }
+      if (ids.length || (room < 1 && ffCount(a, 'pending') > unloaded)) {
+        if (!ids.length) { a.nextAt = now + 2000; return; }       // every slot is taken: wait for one
+        const one = (c.removeBatch || 1) === 1;
         const before = await ffDestroyedCount();
-        const r = await host.bridge.destroyItem(`eid:${id}`);
-        m.tries = (m.tries || 0) + 1; ffDirty = true;
-        if (r && r.ok) {
-          m.state = 'sent'; m.sentAt = now; m.before = before ? before.n : null; a.inflight = id;
-          a.nextAt = now + FF_CONFIRM_MS;
-          return;
+        const sent = [];
+        for (const id of ids) {
+          const m = mines[id];
+          const r = await host.bridge.destroyItem(`eid:${id}`);
+          m.tries = (m.tries || 0) + 1; ffDirty = true;
+          if (r && r.ok) {
+            m.state = 'sent'; m.sentAt = now; m.before = before ? before.n : null;
+            ffLastSent = `${a.id}:${id}`; sent.push(id);
+            continue;
+          }
+          const why = ffWhy('items', r);
+          m.why = why;
+          if (m.tries >= FF_MAX_TRIES) m.state = 'failed';
+          ffNote(a, `a mine could not be removed: ${why}`);
+          if (!r || r.code !== 'refused') break;                 // a switch or the bridge itself: stop here
         }
-        const why = ffWhy('items', r);
-        m.why = why;
-        if (m.tries >= FF_MAX_TRIES) m.state = 'failed';
-        ffNote(a, `a mine could not be removed: ${why}`);
+        if (!sent.length) return;
+        if (one) a.inflight = sent[0];
+        else a.batch = { ids: sent, sentAt: now, before: before ? before.n : null };
+        a.nextAt = now + FF_CONFIRM_MS;
         return;
       }
       if (ffCount(a, 'pending') + ffCount(a, 'sent') === 0) { await ffFinish(a, c, ffCount(a, 'failed') ? 'partial' : 'cleared', now); return; }
 
-      // 5. What is left is not loaded: nobody is near. The bridge's visitor can load it.
+      // 5. What is left is not loaded: nobody is near. The bridge's visitor can load it; when it
+      //    cannot, the job is parked until the game loads the area (`ffPark`).
       if (unloaded) {
         const placed = await ffWake(a, c, now);
-        if (placed) { if (a.wake && now - a.wake.placedAt < FF_WAKE_SETTLE_MS) a.nextAt = a.wake.placedAt + FF_WAKE_SETTLE_MS; return; }
+        if (placed) {
+          ffUnpark(a, c, now, false);
+          if (a.wake && now - a.wake.placedAt < FF_WAKE_SETTLE_MS) a.nextAt = a.wake.placedAt + FF_WAKE_SETTLE_MS;
+          return;
+        }
         // Nothing is loaded and nothing is in flight, so the visitor this job held is free for the next.
         if (wakeHolder === a.id && !a.wake) wakeHolder = null;
-        ffNote(a, `${unloaded} mine(s) are not loaded because nobody is near${c.fallenFlagWake && a.wakeWhy ? `, and the area could not be loaded: ${a.wakeWhy}` : ''}`);
+        ffPark(a, c, now, unloaded);
       }
     }
 
@@ -1368,6 +1310,7 @@ module.exports = {
         const o = orphans[id];
         let wait = null;
         if (busy.has(id)) wait = 'queued';
+        else if (o.retryAt && now < o.retryAt) wait = 'retry';
         else if (now - o.firstAt < grace) wait = 'grace';
         else {
           const pl = o.ownerId ? resolvePlacer(o.ownerId) : null;
@@ -1381,7 +1324,8 @@ module.exports = {
         cells.get(k).push([id, o]);
       }
       for (const entries of cells.values()) {
-        if (rmJobs.filter((j) => j.kind === 'orphan' && FF_LIVE_STATES.has(j.state)).length >= OR_MAX_LIVE) break;
+        // A job parked for want of a visitor's turn still counts; one parked until a player comes does not.
+        if (rmJobs.filter((j) => j.kind === 'orphan' && FF_LIVE_STATES.has(j.state) && !(j.parked && j.parked.why !== FF_WAKE_BUSY)).length >= OR_MAX_LIVE) break;
         await rmCreate('orphan', entries, c, now, null);
       }
     }
@@ -1410,6 +1354,7 @@ module.exports = {
       // Nothing switched on and nothing queued: the world is not read at all.
       if (!c.fallenFlagCleanup && !c.orphanCleanup && !rmJobs.some((a) => FF_LIVE_STATES.has(a.state))) { ffPersist(); return; }
       const scan = ffScan();
+      await ffParkLook(now);
       if (c.fallenFlagCleanup) {
         if (scan) await ffCompare(scan, c, now);
         for (const a of ffAreas.slice()) {
@@ -1426,7 +1371,25 @@ module.exports = {
         if (a.state === 'removing' && a.nextAt) ffNextRun = Math.min(ffNextRun, a.nextAt);
       }
       if (c.orphanCleanup) ffNextRun = Math.min(ffNextRun, Math.max(now + 1000, orNextScan));
+      if (liveWork().some((a) => a.parked)) ffNextRun = Math.min(ffNextRun, Math.max(now + 1000, ffParkLookAt));
       ffPersist();
+    }
+    /**
+     * Parked mines load the moment a player comes near. One shared live read, only while somebody is
+     * online, wakes every parked job whose mine the game has loaded instead of waiting out its retry.
+     */
+    async function ffParkLook(now) {
+      if (now < ffParkLookAt) return;
+      const parked = liveWork().filter((a) => a.state === 'removing' && a.parked);
+      if (!parked.length || !anybodyHere() || !canQuery()) return;
+      ffParkLookAt = now + FF_PARK_LOOK_MS;
+      const q = await host.bridge.query('items', 'traps');
+      const live = (q && q.ok && q.data && Array.isArray(q.data.traps)) ? q.data.traps : null;
+      if (!live) return;
+      for (const a of parked) {
+        const ms = a.mines || {};
+        if (Object.keys(ms).some((id) => ms[id].state === 'pending' && ffLiveRow(live, id, ms[id]))) a.nextAt = 0;
+      }
     }
     async function ffHeartbeat() {
       if (ffBusy) return;
@@ -1442,6 +1405,8 @@ module.exports = {
       failed: ffCount(a, 'failed'), left: ffCount(a, 'pending') + ffCount(a, 'sent'),
       note: FF_LIVE_STATES.has(a.state) ? (a.note || null) : null, keptBy: a.keptBy || null, endedAt: a.endedAt || null,
       kind: a.kind || 'fallen', label: jobLabel(a), skipped: ffCount(a, 'skipped'), startedAt: a.startedAt || null,
+      parked: (FF_LIVE_STATES.has(a.state) && a.parked) ? (ffCount(a, 'pending') || a.parked.n || 0) : 0,
+      parkedSince: (FF_LIVE_STATES.has(a.state) && a.parked) ? a.parked.since : null,
     });
 
     // ── scheduling: a light 1 s heartbeat runs the scan when it's due, so a changed interval takes
@@ -1480,466 +1445,27 @@ module.exports = {
     try { host.players.onJoin((p) => { const s = sidOf(p); if (s) liveHere.add(s); lastRun = 0; }); } catch (e) { /* join hook optional */ }
     try { if (typeof host.players.onLeave === 'function') host.players.onLeave((p) => { const s = sidOf(p); if (s) liveHere.delete(s); }); } catch (e) { /* leave hook optional */ }
 
-    // ── admin-panel endpoints ──
-    host.routes.get('/config', (req, res) => res.json(cfg()));
-    host.routes.get('/text-defaults', (req, res) => {
-      try { res.json(textDefaults()); } catch (e) { res.json({ english: {}, byLang: {} }); }
-    });
-    host.routes.post('/config', (req, res) => {
-      try {
-        // Over what is STORED first, filled from DEFAULTS second — see `overlayConfig`.
-        const next = normalizeConfig(overlayConfig(host.store.get('config', {}), req.body || {}));
-        host.store.set('config', next);
-        reloadConfig();                            // what the store really holds now, not what was sent
-        lastRun = 0;                               // apply immediately (interval/type changes take effect now)
-        ffNextRun = 0;                             // and the fallen-flag switch too
-        orNextScan = 0;                            // and the search for mines outside every flag
-        res.json({ ok: true, config: next });
-      } catch (e) { res.status(500).json({ error: e.message }); }
-    });
-
-    // Rich picker data: every known mine/trap type with a display name, icon and how many are placed /
-    // armed on THIS server right now — so the admin picks from real, illustrated options.
-    host.routes.get('/catalog', (req, res) => {
-      const counts = {};
-      try {
-        const traps = worldTraps();
-        if (traps) for (const t of traps) {
-          const k = t.type; if (!counts[k]) counts[k] = { placed: 0, armed: 0 };
-          counts[k].placed++; if (t.armed === true) counts[k].armed++;
-        }
-      } catch (e) { /* counts optional */ }
-      const items = TRAP_CATALOG.map((t) => ({
-        type: t.type,
-        name: host.items.name(t.code),
-        code: t.code,
-        image: host.items.image(t.code) || null,
-        explosive: t.explosive,
-        placed: (counts[t.type] && counts[t.type].placed) || 0,
-        armed: (counts[t.type] && counts[t.type].armed) || 0,
-      }));
-      res.json({ items, defaults: DEFAULT_TYPES });
-    });
-
-    // ── the Mines screen: every placed mine and trap, with what each filter is decided on ─────────
-    //
-    // Every type, not only the watched ones: the screen is also where an owner removes mines by
-    // conditions, and a mine of a type nobody watches is still a mine. Per row:
-    //   • `insideFlag` — inside the square of ANY flag standing now (`null` when the base layer could
-    //     not be read, and then no filter matches it as outside);
-    //   • `inArea` — the punishment's own question (the placer's or their squad's flag), asked only for
-    //     the watched types, exactly as before;
-    //   • `lastTouched` — `_lastAccessTime` out of the trap's own XML in the save, in seconds: when the
-    //     game last saw anybody handle it. 729 of the dev save's 729 placed traps carry it.
-    //   • `sector` — the panel's own grid, `null` without a map calibration.
-    const RM_MAX_REQUEST = 2000;
-    const allTraps = () => worldTraps();
-    let touched = { at: 0, map: null };
-    function touchedMap(now) {
-      if (touched.map && now - touched.at < 60000) return touched.map;
-      const map = new Map();
-      try {
-        const codes = TRAP_CATALOG.map((t) => t.code).concat(['C4_Detonator_ES', 'C4_Keypad_ES', 'PracticeTrap_ES']);
-        const rows = host.db.scum.all(`SELECT e.id AS id, ie.xml AS xml FROM entity e JOIN item_entity ie ON ie.entity_id = e.id
-          WHERE e.owning_entity_id IS NULL AND e.class IN (${codes.map(() => '?').join(',')})`, ...codes) || [];
-        for (const r of rows) {
-          const m = /_lastAccessTime="(\d+)"/.exec(String((r && r.xml) || ''));
-          if (m && Number(m[1]) > 0) map.set(String(r.id), Number(m[1]) * 1000);
-        }
-      } catch (e) { /* the age is then unknown, never zero */ }
-      touched = { at: now, map };
-      return map;
-    }
-    const sectorOf = new Map();
-    async function fillSectors(traps) {
-      if (typeof host.map.sector !== 'function') return;
-      const missing = traps.filter((t) => !sectorOf.has(String(t.id)) && Number.isFinite(Number(t.x)) && Number.isFinite(Number(t.y))).slice(0, 1500);
-      await Promise.all(missing.map(async (t) => {
-        let s = null;
-        try { s = (await host.map.sector(Number(t.x), Number(t.y))) || null; } catch (e) { s = null; }
-        sectorOf.set(String(t.id), s);
-      }));
-      if (sectorOf.size > 20000) sectorOf.clear();
-    }
-    /** Which live job or area holds each mine: `{ state: 'pending'|'sent', kind, job }`. */
-    function workById() {
-      const out = new Map();
-      for (const a of liveWork()) for (const id of Object.keys(a.mines || {})) {
-        const st = a.mines[id] && a.mines[id].state;
-        if (st === 'pending' || st === 'sent') out.set(String(id), { state: st, kind: a.kind || 'fallen', job: a.id });
-      }
-      return out;
-    }
-
-    async function mineRows(c, now) {
-      const traps = allTraps();
-      if (traps === null) return null;
-      const scan = ffScan();
-      const flags = scan ? Object.values(scan.flags || {}) : null;
-      const marginCm = Math.max(0, Number(c.marginMeters) || 0) * 100;
-      const watch = new Set(c.watchedTypes);
-      const exempt = new Set(c.exemptSteamIds.map(String));
-      const keep = new Set(c.keepMineIds.map(String));
-      const work = workById();
-      const tm = touchedMap(now);
-      const placers = new Map();
-      await fillSectors(traps);
-      const out = traps.map((m) => {
-        const id = String(m.id);
-        let placer = null;
-        if (m.ownerId) { if (!placers.has(m.ownerId)) placers.set(m.ownerId, resolvePlacer(m.ownerId)); placer = placers.get(m.ownerId); }
-        const sid = placer && placer.steamId;
-        const watched = watch.has(m.type);
-        const x = Number(m.x), y = Number(m.y);
-        // THREE-VALUED, exactly like the enforcement path — and for the same reason. `!!` on the
-        // manager's answer collapsed "the game database could not answer" into "outside their flag",
-        // and the table then described a mine as an offence the plugin was declining to judge.
-        const inArea = !watched ? null : (sid ? host.map.isInOwnerArea(sid, m.x, m.y, marginCm) : false);
-        // Same rule for `armed`: the world scan OMITS the key when it could not read the trap's XML.
-        const armed = (m.armed === true || m.armed === false) ? m.armed : null;
-        const w = work.get(id) || null;
-        return {
-          id: m.id, type: m.type, code: codeOf(m), name: displayName(m), armed, watched,
-          x: Math.round(x), y: Math.round(y), z: Math.round(Number(m.z) || 0),
-          placerName: placer ? placer.name : null, placerSteamId: sid || null,
-          inArea: (inArea === true || inArea === false) ? inArea : null,
-          insideFlag: (flags && Number.isFinite(x) && Number.isFinite(y)) ? insideAnyFlag(flags, x, y, marginCm) : null,
-          exempt: sid ? exempt.has(sid) : false, kept: keep.has(id),
-          handled: handled.has(id), offences: sid ? (offenses[sid] || 0) : 0,
-          sector: sectorOf.has(id) ? sectorOf.get(id) : null,
-          lastTouched: tm.has(id) ? tm.get(id) : null,
-          orphanSince: orphans[id] ? orphans[id].firstAt : null, orphanWait: orphans[id] ? (orphans[id].wait || null) : null,
-          work: w ? w.state : null, workKind: w ? w.kind : null,
-        };
-      });
-      out.flagsKnown = !!flags;
-      return out;
-    }
-
-    // Overview of the old screen kept its order: armed & outside-flag & not-yet-handled first.
-    host.routes.get('/mines', async (req, res) => {
-      try {
-        const c = cfg();
-        const traps = allTraps();
-      if (traps === null) return res.json({ mines: [], serverRunning: false });
-        const now = Date.now();
-        const out = await mineRows(c, now);
-        const flagsKnown = out.flagsKnown;
-        out.sort((a, b) => (Number(a.watched ? 0 : 1) - Number(b.watched ? 0 : 1)) || (Number(a.armed === true ? 0 : 1) - Number(b.armed === true ? 0 : 1)) || (Number(a.inArea === true) - Number(b.inArea === true)) || (Number(a.handled) - Number(b.handled)) || (b.offences - a.offences));
-        res.json({ mines: out, serverRunning: true, flagsKnown, at: now });
-      } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
-    });
-
-    // `GET /online` used to live here, for the exemption picker. The picker uses the panel's own
-    // SSA.pickPlayer now — which is the point of having an SDK — so nothing called it.
-
-    /**
-     * The mines outside every flag, in squares of the map, for the Flags screen.
-     *
-     * Computed from THIS reading whether the clean-up is on or not: an owner deciding whether to
-     * switch it on is asking exactly what it would remove. With it on, each group also carries how
-     * long its mines have been waiting and why one is held (`grace`, `online`, `exempt`, `queued`).
-     */
-    function orphanGroups(c, now) {
-      const scan = ffScan();
-      if (!scan || !Array.isArray(scan.traps)) return null;
-      const flags = Object.values(scan.flags || {});
-      const marginCm = Math.max(0, Number(c.marginMeters) || 0) * 100;
-      const want = orTypeOk(c);
-      const keep = new Set(c.keepMineIds.map(String));
-      const cells = new Map();
-      for (const t of scan.traps) {
-        if (!t || !want(t)) continue;
-        const x = Number(t.x), y = Number(t.y);
-        if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-        if (insideAnyFlag(flags, x, y, marginCm) || inLiveFallenArea(x, y)) continue;
-        const id = String(t.id);
-        const k = cellKey(x, y);
-        let g = cells.get(k);
-        if (!g) { g = { key: k, n: 0, kept: 0, armed: 0, sx: 0, sy: 0, sz: 0, types: {}, owners: {}, since: null, waits: {}, ids: [] }; cells.set(k, g); }
-        if (keep.has(id)) { g.kept++; continue; }
-        g.n++; g.ids.push(id); g.sx += x; g.sy += y; g.sz += Number(t.z) || 0;
-        if (t.armed === true) g.armed++;
-        g.types[t.type] = (g.types[t.type] || 0) + 1;
-        const own = Number(t.ownerId) > 0 ? Number(t.ownerId) : 0;
-        g.owners[own] = (g.owners[own] || 0) + 1;
-        const o = c.orphanCleanup ? orphans[id] : null;
-        if (o) { g.since = g.since === null ? o.firstAt : Math.min(g.since, o.firstAt); const wt = o.wait || 'due'; g.waits[wt] = (g.waits[wt] || 0) + 1; }
-      }
-      const work = workById();
-      const out = [];
-      for (const g of cells.values()) {
-        if (!g.n) { if (g.kept) out.push({ key: g.key, n: 0, kept: g.kept, x: null, y: null, z: null, types: {}, placers: [], armed: 0, since: null, dueAt: null, waits: {}, removing: 0 }); continue; }
-        const placers = Object.keys(g.owners).map((pid) => {
-          const p = Number(pid) > 0 ? resolvePlacer(Number(pid)) : null;
-          return { name: p ? p.name : null, steamId: p ? p.steamId : null, n: g.owners[pid] };
-        }).sort((a, b) => b.n - a.n);
-        out.push({
-          key: g.key, n: g.n, kept: g.kept, armed: g.armed, types: g.types, placers,
-          x: Math.round(g.sx / g.n), y: Math.round(g.sy / g.n), z: Math.round(g.sz / g.n),
-          since: g.since, dueAt: g.since === null ? null : g.since + c.orphanGraceMinutes * 60000, waits: g.waits,
-          removing: g.ids.filter((id) => work.has(id)).length,
-        });
-      }
-      out.sort((a, b) => b.n - a.n);
-      return out.slice(0, 200);
-    }
-
-    // Live status for the UI header + recent-actions feed. "serverRunning" here means "the game DB is
-    // readable right now" (worldTraps() !== null) — the meaningful signal for this plugin, and the one
-    // that isn't a false-negative like a stale process check.
-    host.routes.get('/status', async (req, res) => {
-      try {
-        const c = cfg();
-        const now = Date.now();
-        const traps = worldTraps();
-        const readable = traps !== null;
-        // Counters for the header: what is placed, and how much of it sits outside every flag.
-        let counts = null;
-        let groups = null;
-        if (readable) {
-          const watch = new Set(c.watchedTypes);
-          groups = orphanGroups(c, now);
-          // Per type, for the Overview: placed, armed, and outside every flag (whatever the type, so
-          // an owner sees what choosing "every mine and trap" would add). Null when flags are unknown.
-          const scan = ffScan();
-          const flags = scan ? Object.values(scan.flags || {}) : null;
-          const marginCm = Math.max(0, Number(c.marginMeters) || 0) * 100;
-          const byType = {};
-          for (const t of traps) {
-            const k = String(t.type || '');
-            const b = byType[k] || (byType[k] = { placed: 0, armed: 0, outside: flags ? 0 : null });
-            b.placed++;
-            if (t.armed === true) b.armed++;
-            const x = Number(t.x), y = Number(t.y);
-            if (flags && Number.isFinite(x) && Number.isFinite(y) && !insideAnyFlag(flags, x, y, marginCm)) b.outside++;
-          }
-          counts = {
-            placed: traps.length,
-            watched: traps.filter((t) => watch.has(t.type)).length,
-            armed: traps.filter((t) => t.armed === true).length,
-            outside: groups ? groups.reduce((s, g) => s + g.n, 0) : null,
-            byType,
-          };
-        }
-        const day = now - 86400000;
-        res.json({
-          enabled: c.enabled, action: c.action, watchedTypes: c.watchedTypes, warningsBeforeAction: c.warningsBeforeAction,
-          requireOnline: c.requireOnline, marginMeters: c.marginMeters, pollSeconds: c.pollSeconds, punishEnabled: c.punishEnabled,
-          serverRunning: readable, knownMines: handled.size, warnedPlayers: Object.keys(offenses).length, recent,
-          // What the two live cross-checks are doing. `null` for a check means the last time it ran it
-          // answered — an owner should see "the game is being asked" or the reason it is not, and never
-          // a plugin that quietly fell back to the save without saying.
-          live: { traps: liveNote.traps, squads: liveNote.squads },
-          // The fallen-flag timers: what is waiting, being removed, and what happened to the last ones.
-          fallen: { on: c.fallenFlagCleanup === true, areas: ffAreas.map(ffSummary) },
-          // Mines outside every flag, by square, and the clean-up's own queue.
-          orphans: { on: c.orphanCleanup === true, graceMinutes: c.orphanGraceMinutes, groups: groups || [], known: groups !== null },
-          jobs: rmJobs.map(ffSummary),
-          counts,
-          removed24h: removals.filter((r) => r && r.at > day).length,
-          removals: removals.slice(0, 50),
-          // The switches every removal needs, read off the bridge's module cards (null: not readable).
-          bridge: await bridgeSwitches(now),
-          // Why nothing is being enforced, when that is the case for a reason the owner cannot fix in
-          // this tab: `manager_too_old` = the manager lacks the world scan / flag test. null otherwise.
-          idle: mapOk ? null : 'manager_too_old',
-        });
-      } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
-    });
-
-    // Every removed mine this plugin kept a line for, newest first.
-    host.routes.get('/removals', (req, res) => res.json({ removals }));
-
-    /** Store a change to the settings the same way the Save button does: over what is stored. */
-    function saveConfigPatch(patch) {
-      const merged = normalizeConfig(overlayConfig(host.store.get('config', {}), patch));
-      host.store.set('config', merged);
-      reloadConfig();
-      ffNextRun = 0; orNextScan = 0;
-      return merged;
-    }
-    /** Queue named mines (rows of `mineRows`, or `[id, trap]` pairs) as manual jobs, one per square. */
-    async function queueManual(entries, c, now, label) {
-      const busy = idsInLiveWork();
-      const cells = new Map();
-      let fresh = 0;
-      for (const [id, t] of entries) {
-        if (busy.has(String(id))) continue;
-        const x = Number(t && t.x), y = Number(t && t.y);
-        if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-        const k = cellKey(x, y);
-        if (!cells.has(k)) cells.set(k, []);
-        cells.get(k).push([id, t]);
-        fresh++;
-      }
-      let jobs = 0;
-      for (const list of cells.values()) if (await rmCreate('manual', list, c, now, { label: label || null })) jobs++;
-      if (fresh) host.logger.info(`an admin asked to remove ${fresh} mine(s)${label ? ` (${label})` : ''}: ${jobs} job(s) queued`);
-      return { queued: fresh, already: entries.length - fresh, jobs };
-    }
-    function refusal(res, code, error, reason, extra) { return res.status(code).json(Object.assign({ ok: false, error, reason }, extra || {})); }
-
-    /**
-     * Remove mines by the admin's choice: `{ ids }` (the ticked rows) or `{ filter, expect }` (every
-     * row the filter matches). The filter is evaluated HERE, at the press, with the same function the
-     * screen used; `expect` is the count the confirmation named, and a world that moved since then is
-     * a refusal rather than a different removal than the one confirmed.
-     */
-    host.routes.post('/remove', async (req, res) => {
-      try {
-        const c = cfg();
-        if (!c.enabled) return refusal(res, 409, 'plugin_off', 'Mine Protection is switched off. Switch it on in Settings first.');
-        const now = Date.now();
-        const rows = await mineRows(c, now);
-        if (rows === null) return refusal(res, 503, 'world_unreadable', 'The game database cannot be read now, so nothing was queued.');
-        const b = req.body || {};
-        let picked;
-        if (Array.isArray(b.ids)) {
-          const want = new Set(b.ids.map(String));
-          picked = rows.filter((r) => want.has(String(r.id)));
-        } else if (b.filter && typeof b.filter === 'object') {
-          const at = Number(b.filter.at);
-          const t = Number.isFinite(at) && Math.abs(at - now) < 600000 ? at : now;
-          picked = rows.filter((r) => mineMatches(r, b.filter, t));
-        } else return refusal(res, 400, 'nothing_named', 'Name the mines to remove, or a filter.');
-        const expect = b.expect === undefined || b.expect === null || b.expect === '' ? null : Number(b.expect);
-        if (expect !== null && expect !== picked.length) {
-          return refusal(res, 409, 'changed', `The list changed: ${picked.length} mine(s) match now, not ${expect}. Nothing was queued.`, { count: picked.length });
-        }
-        if (!picked.length) return refusal(res, 404, 'none', 'No placed mine matches that any more. Nothing was queued.');
-        if (picked.length > RM_MAX_REQUEST) return refusal(res, 413, 'too_many', `That is ${picked.length} mines. Remove at most ${RM_MAX_REQUEST} at once.`);
-        const r = await queueManual(picked.map((p) => [String(p.id), p]), c, now, null);
-        ffPersist();
-        res.json(Object.assign({ ok: true }, r));
-      } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
-    });
-
-    // "Remove now" on a fallen flag's row: a flag still on its timer skips the rest of the wait; one
-    // that finished, gave up or was kept gets its square's mines queued as an admin's removal.
-    host.routes.post('/fallen-now', async (req, res) => {
-      try {
-        const c = cfg();
-        if (!c.enabled) return refusal(res, 409, 'plugin_off', 'Mine Protection is switched off. Switch it on in Settings first.');
-        const id = String((req.body || {}).id || '');
-        const a = ffAreas.find((x) => x.id === id);
-        if (!a) return refusal(res, 404, 'not_found', 'That fallen flag is not in the list any more.');
-        const now = Date.now();
-        if (c.fallenFlagCleanup && a.state === 'waiting') { a.deadline = now; ffDirty = true; ffNextRun = 0; ffPersist(); return res.json({ ok: true, state: a.state, now: true }); }
-        if (c.fallenFlagCleanup && a.state === 'removing') { a.nextAt = 0; ffNextRun = 0; return res.json({ ok: true, state: a.state, now: true }); }
-        const scan = ffScan();
-        if (!scan || !Array.isArray(scan.traps)) return refusal(res, 503, 'world_unreadable', 'The game database cannot be read now, so nothing was queued.');
-        const want = ffTypeOk(c);
-        const entries = scan.traps.filter((t) => want(t) && ffIn(a, Number(t.x), Number(t.y))).map((t) => [String(t.id), t]);
-        if (!entries.length) return refusal(res, 404, 'none', 'No placed mine is left in that flag\'s area.');
-        const r = await queueManual(entries, c, now, `fallen flag ${ffLabel(a)}`);
-        ffPersist();
-        res.json(Object.assign({ ok: true }, r));
-      } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
-    });
-
-    // The orphan groups' two buttons. Both name a square by its key, read again here.
-    function orphanEntries(c, key) {
-      const scan = ffScan();
-      if (!scan || !Array.isArray(scan.traps)) return null;
-      const flags = Object.values(scan.flags || {});
-      const marginCm = Math.max(0, Number(c.marginMeters) || 0) * 100;
-      const want = orTypeOk(c);
-      return scan.traps.filter((t) => {
-        if (!t || !want(t)) return false;
-        const x = Number(t.x), y = Number(t.y);
-        return Number.isFinite(x) && Number.isFinite(y) && cellKey(x, y) === key
-          && !insideAnyFlag(flags, x, y, marginCm) && !inLiveFallenArea(x, y);
-      }).map((t) => [String(t.id), t]);
-    }
-    host.routes.post('/orphans-now', async (req, res) => {
-      try {
-        const c = cfg();
-        if (!c.enabled) return refusal(res, 409, 'plugin_off', 'Mine Protection is switched off. Switch it on in Settings first.');
-        const entries = orphanEntries(c, String((req.body || {}).key || ''));
-        if (entries === null) return refusal(res, 503, 'world_unreadable', 'The game database cannot be read now, so nothing was queued.');
-        const keep = new Set(c.keepMineIds.map(String));
-        const list = entries.filter(([id]) => !keep.has(id));
-        if (!list.length) return refusal(res, 404, 'none', 'No mine outside a flag is left there.');
-        const r = await queueManual(list, c, Date.now(), 'outside every flag');
-        ffPersist();
-        res.json(Object.assign({ ok: true }, r));
-      } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
-    });
-    host.routes.post('/orphans-keep', (req, res) => {
-      try {
-        const c = cfg();
-        const entries = orphanEntries(c, String((req.body || {}).key || ''));
-        if (entries === null) return refusal(res, 503, 'world_unreadable', 'The game database cannot be read now, so nothing was kept.');
-        if (!entries.length) return refusal(res, 404, 'none', 'No mine outside a flag is left there.');
-        const ids = entries.map(([id]) => id);
-        const merged = saveConfigPatch({ keepMineIds: c.keepMineIds.concat(ids) });
-        for (const id of ids) if (orphans[id]) { delete orphans[id]; orDirty = true; }
-        ffPersist();
-        host.logger.info(`an admin kept ${ids.length} mine(s) outside every flag; the clean-up leaves them alone`);
-        res.json({ ok: true, kept: ids.length, total: merged.keepMineIds.length });
-      } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
-    });
-    host.routes.post('/keep-forget', (req, res) => {
-      try {
-        const n = cfg().keepMineIds.length;
-        saveConfigPatch({ keepMineIds: [] });
-        res.json({ ok: true, forgotten: n });
-      } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
-    });
-    host.routes.post('/removals-clear', (req, res) => { removals = []; logDirty = true; ffPersist(); res.json({ ok: true }); });
-    // An admin's queued removal, called off before it is done. The mines not yet removed stay.
-    host.routes.post('/job-stop', async (req, res) => {
-      const id = String((req.body || {}).id || '');
-      const a = rmJobs.find((x) => x.id === id);
-      if (!a) return refusal(res, 404, 'not_found', 'That removal is not in the list any more.');
-      if (!FF_LIVE_STATES.has(a.state)) return res.json({ ok: true, state: a.state });
-      try { await ffFinish(a, cfg(), 'stopped', Date.now()); ffPersist(); res.json({ ok: true, state: a.state }); }
-      catch (e) { res.status(500).json({ ok: false, error: e.message }); }
-    });
-
-    // Reset the escalation memory (offence counts) — e.g. after a wipe, so everyone starts on a warning again.
-    /**
-     * Forget offences — for one player, or for everyone.
-     *
-     * The count only ever grew, and the reset was all-or-nothing. So forgiving one player meant
-     * wiping the record of every other offender, and an admin who did not want to do that had no
-     * option at all: the player stayed one mine away from the real punishment for ever, over
-     * something from months ago.
-     *
-     * A body with no `steamId` still clears everything, which is what the existing "Reset warnings"
-     * button sends — that keeps working untouched.
-     */
-    host.routes.post('/reset-offenses', (req, res) => {
-      const sid = String((req.body || {}).steamId || '').trim();
-      if (sid) {
-        delete offenses[sid];
-        persistOffenses();
-        return res.json({ ok: true, cleared: 1 });
-      }
-      const n = Object.keys(offenses).length;
-      for (const k of Object.keys(offenses)) delete offenses[k];
-      persistOffenses(); res.json({ ok: true, cleared: n });
-    });
-    // Clear the recent-actions history shown in the panel.
-    host.routes.post('/clear-history', (req, res) => { recent = []; persistRecent(); res.json({ ok: true }); });
-    // Keep the mines of one fallen flag: the owner's own call, from the panel, before or during removal.
-    // From 1.10.0 the mines in its square are also kept from the orphan clean-up, which would
-    // otherwise remove them once the timer that was called off no longer covers them.
-    host.routes.post('/fallen-keep', async (req, res) => {
-      const id = String((req.body || {}).id || '');
-      const a = ffAreas.find((x) => x.id === id);
-      if (!a) return res.status(404).json({ ok: false, error: 'not_found', reason: 'That fallen flag is not in the list any more.' });
-      if (!FF_LIVE_STATES.has(a.state)) return res.json({ ok: true, state: a.state });
-      try {
-        await ffCancel(a, Date.now(), 'kept by an admin from the panel');
-        const ids = new Set(Object.keys(a.mines || {}).filter((k) => a.mines[k].state === 'pending' || a.mines[k].state === 'sent'));
-        const scan = ffScan();
-        if (scan && Array.isArray(scan.traps)) for (const t of scan.traps) if (ffIn(a, Number(t.x), Number(t.y))) ids.add(String(t.id));
-        if (ids.size) saveConfigPatch({ keepMineIds: cfg().keepMineIds.concat([...ids]) });
-        ffPersist(); res.json({ ok: true, state: a.state, kept: ids.size });
-      } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
-    });
+    // ── the admin tab's endpoints (lib/routes.js) ─────────────────────────────────────────────────
+    // The state the routes read and set, kept here and reached through accessors: one copy of each.
+    const shared = {
+      get lastRun() { return lastRun; }, set lastRun(v) { lastRun = v; },
+      get recent() { return recent; }, set recent(v) { recent = v; },
+      get removals() { return removals; }, set removals(v) { removals = v; },
+      get ffAreas() { return ffAreas; },
+      get rmJobs() { return rmJobs; },
+      get orphans() { return orphans; },
+      get ffDirty() { return ffDirty; }, set ffDirty(v) { ffDirty = v; },
+      get ffNextRun() { return ffNextRun; }, set ffNextRun(v) { ffNextRun = v; },
+      get logDirty() { return logDirty; }, set logDirty(v) { logDirty = v; },
+      get orDirty() { return orDirty; }, set orDirty(v) { orDirty = v; },
+      get orNextScan() { return orNextScan; }, set orNextScan(v) { orNextScan = v; },
+    };
+    routes.make(host, {
+      cfg, reloadConfig, textDefaults, normalizeConfig, overlayConfig, TRAP_CATALOG, DEFAULT_TYPES, mapOk,
+      handled, offenses, persistOffenses, persistRecent, resolvePlacer, codeOf, displayName, worldTraps, liveNote,
+      FF_LIVE_STATES, ffPersist, ffScan, ffIn, ffLabel, liveWork, idsInLiveWork, bridgeSwitches, ffTypeOk, ffFinish,
+      ffCancel, insideAnyFlag, cellKey, orTypeOk, inLiveFallenArea, rmCreate, ffSummary,
+    }, shared);
 
     host.logger.info(`Mine Protection active — watching ${cfg().watchedTypes.length} type(s)`);
   },

@@ -8,6 +8,16 @@
 (function () {
   'use strict';
 
+  // The Settings cards of the Discord panels and vote rewards are two more files beside this one.
+  (function () {
+    var src = (document.currentScript && document.currentScript.src) || '';
+    var m = /^(.*\/)[^/?#]*(\?[^#]*)?/.exec(src);
+    if (!m) return;
+    ['panels.js', 'vote.js'].forEach(function (f) {
+      var el = document.createElement('script'); el.src = m[1] + f + (m[2] || ''); el.async = false; document.head.appendChild(el);
+    });
+  })();
+
   /* The panel's own translator. The English second argument is what renders when a reader's
    * language has no line for that key, so this screen with no locale data at all reads exactly as
    * it reads today.
@@ -162,6 +172,10 @@
       discordClosed: T('pl.commands-kits.msglabel.discordClosed', 'Menu: outside its time window'),
       discordClosedGame: T('pl.commands-kits.msglabel.discordClosedGame', 'Menu: outside its in-game window'),
       discordUnavailable: T('pl.commands-kits.msglabel.discordUnavailable', 'Menu: any other reason'),
+      voteNeeded: T('pl.commands-kits.msglabel.voteNeeded', 'Has not voted yet'),
+      voteTaken: T('pl.commands-kits.msglabel.voteTaken', 'Already took the reward for this vote'),
+      voteUnreachable: T('pl.commands-kits.msglabel.voteUnreachable', 'scumsa.com could not be asked'),
+      voteOff: T('pl.commands-kits.msglabel.voteOff', 'Vote rewards not set up'),
     };
   }
   function msgLabel(key) {
@@ -239,6 +253,11 @@
         ['{channel}', T('pl.commands-kits.tok.channel', 'The chat channel they used')],
         ['{prefix}', T('pl.commands-kits.tok.prefix', 'The command prefix players type, like /')],
       ]],
+      [T('pl.commands-kits.tokgrp.vote', 'Vote'), [
+        ['{votelink}', T('pl.commands-kits.tok.votelink', 'The address players vote for this server at')],
+        ['{rewardcmd}', T('pl.commands-kits.tok.rewardcmd', 'The command of the vote reward kit, without the prefix')],
+        ['{rewards}', T('pl.commands-kits.tok.rewards', 'The names of the vote reward kits')],
+      ]],
     ];
   }
   // What this reward costs, so a paid kit can say so on the way OUT rather than only in the refusal
@@ -275,10 +294,11 @@
     discordOffline: [], discordDelivering: [], discordFailed: [], discordError: [],
     discordDone: ['{pack}'], discordCooldown: ['{left}', '{h}', '{pack}'],
     discordClosed: ['{window}', '{pack}'], discordClosedGame: ['{window}', '{pack}'],
+    voteNeeded: ['{votelink}', '{prefix}', '{cmd}', '{server}'], voteTaken: ['{left}', '{votelink}'], voteUnreachable: [], voteOff: [],
   };
   // A message, its kit and the player — the tokens a kit's or a command's reply is most often written with.
-  var REPLY_TOKENS = ['{player}', '{pack}', '{cost}', '{currency}', '{server}', '{online}', '{maxplayers}'];
-  var WELCOME_TOKENS = ['{player}', '{server}', '{online}', '{maxplayers}', '{prefix}', '{sector}', '{ping}'];
+  var REPLY_TOKENS = ['{player}', '{pack}', '{cost}', '{currency}', '{server}', '{online}', '{maxplayers}', '{votelink}', '{rewardcmd}'];
+  var WELCOME_TOKENS = ['{player}', '{server}', '{online}', '{maxplayers}', '{prefix}', '{sector}', '{ping}', '{votelink}', '{rewardcmd}'];
   function msgTokens() {
     return [
       ['{pack}', T('pl.commands-kits.mtok.pack', 'The reward / command this message is about')],
@@ -296,17 +316,7 @@
   }
 
   // ── fetch + dom helpers ─────────────────────────────────────────────────────
-  // The manager's own client, not a hand-rolled one. The wrapper this replaces swallowed a failure
-  // TWICE — the inner catch ate a body that was not JSON, the outer ate the network failure and
-  // every non-2xx — so a backend that was down, a route that 404'd and a session that had expired
-  // all arrived as `{}`. Every `(r && r.x) || []` after it then drew an empty screen, which is a
-  // sentence about the DATA ("nothing is configured") when the truth was about the REQUEST.
-  //
-  // `SSA.apiClient()` is captured here, at the top of the script, because `SSA.api` resolves the
-  // calling plugin at call time and the SDK only knows who is asking inside a synchronous stretch
-  // it started (script load, a `ready()` callback, a tab render). Every real call in this file is a
-  // poll tick, a click handler or a `.then` continuation, which is exactly where that binding is
-  // already gone — so `SSA.api` would have gone to /api/plugin-host/_/… on every one of them.
+  // The manager's own client, captured at load: SSA.api only knows the calling plugin inside a synchronous stretch.
   var api = SSA.apiClient();
   // One sentence for a failure, the route's own words first. Used by every catch below.
   function why(err) { return SSA.apiError(err); }
@@ -341,7 +351,7 @@
     return s;
   }
   function txt(value, ph, oninput, cls) { var i = h('input', { class: cls || 'ck-in', type: 'text', placeholder: ph || '', oninput: function () { oninput(i.value); markDirty(); } }); i.value = value == null ? '' : value; return i; }
-  function numf(value, oninput, o) { o = o || {}; var i = h('input', { class: 'ck-in ck-num', type: 'number', min: o.min != null ? o.min : 0, step: o.step || 1, oninput: function () { oninput(Number(i.value) || 0); markDirty(); } }); i.value = value == null ? 0 : value; return i; }
+  function numf(value, oninput, o) { o = o || {}; var i = h('input', { class: 'ck-in ck-num', type: 'number', min: o.min != null ? o.min : 0, step: o.step || 1, oninput: function () { oninput(Number(i.value) || 0); markDirty(); } }); i.value = value == null ? 0 : value; if (o.title) i.title = o.title; return i; }
   // A text box that is as tall as what is in it — for prose people read, where a one-line input hides
   // everything past its own width. Starts at one line for a short label and grows as it is typed into.
   function growArea(value, ph, oninput, max) {
@@ -359,17 +369,7 @@
     return h('label', { class: 'ck-switch' }, [b, h('span', { class: 'ck-switch-t' })]);
   }
   // ── Time windows ────────────────────────────────────────────────────────────────────────────────
-  //
-  // "From when to when is this available." The same control, the same words and the same evaluator
-  // as every other plugin that offers it — the manager owns the rule (`host.time`) and this draws
-  // what it says rather than working it out again. That matters more than it looks: "22:00 to 02:00"
-  // has a wrap rule, "no days chosen" has a meaning, and a second copy of either in a browser is a
-  // copy that will disagree with the one that decides whether somebody is charged.
-  //
-  // The clock is the SERVER'S, and the note under every editor says so. It is not the game's
-  // day/night cycle: SCUM has a time of day but no day of the week, and its day runs at whatever
-  // multiplier the server is set to, so a "20:00–22:00" window in game time would open several times
-  // a night for a few real minutes each. An owner cannot be left to guess which of those we meant.
+  // The manager's own window rule (host.time) drawn here, never re-derived. The clock is the server's, not the game's.
   function twDays() {
     return [T('pl.commands-kits.day.mon', 'Mon'), T('pl.commands-kits.day.tue', 'Tue'), T('pl.commands-kits.day.wed', 'Wed'),
       T('pl.commands-kits.day.thu', 'Thu'), T('pl.commands-kits.day.fri', 'Fri'), T('pl.commands-kits.day.sat', 'Sat'),
@@ -500,22 +500,7 @@
     return box;
   }
 
-  // ── …and the OTHER clock: the hour it is INSIDE THE GAME ──────────────────────────────────────
-  //
-  // A second, independent window that answers what the one above cannot. The server's wall clock has
-  // days of the week and dates and knows nothing about a world running at eight game hours to the
-  // real one; the game's clock is the only way to say "only at night", and has no weekend at all.
-  // They are ANDed, and the screen says so rather than leaving an owner to find out by testing.
-  //
-  // ⚠ **AND THE TWO FAIL IN OPPOSITE DIRECTIONS, WHICH IS THE THING THIS EDITOR EXISTS TO SHOW.**
-  // A wall-clock window that cannot be read is treated as CLOSED, because a clock that is not there
-  // means something is broken. A game-clock window that cannot be read is NOT APPLIED — the kit goes
-  // on being handed out exactly as it was — because the reading comes from a bridge module that
-  // ships OFF, so "cannot be read" is the ordinary state of a server nobody has switched it on for,
-  // and closing would silently disarm every night kit on the day an owner updated.
-  //
-  // So this editor has THREE states and never two, and "shut right now" and "not being applied"
-  // never share a sentence. The second one names the switch to turn on.
+  // ── the game clock: a second window ANDed with the one above; unreadable means not applied, never closed ──
   var gwClock = null;                      // { known, hhmm, speed } — asked once per tab
   // ⚠ **ONE REQUEST, AND EVERY EDITOR ON THE PAGE REPAINTS WHEN IT LANDS.** A screen with several
   // kits open draws several of these at once, and the obvious shape — a flag that says "somebody is
@@ -641,17 +626,20 @@
   }
   function field(label, ctl, hint) { return h('label', { class: 'ck-f' }, [h('span', {}, label), ctl, hint ? h('small', { class: 'ck-hint' }, hint) : null]); }
   function inlineField(label, ctl, title) { return h('label', { class: 'ck-inl', title: title || undefined }, [h('span', {}, label), ctl]); }
+  // A card drawn by a late file: "Loading…" until the file has run, then the card.
+  function lateCard(get, ctx) {
+    var slot = h('div', { class: 'ck-late' }, [h('p', { class: 'ck-loading' }, T('pl.commands-kits.loading', 'Loading…'))]);
+    var tries = 0;
+    (function fill() {
+      var make = get();
+      if (make) { slot.innerHTML = ''; slot.appendChild(make(ctx)); return; }
+      if (++tries < 100) { setTimeout(fill, 100); return; }
+      slot.innerHTML = ''; slot.appendChild(h('p', { class: 'ck-warn' }, T('pl.commands-kits.lateFailed', 'This part of the tab did not load. Reload the page.')));
+    })();
+    return slot;
+  }
   // ── A TEXT A PLAYER READS, IN EVERY LANGUAGE ──────────────────────────────────────────────────
-  //
-  // The field (`message`, `response`, `messages.cooldown` …) is the server's language and its `…I18n`
-  // sibling holds one variant per language; the backend sends each player their own. The manager's
-  // own editor draws the pair: a tab per language, the server's first, a growing text box and chips
-  // for the tokens this text takes. A `<div>`, not a `<label>`: a label forwards a click on its text
-  // to the first control inside it, which here is a language tab.
-  //
-  // The MAP is written whole on every edit, `{}` included, because the save lays the body over what
-  // is stored one level deep and a language somebody cleared must not come back from the old copy.
-  // A manager too old to have the editor gets the plain box it always had.
+  // The field is the server's language, its …I18n sibling one variant per language; the map is written whole on every edit.
   function locEditor(label, obj, key, o) {
     o = o || {};
     var ik = key + 'I18n';
@@ -694,24 +682,7 @@
   // The native item picker adds category/subcategory filters + images; onPick keeps the old { id, name,
   // image } shape the callers expect.
   function openPicker(domain, onPick) { SSA.pickItem({ domain: domain }).then(function (it) { if (it) onPick(it); }); }
-  /**
-   * …and the same picker kept OPEN, so ten items are one gesture instead of ten trips through a menu
-   * three levels deep. `count` puts the quantity in the picker's own footer, which is what makes
-   * staying open a better deal than closing rather than a worse one.
-   *
-   * ⚠ **NOTHING GOES ON THE WIRE HERE, AND THAT IS WHY THIS IS SAFE.** The panel's own multi-pick
-   * spawns an item into the running game on every click, which is how a burst of `#SpawnItem` took a
-   * server down, and it is serialised for that reason. This one appends a row to a list in a
-   * browser: nothing is sent until Save, and Save is one request. Do not "fix" it by putting a
-   * throttle in front of it — there is no dispatch to throttle.
-   *
-   * ⚠ **AND IT RE-RENDERS ON EVERY PICK RATHER THAN ONCE AT THE END.** Two reasons, and the second
-   * is the one that decided it. The overlay is appended to the document's own body, not into this
-   * tab, so a re-render cannot disturb it or the search box somebody is typing in. And a panel whose
-   * picker predates `multi` closes on the first pick and never calls `onDone` at all — under a
-   * render-once-at-the-end design that pick would be added to the list and never drawn, which is
-   * exactly the kind of silent half-working that needs no capability detection to avoid.
-   */
+  /** The item picker kept open: each pick appends a finished row, and nothing is sent until Save. */
   function openMultiPicker(domain, onEach, onDone) {
     var taken = 0;
     SSA.pickItem({
@@ -897,21 +868,14 @@
     }
 
     var status = h('span', { class: 'ck-status' });
-    var saveBtn = h('button', { class: '', onclick: save }, T('pl.commands-kits.save', 'Save'));
+    // Off until the config has loaded: a Save over the empty start state would replace every command and kit.
+    var loaded = false;
+    var saveBtn = h('button', { class: '', onclick: save, disabled: true }, T('pl.commands-kits.save', 'Save'));
     markDirty = function () { dirty = true; saveBtn.classList.add('ck-unsaved'); status.textContent = T('pl.commands-kits.unsaved', 'Unsaved changes'); };
 
     var body = h('div', { class: 'ck-view' }, [h('p', { class: 'ck-loading' }, T('pl.commands-kits.loading', 'Loading…'))]);
 
-    // ── WHAT THIS TAB IS, AND WHAT TO DO FIRST ───────────────────────────────────────────────────
-    //
-    // This is the largest plugin in the library and it used to open on a row of five tab buttons and
-    // a stat bar reading zeroes, with no sentence anywhere saying what any of it was for. Every other
-    // plugin here opens with a line of its own; this one did not, so the screen a first-time owner
-    // met was the one that explained least.
-    //
-    // The lead says what the plugin does. The line under it appears only while nothing has been
-    // filled in, and names the two screens in the order they are worth visiting — the shipped
-    // commands work straight away, and a kit does nothing until something is put in it.
+    // What this tab is, and (while nothing is filled in) the two screens to visit first.
     container.appendChild(h('p', { class: 'ck-lead' },
       T('pl.commands-kits.lead',
         'Chat commands that reply, run admin actions or give kits, free or for a price.')));
@@ -1056,19 +1020,7 @@
       return T('pl.commands-kits.ago.days', '{n}d ago', { n: Math.floor(hr / 24) });
     }
 
-    // Token palette (collapsible), shown on text-heavy views. Each button carries a tooltip
-    // explaining exactly what it will show, so admins don't have to guess.
-    //
-    // ⚠ A TOOLTIP IS A HOVER, AND A PHONE HAS NO HOVER. Every one of these explanations was
-    // therefore unreachable on a touch screen, and the palette's own caption said "hover a token to
-    // see what it shows" — an instruction the reader cannot carry out. So the description is REAL
-    // TEXT beside the token as well, hidden by the stylesheet on the wide screens where the tooltip
-    // works and shown where it does not, and the caption says whichever of the two is true.
-    //
-    // Gated on WIDTH rather than on `(hover: none)` deliberately. A pointer media query splits the
-    // layout along a line nothing can see from outside the device it happens on, and a rule nobody
-    // can look at is a rule that quietly stops being true. A narrow desktop window showing the
-    // descriptions inline costs nobody anything.
+    // Token palette (collapsible). Each description is real text too, shown where there is no hover.
     function tokenBar(extra) {
       var groups = tokenGroups();
       if (extra) groups = groups.concat([[T('pl.commands-kits.tokgrp.message', 'Message'), extra]]);
@@ -1097,34 +1049,7 @@
     /** Has an owner really switched a game-hours window on here? Key presence, then `=== true`. */
     function gameWindowSet(e) { return !!(e && e.gameTime && e.gameTime.enabled === true); }
 
-    // ── COPYING A COMMAND OR A KIT ─────────────────────────────────────────────────────────────
-    //
-    // Three things a copy button usually gets wrong, all three of which have really happened in this
-    // product inside the last day, and all three of which are silent:
-    //
-    //   **A copy that is not deep.** A spread copies the top level and leaves every list shared, so
-    //   the two look independent until somebody edits one and both move. `deepCopy` is a JSON round
-    //   trip, so the items, the vehicles, the containers, the actions, the allow and deny lists,
-    //   every variant and both windows are all new objects.
-    //
-    //   **An id from the clock alone.** Two presses inside one millisecond gave one id, and a pack's
-    //   id is the key its claims, its cooldowns and each player's place in its variant rotation are
-    //   recorded under — so two packs with one id share all three.
-    //
-    //   **A name that collides.** For a kit the NAME is what a player reads; for a command and for a
-    //   kit's chat word the name IS the word, and `reload()` in the backend registers the first
-    //   command of a given name and silently skips every later one — so a copy keeping its word
-    //   would not merely be confusing, it would never run at all.
-    //
-    // ⚠ **AND A COPY ARRIVES SWITCHED OFF.** Not out of caution: a copied command's word is one this
-    // owner has not chosen, and a live server answering `/info2` in chat within a second of somebody
-    // pressing "copy" is not what they pressed it for. The toast says the one thing to change.
-    //
-    // ⚠ **WHAT IS DELIBERATELY NOT COPIED, AND IS NOT IN THE OBJECT AT ALL: who has already claimed
-    // it.** That lives in the backend's ledger under the kit's id, and the copy has a new one — so
-    // the copy starts with nobody having had it, and every player can claim it once more. That is
-    // almost always what somebody copying a kit wants and it is never what they would guess, so it
-    // is said rather than left to be discovered on the first evening.
+    // A copy is deep, gets a fresh id and a free word, arrives switched off, and starts with nobody having claimed it.
     function duplicateCommand(cmd, i) {
       var copy = deepCopy(cmd);
       copy.name = uniqueWord(state.commands, function (x) { return x && x.name; }, cmd.name, 'command');
@@ -1241,16 +1166,7 @@
       if (arr.length) arr.forEach(function (entry, i) { g.appendChild(pickedRow(entry, arr, i, domain)); });
       else g.appendChild(h('p', { class: 'ck-empty' }, domain === 'vehicles' ? T('pl.commands-kits.kit.noVehicles', 'No vehicles in this kit.') : T('pl.commands-kits.kit.noItems', 'No items in this kit.')));
       var isVeh = domain === 'vehicles';
-      // ── ADDING SEVERAL AT ONCE ────────────────────────────────────────────────────────────────
-      //
-      // This button used to append an EMPTY row, which somebody then filled with the picker — so a
-      // twenty-item kit was twenty trips through a menu three levels deep, and a row nobody got back
-      // to sat in the kit giving the player nothing. The picker stays open now and each pick lands
-      // as a finished row with the quantity typed in the picker's own footer.
-      //
-      // The empty row is gone rather than kept beside it: there is no way to fill one except with
-      // the same picker (the row shows a name, not a text box), so it was never an alternative route
-      // to anything — only a way to leave a kit with a blank entry in it.
+      // The picker stays open; each pick lands as a finished row.
       g.appendChild(h('button', {
         class: 'secondary', type: 'button',
         onclick: function () {
@@ -1285,7 +1201,7 @@
       return h('div', { class: 'ck-itemrow ck-invrow' }, [
         cImg, h('span', { class: 'ck-picked' }, entry.container ? (entry.containerName || entry.container) : T('pl.commands-kits.inv.container.none', '(container)')),
         h('button', { class: 'secondary', onclick: function () { pick('container', 'containerName', 'containerImage'); } }, entry.container ? T('pl.commands-kits.change', 'Change') : T('pl.commands-kits.inv.container', 'Container')),
-        h('span', { class: 'ck-times' }, '×'), numf(entry.sets, function (v) { entry.sets = v; }),
+        h('span', { class: 'ck-times' }, '×'), numf(entry.sets, function (v) { entry.sets = v; }, { title: T('pl.commands-kits.inv.sets.hint', 'Sets of the item to put in. 0 fills it to the top.') }),
         h('span', { class: 'ck-times' }, T('pl.commands-kits.inv.of', 'of')), fImg, h('span', { class: 'ck-picked' }, entry.fill ? (entry.fillName || entry.fill) : T('pl.commands-kits.inv.fill.none', '(fill item)')),
         h('button', { class: 'secondary', onclick: function () { pick('fill', 'fillName', 'fillImage'); } }, entry.fill ? T('pl.commands-kits.change', 'Change') : T('pl.commands-kits.inv.fill', 'Fill')),
         h('button', { class: 'ck-del', title: T('pl.commands-kits.remove', 'Remove'), onclick: function () { arr.splice(i, 1); markDirty(); render(); } }, [icon('close')]),
@@ -1296,44 +1212,16 @@
       var g = h('div', { class: 'ck-sub' }, [h('div', { class: 'ck-sub-h' }, T('pl.commands-kits.inv.title', 'Full containers (backpack / vest / crate filled with an item)'))]);
       if (pack.inventories.length) pack.inventories.forEach(function (entry, i) { g.appendChild(invRow(entry, pack.inventories, i)); });
       else g.appendChild(h('p', { class: 'ck-empty' }, T('pl.commands-kits.inv.none', 'No full containers in this kit.')));
-      g.appendChild(h('button', { class: 'secondary', onclick: function () { pack.inventories.push({ sets: 1 }); markDirty(); render(); } }, [icon('box'), T('pl.commands-kits.inv.add', 'Add full container')]));
+      g.appendChild(h('button', { class: 'secondary', onclick: function () { pack.inventories.push({ sets: 0 }); markDirty(); render(); } }, [icon('box'), T('pl.commands-kits.inv.add', 'Add full container')]));
       return g;
     }
 
-    // ── variants ───────────────────────────────────────────────────────────────────────────────
-    //
-    // "Once it gives this, then that" and "what the chance is of what it gives" were asked for in
-    // one sentence, and they are two mechanisms — so there is ONE list with TWO modes rather than
-    // two features an owner has to choose between before they know what either does.
-    //
-    // ⚠ **A VARIANT IS ADDED TO THE KIT, NEVER INSTEAD OF IT**, and that is written on the screen
-    // rather than left to be discovered. The alternative reading would empty an existing kit the
-    // moment somebody added their first variant, on a live server, with nothing saying so — and
-    // "alternatives" is still perfectly expressible by leaving the kit's own lists empty, which is
-    // what somebody who wants alternatives does anyway.
+    // ── variants: one list, two modes; a variant is added to the kit, never instead of it ──
     function variantModes() {
       return [['random', T('pl.commands-kits.var.mode.random', 'At random, by chance')],
         ['rotate', T('pl.commands-kits.var.mode.rotate', 'In turn — each player gets the next one')]];
     }
-    /**
-     * The weight as a share of the pool — THE SAME READING THE BACKEND'S `readWeight` MAKES, and it
-     * has to stay that way.
-     *
-     * ⚠ **THREE PLACES READ THIS NUMBER AND THEY BRIEFLY DISAGREED ON TWO INPUTS.** The panel draws
-     * the percentage, the save route tidies what is stored, and the roll shares the pool out, and a
-     * weight of `-3` read as "never comes up" here, as an equal share on save, and as "never" again
-     * at the roll. A number that means one thing on the screen and another to the thing the screen
-     * is a picture of is a screen nobody can act on, and it is not visible from either side alone.
-     *
-     * The rule, which lives in `readWeight` in the backend with its reasoning: a key nobody wrote,
-     * one holding nothing, and one holding something that is not a number are all 1 — an equal
-     * share; a 0 somebody typed is kept and means never; and a negative is a typo rather than a
-     * decision, so it is 1 and not 0, because reading it as "never" switches a variant off over a
-     * slip of the keyboard.
-     *
-     * `check-plugin-balance` drives this function and the backend's against the same inputs, so the
-     * two cannot drift apart again.
-     */
+    /** The weight as a share of the pool; reads every input exactly as the backend's readWeight does. */
     function varWeight(v) {
       if (!v || typeof v !== 'object') return 1;
       var said = Object.prototype.hasOwnProperty.call(v, 'weight')
@@ -1501,8 +1389,9 @@
           counts ? badge(counts > 1
             ? T('pl.commands-kits.badge.rewardsMany', '{n} rewards', { n: counts })
             : T('pl.commands-kits.badge.rewardsOne', '{n} reward', { n: counts }), 'mut') : null,
-          hasReward ? null : badge(T('pl.commands-kits.badge.empty', 'nothing in it'), 'empty'),
+          hasReward ? null : badge(T('pl.commands-kits.badge.empty', 'nothing in it'), 'is-empty'),
           pack.requireLinked ? badge(T('pl.commands-kits.badge.linkedOnly', 'linked only'), 'mut') : null,
+          (pack.requireVote === true && pack.trigger === 'command') ? badge(T('pl.commands-kits.badge.vote', 'vote reward'), 'trig') : null,
           (pack.cost && pack.cost.currency !== 'free' && Number(pack.cost.amount) > 0) ? badge(pack.cost.amount + ' ' + pack.cost.currency, 'cost') : null,
           Number(pack.cooldownHours) > 0 ? badge(T('pl.commands-kits.badge.cooldown', '{n}h CD', { n: pack.cooldownHours }), 'mut') : null,
           // On the ROW, because a kit that hands out something different every time is the one fact
@@ -1534,6 +1423,8 @@
           inlineField(T('pl.commands-kits.kit.maxPer', 'Max / player'), numf(pack.maxClaims, function (v) { pack.maxClaims = v; }), T('pl.commands-kits.kit.maxPer.hint', '0 = unlimited (subject to cooldown).')),
           inlineField(T('pl.commands-kits.kit.group', 'Exclusive group'), txt(pack.group, T('pl.commands-kits.kit.group.ph', 'e.g. starter'), function (v) { pack.group = v.trim(); }), T('pl.commands-kits.kit.group.hint', 'Packs in the same group are mutually exclusive.')),
           h('div', { class: 'ck-inl', title: T('pl.commands-kits.linkedOnly.hint', 'On = only players with a character linked to Discord (Field Console). Off = anybody.') }, [h('span', {}, T('pl.commands-kits.linkedOnly', 'Linked players only')), toggle(!!pack.requireLinked, function (v) { pack.requireLinked = v; render(); })]),
+          // A vote kit is typed for, so the switch exists only on a command kit.
+          pack.trigger === 'command' ? h('div', { class: 'ck-inl', title: T('pl.commands-kits.kit.vote.hint', 'On: only a player who voted on scumsa.com gets it, once per vote. Set it up on the {where} tab.', { where: navLabels().settings }) }, [h('span', {}, T('pl.commands-kits.kit.vote', 'Needs a vote on scumsa.com')), toggle(pack.requireVote === true, function (v) { pack.requireVote = v; render(); })]) : null,
           h('div', { class: 'ck-inl', title: T('pl.commands-kits.kit.notify.hint', 'On: the player sees the game\'s spawn messages. Off: silent; your message still sends.') }, [h('span', {}, T('pl.commands-kits.notify', 'Notify player')), toggle(!!pack.notify, function (v) { pack.notify = v; })]),
           // Discord claiming is per-kit and OFF by default: turning it on for everything the moment
           // an owner updates would put kits in a public channel they never chose to publish there.
@@ -1614,6 +1505,7 @@
       if (pick('discord').length) wrap.appendChild(ckSection(T('pl.commands-kits.sysmsg.discord', 'Discord claim panel'), withCode(langs
         ? T('pl.commands-kits.sysmsg.discordSubLang', 'What a player reads in the private kit menu, in their own language. {pack}, {left} and {window} work.')
         : T('pl.commands-kits.sysmsg.discordSub', 'What players read in the private kit menu. {pack}, {left} and {window} work.')), [grid(pick('discord'))]));
+      if (pick('vote').length) wrap.appendChild(ckSection(T('pl.commands-kits.vote.section', 'Vote rewards'), withCode(T('pl.commands-kits.sysmsg.voteSub', 'What a player reads when a vote reward kit is refused. {votelink} is your vote address.')), [grid(pick('vote'))]));
       return wrap;
     }
 
@@ -1705,8 +1597,10 @@
               }
               return ub;
             }
-            if (!bad) return tag;
-            var box = h('div', { class: 'ck-result' }, [tag]);
+            // Another tool on the same vote key had already rewarded this vote: the player got two.
+            var twice = r.voteTwice ? SSA.cell.tag(T('pl.commands-kits.tag.voteTwice', 'vote rewarded twice'), 'warn') : null;
+            if (!bad) return twice ? h('div', { class: 'ck-result' }, [tag, twice]) : tag;
+            var box = h('div', { class: 'ck-result' }, [tag, twice]);
             // A kit is priced as a whole, so a partial delivery is charged in full. That is a
             // decision for the owner to make case by case — which they can only do if they can SEE
             // it, hence its own tag rather than a number in a column.
@@ -1779,69 +1673,12 @@
           inlineField(T('pl.commands-kits.set.spawnTries', 'Spawn attempts'), numf(state.spawnTries, function (v) { state.spawnTries = v; }, { min: 1, max: 6 }), T('pl.commands-kits.set.spawnTries.hint', 'Tries per item before giving up (1 = no retry). Recovers transient bridge faults.')),
         ]),
       ]));
-      // ── Discord claim panel ───────────────────────────────────────────────────
-      state.discord = state.discord || {};
-      var d = state.discord;
-      // The route answers a code; the sentence is this panel's, in the reader's language.
-      var postRefusal = function (r) {
-        var c = r && r.code;
-        if (c === 'noChannel') return T('pl.commands-kits.dc.err.noChannel', 'no channel is set for the Discord panel');
-        if (c === 'noKits') return T('pl.commands-kits.dc.err.noKits', 'no kit has "{switch}" on yet', { switch: T('pl.commands-kits.kit.discord', 'Claim from Discord') });
-        if (c === 'postFailed') return T('pl.commands-kits.dc.err.postFailed', 'the bot could not post there (missing channel or permission)');
-        return (r && r.reason) || (r && r.error) || T('pl.commands-kits.dc.unknown', 'unknown');
-      };
-      var dChan = h('select', { class: 'ck-in' }, [h('option', { value: d.channelId || '' }, d.channelId ? T('pl.commands-kits.dc.current', '(current)') : T('pl.commands-kits.dc.pick', '— pick a channel —'))]);
-      api('/discord-channels').then(function (list) {
-        dChan.innerHTML = '';
-        dChan.appendChild(h('option', { value: '' }, (list && list.length) ? T('pl.commands-kits.dc.pick', '— pick a channel —') : T('pl.commands-kits.dc.noChannels', 'No channels (bot offline?)')));
-        (list || []).forEach(function (ch) { dChan.appendChild(h('option', { value: ch.id }, '#' + ch.name)); });
-        dChan.value = d.channelId || '';
-      }).catch(function (err) {
-        // "No channels (bot offline?)" is a guess about the WORLD and is wrong here — the request
-        // itself failed, so say that instead of leaving an owner to read a guess as the answer.
-        dChan.innerHTML = '';
-        dChan.appendChild(h('option', { value: '' }, T('pl.commands-kits.dc.loadFailed', 'Could not load channels — {why}', { why: why(err) })));
-        dChan.value = '';
-      });
-      dChan.addEventListener('change', function () { d.channelId = dChan.value; markDirty(); });
-      var postStatus = h('span', { class: 'muted', style: 'font-size:.82rem' });
-      var claimable = state.packs.filter(function (p) { return p.discord && p.enabled !== false; });
-      var postBtn = h('button', { class: 'primary', onclick: function () {
-        postStatus.textContent = T('pl.commands-kits.dc.posting', 'Posting…');
-        api('/post-panel', { method: 'POST', body: { channelId: d.channelId } }).then(function (r) {
-          // Say WHY when nothing was posted. "Posted ✓" for a missing channel or a kit list with
-          // nothing marked claimable is the sort of answer that sends an owner looking in Discord
-          // for a message that was never sent. A 200 without `ok` is a refusal too, and the route's
-          // own `reason` is worth more than its bare `error` code when it sent one.
-          postStatus.textContent = (r && r.ok) ? T('pl.commands-kits.dc.posted', 'Posted ✓')
-            : T('pl.commands-kits.dc.notPosted', 'Not posted — {why}', { why: postRefusal(r) });
-        }).catch(function (err) { postStatus.textContent = T('pl.commands-kits.dc.notPosted', 'Not posted — {why}', { why: why(err) }); });
-      // `i-discord`, not `i-send`: there is no send icon in the panel's sprite, and a missing one
-      // renders NOTHING — no error, no broken-image mark, just a button that looks unfinished.
-      } }, [icon('discord'), T('pl.commands-kits.dc.post', 'Post the panel')]);
-      wrap.appendChild(h('div', { class: 'card ck-card ck-open-card' }, [
-        h('h3', { class: 'ck-card-t' }, T('pl.commands-kits.dc.section', 'Discord claim panel')),
-        h('p', { class: 'ck-card-sub' }, T('pl.commands-kits.dc.sectionSub', 'Post a button so players claim kits from Discord; the in-game rules still apply.')),
-        h('div', { class: 'ck-grid' }, [
-          inlineField(T('pl.commands-kits.dc.channel', 'Channel'), dChan, T('pl.commands-kits.dc.channel.hint', 'Where the panel message is posted.')),
-        ]),
-        // The panel itself is ONE message in a channel everybody reads, so it is one text in the bot's
-        // language — but it is prose, so each box is as tall as what is written in it.
-        field(T('pl.commands-kits.dc.button', 'Button label'), growArea(d.buttonLabel || '', META.claimDefault || '🎁 Claim a kit', function (v) { d.buttonLabel = v; }, 80)),
-        field(T('pl.commands-kits.dc.title', 'Title'), growArea(d.title || '', META.claimDefault || '🎁 Claim a kit', function (v) { d.title = v; }, 256)),
-        field(T('pl.commands-kits.dc.description', 'Description'), growArea(d.description, T('pl.commands-kits.dc.description.ph', 'Text inside the panel embed (optional).'), function (v) { d.description = v; }, 4096)),
-        // Which kits it will actually offer — the setting that decides this lives on each kit, so
-        // saying it here saves an owner opening every card to find out why the menu is empty. Both
-        // sentences name the switch and the screen it is on, and both names are read off the very
-        // keys those controls render from, so neither can be pointing somewhere that is not there.
-        h('p', { class: claimable.length ? 'ck-card-sub' : 'ck-warn' }, claimable.length
-          ? (claimable.length === 1
-            ? T('pl.commands-kits.dc.offers.one', 'Offers {n} kit: {list}. Turn "{switch}" on a kit to add it.', offersVars(claimable))
-            : T('pl.commands-kits.dc.offers', 'Offers {n} kits: {list}. Turn "{switch}" on a kit to add it.', offersVars(claimable)))
-          : T('pl.commands-kits.dc.offersNone', '⚠ No kit has "{switch}" on. Turn it on for one in the {where} tab.',
-            { switch: T('pl.commands-kits.kit.discord', 'Claim from Discord'), where: navLabels().packs })),
-        h('div', { class: 'ck-actions' }, [postBtn, postStatus]),
-      ]));
+      // The two Discord panels and the vote rewards live in panels.js and vote.js, loaded beside this file.
+      var ctx = { api: api, state: state, META: META, SSA: SSA, T: T, h: h, icon: icon, why: why, field: field, inlineField: inlineField,
+        growArea: growArea, toggle: toggle, txt: txt, offersVars: offersVars, navLabels: navLabels, cache: {},
+        markDirty: function () { markDirty(); }, render: function () { render(); } };
+      wrap.appendChild(lateCard(function () { return window.CKPanels && window.CKPanels.claimCard; }, ctx));
+      wrap.appendChild(lateCard(function () { return window.CKVote && window.CKVote.card; }, ctx));
 
       wrap.appendChild(h('div', { class: 'card ck-card ck-open-card' }, [
         h('h3', { class: 'ck-card-t' }, T('pl.commands-kits.welcome.section', 'Welcome message')),
@@ -1878,6 +1715,7 @@
     }
 
     function save() {
+      if (!loaded) return;
       status.textContent = T('pl.commands-kits.saving', 'Saving…'); saveBtn.disabled = true;
       var clean = {
         commands: state.commands.filter(function (c) { return (c.name || '').trim(); }),
@@ -1889,6 +1727,7 @@
         // here is silently dropped on every save — the Discord panel settings would have looked
         // like they saved and been gone on the next reload.
         discord: state.discord || {},
+        vote: state.vote || {},
       };
       api('/config', { method: 'POST', body: clean }).then(function (r) {
         saveBtn.disabled = false;
@@ -1931,7 +1770,15 @@
         if (m.defaultMessagesI18n && typeof m.defaultMessagesI18n === 'object') META.defaultMessagesI18n = m.defaultMessagesI18n;
         if (m.defaultMessagesServer && typeof m.defaultMessagesServer === 'object') META.defaultMessagesServer = m.defaultMessagesServer;
         if (typeof m.claimDefault === 'string' && m.claimDefault) META.claimDefault = m.claimDefault;
-        var cfg = r[1] || {};
+        if (m.voteTemplates && typeof m.voteTemplates === 'object') META.voteTemplates = m.voteTemplates;
+        if (m.panelDefaults && typeof m.panelDefaults === 'object') META.panelDefaults = m.panelDefaults;
+        // An answer that is not this plugin's config (a page from a manager mid-restart) would draw an empty editor
+        // whose Save wipes every kit; the backend always sends every default key, so `packs` is the test.
+        var cfg = r[1];
+        if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg) || !('packs' in cfg)) throw Object.assign(new Error('not_config'), { status: 0 });
+        var obj = function (v) { return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; };
+        state.discord = obj(cfg.discord);
+        state.vote = obj(cfg.vote);
         state.commands = (Array.isArray(cfg.commands) ? cfg.commands : []).map(function (c) { c.channel = normCh(c.channel); return c; });
         state.welcome = (cfg.welcome && typeof cfg.welcome === 'object') ? cfg.welcome : {}; state.welcome.channel = normCh(state.welcome.channel);
         state.packs = (Array.isArray(cfg.packs) ? cfg.packs : []).map(function (p) { p.replyChannel = normCh(p.replyChannel); return p; });
@@ -1940,10 +1787,11 @@
         state.commandPrefix = cfg.commandPrefix || '/';
         state.itemSpawnCmd = cfg.itemSpawnCmd || '#SpawnItem {item} {count} Location {steamid}';
         state.vehicleSpawnCmd = cfg.vehicleSpawnCmd || '#SpawnVehicle {code} {count} Location {steamid}';
-        state.invSpawnCmd = (!cfg.invSpawnCmd || cfg.invSpawnCmd === '#SpawnInventoryFullOf {container} {sets} {fill}') ? '#SpawnInventoryFullOf {container} {fill}' : cfg.invSpawnCmd;
+        state.invSpawnCmd = !cfg.invSpawnCmd ? '#SpawnInventoryFullOf {container} {sets} {fill}' : String(cfg.invSpawnCmd).replace(/^(\s*#?\s*SpawnInventoryFullOf\s+\{container\})(\s+\{fill\})/i, '$1 {sets}$2');
         state.joinDelaySeconds = cfg.joinDelaySeconds != null ? cfg.joinDelaySeconds : 0;
         state.spawnGapMs = cfg.spawnGapMs != null ? cfg.spawnGapMs : 180;
         state.spawnTries = cfg.spawnTries != null ? cfg.spawnTries : 3;
+        loaded = true; saveBtn.disabled = false;
         render();
         refreshStatus();   // pull live queue/counters for the header + activity log
       }).catch(loadFailed);

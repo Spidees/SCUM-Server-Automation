@@ -9,12 +9,19 @@
   "description": "A complete reference manager plugin: config, events, HTTP routes, game-DB reads, persistence, in-game chat & a /command, Discord, an admin tab and a Field Console tab.",
   "image": "icon.png",
   "apiVersion": 1,
-  "minManagerVersion": "6.1.0",
+  "minManagerVersion": "7.0.0",
   "dependencies": [],
-  "capabilities": ["chat", "cmd:Announce", "cmd:SpawnItem", "live:read"],
+  "capabilities": ["chat", "cmd:Announce", "cmd:SpawnItem", "live:read", "services"],
   "main": "backend/index.js",
   "web": { "script": "web/plugin.js", "style": "web/plugin.css", "i18n": "web/i18n" },
   "fc": { "script": "fc/plugin.js" },
   "config": "config.json",
+  "settings": {
+    "fields": [
+      { "key": "greeting", "type": "text", "label": "Greeting", "help": "What the plugin says hello with.", "default": "Hello", "maxLength": 80 },
+      { "key": "welcomeChat", "type": "toggle", "label": "Greet players in game chat when they join", "default": false },
+      { "key": "reportChannelId", "type": "channel", "label": "Report channel", "help": "The Discord channel the plugin posts to.", "default": "" }
+    ]
+  },
   "readme": "README.md"
 }

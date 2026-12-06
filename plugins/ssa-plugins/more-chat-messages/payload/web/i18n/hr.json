@@ -238,7 +238,7 @@
   "pl.more-chat-messages.trig.withcard": "Uz objavu",
   "pl.more-chat-messages.trig.empty": "(prazno, pa se ništa ne govori)",
   "pl.more-chat-messages.msg.lead": "Svaki redak koji igrači čitaju. Svaki ima karticu po jeziku; prazna kartica šalje ugrađeni redak.",
-  "pl.more-chat-messages.msg.search": "Pronađi poruku ili njezine riječi",
+  "pl.more-chat-messages.msg.search": "Traži poruku ili riječi",
   "pl.more-chat-messages.msg.filter.all": "Svaka objava",
   "pl.more-chat-messages.msg.filter.label": "Objava",
   "pl.more-chat-messages.msg.state.all": "Uključeno i isključeno",
@@ -282,5 +282,11 @@
   "pl.more-chat-messages.set.historyFor": "Čuvaj u povijesti chata: {what}",
   "pl.more-chat-messages.set.every": "Svaka objava na jednom kanalu",
   "pl.more-chat-messages.set.every.apply": "Primijeni na sve",
-  "pl.more-chat-messages.set.where.title": "Kamo koja ide"
+  "pl.more-chat-messages.set.where.title": "Kamo koja ide",
+  "pl.more-chat-messages.live.pausedHead": "Pauzirano: prekidač na vrhu ove stranice je isključen. Ništa se ne objavljuje i svaki izbor ostaje.",
+  "pl.more-chat-messages.bulk.shownOn": "Uključi sve prikazane",
+  "pl.more-chat-messages.bulk.shownOff": "Isključi sve prikazane",
+  "pl.more-chat-messages.trig.always": "Uvijek",
+  "pl.more-chat-messages.trig.summary": "Uključeno redaka: {n} od {total}",
+  "pl.more-chat-messages.set.every.short": "Postavi sve na"
 }

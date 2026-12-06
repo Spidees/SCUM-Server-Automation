@@ -280,5 +280,11 @@
   "pl.more-chat-messages.set.historyFor": "เก็บ {what} ไว้ในประวัติแชต",
   "pl.more-chat-messages.set.every": "ทุกการประกาศในช่องเดียว",
   "pl.more-chat-messages.set.every.apply": "ใช้กับทั้งหมด",
-  "pl.more-chat-messages.set.where.title": "แต่ละรายการไปที่ไหน"
+  "pl.more-chat-messages.set.where.title": "แต่ละรายการไปที่ไหน",
+  "pl.more-chat-messages.live.pausedHead": "หยุดชั่วคราว: สวิตช์ด้านบนของหน้านี้ปิดอยู่ ไม่มีการประกาศใด ๆ และทุกตัวเลือกยังคงอยู่",
+  "pl.more-chat-messages.bulk.shownOn": "เปิดทั้งหมดที่แสดง",
+  "pl.more-chat-messages.bulk.shownOff": "ปิดทั้งหมดที่แสดง",
+  "pl.more-chat-messages.trig.always": "เสมอ",
+  "pl.more-chat-messages.trig.summary": "เปิดอยู่ {n} จาก {total} บรรทัด",
+  "pl.more-chat-messages.set.every.short": "ตั้งค่าทั้งหมดเป็น"
 }

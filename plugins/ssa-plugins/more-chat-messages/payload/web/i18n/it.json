@@ -236,7 +236,7 @@
   "pl.more-chat-messages.trig.withcard": "Con l'annuncio",
   "pl.more-chat-messages.trig.empty": "(vuoto, quindi non si dice nulla)",
   "pl.more-chat-messages.msg.lead": "Ogni riga che leggono i tuoi giocatori. Ognuna ha una scheda per lingua; una scheda vuota invia la riga integrata.",
-  "pl.more-chat-messages.msg.search": "Trova un messaggio o le sue parole",
+  "pl.more-chat-messages.msg.search": "Cerca messaggio o parole",
   "pl.more-chat-messages.msg.filter.all": "Tutti gli annunci",
   "pl.more-chat-messages.msg.filter.label": "Annuncio",
   "pl.more-chat-messages.msg.state.all": "Attivi e disattivati",
@@ -280,5 +280,11 @@
   "pl.more-chat-messages.set.historyFor": "Tieni {what} nella cronologia della chat",
   "pl.more-chat-messages.set.every": "Tutti gli annunci su un canale",
   "pl.more-chat-messages.set.every.apply": "Usa per tutti",
-  "pl.more-chat-messages.set.where.title": "Dove va ciascuno"
+  "pl.more-chat-messages.set.where.title": "Dove va ciascuno",
+  "pl.more-chat-messages.live.pausedHead": "In pausa: l'interruttore in cima a questa pagina è spento. Non viene detto nulla e ogni scelta resta.",
+  "pl.more-chat-messages.bulk.shownOn": "Attiva tutti quelli mostrati",
+  "pl.more-chat-messages.bulk.shownOff": "Disattiva tutti quelli mostrati",
+  "pl.more-chat-messages.trig.always": "Sempre",
+  "pl.more-chat-messages.trig.summary": "{n} di {total} righe attive",
+  "pl.more-chat-messages.set.every.short": "Imposta tutti su"
 }

@@ -1,79 +1,19 @@
 'use strict';
 
 /**
- * Loot Zones — one rectangle, several halves, kept in step.
+ * Loot Zones: one rectangle drives a loot override, a map zone and the guards inside it, so the area
+ * a player sees is exactly the area whose loot and guards changed.
  *
- * SCUM lets a server change what spawns inside a rectangle: you put spawner-preset files in
- * `Config/WindowsServer/Loot/Spawners/Presets/Override/<anything>/` together with a `Zones.json`
- * naming the corners, and the game applies them inside it. `ReloadLootCustomizationsAndResetSpawners`
- * makes that take effect without a restart. Separately, the game lets an admin draw a custom zone on
- * the map — a named, coloured rectangle players can see. Separately again, the world holds sentries
- * and the bridge can remove things from a place and put things back.
+ * What the game does, and this file relies on: loot priority goes by zone size (smallest wins), so an
+ * owner's root overrides stay global and lowest. The reload resets every examine spawner on the map
+ * (hence `minMinutesBetweenSwitches`) but not Vicinity or World spawners. A zone write rewrites the
+ * whole zone set and needs a read-back with a player online, so the loot half runs at once and the
+ * map half is retried (`drawn`). The two map switches belong to a configuration (`configMode`). A
+ * removed sentry is refilled within seconds, and the respawn delay is one server-wide unsaved number.
+ * An NPC put on a post is not registered, so posts are patrolled.
  *
- * Those are unrelated features that happen to share a rectangle, and doing them by hand means copying
- * a folder, running a command, drawing a zone whose corners you hope match, and sweeping the sentries
- * yourself. This plugin makes the ONE rectangle drive all of it, so the area a player sees is exactly
- * the area whose loot changed and exactly the area whose guards did.
- *
- * ── WHAT THE GAME ACTUALLY DOES, because none of these is obvious ────────────────────────────────
- *
- * **Loot priority is by zone SIZE, smallest wins** — not by folder depth or name. A preset file at
- * the root of `Override/` with no `Zones.json` is global, which is the largest area there is and so
- * the lowest priority. That is what makes this plugin safe to run on a server that already has its
- * own permanent overrides: a zone folder wins inside its rectangle and changes nothing outside it,
- * and the owner's root files are never read, moved or written.
- *
- * **The reload resets every examine spawner on the map, not just the ones in the zone.** So each
- * switch hands every player on the server a fresh set of searchable containers everywhere. That is
- * the game's command, not a choice this plugin makes, and it is why `minMinutesBetweenSwitches`
- * exists and why it is checked for a manual switch too.
- *
- * **Vicinity and World spawners are NOT reset by it** — loot lying on the ground changes only as its
- * own cooldown expires. Roughly a fifth of a typical preset set is that kind, so a zone does not
- * fully "arrive" the instant it is switched on. Told to the admin in the tab rather than hidden.
- *
- * **A zone write rewrites the game's WHOLE zone set**, so the bridge refuses one until it has read
- * the current set back at least once — otherwise a write deletes every zone an admin ever drew.
- * Reading it back needs a player online, because the refresh goes out on a player's RPC channel. So
- * the loot half of a switch works on an empty server and the map half genuinely cannot, and this
- * plugin does the loot immediately and keeps trying the rectangle rather than reporting a zone it
- * never drew. `drawn` is per zone and it is on the screen.
- *
- * **Visible on map and Notification on entry belong to a CONFIGURATION, not to a zone.** A zone
- * carries a name, a shape, a rectangle and the index of a configuration; the two switches live on
- * that configuration, as bits of one byte. So `configMode: 'own'` keeps a configuration of this
- * plugin's own and writes them there, and `'existing'` points at one the owner already has and
- * touches nothing.
- *
- * **A sentry removed here comes back within seconds, and NO timer an owner can change governs that.**
- * The guarded place refills a removed sentry at its own zone tick — measured, about three seconds,
- * 464 removals in a day with the respawn delay at its shipped 600 s — so lengthening that delay does
- * not keep a removed sentry away; putting the sentry away (below) is what does. The delay
- * (`_timeToRespawnSentry` on the one `AGlobalGuardedZoneManager`) is what the bridge describes as the
- * wait before a KILLED sentry comes back; that it governs a kill, and whether a respawn already
- * scheduled picks up a new value, are not measured here. SCUM keeps one set of those numbers for
- * every guarded zone on the map — `guardedtune` takes no level argument — so changing it is a
- * server-wide change, and the property is not `SaveGame` (the bridge logs it as resetting on restart,
- * so it has to be re-applied). That is why it is an extra an owner switches on knowing what it costs.
- *
- * **An NPC put in a sentry's place is NOT registered with SCUM**, so it is gone at the next restart,
- * and it can be killed like anything else. Keeping a post guarded is therefore a patrol as well:
- * the plugin remembers where each post is and puts a new one there when the old one has gone.
- *
- * ── WHAT THIS PLUGIN WILL NOT DO ────────────────────────────────────────────────────────────────
- *
- * It never writes into `Override/` except inside its own `LOOT_ZONES_*` folder, and it removes only
- * folders with that prefix. An owner's existing overrides are untouchable by construction rather
- * than by care.
- *
- * It never invents a rectangle. Every zone's corners are READ from that set's own `Zones.json` —
- * the same file the game reads — so the map zone and the loot zone cannot drift apart. A set whose
- * `Zones.json` is missing or unreadable is refused and named, not guessed at.
- *
- * It never sweeps a sphere. The bridge's despawn is a sphere and a zone is a rectangle, so every
- * candidate is PREVIEWED first and removed one by one by its own id, and only the ones whose
- * position is inside the rectangle. A sentry a metre outside the owner's zone is not this plugin's
- * to touch.
+ * It writes only inside its own `LOOT_ZONES_*` folders, reads every rectangle from the set's own
+ * `Zones.json`, and removes a previewed candidate by its id only when it is inside the rectangle.
  */
 
 const fs = require('fs');
@@ -648,28 +588,10 @@ module.exports = {
     /**
      * ── ONE BRIDGE READ, WITH THE REASON ATTACHED ────────────────────────────────────────────────
      *
-     * ⚠ **`host.bridge.data()` ANSWERS `null` FOR THREE DIFFERENT FACTS AND EVERY SCREEN IN THIS
-     * PLUGIN READ IT AS ONE.** *The bridge is not there*, *the module is switched off* and *the
-     * module refused, in its own words* all collapse into that one value, and the real sentence is
-     * written to the manager's log where a plugin cannot reach it. So `rate_limited`, a class path
-     * that does not resolve, a point outside the map and the bridge's own **Bosses** switch being
-     * off all reached an owner's card as *"the bridge did not answer"* — while the Bridge card at
-     * the top of the same tab said everything was on. Nothing on the page could be acted on.
-     *
-     * `host.bridge.query(module, wire)` has always answered `{ ok, data, code, reason, error }`
-     * instead, with `code` one of `bridge_off` / `no_module` / `module_off` / `refused` and the
-     * module's own sentence in `reason`. `readZones()` below has used it since it was written; this
-     * is the same door for every other read, so the wire strings live in ONE table rather than being
-     * spelled out at fourteen call sites.
-     *
-     * ⚠ **IT RAISES NO MINIMUM.** `query()` shipped in manager 5.0.3 and this plugin already
-     * declares 5.16.2, so every install that can run this build has it. The `bx()` fallback below is
-     * kept anyway — a host is whatever the owner has, and a plugin that assumes otherwise is the
-     * `typeof === 'function'` guard this product already has a rule about.
-     *
-     * The wire strings are copied from `src/plugins/host.js`'s own wrappers, which is where they are
-     * built today; `check-loot-zones` drives every one of them against a mock that parses the wire,
-     * so a spelling that drifts is a failure here rather than a refusal on somebody's live server.
+     * `host.bridge.data()` answers `null` for no bridge, a module switched off and a module refusal
+     * alike, so every read goes through `host.bridge.query()`, which keeps `code` and the module's own
+     * `reason`. The wire strings live in this one table, copied from the host's own wrappers and driven
+     * by `check-loot-zones`; `bx()` stays as the fallback for a host without `query`.
      */
     const WIRE = {
       whereIs: ['place', (x, y, z) => `where:${Number(x)},${Number(y)},${Number(z)}`],
@@ -697,6 +619,12 @@ module.exports = {
      * into the sentence this plugin already has for them.
      */
     async function bq(verb) {
+      const first = await bqOnce.apply(null, arguments);
+      if (!SPAWN_WRITES.has(verb) || !(saysWait(first) || saysWait(first.data))) return first;
+      await new Promise((rs) => setTimeout(rs, WAIT_RETRY_MS));
+      return bqOnce.apply(null, arguments);
+    }
+    async function bqOnce(verb) {
       const args = Array.prototype.slice.call(arguments, 1);
       const spec = WIRE[verb];
       const q = host.bridge && host.bridge.query;
@@ -706,6 +634,10 @@ module.exports = {
           r = await Promise.resolve(q.call(host.bridge, spec[0], spec[1].apply(null, args))).catch(() => null);
         } catch { r = null; }
         if (!r) return { ok: false, data: null, code: null, reason: null };
+        // Bridge 3.0 made the two spawns commands. A newer manager sends them that way itself; an
+        // older one still sends a read, which 3.0 refuses `use_command`, so the same line goes again
+        // as a command. Bridge 2.45 never answers that word, so it keeps the read it always had.
+        if (r.ok !== true && SPAWN_WRITES.has(verb) && saysUseCommand(r)) return spawnCommand(spec, args);
         if (r.ok !== true) {
           return { ok: false, data: null, code: r.code || null, reason: r.reason || null, error: r.error || null };
         }
@@ -717,6 +649,40 @@ module.exports = {
       const d = await bx.apply(null, [verb].concat(args));
       if (d == null) return { ok: false, data: null, code: null, reason: null };
       return { ok: true, data: d, code: null, reason: null };
+    }
+    const SPAWN_WRITES = new Set(['spawnAt', 'spawnPersistent']);
+    const saysUseCommand = (r) => r.reasonCode === 'use_command' || r.error === 'use_command'
+      || /module_command/.test(String(r.reason || ''));
+    // A wait rather than a no: the request was held too long and never ran, or it landed inside the
+    // bridge's spawn gap. `bq` sends a spawn once more after the gap for either.
+    const saysWait = (r) => !!r && (r.reasonCode === 'held_too_long' || r.error === 'held_too_long'
+      || /paces/.test(String(r.reason || '')));
+    const WAIT_RETRY_MS = 450;
+    /**
+     * A spawn sent as a command, answered in `bq`'s shape. What was made comes back as the reply's
+     * `result` (a manager that knows the route) or spread into the reply (an older one). The module's
+     * own refusal is handed back as the payload refusal the read route always carried, so the callers
+     * below read `class_not_loaded` the same way on either bridge.
+     */
+    async function spawnCommand(spec, args) {
+      const cmd = host.bridge && host.bridge.command;
+      if (typeof cmd !== 'function') return { ok: false, data: null, code: null, reason: null };
+      let c = null;
+      try {
+        c = await Promise.resolve(cmd.call(host.bridge, spec[0], spec[1].apply(null, args))).catch(() => null);
+      } catch { c = null; }
+      if (!c) return { ok: false, data: null, code: null, reason: null };
+      if (c.ok === true) {
+        let made = c.result;
+        if (!made || typeof made !== 'object') {
+          made = Object.assign({}, c);
+          delete made.ok; delete made.accepted;
+        }
+        return { ok: true, data: made, code: null, reason: null };
+      }
+      const word = c.reasonCode || null;
+      if (word && c.reason) return { ok: true, data: { spawned: false, error: word, reason: String(c.reason) }, code: null, reason: null };
+      return { ok: false, data: null, code: c.code || null, reason: c.reason || null, error: c.error || null };
     }
     /**
      * ⚠ **ONE READ IS NOT THE SHAPE ITS WRAPPER HANDS BACK, AND GOING ROUND THE WRAPPER LOSES IT.**
@@ -820,15 +786,15 @@ module.exports = {
      * set to 0: a guard sent 120, 162 and 173 m from the player stayed; one sent 177, 196, 201, 222 and
      * 252 m away was destroyed by the game three to four seconds after it appeared, wherever it stood.
      * So on such a server a guard can only ever be where somebody is, and sending one further out makes
-     * players watch it pop in and out. Read off the ini the game itself reads, re-read when it changes.
+     * players watch it pop in and out. Read through the manager's reader (`host.server.settings`), else the ini.
      */
     let npcLimitSeen = { mtimeMs: -1, value: null };
     function npcLimit() {
+      const hs = (host.server && host.server.settings && typeof host.server.settings.get === 'function') ? host.server.settings.get('scum.MaxAllowedNPCs') : null;
+      if (hs && hs.ok) return Number.isFinite(Number(hs.value)) ? Number(hs.value) : null;
       if (!serverDir) return null;
       const f = path.join(serverDir, 'SCUM', 'Saved', 'Config', 'WindowsServer', 'ServerSettings.ini');
-      try {
-        const st = fs.statSync(f);
-        if (st.mtimeMs === npcLimitSeen.mtimeMs) return npcLimitSeen.value;
+      try { const st = fs.statSync(f); if (st.mtimeMs === npcLimitSeen.mtimeMs) return npcLimitSeen.value;
         const m = /^\s*scum\.MaxAllowedNPCs\s*=\s*(-?\d+)/im.exec(fs.readFileSync(f, 'utf8'));
         npcLimitSeen = { mtimeMs: st.mtimeMs, value: m ? Number(m[1]) : null };
         return npcLimitSeen.value;
@@ -2240,29 +2206,29 @@ module.exports = {
     }
     // Read at once when the reload after a switch is on and the bridge is 2.22.2 or newer.
     const LOOT_AT_RESTART = 'the loot files are in place; read on a live reload or at the next start.';
+    // host.server.loot: the manager's own audited writer of Override/, used when it names this plugin's folder; else the copy below.
+    const canLootMember = typeof (host.server && host.server.loot && host.server.loot.write) === 'function';
+    const samePath = (a, b) => !!a && !!b && path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+    function lootMember() { if (!canLootMember || !overrideDir) return false; const d = host.server.loot.dir(); return !!(d && d.ok && samePath(d.dir, overrideDir)); }
     function copySet(setName, dest) {
-      // ⚠ The same fence as `readRect`, and it has to be here too: this is the call that WRITES,
-      // and a name that escapes the sets folder here copies somebody else's JSON into the running
-      // server's `Override/`. Throwing is right — every caller of this already treats a failed
-      // copy as a refusal with a sentence, and there is no safe partial answer.
+      // ⚠ The fence of `readRect` again: this call WRITES, and a name escaping the sets folder would copy foreign JSON into Override/.
       const src = setDirOf(setName);
       if (!src) throw Object.assign(new Error(NOT_A_SET_NAME), { code: 'bad_set_name' });
-      fs.mkdirSync(dest, { recursive: true });
-      let n = 0;
-      for (const f of fs.readdirSync(src)) {
-        if (!f.toLowerCase().endsWith('.json')) continue;
-        fs.copyFileSync(path.join(src, f), path.join(dest, f));
-        n++;
+      const names = fs.readdirSync(src).filter((f) => f.toLowerCase().endsWith('.json'));
+      if (canLootMember && samePath(path.dirname(dest), overrideDir) && lootMember()) {
+        const r = host.server.loot.write(path.basename(dest), Object.fromEntries(names.map((f) => [f, fs.readFileSync(path.join(src, f))])));
+        if (!r || !r.ok) throw Object.assign(new Error((r && r.reason) || 'the manager did not write the loot folder'), { code: (r && r.code) || 'write_failed' });
+        return r.files;
       }
-      return n;
+      fs.mkdirSync(dest, { recursive: true });
+      for (const f of names) fs.copyFileSync(path.join(src, f), path.join(dest, f));
+      return names.length;
     }
 
-    /**
-     * Remove one of OUR folders. It refuses anything without the prefix, which is the whole of the
-     * protection an owner's own overrides get: they are not in a folder this can name.
-     */
+    // Removes one of OUR folders; a name without the prefix (an owner's own override) is refused.
     function removeOwned(folder) {
       if (!folder.startsWith(OWNED_PREFIX)) return false;
+      if (canLootMember && lootMember()) { const r = host.server.loot.remove(folder); return !!(r && r.ok); }
       try { fs.rmSync(path.join(overrideDir, folder), { recursive: true, force: true }); return true; } catch { return false; }
     }
 
@@ -6675,13 +6641,18 @@ module.exports = {
      * Ask the bridge to bring a class into memory. `{ ok }` when it is resident afterwards,
      * `{ ok:false, why }` with the bridge's own sentence otherwise (switch off, older bridge).
      */
+    // Bridge 3.0 retired the forced load (`load_retired`), and so does a newer manager on any bridge:
+    // once either says so it is never asked again this session, and a boss waits for the game instead.
+    let loadRetired = false;
     async function loadClass(cls) {
+      if (loadRetired) return { ok: false, why: null };
       let r = null;
       try {
         r = (host.bridge && typeof host.bridge.command === 'function')
           ? await host.bridge.command('spawn', 'load:' + cls) : null;
       } catch { r = null; }
       if (r && r.ok) { log.info(`loaded ${cls} so it can be placed${r.note ? ` (${r.note})` : ''}`); return { ok: true }; }
+      if (r && (r.reasonCode === 'load_retired' || r.error === 'load_retired')) { loadRetired = true; return { ok: false, why: null }; }
       return { ok: false, why: r && r.reason ? String(r.reason) : null };
     }
     const bootstrapped = new Set();
@@ -6972,7 +6943,8 @@ module.exports = {
              * at the requested point right after the load. So
              * no boss has to wait for the game to make one, and no command lands on a player.
              * Tried once per class per round; the older routes below stay for a bridge with the
-             * load switch off.
+             * load switch off. Bridge 3.0 retired this load (`load_retired`): after the first such
+             * answer `loadClass` stops asking and the routes below are the only ones.
              */
             if (!loadTried.has(cls)) {
               loadTried.add(cls);
@@ -8860,6 +8832,12 @@ module.exports = {
       timer = setInterval(() => { tick().catch(() => {}); }, every);
     }
     arm();
+    let masterOn = cfgRaw().enabled === true; // a save here and the panel's own switch above the tab both move it
+    const masterMoved = () => {
+      if ((cfgRaw().enabled === true) === masterOn) return;
+      if ((masterOn = !masterOn)) journal('master', null, { on: true, by: 'owner' }); else standDown('owner').catch((e) => log.warn(`${e && e.message}`));
+    };
+    host.config.onChange(() => { try { arm(); masterMoved(); } catch (e) { log.warn(`${e && e.message}`); } });
     // The patrol's clock. One second is how finely a zone's own `nearbyPatrolSeconds` is honoured; a
     // tick with nothing due returns before it touches the bridge.
     const patrolTimer = setInterval(() => { patrolDue().catch(() => {}); }, 1000);
@@ -9285,21 +9263,21 @@ module.exports = {
       const fixedOut = kinds.includes('mapsentry');
       const deployedOut = kinds.includes('sentry');
       const zombiesOut = kinds.includes('puppet');
-      const said = (rule, text) => out.push({ rule, text: `${where}: ${text}` });
+      const said = (rule, text, key, vars) => out.push({ rule, text: `${where}: ${text}`, say: text, key: key || rule, vars: vars || {} });
       if (fixedOut && cls !== 'S') {
         said('no_fixed_sentries', '"Keep sentries out" names the fixed map sentries, and no sentry post stands in this '
-          + 'area (the game\'s own map data). Switch it off for this place.');
+          + 'area (the game\'s own map data). Switch it off here.');
       }
       if (deployedOut && cls === 'N') {
-        said('no_deployed_sentries', '"Keep sentries out" names deployed sentries, and nothing in this area brings them: '
-          + 'no sentry post and no abandoned bunker. Switch it off for this place.');
+        said('no_deployed_sentries', '"Keep sentries out" names deployed sentries, but no sentry post or abandoned '
+          + 'bunker here brings them. Switch it off.');
       }
       if (hasNpc && ((cls === 'S' && !(fixedOut && deployedOut)) || (cls === 'D' && !deployedOut))) {
         said('npc_sentries', cls === 'S'
-          ? `NPC guards never stand with sentries, and this area holds ${place.posts} sentry post(s). `
-            + 'Switch on "Keep sentries out", or choose guards that are not NPCs.'
-          : 'NPC guards never stand with sentries, and this area holds an abandoned bunker whose alarm brings '
-            + 'deployed sentries. Switch on "Keep sentries out", or choose guards that are not NPCs.');
+          ? `NPC guards rule out sentries. This area holds ${place.posts} sentry post(s). `
+            + 'Switch on "Keep sentries out" or pick non-NPC guards.'
+          : 'NPC guards rule out sentries. This area\'s abandoned bunker alarm brings them. '
+            + 'Switch on "Keep sentries out" or pick non-NPC guards.', cls === 'S' ? 'npc_sentries.posts' : 'npc_sentries.bunker', { n: place.posts });
       }
       if (zombiesOut) {
         const sentriesStand = cls === 'S' && !fixedOut;
@@ -9307,10 +9285,10 @@ module.exports = {
         const ok = hasNpc || (!guards.length && (sentriesStand || cleanPvp));
         if (!ok) {
           said('zombies_out', guards.length
-            ? '"Keep zombies out" goes only with NPC guards, and this zone sends other guards (Razors, zombies, '
+            ? '"Keep zombies out" needs NPC guards; this zone sends others (Razors, zombies, '
               + 'animals). Switch it off, or make the guards NPCs.'
-            : '"Keep zombies out" goes only with NPC guards, with the place\'s own sentries standing, or as clean '
-              + 'PvP (sentries kept out and no guards). Here none of the three holds.');
+            : '"Keep zombies out" needs NPC guards, the place\'s own sentries standing, or clean '
+              + 'PvP (sentries out, no guards). None holds here.', guards.length ? 'zombies_out.guards' : 'zombies_out.none');
         }
       }
       return out;
@@ -9327,13 +9305,13 @@ module.exports = {
       const list = variantList(z);
       const effective = (entry) => merge((entry && entry.sentries) || {}, base || {});
       if (!list.length) {
-        return sentryRuleBreaks(effective(z), pl, `"${name}"`).map((b) => Object.assign({ variant: null }, b));
+        return sentryRuleBreaks(effective(z), pl, `"${name}"`).map((b) => Object.assign({ variant: null, name }, b));
       }
       const out = [];
       for (const o of list) {
         const e = zoneAs(z, o, z.variants.length);
         for (const b of sentryRuleBreaks(effective(e), pl, `"${name}", variant "${o.label}"`)) {
-          out.push(Object.assign({ variant: o.i, label: o.label }, b));
+          out.push(Object.assign({ variant: o.i, label: o.label, name }, b));
         }
       }
       return out;
@@ -9367,14 +9345,14 @@ module.exports = {
       const chosen = (Array.isArray(rep.types) && rep.types.length ? rep.types : [rep])
         .filter((t) => t && String((t.route === 'persistent' ? t.spawnName : t.classPath) || '').trim());
       if (s2.mode === 'remove' && !kinds.length) {
-        return { dead: true, text: 'it is set to clear guards, but no kind of guard is ticked' };
+        return { dead: true, key: 'clear_none', text: 'it is set to clear guards, but no kind of guard is ticked' };
       }
       if (s2.mode === 'replace' && !kinds.length && !own) {
-        return { dead: true, text: 'it replaces guards but has nowhere to put them. Tick a kind to clear, '
+        return { dead: true, key: 'replace_nowhere', text: 'it replaces guards but has nowhere to put them. Tick a kind to clear, '
           + 'or set "places of its own"' };
       }
       if (s2.mode === 'replace' && !chosen.length) {
-        return { dead: true, text: 'it is set to replace guards and no guard has been chosen, so its places will stand empty' };
+        return { dead: true, key: 'replace_none', text: 'it is set to replace guards and no guard has been chosen, so its places will stand empty' };
       }
       /**
        * ⚠ **THE THIRD CASE IS NOT DEAD, IT IS NARROW — AND IT WAS NEVER WARNED ABOUT.** Tick a kind
@@ -9383,7 +9361,7 @@ module.exports = {
        * island, so a zone over a town looks perfectly configured and stands empty for ever.
        */
       if (s2.mode === 'replace' && !own) {
-        return { dead: false, text: 'with "places of its own" at 0, guards stand only where the game '
+        return { dead: false, key: 'replace_no_own', text: 'with "places of its own" at 0, guards stand only where the game '
           + 'put a sentry. Raise it' };
       }
       return null;
@@ -9661,14 +9639,14 @@ module.exports = {
         const warn = [];
         const name = String(z.name || '').trim();
         if (!z.set) warn.push({ code: 'no_set', text: 'No loot set chosen, so this zone cannot be switched on.' });
-        else if (setsKnown.readable && !setByName.has(z.set)) warn.push({ code: 'set_missing', text: `The loot set "${z.set}" is not in the sets folder.` });
+        else if (setsKnown.readable && !setByName.has(z.set)) warn.push({ code: 'set_missing', vars: { set: z.set }, text: `The loot set "${z.set}" is not in the sets folder.` });
         else if (setByName.has(z.set) && !setByName.get(z.set).ok) warn.push({ code: 'set_unusable', text: String(setByName.get(z.set).why || 'The loot set cannot be read.') });
         if (!name) warn.push({ code: 'no_name', text: 'No name: players see only the prefix.' });
         else if (list.some((x) => x !== z && String(x.name || '').trim().toLowerCase() === name.toLowerCase())) {
-          warn.push({ code: 'twin_name', text: `Another zone is also called "${name}"; both on would clash in game.` });
+          warn.push({ code: 'twin_name', vars: { name }, text: `Another zone is also called "${name}"; both on would clash in game.` });
         }
         if (z.set && z.enabled !== false && list.some((x) => x !== z && x.set === z.set && x.enabled !== false)) {
-          warn.push({ code: 'twin_set', text: `Another zone in rotation uses the loot set "${z.set}".` });
+          warn.push({ code: 'twin_set', vars: { set: z.set }, text: `Another zone in rotation uses the loot set "${z.set}".` });
         }
         if (!pl.known && z.set && setByName.has(z.set) && setByName.get(z.set).ok) {
           warn.push({ code: 'no_area', text: String(pl.why) });
@@ -9679,11 +9657,11 @@ module.exports = {
         if (vl.length) {
           for (const o of vl) {
             const t = guardTroubleOf(eff(zoneAs(z, o, z.variants.length)));
-            if (t) warn.push({ code: t.dead ? 'variant_dead' : 'variant_narrow', variant: o.i, text: `Variant "${o.label}": ${t.text}.` });
+            if (t) warn.push({ code: t.dead ? 'variant_dead' : 'variant_narrow', variant: o.i, key: t.key, vars: { label: o.label }, text: `Variant "${o.label}": ${t.text}.` });
           }
         } else if (z.sentries) {
           const t = guardTroubleOf(eff(z));
-          if (t) warn.push({ code: t.dead ? 'guards_dead' : 'guards_narrow', text: `Guards: ${t.text}.` });
+          if (t) warn.push({ code: t.dead ? 'guards_dead' : 'guards_narrow', key: t.key, text: `Guards: ${t.text}.` });
         }
         const rules = ruleBreaks(z, base, pl);
         let nearest = null;
@@ -9697,7 +9675,7 @@ module.exports = {
             if (!nearest || g < nearest.gapCm) nearest = { id: String(other.z.id), name: String(other.z.name || other.z.set || ''), gapCm: Math.round(g) };
           }
           if (overlaps.length) {
-            warn.push({ code: 'overlaps', ids: overlaps, text: `The area overlaps ${overlaps.length === 1 ? 'another zone' : `${overlaps.length} other zones`}.` });
+            warn.push({ code: 'overlaps', ids: overlaps, vars: { n: overlaps.length }, text: `The area overlaps ${overlaps.length === 1 ? 'another zone' : `${overlaps.length} other zones`}.` });
           }
         }
         const first = pl.known ? pl.rects[0] : null;
@@ -9884,15 +9862,9 @@ module.exports = {
             breaks: broken });
         }
       }
-      const wasOn = merge(stored || {}, DEFAULTS).enabled === true;
       host.config.set(next);
-      arm();
+      arm(); masterMoved();
       syncOwnConfig().catch(() => {});
-      {
-        const nowOn = cfgRaw().enabled === true;
-        if (wasOn && !nowOn) standDown('owner').catch((e) => log.warn(`${e && e.message}`));
-        else if (!wasOn && nowOn) journal('master', null, { on: true, by: 'owner' });
-      }
       // A pipe is the kill feed's field separator and the bridge REFUSES text carrying one rather
       // than mangling it, so a message that can never be delivered is said here, at the save, and
       // not discovered when a zone switches at three in the morning.
@@ -10538,7 +10510,7 @@ module.exports = {
        * switch, it is named that now, and a zone is not switched on while it is off.
        */
       if (!cfg().enabled) {
-        const why = saidFixed('plugin_off', {}, 'Loot Zones is switched off. Switch it on under Settings first.');
+        const why = saidFixed('plugin_off', {}, 'Loot Zones is switched off. Switch it on at the top of its page first.');
         journal('on', (cfg().zones || []).find((z) => z && String(z.id) === id) || { id }, { by: 'owner', ok: false, why });
         return res.json({ ok: false, code: 'plugin_off', why });
       }
@@ -10699,11 +10671,8 @@ module.exports = {
           // need off the list, which is the case where nothing appears and the checklist is green.
           if (types.some((t) => routeOf(t) === 'game')) add('Sending guards', ['spawn.persistent']);
           if (types.some((t) => routeOf(t) === 'engine')) add('Sending guards', ['spawn.creatures', 'entities.enabled']);
-          // ⚠ THE CLASS LOADER SHIPS OFF on the bridge (`makeResident`, default false), and after a
-          // restart almost nothing is resident: without it a Razor with no named point waits for the
-          // game to make one, measured on the dev bridge 2026-10-17 (`load_disabled`). Listed so the
-          // one switch that decides whether a boss guard ever appears is on the screen.
-          if (types.some((t) => routeOf(t) === 'engine')) add('Sending guards', ['spawn.makeResident']);
+          // `spawn.makeResident` is not listed: bridge 3.0 reads it and ignores it, because the class
+          // loader it switched on is retired. A boss with no named point waits for the game to make one.
           // A Brenner, a Razor, a dropship or a sentry needs the bridge's "Bosses" switch, and the
           // bridge decides that from the CLASS NAME rather than from the kind it was asked for —
           // so the test here is the same one it makes, or the two can disagree and an owner is

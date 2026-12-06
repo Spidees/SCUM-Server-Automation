@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server status</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1 id="title">Server status</h1>
+    <p id="state" class="state state-unknown">Connecting</p>
+  </header>
+
+  <!-- The main menu of your Field Console site, filled from the API. Hidden until there is one. -->
+  <nav id="menu" class="menu" aria-label="Site menu" hidden><ul id="menu-items"></ul></nav>
+
+  <p id="error" class="error" hidden></p>
+
+  <main class="grid">
+    <section class="card" aria-labelledby="h-players">
+      <h2 id="h-players">Online now <span id="player-count" class="count"></span></h2>
+      <ul id="players" class="names"></ul>
+      <p id="players-empty" class="empty" hidden>Nobody is online.</p>
+    </section>
+
+    <section class="card" aria-labelledby="h-board">
+      <h2 id="h-board">Leaderboard</h2>
+      <ol id="board" class="board"></ol>
+      <p id="board-empty" class="empty" hidden>No rankings yet.</p>
+    </section>
+
+    <section class="card wide" aria-labelledby="h-kills">
+      <h2 id="h-kills">Kill feed</h2>
+      <ul id="kills" class="kills"></ul>
+      <p id="kills-empty" class="empty" hidden>No kills yet.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <nav id="foot-menu" class="foot-menu" aria-label="Footer menu" hidden><ul id="foot-items"></ul></nav>
+    <p>Data from the server's Field Console. <span id="updated"></span></p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

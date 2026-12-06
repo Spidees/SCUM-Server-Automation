@@ -236,7 +236,7 @@
   "pl.more-chat-messages.trig.withcard": "Duyuruyla birlikte",
   "pl.more-chat-messages.trig.empty": "(boş, yani hiçbir şey söylenmez)",
   "pl.more-chat-messages.msg.lead": "Oyuncularının okuduğu her satır. Her birinin dil başına bir sekmesi var; boş sekme yerleşik satırı gönderir.",
-  "pl.more-chat-messages.msg.search": "Bir mesaj ya da sözcüklerini bul",
+  "pl.more-chat-messages.msg.search": "Mesaj ya da sözcük ara",
   "pl.more-chat-messages.msg.filter.all": "Tüm duyurular",
   "pl.more-chat-messages.msg.filter.label": "Duyuru",
   "pl.more-chat-messages.msg.state.all": "Açık ve kapalı",
@@ -280,5 +280,11 @@
   "pl.more-chat-messages.set.historyFor": "Sohbet geçmişinde tut: {what}",
   "pl.more-chat-messages.set.every": "Tüm duyurular tek kanalda",
   "pl.more-chat-messages.set.every.apply": "Hepsine uygula",
-  "pl.more-chat-messages.set.where.title": "Her biri nereye gider"
+  "pl.more-chat-messages.set.where.title": "Her biri nereye gider",
+  "pl.more-chat-messages.live.pausedHead": "Duraklatıldı: bu sayfanın üstündeki anahtar kapalı. Hiçbir şey söylenmez ve her seçim korunur.",
+  "pl.more-chat-messages.bulk.shownOn": "Gösterilenlerin hepsini aç",
+  "pl.more-chat-messages.bulk.shownOff": "Gösterilenlerin hepsini kapat",
+  "pl.more-chat-messages.trig.always": "Her zaman",
+  "pl.more-chat-messages.trig.summary": "{total} satırdan {n} tanesi açık",
+  "pl.more-chat-messages.set.every.short": "Hepsini şuna ayarla"
 }

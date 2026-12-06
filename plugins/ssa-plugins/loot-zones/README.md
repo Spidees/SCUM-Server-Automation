@@ -101,7 +101,7 @@ refusal** with its time and zone, what is live now and what comes next.
 
 - The **SSA Bridge** plugin. **2.22.2+** to reload loot without a restart, and **2.27.0+** for the
   route that places an ordinary guard directly.
-- Manager **6.0.0+**.
+- Manager **7.0.3+**.
 - The **Bridge** box at the top of the tab lists every bridge switch your own settings use, shows
   its live state and turns on the ones it is allowed to. The rest you switch on yourself: **Custom
   zones** for the rectangle, **Live player data** for knowing who is near, **Remove from the world**
@@ -118,8 +118,8 @@ The tab has four screens under one header:
 - **The header**, on every screen: whether Loot Zones is on, the zones, how many are in rotation and
   live, the posts held and the guards standing in the live zones. With the server stopped it says
   so, since everything can be set up then. It also names, with their live state, the bridge settings
-  this setup uses that decide whether a guard ever appears or a zone can be cleared: **Load a class
-  the game has not made yet** and **Bosses** on Precise spawning, **Time of day and day length** on
+  this setup uses that decide whether a guard ever appears or a zone can be cleared: **Bosses** on
+  Precise spawning, **Time of day and day length** on
   Live player data, and **Largest radius one call may use** on Remove from the world. A new owner
   gets a note naming the screens to start with.
 - **Zones**: the whole list on one page, one row per zone with its name and loot set, its sector,
@@ -157,13 +157,12 @@ The tab has four screens under one header:
     now* swaps this session's variant.
 - **Messages**: the chat channel and the four messages, each with its text per language, where it
   goes, and a *Try it in game* button. Tokens such as `{zone}`, `{zones}` and `{player}` are filled in.
-- **Settings and actions**: **Loot Zones on**, the plugin's own switch; how zones are chosen (by
-  hand, on a schedule or one per restart, the zones at once, the time between switches, *Reload loot
-  after a switch*, the check interval and the loot sets folder); the zone name prefix and the
-  rectangle players see (one of your zone configurations, or the plugin's own with its visibility,
-  entry notice and colour); **Defaults for new zones**, the guard, protection and spawn settings a
-  zone runs on until it has its own; and *Switch everything off*, *Reload loot now* and *Check
-  against the game*.
+- **Settings and actions**: how zones are chosen (by hand, on a schedule or one per restart, the
+  zones at once, the time between switches, *Reload loot after a switch*, the check interval and the
+  loot sets folder); the zone name prefix and the rectangle players see (one of your zone
+  configurations, or the plugin's own with its visibility, entry notice and colour); **Defaults for
+  new zones**, the guard, protection and spawn settings a zone runs on until it has its own; and
+  *Switch everything off*, *Reload loot now* and *Check against the game*.
 - **Activity**: **Live now** (each live zone, since when, its variant, whether a player is near and
   how many of its places are held, and the first thing it could not do), **Comes next** (the next
   opening or closing on a schedule, the zone the next restart takes, the gap before the next switch)
@@ -173,9 +172,10 @@ The tab has four screens under one header:
 
 ## Good to know
 
-- **Loot Zones on is the plugin's own switch.** Off, no zone is switched on (not even by hand),
-  guarded or announced; its guards are taken away and spawn plans go back, and zones already live
-  keep their loot until you switch them off. It ships off.
+- **Loot Zones on is the plugin's own switch**, the first row of its page in the panel, above the
+  screens. Off, no zone is switched on (not even by hand), guarded or announced; its guards are
+  taken away and spawn plans go back, and zones already live keep their loot until you switch them
+  off. It ships off.
 - **A restart rotation the gap between switches holds back keeps its turn.** The zone stays as it
   was, the Activity screen says why, and the next stop takes the zone that was due.
 - **The Activity screen keeps the last 400 entries**, across manager restarts.
@@ -212,12 +212,9 @@ The tab has four screens under one header:
 - **That is also what keeps a guard in its zone.** The game removes an admin-spawned guard once
   every player is more than about 175 m away; one placed directly is not on that list at all, so it
   stays.
-- **Every class is loaded by the bridge when the zone first needs it**, bosses included: a Razor or a
-  Brenner is placed at its post with nobody having met one first. Loading pauses the server for
-  about a fifth of a second, once per kind. It needs **Load a class the game has not made yet**
-  on the bridge's **Precise spawning** card, which the bridge ships **off**; the Bridge box at the top of
-  the tab lists it. Without it an armed NPC's first one comes through the game's own command, and a
-  Razor waits until the game has made one or you name a point for it. A Dropship, a Sentry and a
+- **A class the game already holds is placed directly**, bosses included. The bridge no longer loads
+  a class itself (since bridge 3.0), so an armed NPC's first one comes through the game's own
+  command, and a Razor waits until the game has made one or you name a point for it. A Dropship, a Sentry and a
   drone are still placed only once the game has made one.
 - **Only places the zone chose ever move.** A point you named stays exactly where you typed it, and
   a random guard or one placed without an id is not moved by *Move a standing guard after*, because

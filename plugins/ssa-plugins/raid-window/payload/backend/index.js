@@ -145,6 +145,11 @@
 // before is lost: the first pass after somebody connects reads the same feed. An unreadable database
 // is not "nobody online" and does not idle anything.
 
+const settings = require('./lib/settings');
+const sources = require('./lib/sources');
+const alerts = require('./lib/alerts');
+const routes = require('./lib/routes');
+
 const MAX_WINDOW = 604800;          // one week — the most the bridge's protect module will ever send
 const FLAG_ASSET_LIKE = '%BP_Base_Flag%';   // covers BP_Base_Flag_C and BP_Base_Flag_Supporter_C
 const CONFIG_TTL_MS = 15000;        // re-read the config file at most this often (an edit on the card)
@@ -349,70 +354,8 @@ module.exports = {
       host.logger.warn(text);
     }
 
-    // ── configuration ────────────────────────────────────────────────────────────────────────────
-    //
-    // `config.json` is the owner's copy, read through `host.config` — the same file the plugin card's
-    // Config button edits. Version 1.0.0 kept the tab's settings in the plugin store instead, where
-    // the card could not see them and the shipped `config.json` was read by nothing at all. A store
-    // copy found on boot is moved into the file once, and only dropped after the file has been read
-    // back holding it. On a manager where the config file cannot be written, the store copy stays
-    // and keeps winning, so nothing an owner saved is ever lost in the move.
-    const hasConfigApi = !!(host.config && typeof host.config.get === 'function' && typeof host.config.set === 'function');
-    const fileConfig = () => {
-      if (!hasConfigApi) return {};
-      try { const v = host.config.get(); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; }
-    };
-    let legacy = (() => {
-      try { const v = host.store.get('config', null); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : null; } catch (e) { return null; }
-    })();
-    let cfgCache = null, cfgAt = 0;
-    const invalidate = () => { cfgCache = null; cfgAt = 0; };
-    const rawConfig = () => (legacy ? overlayConfig(fileConfig(), legacy) : fileConfig());
-    /**
-     * The settings in force. Cached, because a one-second heartbeat asks for them and the answer is a
-     * file read: a save and the manager's own change event drop the cache at once, and an edit made
-     * on the plugin card (which raises no event) is picked up within a quarter of a minute.
-     */
-    function cfg() {
-      if (!cfgCache || now0() - cfgAt >= CONFIG_TTL_MS || now0() < cfgAt) {
-        cfgCache = normalizeConfig(rawConfig());
-        cfgAt = now0();
-      }
-      return cfgCache;
-    }
-    function dropLegacy() {
-      try {
-        if (typeof host.store.delete === 'function') host.store.delete('config');
-        else host.store.set('config', null);
-      } catch (e) { /* the file already holds it; a stale copy that still equals it is harmless */ }
-      legacy = null;
-    }
-    /** Store a whole normalized config. Returns where it landed: 'config' or 'store'. */
-    function writeConfig(next) {
-      if (hasConfigApi) {
-        try {
-          host.config.set(next);
-          if (sameConfig(normalizeConfig(fileConfig()), next)) {
-            if (legacy) dropLegacy();
-            invalidate();
-            return 'config';
-          }
-        } catch (e) { /* this manager cannot write the file; the store below keeps the save */ }
-      }
-      host.store.set('config', next);
-      legacy = next;
-      invalidate();
-      return 'store';
-    }
-    if (legacy) {
-      const where = writeConfig(normalizeConfig(overlayConfig(fileConfig(), legacy)));
-      host.logger.info(where === 'config'
-        ? 'moved the settings saved by an earlier version into config.json'
-        : 'kept the settings saved by an earlier version in the plugin store, because config.json could not be written');
-    }
-    if (hasConfigApi && typeof host.config.onChange === 'function') {
-      try { host.config.onChange(() => invalidate()); } catch (e) { /* the TTL still picks it up */ }
-    }
+    // ── configuration: the settings in force (lib/settings.js) ─────────────────────────────────────
+    const { rawConfig, cfg, writeConfig } = settings.make(host, { now0, normalizeConfig, overlayConfig, sameConfig, CONFIG_TTL_MS });
 
     // ── persisted state ──────────────────────────────────────────────────────────────────────────
     // One record per base this plugin has ever evidenced a raid on. It outlives a manager restart on
@@ -442,131 +385,13 @@ module.exports = {
     // When the last pass finished. The tab's "last look" line, and only that.
     let lastPassAt = 0;
 
-    // The bridge's own names for the two modules, the words on its cards under Plugins → SSA Bridge.
-    const MODULE_NAME = { raid: 'Raid detection', protect: 'Raid protection control' };
-    /**
-     * A source that could not answer, as a CODE the tab translates. `text` is the English fallback
-     * for an older tab, and for `refused` it is the bridge's own words, which are shown as they are.
-     * `module` is the bridge card's own name, which ships in English on the bridge itself.
-     */
-    function noteFailure(key, q, what) {
-      const code = (q && q.code) || 'bridge_off';
-      const shown = MODULE_NAME[what] || what;
-      let text;
-      if (code === 'refused') text = (q && q.reason) || null;
-      else if (code === 'module_off') text = `the bridge's ${shown} module is switched off. The Bridge box on this tab turns it on`;
-      else if (code === 'no_module') text = `this server runs an older SSA Bridge with no ${shown} module. Update the bridge`;
-      else text = 'the SSA Bridge did not answer';
-      notes[key] = { code, text, module: shown, at: now0() };
-      if (code === 'bridge_off' || !text) return;
-      warnQuietly('note:' + key, `${text}. No new raid evidence can arrive while that is true — nothing is being ended on that account.`);
-    }
-    const clearNote = (key) => { notes[key] = null; };
+    // ── what the plugin reads: notes, the save, who is online, the raid feed (lib/sources.js) ───────
+    const {
+      MODULE_NAME, noteFailure, clearNote, canQuery, canCommand, saveState, dbReadable, liveHere, sidOf,
+      idleReason, flagsOfBase, baseName, readRaids, qualifies, hitInstant, rec, isOpen, absorb,
+    } = sources.make(host, { now0, warnQuietly, notes, raids, NAME_TTL_MS, FLAG_ASSET_LIKE, idList });
 
-    const canQuery = () => !!(host.bridge && typeof host.bridge.query === 'function');
-    const canCommand = () => !!(host.bridge && typeof host.bridge.command === 'function');
-    /**
-     * ⚠ **"THE SAVE IS THERE" IS NOT "THE SAVE CAN BE READ".** `host.db.scum.available()` is a file
-     * existence test, and the manager lets go of its handle before every stop, restart and zone
-     * write while the file stays on disk. In that window every read answers `null`/`[]`, which this
-     * plugin used to read as "this base has no flag" and "nobody is online". So readability is
-     * PROBED with a query that cannot come back empty from a readable save.
-     *
-     *   absent     — no save at all yet (the server has never run, or the path is wrong)
-     *   unreadable — the save is there and a read did not answer (stopping, starting, restarting)
-     *   readable   — a read answered
-     */
-    function saveState() {
-      let there = false;
-      try { there = host.db.scum.available() === true; } catch (e) { there = false; }
-      if (!there) return 'absent';
-      let r = null;
-      try { r = host.db.scum.get('SELECT 1 AS one'); } catch (e) { r = null; }
-      return (r && Number(r.one) === 1) ? 'readable' : 'unreadable';
-    }
-    const dbReadable = () => saveState() === 'readable';
-
-    // Who connected through the bridge's own join hook. The online list read from the save lags
-    // by the save interval, so without this "starts again as soon as somebody connects" would wait
-    // for the next autosave.
-    const liveHere = new Set();
-    const sidOf = (p) => String((p && (p.steamId || p.steamid || p.SteamID || p.steam_id)) || '');
-
-    /**
-     * Is there a reason not to do any work at all right now? `null` when there is none.
-     *
-     * Only a POSITIVE reading idles: the game database is readable and says nobody is online. An
-     * unreadable database, a missing API or a list that could not be produced is "I do not know", and
-     * "I do not know" does the work.
-     */
-    function idleReason() {
-      if (!(host.players && typeof host.players.online === 'function')) return null;
-      if (liveHere.size) return null;
-      if (!dbReadable()) return null;
-      let list;
-      try { list = host.players.online(); } catch (e) { return null; }
-      if (Array.isArray(list) && list.length === 0) {
-        return {
-          code: 'nobody_online',
-          text: 'nobody is online, so nobody can be raiding. The plugin starts looking again as soon as somebody connects, and nothing the bridge saw before is lost',
-          at: now0(),
-        };
-      }
-      return null;
-    }
-
-    // ── the save: which flags a base has, and what window each one is holding ────────────────────
-    //
-    // Two routes, and they were measured against each other on a real save of 28 bases: the
-    // protection manager's own rows (`base_raid_protection` joined through `base_element`) named 23
-    // flags on 23 bases, and the flag ELEMENTS (`base_element.asset` matching the flag blueprints)
-    // named exactly the same 23 — no extras, no gaps, and not one base with two flags. The union is
-    // used anyway, because the element route also finds a flag the protection manager has no row for
-    // yet, and because the game's type system allows a base to have several.
-    function flagsOfBase(baseId) {
-      const id = Number(baseId);
-      if (!(Number.isFinite(id) && id > 0)) return null;
-      // ⚠ ASK WHETHER THE DATABASE IS THERE BEFORE READING AN EMPTY ANSWER AS ONE. `db.scum.all()`
-      // answers `[]` for a handle that is missing and for a query that threw, exactly as it does for
-      // a base with no flag — and those are opposite facts: one is "leave this base alone", the
-      // other is "I could not find out". Without this the screen would tell an owner their base has
-      // no flag every time the server was mid-restart. `available()` alone is not that question:
-      // it stays true while the manager has let go of the save, so readability is probed.
-      if (!dbReadable()) return null;
-      let rows;
-      try {
-        rows = host.db.scum.all(
-          'SELECT be.element_id AS flagId FROM base_element be'
-          + ' WHERE be.base_id = ? AND be.asset LIKE ?'
-          + ' UNION'
-          + ' SELECT brp.base_flag_id AS flagId FROM base_raid_protection brp'
-          + ' JOIN base_element be2 ON be2.element_id = brp.base_flag_id WHERE be2.base_id = ?',
-          id, FLAG_ASSET_LIKE, id);
-      } catch (e) { return null; }
-      // Past the guard above, an empty result is a base with no flag — a real answer, and a
-      // different one from `null`. The caller decides what to do with each.
-      if (!Array.isArray(rows)) return null;
-      return idList(rows.map((r) => r && r.flagId));
-    }
-
-    // Base names are read for the tab, which asks every ten seconds, and for every feed entry. They
-    // are kept for ten minutes once READ; an unreadable database is not cached, so it is asked again.
-    const names = new Map();
-    function baseName(baseId) {
-      const key = Number(baseId);
-      const hit = names.get(key);
-      if (hit && now0() - hit.at < NAME_TTL_MS && now0() >= hit.at) return hit.name;
-      if (!dbReadable()) return hit ? hit.name : null;
-      let name = null;
-      try {
-        const r = host.db.scum.get('SELECT name FROM base WHERE id = ?', key);
-        name = (r && r.name) ? String(r.name) : null;
-      } catch (e) { return hit ? hit.name : null; }
-      if (names.size > 500) names.clear();
-      names.set(key, { name, at: now0() });
-      return name;
-    }
-
+    // ── the window each flag is holding ──────────────────────────────────────────────────────────
     /**
      * The Duration this flag's own save row is holding, in seconds.
      *
@@ -654,58 +479,6 @@ module.exports = {
         code: saved === 0 ? 'no_length_now' : 'no_length', params: {},
         why: `${why}. To push it anyway, set a fixed protection length under More options`,
       };
-    }
-
-    // ── reading the raid feed ───────────────────────────────────────────────────────────────────
-    //
-    // `all` rather than `raids`: a window that has just gone quiet is still the one this plugin is
-    // holding open, and its own `holdSeconds` — not the bridge's `activeSeconds` — decides when it is
-    // over.
-    async function readRaids() {
-      if (!canQuery()) { noteFailure('raid', null, 'raid'); return null; }
-      const q = await host.bridge.query('raid', 'all');
-      if (!q || !q.ok) { noteFailure('raid', q, 'raid'); return null; }
-      clearNote('raid');
-      const d = q.data || {};
-      return Array.isArray(d.raids) ? d.raids : null;
-    }
-
-    /** Does this row carry enough evidence to OPEN a window? */
-    function qualifies(row, c) {
-      if (row.declared === true && !c.acceptDeclared) return false;
-      const destroyed = Number(row.destroyed);
-      if (c.destroyedOpens && Number.isFinite(destroyed) && destroyed >= 1) return true;    // a structure came down
-      const hits = Number(row.hits);
-      return Number.isFinite(hits) && hits >= c.minHits;
-    }
-
-    /** When the last hit on this row landed, as an absolute instant, or null. */
-    function hitInstant(row, now) {
-      const ms = Number(row.lastHitMs);
-      if (!(Number.isFinite(ms) && ms >= 0 && ms <= 86400000 * 30)) return null;
-      return now - ms;
-    }
-
-    const rec = (base) => {
-      if (!raids[base]) {
-        raids[base] = {
-          base: Number(base), openedAt: 0, lastHitAt: 0, hits: 0, destroyed: 0, damage: 0,
-          elements: 0, closedAt: 0, pushes: 0, flags: {},
-        };
-      }
-      return raids[base];
-    };
-
-    const isOpen = (r) => !!(r && r.openedAt && !r.closedAt);
-
-    /** Take the larger of each counter. Returns whether anything moved. */
-    function absorb(r, row) {
-      let moved = false;
-      for (const [k, v] of [['hits', row.hits], ['destroyed', row.destroyed], ['damage', row.damage], ['elements', row.elements]]) {
-        const n = Number(v);
-        if (Number.isFinite(n) && n > (r[k] || 0)) { r[k] = n; moved = true; }
-      }
-      return moved;
     }
 
     /** Add a feed entry. Written to the store once per pass, not once per entry. */
@@ -828,7 +601,7 @@ module.exports = {
       const m = await protectMaxValue();
       // `limit: null` is "I could not read the card", which is a different fact from a number and
       // must not put one in front of an owner.
-      return { text: said, code: 'range', params: { limit: m.value, setting: m.label, module: m.moduleName } };
+      return { text: said, code: 'range', params: { limit: m.value, setting: m.label, module: m.moduleName, moduleId: 'protect' } };
     }
 
     /**
@@ -929,7 +702,7 @@ module.exports = {
       // `code` is what the tab translates, `cause` the note that explains an unreadable mode, and
       // `text` the English fallback for an older tab.
       if (!canQuery()) {
-        modeInfo = { kind: 'unknown', code: 'unreadable', cause: { code: 'bridge_off', module: MODULE_NAME.protect }, managerClass: null, at: t, text: 'the SSA Bridge did not answer, so the plugin cannot tell which raid protection this server runs. Nothing is pushed until it can' };
+        modeInfo = { kind: 'unknown', code: 'unreadable', cause: { code: 'bridge_off', module: MODULE_NAME.protect, moduleId: 'protect' }, managerClass: null, at: t, text: 'the SSA Bridge did not answer, so the plugin cannot tell which raid protection this server runs. Nothing is pushed until it can' };
         return modeInfo;
       }
       const q = await host.bridge.query('protect', 'manager');
@@ -949,7 +722,8 @@ module.exports = {
       }
       noteFailure('protect', q, 'protect');
       const said = notes.protect && notes.protect.text ? notes.protect.text : 'the SSA Bridge did not answer';
-      const cause = notes.protect ? { code: notes.protect.code, module: notes.protect.module, text: notes.protect.text } : { code: 'bridge_off', module: MODULE_NAME.protect };
+      const cause = notes.protect ? { code: notes.protect.code, module: notes.protect.module, moduleId: notes.protect.moduleId, text: notes.protect.text }
+        : { code: 'bridge_off', module: MODULE_NAME.protect, moduleId: 'protect' };
       modeInfo = { kind: 'unknown', code: 'unreadable', cause, managerClass: null, at: t, text: `${said}, so the plugin cannot tell which raid protection this server runs. Nothing is pushed until it can` };
       return modeInfo;
     }
@@ -1042,7 +816,7 @@ module.exports = {
           noteFailure('protect', r, 'protect');
           // Not the bridge's words: the bridge could not be asked. The tab says so from the code.
           code = 'note';
-          params = { note: notes.protect ? notes.protect.code : 'bridge_off', module: MODULE_NAME.protect };
+          params = { note: notes.protect ? notes.protect.code : 'bridge_off', module: MODULE_NAME.protect, moduleId: 'protect' };
           text = (notes.protect && notes.protect.text) || 'the SSA Bridge did not answer';
         }
       } else if (r.changed === true) {
@@ -1367,377 +1141,24 @@ module.exports = {
       }
     } catch (e) { /* an older manager has no join hook; the saved list still decides */ }
 
-    /**
-     * Is this alert a base being DAMAGED? Only that may keep a raid going.
-     *
-     * `raid:alert` also carries stolen cars, opened chests, picked locks and every protection status
-     * change, and letting those count kept a raid "going" because somebody's car was taken. Since
-     * the manager sends `subType`, an attack is `type: 'raid', subType: 'attack'`. An older manager
-     * sends no `subType`, and there the attack is the one `raid` alert that names an `object` — the
-     * protection status alerts name none.
-     */
-    function isAttackAlert(e) {
-      if (!e || e.type !== 'raid') return false;
-      if (e.subType === 'attack') return true;
-      if (e.subType != null) return false;
-      const o = e.object;
-      if (!o || typeof o !== 'object') return false;
-      return o.kind == null || o.kind === 'structure';
-    }
+    // ── the manager's own attack alerts (lib/alerts.js) ────────────────────────────────────────────
+    alerts.make(host, { now0, cfg, raids, isOpen, persistRaids, dbReadable, FLAG_ASSET_LIKE, idList });
 
-    const ALERT_NEAR_CM = 5000;     // the manager's own window for "the base this destruction belongs to"
-    /**
-     * Which bases an attack alert is about.
-     *
-     * By WHERE it happened first: the alert carries the position of the destroyed part, and the
-     * nearest surviving element of a base within 50 m is that base's (the manager measured no two
-     * bases' elements inside that window). Only when there is no position, or nothing near it, the
-     * OWNER is used — and the owner of a base is the owner of its FLAG element, never
-     * `base.owner_user_profile_id`, which is the founder and names the wrong player on many bases.
-     * `null` means the save could not be read.
-     */
-    function basesForAlert(e) {
-      if (!dbReadable()) return null;
-      const loc = e && e.location;
-      const x = loc ? Number(loc.x) : NaN, y = loc ? Number(loc.y) : NaN, z = loc ? Number(loc.z) : NaN;
-      if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)) {
-        let near = null;
-        try {
-          near = host.db.scum.get(
-            'SELECT base_id AS baseId, ((location_x - ?) * (location_x - ?) + (location_y - ?) * (location_y - ?)'
-            + ' + (location_z - ?) * (location_z - ?)) AS d2 FROM base_element'
-            + ' WHERE location_x BETWEEN ? AND ? AND location_y BETWEEN ? AND ? ORDER BY d2 ASC LIMIT 1',
-            x, x, y, y, z, z, x - ALERT_NEAR_CM, x + ALERT_NEAR_CM, y - ALERT_NEAR_CM, y + ALERT_NEAR_CM);
-        } catch (err) { near = null; }
-        const id = near ? Number(near.baseId) : NaN;
-        if (Number.isFinite(id) && id > 0 && Math.sqrt(Number(near.d2)) <= ALERT_NEAR_CM) return [id];
-      }
-      const sid = e && e.ownerSteamId ? String(e.ownerSteamId) : null;
-      if (!sid) return [];
-      let owned;
-      try {
-        owned = host.db.scum.all(
-          'SELECT DISTINCT be.base_id AS id FROM base_element be'
-          + ' JOIN user_profile up ON up.id = be.owner_profile_id'
-          + ' WHERE up.user_id = ? AND be.asset LIKE ?',
-          sid, FLAG_ASSET_LIKE);
-      } catch (err) { return null; }
-      return Array.isArray(owned) ? idList(owned.map((r) => r && r.id)) : null;
-    }
-
-    // The manager's own base attack alerts. They may only ever EXTEND a window this plugin already
-    // opened on the bridge's evidence — never start one.
-    host.events.on('raid:alert', (e) => {
-      try {
-        if (!isAttackAlert(e)) return;
-        // Nothing open means nothing an alert may touch, so the database is not asked.
-        if (!Object.keys(raids).some((k) => isOpen(raids[k]))) return;
-        const c = cfg();
-        if (!c.enabled || !c.useOwnerAlerts) return;
-        const bases = basesForAlert(e);
-        if (!Array.isArray(bases) || !bases.length) return;
-        const now = now0();
-        let touched = 0;
-        for (const id of bases) {
-          const r = raids[id];
-          if (!r || !isOpen(r)) continue;           // never opens one, only keeps one alive
-          if (now > r.lastHitAt) { r.lastHitAt = now; touched++; }
-        }
-        if (touched) persistRaids();
-      } catch (err) { /* an event handler never rejects */ }
-    });
-
-    // ── admin-panel endpoints ───────────────────────────────────────────────────────────────────
-    //
-    // Every one of these answers with the game stopped and the bridge absent. The configuration is
-    // the whole of what an owner edits and none of it needs a running server; the live half is an
-    // extra column, never a gate.
-    host.routes.get('/config', (req, res) => res.json(cfg()));
-    host.routes.post('/config', (req, res) => {
-      try {
-        const body = (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};
-        const wrong = invalidDetails(body);
-        if (wrong.length) {
-          // `invalid` is what the tab words in the reader's language; `reason` is the English fallback.
-          return res.json({ ok: false, invalid: wrong.map((d) => { const o = Object.assign({}, d); delete o.text; return o; }),
-            reason: `nothing was saved: ${wrong.map((d) => d.text).join('; ')}` });
-        }
-        // A key this build does not know is NAMED rather than dropped in silence.
-        const ignored = Object.keys(body).filter((k) => !Object.prototype.hasOwnProperty.call(DEFAULTS, k));
-        const known = {};
-        for (const k of Object.keys(body)) if (ignored.indexOf(k) < 0) known[k] = body[k];
-        const next = normalizeConfig(overlayConfig(rawConfig(), known));
-        const where = writeConfig(next);
-        lastRun = 0;
-        res.json({ ok: true, config: cfg(), savedTo: where, ignored });
-      } catch (e) { res.status(500).json({ error: e.message }); }
-    });
-
-    /**
-     * What the feed holds for the last day, counted from the feed itself. `full` says the feed is at
-     * its cap AND its oldest line is inside the day, so the true count may be higher: the tab then
-     * says "n+" rather than a number it cannot stand behind.
-     */
-    function lastDay(now) {
-      const since = now - 86400000;
-      const out = { pushes: 0, refusals: 0, opened: 0, ended: 0, full: false };
-      for (const e of history) {
-        if (!e || !(e.at >= since)) continue;
-        if (e.state === 'moved') out.pushes++;
-        else if (e.state === 'refused' || e.state === 'no_duration' || e.state === 'blocked') out.refusals++;
-        else if (e.state === 'opened') out.opened++;
-        else if (e.state === 'closed') out.ended++;
-      }
-      const oldest = history.length ? history[history.length - 1] : null;
-      out.full = history.length >= HISTORY_KEEP && !!oldest && oldest.at >= since;
-      return out;
-    }
-
-    host.routes.get('/status', (req, res) => {
-      const c = cfg();
-      const now = now0();
-      const save = saveState();
-      const open = [], recent = [];
-      const kind = modeInfo ? modeInfo.kind : null;
-      const pushable = kind === 'offline' || kind === 'flagSpecific';
-      for (const key of Object.keys(raids)) {
-        const r = raids[key];
-        const exempt = c.exemptBaseIds.indexOf(r.base) >= 0;
-        const flagsOf = (r.flags && typeof r.flags === 'object') ? r.flags : {};
-        const row = {
-          base: r.base, name: baseName(r.base),
-          hits: r.hits, destroyed: r.destroyed, damage: r.damage, elements: r.elements,
-          openedAt: r.openedAt, lastHitAt: r.lastHitAt, closedAt: r.closedAt || null,
-          pushes: r.pushes || 0,
-          capped: r.capped === true,
-          // A base the owner exempted AFTER its raid opened is still listed until it goes quiet, and
-          // it must not read "Pushing": the pass skips it.
-          exempt,
-          closedByAdmin: r.closedByAdmin === true,
-          flags: Object.keys(flagsOf).map((f) => ({
-            flag: Number(f),
-            pushes: flagsOf[f].pushes || 0,
-            lastPushAt: flagsOf[f].lastPushAt || null,
-            lastVerdict: flagsOf[f].lastVerdict || null,
-            before: flagsOf[f].before || null,
-            exempt: c.exemptFlagIds.indexOf(Number(f)) >= 0,
-          })),
-          knownFlags: Array.isArray(r.knownFlags) ? r.knownFlags : null,
-          // Present only when it is knowable. `null` is "this raid has no evidenced hit yet", which
-          // is a different fact from "the countdown is at zero".
-          endsInSeconds: r.closedAt ? null : (r.lastHitAt > 0 ? Math.max(0, Math.round((r.lastHitAt + c.holdSeconds * 1000 - now) / 1000)) : null),
-          endsAt: r.closedAt ? null : (r.lastHitAt > 0 ? r.lastHitAt + c.holdSeconds * 1000 : null),
-        };
-        if (r.closedAt) {
-          // An admin's stop can be taken back while the raid is still live: the pass would otherwise
-          // only open it again after a whole quiet hold.
-          row.resumable = r.closedByAdmin === true && r.lastHitAt > 0 && now - r.lastHitAt < c.holdSeconds * 1000 && now >= r.lastHitAt;
-        } else {
-          // What is due next on this base, by the very rule the pass pushes by (`pushDue`). Nothing is
-          // due while the mode is not one that can be pushed, the raid is at its limit, or it is exempt.
-          row.due = [];
-          const blockedBy = !c.enabled ? 'off' : (exempt ? 'exempt' : (row.capped ? 'capped' : (kind && !pushable ? 'mode' : null)));
-          row.dueBlocked = blockedBy;
-          if (!blockedBy && Array.isArray(r.knownFlags)) {
-            for (const fid of r.knownFlags) {
-              if (c.exemptFlagIds.indexOf(fid) >= 0) { row.due.push({ flag: fid, at: null, exempt: true }); continue; }
-              const d = pushDue(r, fid, c, kind, now);
-              row.due.push({ flag: fid, at: d.at, ending: d.ending === true });
-            }
-          }
-        }
-        (r.closedAt ? recent : open).push(row);
-      }
-      open.sort((a, b) => b.lastHitAt - a.lastHitAt);
-      recent.sort((a, b) => b.closedAt - a.closedAt);
-      res.json({
-        // The server's own clock, so the tab measures "ago" and "in" from the instant these numbers
-        // were taken rather than from a browser clock that may be minutes off.
-        now,
-        enabled: c.enabled,
-        // When the plugin last looked and when it looks next. `null` before the first look and while
-        // the plugin is off.
-        lastPassAt: lastPassAt || null,
-        nextPassAt: c.enabled ? (lastRun ? lastRun + c.pollSeconds * 1000 : now) : null,
-        pollSeconds: c.pollSeconds,
-        day: lastDay(now),
-        historyTotal: history.length,
-        open, recent: recent.slice(0, 20), history: history.slice(0, 60),
-        snapshot: snapshotTaken,
-        // Why nothing may be happening. An owner looking at an idle plugin has to be able to tell
-        // "nothing is being raided" from "the evidence cannot reach me" from "there is nobody on".
-        notes,
-        idle,
-        // Which raid protection the server runs, as the last pass that had something to push read it.
-        // `null` until then: the mode is asked only when there is a raid, not on every tab refresh.
-        mode: modeInfo ? { kind: modeInfo.kind, code: modeInfo.code || null, cause: modeInfo.cause || null, managerClass: modeInfo.managerClass, at: modeInfo.at, text: modeInfo.text } : null,
-        // ONE key for one fact, and it is named the way every sibling plugin names it.
-        // `serverRunning` here means "the game database is readable right now", which is the
-        // meaningful signal for this plugin and is not the same as a process check: a server
-        // mid-restart is up and its save is not there to read.
-        serverRunning: save === 'readable',
-        // absent | unreadable | readable — so the tab can tell "no save yet" from "the save is
-        // there and cannot be read right now", which is every stop, start and restart.
-        save,
-      });
-    });
-
-    // What the save and the running game say about one flag right now — so an owner setting a fixed
-    // Duration can see the numbers rather than invent one.
-    // A POST rather than a GET with a query string: it reads nothing that is not already on this
-    // tab and it writes nothing, but the id travels in a body so the route's own path stays a plain
-    // literal on both sides — which is what lets the build check prove the UI and the backend agree.
-    host.routes.post('/flag', async (req, res) => {
-      const flagId = Number((req.body || {}).id);
-      if (!(Number.isFinite(flagId) && flagId > 0)) return res.status(400).json({ error: 'a positive flag id is required' });
-      const cache = { flags: new Map() };
-      const live = await liveWindow(flagId, cache);
-      // The offline reading answers only on an offline server with a new enough bridge; null otherwise.
-      const offline = await offlineReading(flagId);
-      res.json({
-        flag: flagId,
-        savedDurationSeconds: savedDuration(flagId),
-        live,
-        offline,
-        note: 'the saved figure is the game’s own whole-second record; the live one is decoded out of a 15-bit packed word and is accurate to a couple of minutes in a day, never to the second',
-      });
-    });
-
-    // Stop pushing one base by hand. It writes nothing into the game: the window the last push wrote
-    // simply runs out, which is what the owner asked for when the raid is over.
-    host.routes.post('/close', (req, res) => {
-      const base = Number((req.body || {}).base);
-      const r = raids[base];
-      if (!r || r.closedAt) return res.json({ ok: false, code: 'not_open', reason: 'that base has no open raid window here' });
-      r.closedAt = now0();
-      r.closedByAdmin = true;
-      persistRaids();
-      remember({ base: r.base, baseName: baseName(r.base), flag: null, state: 'closed', code: 'admin', params: {}, text: 'stopped by an admin. Nothing was written to the game' });
-      persistHistory();
-      res.json({ ok: true });
-    });
-
-    /**
-     * Take an admin's "Stop pushing" back while the raid is still live. Writes nothing into the game;
-     * the next pass pushes again on the same evidence, and the pushes made so far still count
-     * towards "Most pushes for one raid".
-     */
-    host.routes.post('/resume', (req, res) => {
-      const c = cfg();
-      const now = now0();
-      const base = Number((req.body || {}).base);
-      const r = raids[base];
-      const live = !!(r && r.closedAt && r.closedByAdmin === true && r.lastHitAt > 0
-        && now - r.lastHitAt < c.holdSeconds * 1000 && now >= r.lastHitAt);
-      if (!live) return res.json({ ok: false, code: 'not_resumable', reason: 'that base has no raid stopped by an admin that is still going on' });
-      r.closedAt = 0;
-      r.closedByAdmin = false;
-      persistRaids();
-      remember({ base: r.base, baseName: baseName(r.base), flag: null, state: 'resumed', code: 'admin_resumed', params: {}, text: 'pushing started again by an admin' });
-      persistHistory();
-      lastRun = 0;
-      res.json({ ok: true });
-    });
-
-    /**
-     * The whole feed, newest first, for the Activity screen. A POST for the same reason as `/flag`:
-     * the path stays a plain literal on both sides.
-     */
-    host.routes.post('/activity', (req, res) => {
-      res.json({ now: now0(), total: history.length, keep: HISTORY_KEEP, history: history.slice(0, HISTORY_KEEP) });
-    });
-
-    /**
-     * Names for ids an owner typed, so the never-touch lists read "Bravo (base 12)" rather than a
-     * bare number. `readable: false` is "the save could not be read", which is not "no such base":
-     * the names are then null and the tab says why.
-     */
-    host.routes.post('/names', (req, res) => {
-      const body = req.body || {};
-      const baseIds = idList(body.bases).slice(0, 500);
-      const flagIds = idList(body.flags).slice(0, 500);
-      const readable = dbReadable();
-      const bases = {}, flags = {};
-      for (const id of baseIds) bases[id] = readable ? baseName(id) : null;
-      for (const id of flagIds) {
-        let row = null;
-        if (readable) {
-          try { row = host.db.scum.get('SELECT base_id AS baseId FROM base_element WHERE element_id = ?', id); } catch (e) { row = null; }
-        }
-        const b = row ? Number(row.baseId) : NaN;
-        flags[id] = (Number.isFinite(b) && b > 0) ? { base: b, name: baseName(b) } : null;
-      }
-      res.json({ readable, bases, flags });
-    });
-
-    host.routes.post('/clear-history', (req, res) => { history = []; persistHistory(); res.json({ ok: true }); });
-
-    /**
-     * Which bridge switches THIS configuration uses, and whether each one is on.
-     *
-     * Derived from what is set: the cooldown reset is only asked about by an owner who turned it on.
-     * Each entry says what it is FOR in the owner's words. The tab turns the off ones on with one
-     * confirmed click through the manager's own route; this route only reads, and it answers with
-     * the server stopped (the manager resolves against the shipped module list then).
-     */
-    host.routes.get('/bridge-check', async (req, res) => {
-      const c = cfg();
-      // Which write this server needs depends on its protection mode. While that is not known (the
-      // server is stopped, or no raid has asked yet) both are listed, because either may be the one.
-      let kind = modeInfo ? modeInfo.kind : 'unknown';
-      if (kind === 'unknown' || kind === 'none') {
-        try { kind = (await readMode()).kind; } catch (e) { kind = 'unknown'; }
-      }
-      const want = [
-        ['raid.enabled', 'Seeing raid damage'],
-        ['protect.enabled', 'Pushing protection back'],
-      ];
-      if (kind !== 'flagSpecific') want.push(['protect.postpone', 'Pushing offline protection back']);
-      if (kind !== 'offline') want.push(['protect.set', 'Pushing protection back']);
-      if (c.resetCooldownFirst && kind !== 'offline') want.push(['protect.reset', 'Clearing the cooldown first']);
-      let r = null;
-      if (host.bridge && typeof host.bridge.needs === 'function') {
-        try { r = await host.bridge.needs(); } catch (e) { r = null; }
-      }
-      const found = new Map();
-      for (const g of ((r && Array.isArray(r.groups)) ? r.groups : [])) {
-        for (const sw of (Array.isArray(g.switches) ? g.switches : [])) found.set(`${g.module}.${sw.key}`, { g, sw });
-      }
-      // The cooldown reset is deliberately NOT in the manifest's declaration: the module can be declared
-      // once, and declaring the reset beside the push would have the plugin card offer a paid skip to
-      // every owner. So it is read off the running bridge when there is one, and never offered to the
-      // button: the owner turns it on by name on the module's own card.
-      let live = null;
-      if (c.resetCooldownFirst && host.bridge && typeof host.bridge.modules === 'function') {
-        try { live = await host.bridge.modules(); } catch (e) { live = null; }
-      }
-      const liveSwitch = (module, key) => {
-        const m = Array.isArray(live) ? live.find((x) => x && String(x.id) === module) : null;
-        if (!m) return null;
-        const v = m.config ? m.config[key] : undefined;
-        return (v === true || v === 'true') ? 'on' : 'off';
-      };
-      const RESET_LABEL = 'Reset a flag\'s change cooldown';
-      const items = want.map(([k, forWhat]) => {
-        const [module, key] = k.split('.');
-        const hit = found.get(k);
-        if (!hit && k === 'protect.reset') {
-          return { module, key, forWhat, label: RESET_LABEL, moduleName: MODULE_NAME.protect, state: liveSwitch(module, key) || 'unknown', ownerMay: false, byHand: true, noUndo: true };
-        }
-        if (!hit) return { module, key, forWhat, label: key, moduleName: MODULE_NAME[module] || module, state: 'unknown', ownerMay: false };
-        const sw = hit.sw;
-        return {
-          module, key, forWhat,
-          label: sw.label || key,
-          moduleName: hit.g.moduleName || MODULE_NAME[module] || module,
-          state: sw.state || 'unknown',
-          // An older manager has no owner's click; its plain apply still turns on a `needs` switch.
-          ownerMay: (typeof sw.ownerMay === 'boolean') ? sw.ownerMay : (hit.g.kind === 'needs' && sw.state === 'off' && !sw.block),
-          noUndo: sw.tierFamily === 'danger',
-        };
-      });
-      res.json({ known: !!(r && r.declared), online: r ? r.online !== false : null, mode: kind, items });
-    });
+    // ── the admin tab's endpoints (lib/routes.js) ─────────────────────────────────────────────────
+    // The state the routes read and set, kept here and reached through accessors: one copy of each.
+    const shared = {
+      get history() { return history; }, set history(v) { history = v; },
+      get lastRun() { return lastRun; }, set lastRun(v) { lastRun = v; },
+      get lastPassAt() { return lastPassAt; },
+      get snapshotTaken() { return snapshotTaken; },
+      get idle() { return idle; },
+      get modeInfo() { return modeInfo; },
+    };
+    routes.make(host, {
+      now0, cfg, rawConfig, writeConfig, normalizeConfig, overlayConfig, invalidDetails, DEFAULTS, HISTORY_KEEP,
+      idList, notes, raids, MODULE_NAME, saveState, dbReadable, baseName, liveWindow, offlineReading,
+      savedDuration, pushDue, readMode, remember, persistRaids, persistHistory,
+    }, shared);
 
     host.logger.info('Raid Window active — offline protection is pushed out only for a base with evidenced raid damage');
   },

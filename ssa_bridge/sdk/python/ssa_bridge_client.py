@@ -53,6 +53,7 @@ BRIDGE_CODES = {
     "line_too_long",
     "too_many_clients",
     "tampered",
+    "no_account",
     "unknown_module",
     "unknown_command",
     "no_data",
@@ -69,6 +70,13 @@ BRIDGE_CODES = {
     "no_ground",
     "no ground below that height",
     "no_executor",
+    "as_and_executor",
+    "bad_as",
+    "as_not_online",
+    "as_not_in_drone",
+    "as_admin_unknown",
+    "as_not_admin",
+    "as_limited",
     "nothing_ran",
     "player not ready",
     "console_failed",
@@ -77,7 +85,11 @@ BRIDGE_CODES = {
     "bad_targets",
     "bad_exclude",
     "no_frame",
+    "shutting_down",
+    "game_changed",
     "too_many_spawns",
+    "too_many_commands",
+    "held_too_long",
     "no position",
     "reply_too_long",
     "reply_too_large",
@@ -489,10 +501,12 @@ class BridgeClient:
     def players(self, timeout=None):
         return self.request("players", None, timeout)
 
-    def cmd(self, command, executor=None, hide=None, timeout=None):
+    def cmd(self, command, executor=None, hide=None, timeout=None, as_admin=None):
         fields = {"command": bare_command(command)}
         if executor is not None:
             fields["executor"] = executor
+        if as_admin is not None:
+            fields["as"] = str(as_admin)
         if hide is not None:
             fields["hide"] = hide
         return self.request("cmd", fields, timeout)

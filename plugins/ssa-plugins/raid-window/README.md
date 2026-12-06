@@ -41,7 +41,7 @@ was**, and the pushing stops once the base has been **quiet for a while**.
 - **Offline or flag-specific raid protection switched on in your server settings.** Without it there
   is nothing to push. Postponing offline protection needs an SSA Bridge that has *Postpone offline
   protection*; an older one is named on the tab.
-- Manager **6.0.0+**.
+- Manager **7.0.3+**.
 
 ## Configuration
 Everything is configured from the plugin's **admin tab** (⏳ Raid Window):
@@ -65,8 +65,10 @@ Everything is configured from the plugin's **admin tab** (⏳ Raid Window):
     from the save, a tick per row and **Remove ticked**.
 - **Activity**: every raid seen or ended, every push and every refusal with its reason, as a table
   you can search and filter, in your own time zone.
-- **Settings**: the main switch **Keep raids going when defenders log out**, **Look for raid damage
-  every**, the **Bridge** box and **Check a flag**.
+- **Settings**: **Look for raid damage every**, the **Bridge** box and **Check a flag**.
+
+The main switch, **Keep raids going when defenders log out**, is the first row of the plugin's page
+in the panel, above the screens.
 
 ## Good to know
 - **Nothing is put back when a raid ends.** The last push already set when protection starts.

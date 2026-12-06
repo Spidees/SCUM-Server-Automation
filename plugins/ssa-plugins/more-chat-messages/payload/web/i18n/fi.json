@@ -280,5 +280,11 @@
   "pl.more-chat-messages.set.historyFor": "Säilytä chat-historiassa: {what}",
   "pl.more-chat-messages.set.every": "Kaikki ilmoitukset yhdelle kanavalle",
   "pl.more-chat-messages.set.every.apply": "Käytä kaikille",
-  "pl.more-chat-messages.set.where.title": "Minne kukin menee"
+  "pl.more-chat-messages.set.where.title": "Minne kukin menee",
+  "pl.more-chat-messages.live.pausedHead": "Tauolla: tämän sivun yläreunan kytkin on pois päältä. Mitään ei sanota, ja jokainen valinta säilyy.",
+  "pl.more-chat-messages.bulk.shownOn": "Kytke kaikki näytetyt päälle",
+  "pl.more-chat-messages.bulk.shownOff": "Kytke kaikki näytetyt pois",
+  "pl.more-chat-messages.trig.always": "Aina",
+  "pl.more-chat-messages.trig.summary": "{n}/{total} riviä päällä",
+  "pl.more-chat-messages.set.every.short": "Aseta kaikki"
 }

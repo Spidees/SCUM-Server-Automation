@@ -65,7 +65,8 @@ Everything is configured from the plugin's **admin tab** (🛡️ Mine Protectio
   - **Mines outside every flag**: the switch, which types, the grace time, only while the placer is
     offline, an owner alert and a chat announcement.
   - **Removing mines**: loading an empty area with the bridge's visitor, how long a removal keeps
-    trying, and the mines you chose to keep.
+    trying, how many mines go to the game in one step (5 by default, about 5 seconds a step, so a
+    hundred loaded mines go in about a minute and a half), and the mines you chose to keep.
   - **Exemptions**: players who are never punished and whose mines are never cleared.
 - **Every player's language**: each message has a tab per language, and every player reads the one
   for the language they chose with `/lang`. An empty tab sends the default text.
@@ -73,6 +74,9 @@ Everything is configured from the plugin's **admin tab** (🛡️ Mine Protectio
 ## Good to know
 - **A mine can only be removed while the game has its area loaded**, which means a player nearby or
   the bridge's *Work far from players* visitor. The visitor loads one place at a time.
+- Mines nobody is near, with no visitor to load them, **wait** until a player comes close: the tab
+  shows *Waiting until the area loads* with the count, the log says so once, and they are removed as
+  soon as the game loads their area. A restart does not load an area by itself.
 - The fallen-flag timer only knows flags it saw standing. Mines of a flag that fell earlier are found
   by **Mines outside every flag**.
 - A flag is seen as fallen when the **server's save** (or the game's own flag log) no longer has it,

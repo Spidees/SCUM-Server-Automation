@@ -2,15 +2,15 @@
   "id": "raid-window",
   "name": "Raid Window",
   "type": "manager",
-  "version": "1.6.0",
-  "updated": "2026-10-20",
+  "version": "1.6.4",
+  "updated": "2026-12-06",
   "author": "SCUMSA",
   "website": "https://scumsa.com/plugins.php?p=raid-window",
   "description": "Stops defenders ending a raid by logging out. While a base is taking real raid damage, its offline protection is kept from switching on mid-raid. Works with offline and flag-specific protection, changes no server setting, touches only the base under attack, and stops once the base is quiet.",
   "image": "icon.png",
   "readme": "README.md",
   "apiVersion": 1,
-  "minManagerVersion": "6.0.0",
+  "minManagerVersion": "7.0.3",
   "main": "backend/index.js",
   "web": {
     "script": "web/plugin.js",
@@ -18,6 +18,19 @@
     "i18n": "web/i18n"
   },
   "config": "config.json",
+  "settings": {
+    "fields": [
+      {
+        "key": "enabled",
+        "type": "toggle",
+        "label": "Keep raids going when defenders log out",
+        "labelKey": "pl.raid-window.set.enabled",
+        "help": "Off stops all pushing. A push already made is left as it is.",
+        "helpKey": "pl.raid-window.set.enabled.hint",
+        "default": true
+      }
+    ]
+  },
   "dependencies": [
     {
       "id": "ssa-bridge"

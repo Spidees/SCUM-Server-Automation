@@ -82,6 +82,9 @@ hello-plugin/
 - `web` — admin UI: `{ "script": "web/plugin.js", "style": "web/plugin.css", "i18n": "web/i18n" }`. `i18n` is a folder with one flat `<lang>.json` per language and no `en.json`: English is the fallback written at each `SSA.t('pl.<id>.key', 'English')` call.
 - `fc` — public Field Console UI: `{ "script": "fc/plugin.js", "style": "fc/plugin.css" }`. Add `"requireLogin": true` to keep the plugin's tabs behind the console's sign-in card; protect the data itself with `host.routes.player.*`, because the script and style still load for everyone.
 - `config` — your editable config file under `payload/`.
+- `settings` — a form the manager draws over that config file, with the panel's own controls. This one
+  offers the greeting, the join greeting in chat and the report channel. The form needs manager 7.0.0,
+  which is why `minManagerVersion` says so.
 - `readme` — a specific readme file (defaults to a `README.*` at the root).
 - Any other key is ignored, so a manifest written for a newer manager still loads on an older one.
 

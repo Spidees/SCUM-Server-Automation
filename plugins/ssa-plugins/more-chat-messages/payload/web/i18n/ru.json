@@ -240,7 +240,7 @@
   "pl.more-chat-messages.trig.withcard": "Вместе с объявлением",
   "pl.more-chat-messages.trig.empty": "(пусто, поэтому ничего не говорится)",
   "pl.more-chat-messages.msg.lead": "Каждая строка, которую читают игроки. У каждой вкладка на каждый язык; пустая вкладка отправляет встроенную строку.",
-  "pl.more-chat-messages.msg.search": "Найти сообщение или его слова",
+  "pl.more-chat-messages.msg.search": "Поиск сообщения или слов",
   "pl.more-chat-messages.msg.filter.all": "Все объявления",
   "pl.more-chat-messages.msg.filter.label": "Объявление",
   "pl.more-chat-messages.msg.state.all": "Включённые и выключенные",
@@ -284,5 +284,11 @@
   "pl.more-chat-messages.set.historyFor": "Сохранять в истории чата: {what}",
   "pl.more-chat-messages.set.every": "Все объявления в один канал",
   "pl.more-chat-messages.set.every.apply": "Для всех",
-  "pl.more-chat-messages.set.where.title": "Куда идёт каждое"
+  "pl.more-chat-messages.set.where.title": "Куда идёт каждое",
+  "pl.more-chat-messages.live.pausedHead": "Приостановлено: переключатель вверху этой страницы выключен. Ничего не объявляется, и каждый выбор сохраняется.",
+  "pl.more-chat-messages.bulk.shownOn": "Включить все показанные",
+  "pl.more-chat-messages.bulk.shownOff": "Выключить все показанные",
+  "pl.more-chat-messages.trig.always": "Всегда",
+  "pl.more-chat-messages.trig.summary": "Включено строк: {n} из {total}",
+  "pl.more-chat-messages.set.every.short": "Установить для всех"
 }

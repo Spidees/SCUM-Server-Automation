@@ -236,7 +236,7 @@
   "pl.more-chat-messages.trig.withcard": "A bejelentéssel együtt",
   "pl.more-chat-messages.trig.empty": "(üres, így semmi sem hangzik el)",
   "pl.more-chat-messages.msg.lead": "Minden sor, amit a játékosaid olvasnak. Mindegyiknek nyelvenként van füle; az üres fül a beépített sort küldi.",
-  "pl.more-chat-messages.msg.search": "Üzenet vagy szavainak keresése",
+  "pl.more-chat-messages.msg.search": "Üzenet vagy szó keresése",
   "pl.more-chat-messages.msg.filter.all": "Minden bejelentés",
   "pl.more-chat-messages.msg.filter.label": "Bejelentés",
   "pl.more-chat-messages.msg.state.all": "Be- és kikapcsolva",
@@ -280,5 +280,11 @@
   "pl.more-chat-messages.set.historyFor": "Chatelőzményben tartás: {what}",
   "pl.more-chat-messages.set.every": "Minden bejelentés egy csatornán",
   "pl.more-chat-messages.set.every.apply": "Mindegyikre",
-  "pl.more-chat-messages.set.where.title": "Hová megy mindegyik"
+  "pl.more-chat-messages.set.where.title": "Hová megy mindegyik",
+  "pl.more-chat-messages.live.pausedHead": "Szüneteltetve: az oldal tetején lévő kapcsoló ki van kapcsolva. Semmi sem hangzik el, és minden választás megmarad.",
+  "pl.more-chat-messages.bulk.shownOn": "Az összes látható bekapcsolása",
+  "pl.more-chat-messages.bulk.shownOff": "Az összes látható kikapcsolása",
+  "pl.more-chat-messages.trig.always": "Mindig",
+  "pl.more-chat-messages.trig.summary": "{total} sorból {n} bekapcsolva",
+  "pl.more-chat-messages.set.every.short": "Mindet erre"
 }

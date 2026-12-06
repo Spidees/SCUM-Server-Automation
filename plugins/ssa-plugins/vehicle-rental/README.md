@@ -35,7 +35,7 @@ has to be online, and an **Activity screen** shows every rental, refusal and ref
   vehicle is identified, and found again at return or expiry, in the running game. The plugin's card
   on the **Plugins** page lists these switches and offers to switch them on.
 - Optional: the **Discord Embeds** plugin, to design the Discord menu embed.
-- Manager **6.0.0+**.
+- Manager **7.0.3+**.
 
 ## Configuration
 Everything is configured from the plugin's **admin tab** (🚗 Rentals), in five screens. All of it can
@@ -52,8 +52,8 @@ be set with the server stopped; only the live counts, the rentals and the log wa
   reason and the sentence the player read, and the money that moved. Filters, search and pages.
 - **Messages**: every line a player sees, in chat and in Discord, with a tab per language. Search,
   groups, and a filter for the lines you changed. An empty line uses the built-in wording.
-- **Settings**: *Rentals enabled*, *Free rentals*, *Must be online to rent or extend*, *Allow
-  extensions*, *Allow returning early* and *Check the vehicle still exists*; each limit with its own
+- **Settings**: *Free rentals*, *Must be online to rent or extend*, *Allow extensions*, *Allow
+  returning early* and *Check the vehicle still exists*; each limit with its own
   switch (active rentals per player, wait between rentals, rentals per day, extensions per rental,
   reminder before the end, refund on early return); rental hours; the in-game messages switch, chat
   channel, commands switch and the four command words; map sectors; the Discord channel, button,
@@ -69,7 +69,8 @@ be set with the server stopped; only the live counts, the rentals and the log wa
   admin alert goes out. A spawn code that stopped working after a game update looks the same.
 - **Ending a rental from the panel pays no refund.** A player returning one with `/return` gets the
   *Refund on early return* percentage, which is off by default. The player is told an admin ended it.
-- **Rentals enabled** off stops renting and extending. Returning is always allowed.
+- **Rentals enabled**, the first row of the plugin's page in the panel, off stops renting and
+  extending. Returning is always allowed. A plugin you had switched off before stays off.
 - `/extend` and `/return` act on the running rental that runs out first.
 - A command renamed in Settings is the word every message names, in every language.
 - Two commands cannot share a word, and a command is one word; the save says so.

@@ -236,7 +236,7 @@
   "pl.more-chat-messages.trig.withcard": "Mit der Ansage",
   "pl.more-chat-messages.trig.empty": "(leer, also wird nichts gesagt)",
   "pl.more-chat-messages.msg.lead": "Jede Zeile, die deine Spieler lesen. Jede hat einen Reiter pro Sprache; ein leerer Reiter sendet die eingebaute Zeile.",
-  "pl.more-chat-messages.msg.search": "Nachricht oder ihre Worte finden",
+  "pl.more-chat-messages.msg.search": "Nachricht oder Wort suchen",
   "pl.more-chat-messages.msg.filter.all": "Jede Ansage",
   "pl.more-chat-messages.msg.filter.label": "Ansage",
   "pl.more-chat-messages.msg.state.all": "An und aus",
@@ -280,5 +280,11 @@
   "pl.more-chat-messages.set.historyFor": "{what} im Chatverlauf behalten",
   "pl.more-chat-messages.set.every": "Jede Ansage auf einem Kanal",
   "pl.more-chat-messages.set.every.apply": "Für alle verwenden",
-  "pl.more-chat-messages.set.where.title": "Wohin jede geht"
+  "pl.more-chat-messages.set.where.title": "Wohin jede geht",
+  "pl.more-chat-messages.live.pausedHead": "Pausiert: Der Schalter oben auf dieser Seite ist aus. Es wird nichts gesagt, und jede Auswahl bleibt erhalten.",
+  "pl.more-chat-messages.bulk.shownOn": "Alle angezeigten einschalten",
+  "pl.more-chat-messages.bulk.shownOff": "Alle angezeigten ausschalten",
+  "pl.more-chat-messages.trig.always": "Immer",
+  "pl.more-chat-messages.trig.summary": "{n} von {total} Zeilen an",
+  "pl.more-chat-messages.set.every.short": "Alle setzen auf"
 }
