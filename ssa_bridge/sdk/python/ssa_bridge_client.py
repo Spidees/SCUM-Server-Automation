@@ -87,6 +87,8 @@ BRIDGE_CODES = {
     "no_frame",
     "game_changed",
     "too_many_spawns",
+    "too_many_commands",
+    "held_too_long",
     "no position",
     "reply_too_long",
     "reply_too_large",

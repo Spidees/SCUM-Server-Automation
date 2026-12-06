@@ -339,6 +339,10 @@ export type BridgeErrorCode =
   | 'game_changed'
   /** A `batch` holding more than one spawn command. Send spawns one at a time. */
   | 'too_many_spawns'
+  /** A `batch` of more than 64 commands. Each command is its own game frame, so a longer batch held the bridge for minutes. Nothing ran; send the rest in another batch. */
+  | 'too_many_commands'
+  /** The request waited over 7 seconds for its turn (the rate limit, the spawn gap or the frame budget) and was not run, because a client has stopped waiting by then. Nothing changed; send it again. */
+  | 'held_too_long'
   /** `where` found the player but could not read the location. Retry in a moment. */
   | 'no position'
   /** A `groundz` answer did not fit its buffer: a coordinate far outside the map. */
@@ -584,7 +588,7 @@ export declare function bareCommand(command: string): string;
 
 // ── GENERATED: the module vocabulary ───────────────────────────────────────────────────────────
 //
-// 51 modules, 229 reads, 293 writes, 34 retired verbs, 403 settings.
+// 51 modules, 229 reads, 295 writes, 34 retired verbs, 403 settings.
 // Produced from the bridge's own source. Do not edit by hand.
 
 /** The words the despawn module's first field accepts. */
@@ -3219,7 +3223,7 @@ export type HazardRead_Zones =
  *
  * Needs: No player needed. Works with nobody online.
  * After a restart: Lost. Measured to revert, or never saved.
- * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
+ * Not kept on request: it multiplies the rates it finds, so a replay that resends it compounds the change; keep set: or zone:, which write absolute values.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Radiation and wetness, `module_command`.
@@ -5386,10 +5390,6 @@ export type SpawnRead_Persistence =
  * - `count`
  * - `type`
  *
- * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player.
- * After a restart: Survives. Measured to be in the save after a restart.
- * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row was not measured here. Note: a vehicle gets an entity id and a save row; the game gives a creature neither, even from its own command.
- *
  * Precise spawning, `module_data`.
  */
 export type SpawnRead_Persistent =
@@ -5403,10 +5403,6 @@ export type SpawnRead_Persistent =
  * - `yaw,pitch,roll`: yaw, pitch and roll, separated by commas
  * - `classPath`
  *
- * Needs: Needs a condition. Works with nobody online, but only once the condition its note names holds. Note: the class must already be in memory.
- * After a restart: Lost. Measured to revert, or never saved.
- * Creates: Not registered. No route in the game registers it: it has no entity id and no save row, and the reply says so. Note: the engine builds it without the game's registration; a vehicle also leaves an unowned inventory row in the save.
- *
  * Precise spawning, `module_data`.
  */
 export type SpawnRead_Spawn =
@@ -5419,7 +5415,7 @@ export type SpawnRead_Spawn =
  * - `FORCE_SYNC_LOAD`: the word `FORCE_SYNC_LOAD`
  * - also `load:<classPath>`
  *
- * Needs: No player needed. Works with nobody online.
+ * Needs: Always refuses. Kept so a caller gets a reason; the game gives this verb no working route. Note: retired on 2026-12-06: it forced a synchronous load; it answers load_retired.
  * After a restart: Does not apply. Changes nothing that a restart could keep, such as a message or a read.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -5427,6 +5423,41 @@ export type SpawnRead_Spawn =
  */
 export type SpawnWrite_Load =
   | `load:${string}`;
+
+/**
+ * `persistent:<kind>:<x>,<y>,<z>:<count>:<type>`
+ *
+ * - `kind`
+ * - `x,y,z`: x, y and z, separated by commas
+ * - `count`
+ * - `type`
+ *
+ * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player.
+ * After a restart: Survives. Measured to be in the save after a restart.
+ * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row was not measured here. Note: a vehicle gets an entity id and a save row; the game gives a creature neither, even from its own command.
+ *
+ * Precise spawning, `module_command`.
+ */
+export type SpawnWrite_Persistent =
+  | `persistent:${string}`;
+
+/**
+ * `spawn:<kind>:<x>,<y>,<z>:<yaw>,<pitch>,<roll>:<classPath>`
+ *
+ * - `kind`
+ * - `x,y,z`: x, y and z, separated by commas
+ * - `yaw,pitch,roll`: yaw, pitch and roll, separated by commas
+ * - `classPath`
+ *
+ * Needs: Needs a condition. Works with nobody online, but only once the condition its note names holds. Note: the class must already be in memory.
+ * After a restart: Lost. Measured to revert, or never saved.
+ * Not kept on request: it makes an actor, so a replay would make another one at every boot.
+ * Creates: Not registered. No route in the game registers it: it has no entity id and no save row, and the reply says so. Note: the engine builds it without the game's registration; a vehicle also leaves an unowned inventory row in the save.
+ *
+ * Precise spawning, `module_command`.
+ */
+export type SpawnWrite_Spawn =
+  | `spawn:${string}`;
 
 /**
  * - `list`
@@ -6571,7 +6602,7 @@ export type WakeWrite_Remove =
  *
  * Needs: No player needed. Works with nobody online. Note: works with nobody online, but the game builds a vehicle only near an online player.
  * After a restart: Lost. Measured to revert, or never saved.
- * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
+ * Not kept on request: a timed raise ends by itself, and a kept one was raised again after every restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Far from players, `module_command`.
@@ -8609,6 +8640,8 @@ export interface ModuleVocabulary {
    *
    * Writes (`module_command`):
    * - `load:<classPath>:FORCE_SYNC_LOAD`
+   * - `persistent:<kind>:<x>,<y>,<z>:<count>:<type>`
+   * - `spawn:<kind>:<x>,<y>,<z>:<yaw>,<pitch>,<roll>:<classPath>`
    */
   "spawn": {
     data:
@@ -8619,7 +8652,9 @@ export interface ModuleVocabulary {
       | SpawnRead_Persistent
       | SpawnRead_Spawn;
     command:
-      | SpawnWrite_Load;
+      | SpawnWrite_Load
+      | SpawnWrite_Persistent
+      | SpawnWrite_Spawn;
     retired: never;
   };
   /**
@@ -15881,6 +15916,9 @@ export interface ReadingSettings_Get {
   /** Absent when the game did not give it. */
   reason?: string;
   resolved?: string;
+  secret?: boolean;
+  /** Type not readable from the source. */
+  set?: unknown;
   /** Absent when the game did not give it. */
   type?: string;
   /** Absent when the game did not give it. */
@@ -15998,6 +16036,9 @@ export interface ReadingSettings_Values {
   /** Absent when the game did not give it. */
   reason?: string;
   resolved?: string;
+  secret?: boolean;
+  /** Type not readable from the source. */
+  set?: unknown;
   settings?: unknown[];
   truncated?: boolean;
   /** Absent when the game did not give it. */
@@ -16040,6 +16081,9 @@ export interface ReadingSettings_Valuesfrom {
   /** Absent when the game did not give it. */
   reason?: string;
   resolved?: string;
+  secret?: boolean;
+  /** Type not readable from the source. */
+  set?: unknown;
   settings?: unknown[];
   truncated?: boolean;
   /** Absent when the game did not give it. */
@@ -16103,44 +16147,6 @@ export interface ReadingSpawn_Kinds {
 }
 
 /**
- * Keys the Precise spawning read `loadcheck:<classPath>` can carry, at any depth. Not the object's shape.
- */
-export interface ReadingSpawn_Loadcheck {
-  /** Absent when the game did not give it. */
-  assetAt?: number;
-  /** Type not readable from the source. */
-  loaded?: unknown;
-  /** This is the whole of 'load:' up to, and not including, the one step that asks the engine for a package. */
-  note?: "a dry run of a forced load: nothing was loaded";
-  /** The second half of the opt-in: `load:` dispatches only when the call ends in this word. */
-  optInWord?: string;
-  /** Absent when the game did not give it. Type not readable from the source. */
-  parameterBuilt?: unknown;
-  /** Absent when the game did not give it. */
-  parameterWhy?: string;
-  /** Absent when the game did not give it. */
-  parmsBytes?: number;
-  path?: string;
-  presence?: string;
-  /** Absent when the game did not give it. */
-  presenceWhy?: string;
-  /** Absent when the game did not give it. */
-  readBack?: string;
-  /** Absent when the game did not give it. Type not readable from the source. */
-  readBackMatches?: unknown;
-  /** Absent when the game did not give it. */
-  returnAt?: number;
-  /** Type not readable from the source. */
-  routeResolved?: unknown;
-  /** Type not readable from the source. */
-  switchOn?: unknown;
-  /** Absent when the game did not give it. */
-  why?: string;
-  /** Type not readable from the source. */
-  willDispatch?: unknown;
-}
-
-/**
  * Keys the Precise spawning read `persistence` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingSpawn_Persistence {
@@ -16170,167 +16176,6 @@ export interface ReadingSpawn_Persistence {
   /** Unit: s. */
   soonestVanishSeconds?: number;
   typeIsTheGameSOwnName?: string;
-}
-
-/**
- * Keys the Precise spawning read `persistent:<kind>:<x>,<y>,<z>:<count>:<type>` can carry, at any depth. Not the object's shape.
- */
-export interface ReadingSpawn_Persistent {
-  command?: string;
-  confirmed?: boolean;
-  confirmedBy?: string;
-  count?: number;
-  /** Absent when the game did not give it. */
-  entityId?: string;
-  /** Absent when the game did not give it. */
-  entityIdNote?: "the saved id of this vehicle; creatures get none, which is normal";
-  error?: string;
-  /** Absent when the game did not give it. */
-  gameSaid?: string;
-  ifItRan?: Record<string, unknown>;
-  /** Absent when the game did not give it. */
-  means?: string;
-  /** Type not readable from the source. */
-  persists?: unknown;
-  reason?: string;
-  reasonCode?: string;
-  /** Absent when the game did not give it. */
-  refusedByGame?: boolean;
-  rotation?: boolean;
-  route?: string;
-  /** Absent when the game did not give it. Type not readable from the source. */
-  scumRegistered?: unknown;
-  /** Absent when the game did not give it. */
-  scumRegisteredNote?: string;
-  sent?: boolean;
-  type?: string;
-  verb?: string;
-  verifyWith?: string;
-  x?: number;
-  y?: number;
-  z?: number;
-}
-
-/**
- * Keys the Precise spawning read `spawn:<kind>:<x>,<y>,<z>:<yaw>,<pitch>,<roll>:<classPath>` can carry, at any depth. Not the object's shape.
- */
-export interface ReadingSpawn_Spawn {
-  /** Absent when the game did not give it. */
-  actor?: string;
-  /** Unit: cm. Absent when the game did not give it. */
-  adjustedCm?: number;
-  /** Absent when the game did not give it. */
-  adjustedCmNote?: string;
-  /** Absent when the game did not give it. */
-  at?: Record<string, unknown>;
-  /** Absent when the game did not give it. */
-  at30s?: Record<string, unknown>;
-  /** Absent when the game did not give it. */
-  at5m?: Record<string, unknown>;
-  /** Absent when the game did not give it. */
-  brain?: boolean;
-  /** Absent when the game did not give it. */
-  checked?: number;
-  class?: string;
-  confirmed?: boolean;
-  confirmedNote?: string;
-  /** Absent when the game did not give it. */
-  controller?: null | string;
-  /** Absent when the game did not give it. */
-  entityId?: string;
-  /** Absent when the game did not give it. */
-  entityIdNote?: string;
-  /** Absent when the game did not give it. */
-  error?: string;
-  /** Unit: s. */
-  expectedLifetimeSeconds?: "unknown; one lasted over ten minutes";
-  /** Absent when the game did not give it. */
-  facing?: Record<string, unknown>;
-  /** Nothing has confirmed which way it faces; the requested yaw, pitch and roll are a request, not a reading. Absent when the game did not give it. */
-  facingNote?: string;
-  /** Unit: degrees. Absent when the game did not give it. */
-  facingOffByDeg?: number;
-  /** The call came back false WITHOUT raising: not a crash that was caught, but a dispatch the engine declined. Absent when the game did not give it. */
-  fault?: "the engine declined the spawn; nothing was created or left behind";
-  /** Absent when the game did not give it. */
-  faultAddress?: string;
-  faultAt?: string;
-  faultCode?: string;
-  /** Absent when the game did not give it. */
-  faultIsOurs?: boolean;
-  /** Absent when the game did not give it. */
-  faultOperation?: string;
-  /** Absent when the game did not give it. */
-  faultRva?: string;
-  faultSeqDelta?: number;
-  /** Absent when the game did not give it. */
-  gone?: number;
-  /** Absent when the game did not give it. */
-  health?: number;
-  /** Absent when the game did not give it. */
-  id?: string;
-  /** Absent when the game did not give it. */
-  idForCreatureModule?: string;
-  /** Absent when the game did not give it. */
-  idNote?: string;
-  /** Absent when the game did not give it. */
-  jobError?: string;
-  /** Precisely: a <vehicle>_Item_Container_ES row in SCUM.db's `entity` table, which is NOT removed when the actor is. Absent when the game did not give it. */
-  leavesInTheSave?: string;
-  /** Absent when the game did not give it. */
-  leavesInTheSaveNote?: string;
-  /** Absent when the game did not give it. */
-  moves?: boolean;
-  /** Nothing in the game is driving it. Absent when the game did not give it. */
-  movesNote?: string;
-  note?: "not saved; gone at the next restart";
-  /** Absent when the game did not give it. */
-  observed?: Record<string, unknown>;
-  /** The class path carries no object half to take a class name from. Absent when the game did not give it. */
-  orphan?: string;
-  /** Absent when the game did not give it. */
-  orphanCount?: number;
-  /** Absent when the game did not give it. */
-  orphanNote?: "several of this class stand here, so nothing was removed; see orphanSlots";
-  /** Absent when the game did not give it. */
-  orphanSlots?: unknown[];
-  /** Absent when the game did not give it. */
-  persistentAlternative?: string;
-  /** Absent when the game did not give it. */
-  persistentAlternativeNote?: string;
-  /** Absent when the game did not give it. Type not readable from the source. */
-  persistentAlternativeTakesLocation?: unknown;
-  persists?: boolean;
-  /** Absent when the game did not give it. */
-  pitch?: number;
-  /** Nothing has confirmed where it landed; the requested x, y, z is a request, not a reading. Absent when the game did not give it. */
-  placementNote?: "created, but its position could not be read" | "moved to fit; `at` is where it really is";
-  reason?: string;
-  /** Absent when the game did not give it. */
-  replicated?: boolean;
-  /** Absent when the game did not give it. */
-  replicatedNote?: string;
-  /** Absent when the game did not give it. */
-  roll?: number;
-  route?: string;
-  /** Carried on every success on purpose, and no longer hedged. */
-  scumRegistered?: boolean;
-  /** Absent when the game did not give it. */
-  spawned?: boolean;
-  /** Absent when the game did not give it. */
-  species?: string;
-  /** Absent when the game did not give it. */
-  speciesName?: string;
-  /** The class may not be a pawn, or the game refused to give it a controller. Absent when the game did not give it. */
-  warning?: "it has no AI controller, so it will stand still rather than behave";
-  /** Absent when the game did not give it. */
-  x?: number;
-  /** Absent when the game did not give it. */
-  y?: number;
-  /** Absent when the game did not give it. */
-  yaw?: number;
-  /** Absent when the game did not give it. */
-  z?: number;
 }
 
 /**
@@ -19367,10 +19212,7 @@ export interface ModuleReadings {
   "spawn": {
     "check": ReadingSpawn_Check;
     "kinds": ReadingSpawn_Kinds;
-    "loadcheck": ReadingSpawn_Loadcheck;
     "persistence": ReadingSpawn_Persistence;
-    "persistent": ReadingSpawn_Persistent;
-    "spawn": ReadingSpawn_Spawn;
   };
   "spawnpoints": {
     "list": ReadingSpawnpoints_List;
@@ -19669,10 +19511,7 @@ export interface ModuleReadPairs {
   "spawn":
     | [SpawnRead_Check, ReadingSpawn_Check]
     | [SpawnRead_Kinds, ReadingSpawn_Kinds]
-    | [SpawnRead_Loadcheck, ReadingSpawn_Loadcheck]
-    | [SpawnRead_Persistence, ReadingSpawn_Persistence]
-    | [SpawnRead_Persistent, ReadingSpawn_Persistent]
-    | [SpawnRead_Spawn, ReadingSpawn_Spawn];
+    | [SpawnRead_Persistence, ReadingSpawn_Persistence];
   "spawnpoints":
     | [SpawnpointsRead_List, ReadingSpawnpoints_List]
     | [SpawnpointsRead_Map, ReadingSpawnpoints_Map]
@@ -19963,7 +19802,7 @@ export interface ModuleWriteNeeds {
     "unequip": { needs: "player-target"; persists: "survives"; creates: "none" };
   };
   "hazard": {
-    "event": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: true };
+    "event": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
     "restore": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
     "set": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: true };
     "zone": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: true };
@@ -20079,7 +19918,9 @@ export interface ModuleWriteNeeds {
     "set": { needs: "player-target"; persists: "lost"; creates: "none"; persistable: false };
   };
   "spawn": {
-    "load": { needs: "no-player"; persists: "n-a"; creates: "none" };
+    "load": { needs: "refuses"; persists: "n-a"; creates: "none" };
+    "persistent": { needs: "admin-command"; persists: "survives"; creates: "game-route" };
+    "spawn": { needs: "condition"; persists: "lost"; creates: "unregistered"; persistable: false };
   };
   "spawnpoints": {
     "disable": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: true };
@@ -20141,7 +19982,7 @@ export interface ModuleWriteNeeds {
     "move": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
     "place": { needs: "no-player"; persists: "lost"; creates: "unregistered"; persistable: true };
     "remove": { needs: "no-player"; persists: "n-a"; creates: "none" };
-    "vehicles": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: true };
+    "vehicles": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
   };
   "wildlife": {
     "density": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: true };
