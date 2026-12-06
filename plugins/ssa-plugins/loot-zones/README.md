@@ -101,7 +101,7 @@ refusal** with its time and zone, what is live now and what comes next.
 
 - The **SSA Bridge** plugin. **2.22.2+** to reload loot without a restart, and **2.27.0+** for the
   route that places an ordinary guard directly.
-- Manager **6.0.0+**.
+- Manager **7.0.2+**.
 - The **Bridge** box at the top of the tab lists every bridge switch your own settings use, shows
   its live state and turns on the ones it is allowed to. The rest you switch on yourself: **Custom
   zones** for the rectangle, **Live player data** for knowing who is near, **Remove from the world**
@@ -157,13 +157,12 @@ The tab has four screens under one header:
     now* swaps this session's variant.
 - **Messages**: the chat channel and the four messages, each with its text per language, where it
   goes, and a *Try it in game* button. Tokens such as `{zone}`, `{zones}` and `{player}` are filled in.
-- **Settings and actions**: **Loot Zones on**, the plugin's own switch; how zones are chosen (by
-  hand, on a schedule or one per restart, the zones at once, the time between switches, *Reload loot
-  after a switch*, the check interval and the loot sets folder); the zone name prefix and the
-  rectangle players see (one of your zone configurations, or the plugin's own with its visibility,
-  entry notice and colour); **Defaults for new zones**, the guard, protection and spawn settings a
-  zone runs on until it has its own; and *Switch everything off*, *Reload loot now* and *Check
-  against the game*.
+- **Settings and actions**: how zones are chosen (by hand, on a schedule or one per restart, the
+  zones at once, the time between switches, *Reload loot after a switch*, the check interval and the
+  loot sets folder); the zone name prefix and the rectangle players see (one of your zone
+  configurations, or the plugin's own with its visibility, entry notice and colour); **Defaults for
+  new zones**, the guard, protection and spawn settings a zone runs on until it has its own; and
+  *Switch everything off*, *Reload loot now* and *Check against the game*.
 - **Activity**: **Live now** (each live zone, since when, its variant, whether a player is near and
   how many of its places are held, and the first thing it could not do), **Comes next** (the next
   opening or closing on a schedule, the zone the next restart takes, the gap before the next switch)
@@ -173,9 +172,10 @@ The tab has four screens under one header:
 
 ## Good to know
 
-- **Loot Zones on is the plugin's own switch.** Off, no zone is switched on (not even by hand),
-  guarded or announced; its guards are taken away and spawn plans go back, and zones already live
-  keep their loot until you switch them off. It ships off.
+- **Loot Zones on is the plugin's own switch**, the first row of its page in the panel, above the
+  screens. Off, no zone is switched on (not even by hand), guarded or announced; its guards are
+  taken away and spawn plans go back, and zones already live keep their loot until you switch them
+  off. It ships off.
 - **A restart rotation the gap between switches holds back keeps its turn.** The zone stays as it
   was, the Activity screen says why, and the next stop takes the zone that was due.
 - **The Activity screen keeps the last 400 entries**, across manager restarts.
