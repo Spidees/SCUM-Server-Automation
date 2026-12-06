@@ -94,7 +94,7 @@ export interface Host {
   info: { id: string; dir: string; libDir: string; dataDir: string; version: string; apiVersion: number };
   /**
    * This plugin's own `credential` settings values: `get(name)` a string or `null`, `has(name)`. Backend only.
-   * @since 7.0.0
+   * @since 7.0.3
    */
   credentials?: { get(name: string): string | null; has(name: string): boolean };
 
@@ -139,7 +139,7 @@ export interface Host {
     /** @since 5.0.3 */
     onChange(fn: (cfg: any) => void): () => void;
     /** A copy of one manager setting from a fixed list (never a credential, URL or address); `null` off the list or unset; without a key, the list.
-     * @since 7.0.0
+     * @since 7.0.3
      */
     manager(key?: string): any;
   };
@@ -210,16 +210,16 @@ export interface Host {
     /**
      * Every linked account, shaped like `linked()`, newest first; `[]` when none. Keep it current with
      * the `player:linked` / `player:unlinked` events instead of reading it on every message.
-     * @since 7.0.0
+     * @since 7.0.3
      */
     links(): LinkedPlayer[];
     /** Link a Discord account to a character through `/link`'s own code. Declare `"players:link"` so your card names it (an undeclared call works and is marked there); never overwrites a link (`steam_already_linked`, `discord_already_linked`).
-     * @since 7.0.0
+     * @since 7.0.3
      */
     link(discordId: string, steamId: string, opts?: { source?: string; discordUsername?: string; playerName?: string }): PlayerLinkResult;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     unlink(discordId: string, opts?: { source?: string }): PlayerLinkResult;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     importLinks(rows: {
       discordId: string;
       steamId: string;
@@ -251,13 +251,13 @@ export interface Host {
      * Every player in the save, a page at a time by the save's user id, as the management API's roster
      * reads it. `limit` is 1 to 200 (50 by default); pass `next` back as `after`, `null` on the last page.
      * A cursor that is not a whole number answers `code: 'bad_cursor'` with no rows.
-     * @since 7.0.2
+     * @since 7.0.3
      */
     list(opts?: { limit?: number; after?: number }): PlayerPage;
     /**
      * The panel's search box: a 17-digit Steam ID exactly, an IP fragment (`kind: 'ip'`, which reads
      * addresses and so is named by `"players:ip"`), or a partial name. Empty text answers `kind: 'none'`.
-     * @since 7.0.2
+     * @since 7.0.3
      */
     search(q: string): PlayerSearch;
     /**
@@ -303,7 +303,7 @@ export interface Host {
      * @since 5.0.3
      */
     liveAll(): Promise<Array<Record<string, any>> | null>;
-    /** What your plugin says about a player, on the Players screen under your plugin's name: a chip in the roster, a line on the card and, for a family with `filter`, a tile and a filter. The manager stores it and the roster never calls your plugin. Over a cap a call is refused, never cut to fit; you read only your own rows; a flag set to `false` is cleared; `get` on an unreadable store answers `[]` carrying `unavailable`. Limits: `limits()`. */ /** @since 7.0.0 */ signals: {
+    /** What your plugin says about a player, on the Players screen under your plugin's name: a chip in the roster, a line on the card and, for a family with `filter`, a tile and a filter. The manager stores it and the roster never calls your plugin. Over a cap a call is refused, never cut to fit; you read only your own rows; a flag set to `false` is cleared; `get` on an unreadable store answers `[]` carrying `unavailable`. Limits: `limits()`. */ /** @since 7.0.3 */ signals: {
       define(def: PlayerSignalDef): PlayerSignalResult;
       set(steamId: string, id: string, value: boolean | number | string | PlayerSignalValue): PlayerSignalResult;
       clear(steamId: string, id: string): PlayerSignalResult;
@@ -314,7 +314,7 @@ export interface Host {
     };
   };
 
-  /** What your plugin says about a squad, on the Squads screen under your plugin's name: chips under its row, a filter per family with `filter`, and a "From plugins" section on its card. */ /** @since 7.0.0 */ squads: {
+  /** What your plugin says about a squad, on the Squads screen under your plugin's name: chips under its row, a filter per family with `filter`, and a "From plugins" section on its card. */ /** @since 7.0.3 */ squads: {
     /** `players.signals` keyed by the squad's id (a positive integer), with the same answers, caps and rate limit. A squad that is gone keeps its rows until they expire or are cleared. */ signals: {
       define(def: PlayerSignalDef): PlayerSignalResult;
       set(squadId: number, id: string, value: boolean | number | string | PlayerSignalValue): PlayerSignalResult;
@@ -325,15 +325,15 @@ export interface Host {
       limits(): Record<string, number>;
     };
     /** The squad event names this manager raises (`squad:joined`, `squad:left`, `squad:created`, `squad:disbanded`). Absent on an older manager, which never raises them: feature-detect the events with it.
-     * @since 7.0.0
+     * @since 7.0.3
      */
     events: readonly PluginEvent[];
     /** Every squad in the save, a page at a time by squad id, as the Squads screen lists them; `{ limit?, after? }` as `players.list`.
-     * @since 7.0.2
+     * @since 7.0.3
      */
     list?(opts?: { limit?: number; after?: number }): SquadPage;
     /** One squad with its members, or `null` when the id is not a whole number or the squad is gone.
-     * @since 7.0.2
+     * @since 7.0.3
      */
     get?(squadId: number): (Record<string, any> & { id: number; members: Array<Record<string, any>> }) | null;
   };
@@ -469,7 +469,7 @@ export interface Host {
      * pixels. The tiles are not stitched. A world x lands at pixel
      * `(x - world.minX) / (world.maxX - world.minX) * width`, likewise y. Every buffer is your own copy;
      * `null` without a map or off the map.
-     * @since 7.0.0
+     * @since 7.0.3
      */
     image(opts?: MapImageRequest): Promise<MapImage | null>;
   };
@@ -488,14 +488,14 @@ export interface Host {
     all(limit?: number, span?: boolean | 'all' | 'week' | 'month'): any;
     /** @since 5.0.3 */
     categories(): any[];
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     category(def: {
       id: string;
       label: string;
       unit?: string;
       order?: 'desc' | 'asc';
     }): { ok: boolean; key?: string; code?: string; reason?: string };
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     setScores(id: string, rows: Array<{ name: string; value: number }>): {
       ok: boolean;
       count?: number;
@@ -503,13 +503,13 @@ export interface Host {
       reason?: string;
     };
   };
-  /** @since 7.0.0 */
+  /** @since 7.0.3 */
   bans: {
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     list(): BanEntry[];
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     add(steamId: string, opts?: { reason?: string; until?: number | string; by?: string }): BanResult;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     lift(steamId: string, opts?: { reason?: string; by?: string }): BanResult;
   };
   /**
@@ -581,7 +581,7 @@ export interface Host {
     clear(): void;
     /** Bring the data to `version`: the steps after its stamp run once each, in order, on a copy written once with the new
      * version, so a throw leaves the file as it was. Call it first in register(); its throw refuses the start.
-     * @since 7.0.0
+     * @since 7.0.3
      */
     migrate(version: number, steps: MigrationSteps<Record<string, any>>): MigrationResult;
   };
@@ -589,7 +589,7 @@ export interface Host {
    * (PRAGMA user_version): the steps after it run once each, in order, in ONE transaction that also writes the version.
    * @since 5.0.3
    */
-  sqlite: ((name?: string) => any | null) & { /** @since 7.0.0 */ migrate(version: number, steps: MigrationSteps<any>, name?: string): MigrationResult & { db: any } };
+  sqlite: ((name?: string) => any | null) & { /** @since 7.0.3 */ migrate(version: number, steps: MigrationSteps<any>, name?: string): MigrationResult & { db: any } };
 
   /** @since 5.0.3 */
   server: {
@@ -603,7 +603,7 @@ export interface Host {
      * The restart schedule, read-only: the daily `times` (`"HH:MM"` on the manager's clock, which is
      * `utcOffsetMinutes` from UTC), `next` (as `info().nextRestartUnix`, `manual` when an admin set it),
      * `skipNext`, and the `pending` manual restarts, stops and updates. `null` when it cannot be read.
-     * @since 7.0.0
+     * @since 7.0.3
      */
     restarts(): ServerRestarts | null;
     /** @since 5.0.3 */
@@ -614,7 +614,7 @@ export interface Host {
      * counts when scumsa sent them. `null` while the manager does not know the page (no scumsa account, no
      * listing yet, or scumsa keeps the listing apart). Read-only, needs no capability. Feature-detect:
      * `typeof host.server.vote === 'function'`.
-     * @since 7.0.2
+     * @since 7.0.3
      */
     vote(): ServerVote | null;
     /**
@@ -633,7 +633,7 @@ export interface Host {
      * `ok: false` with a `code`, never the last good values. `modifiedAt` is the file's mtime and `readAt` when
      * the manager parsed it (ms). The join password is never handed out (`secret_withheld`). Hear the manager's
      * own saves of the file as `server:settingsChanged`. Feature-detect: `typeof host.server.settings?.get`.
-     * @since 7.0.0
+     * @since 7.0.3
      */
     settings?: {
       /** One setting, by `scum.MaxAllowedNPCs`, `MaxAllowedNPCs` or `Section||scum.MaxAllowedNPCs`. */
@@ -648,7 +648,7 @@ export interface Host {
      * (informational: an undeclared call still works and is marked on the card). Allowed while the game runs, which
      * reads the folder at start and on a loot reload. Every change is in the audit log and heard as
      * `server:lootOverrideChanged`. Never throws. Feature-detect: `typeof host.server.loot?.write`.
-     * @since 7.0.0
+     * @since 7.0.3
      */
     loot?: {
       /** Where the folder is and the prefix this plugin owns. */
@@ -680,7 +680,7 @@ export interface Host {
      *  • `too_soon`        a plugin asked for an update (now or scheduled) less than 30 minutes ago
      *  • `update_failed`   the update did not complete; the manager log says why
      * `reason` is one line of your own for the manager log. Each update a plugin asks for is in the panel's audit trail.
-     * @since 7.0.2
+     * @since 7.0.3
      */
     update?(reason?: string): Promise<{ ok: true } | { ok: false; code: string; reason: string; error?: string }>;
     /**
@@ -691,7 +691,7 @@ export interface Host {
      * `update(minutes)` also needs what `update()` needs (`"server:update"` and the owner's switch).
      * Refusals: `bad_args` (minutes under 1), `unknown_action`, and for an update `not_permitted`,
      * `switched_off`, `too_soon`. Feature-detect it.
-     * @since 7.0.2
+     * @since 7.0.3
      */
     schedule?: {
       restart(minutes: number): Promise<ServerScheduleResult>;
@@ -710,13 +710,13 @@ export interface Host {
      * @since 5.42.0
      */
     beforeStart?(fn: (info: { reason: string | null }) => void | Promise<void>): () => void;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     before?(kind: 'stop' | 'restart' | 'update', fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     beforeStop?(fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     beforeRestart?(fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     beforeUpdate?(fn: (info: { kind: string; reason: string | null }) => void | Promise<void>): () => void;
     /**
      * Run an in-game admin command through the SSA Bridge (Premium). Fails by RETURNING `{ ok: false,
@@ -839,19 +839,19 @@ export interface Host {
     /**
      * The changes the bridge keeps across a game restart (`command(…, { persist: true })`), every
      * caller's, or `null` when the bridge cannot be read.
-     * @since 7.0.2
+     * @since 7.0.3
      */
     persisted?(): Promise<PersistedList | null>;
     /**
      * Stop replaying one of YOUR kept changes at the next boot (it does not undo it in this run). Another
      * caller's record answers `not_yours`; others: `bad_args`, `not_found`, `failed`.
-     * @since 7.0.2
+     * @since 7.0.3
      */
     forgetPersisted?(recordId: number): Promise<{ ok: true; forgotten?: number; left?: number } | { ok: false; code: string; reason?: string; error?: string }>;
     /**
      * The panel's curated actions (Bridge, Actions) in its groups, each action with its `risk`:
      * `safe` (reads or changes nothing lasting), `reversible` or `destructive`.
-     * @since 7.0.2
+     * @since 7.0.3
      */
     actions?(): { groups: Array<{ id: string; label: string; actions: Array<{ id: string; risk: 'safe' | 'reversible' | 'destructive' } & Record<string, any>> }>; ungrouped?: any[] };
     /**
@@ -860,7 +860,7 @@ export interface Host {
      * nothing, and so does a reversible one whose arguments cannot be put back (`lock.health` with a value
      * of 0, `squad.removeMember` of a squad's last member); an unknown id `unknown_action`; a bridge that
      * is off the usual four refusal codes.
-     * @since 7.0.2
+     * @since 7.0.3
      */
     action?(actionId: string, args?: Record<string, any>): Promise<BridgeCommandResult & { action?: string; module?: string; wire?: string }>;
     /**
@@ -1099,24 +1099,24 @@ export interface Host {
      * with `error: 'spectate_needs_newer_bridge'`. The views other than `pawn` need "Spectate camera
      * views" switched on (`views_off` otherwise); an admin may watch himself only with behind, shoulder
      * or above. `nums` place the camera, in metres and degrees; a gap before a given number is refused.
-     * @since 7.0.0
+     * @since 7.0.3
      */
     spectate(viewerSteamId: string, targetSteamId: string | 'off', mode?: 'eyes' | 'behind' | 'shoulder' | 'above' | 'pawn' | 'default' | 'thirdperson' | 'firstperson',
              nums?: { distance?: number; height?: number; side?: number; pitch?: number }): Promise<BridgeCommandResult>;
     /** Change the camera of a running spectate. Refused `not_watching` when they watch nobody.
-     * @since 7.0.2
+     * @since 7.0.3
      */
     spectateMode(viewerSteamId: string, mode: 'eyes' | 'behind' | 'shoulder' | 'above' | 'pawn'): Promise<BridgeCommandResult>;
     /** Move one number of the running view: distance -1..30, height -3..30, side -5..5 (metres), pitch -89..60 (degrees).
-     * @since 7.0.2
+     * @since 7.0.3
      */
     spectateSet(viewerSteamId: string, key: 'distance' | 'height' | 'side' | 'pitch', value: number): Promise<BridgeCommandResult>;
     /** Put the running view's numbers back to the server's.
-     * @since 7.0.2
+     * @since 7.0.3
      */
     spectateReset(viewerSteamId: string): Promise<BridgeCommandResult>;
     /** Who is watching whom: `{ on, views, followMax, following: [...] }`, or null.
-     * @since 7.0.0
+     * @since 7.0.3
      */
     spectating(): Promise<any | null>;
 
@@ -2799,20 +2799,20 @@ export interface Host {
     /** Event borders (module `worldevents`; a write needs the owner's `borderWrites`): the wall the bridge spawns and owns,
      *  at most 16, radius 100 to 200,000 cm, `seconds` 0 to 600. `borderCreate`'s note has the id (123-4), state `on` unless
      *  named. A refusal is the bridge's own code (bad_radius, off_map, too_many, not_ours, game_owned, gone, unresolved).
-     * @since 7.0.0
+     * @since 7.0.3
      */
     borders(): Promise<any>;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     borderClass(): Promise<any>;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     borderCreate(at: { x: number; y: number; z: number; radius: number; state?: 'off' | 'on' | 'bright' }): Promise<any>;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     borderArea(id: string, radius: number, at?: { x: number; y: number; z: number } | null, seconds?: number): Promise<any>;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     borderState(id: string, state: 'off' | 'on' | 'bright', seconds?: number): Promise<any>;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     borderCollide(id: string, on: boolean): Promise<any>;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     borderRemove(id: string | 'all'): Promise<any>;
     /** Send a creature walking to a point; its own AI may turn back after.
      * @since 5.44.0
@@ -3530,7 +3530,7 @@ export interface Host {
     /**
      * The same banner to ONE online player, by Steam ID. No fallback: without the coloured route it
      * refuses. Not yet confirmed in game. Feature-test: `typeof host.bridge.bannerTo === 'function'`.
-     * @since 7.0.0
+     * @since 7.0.3
      */
     bannerTo(steamId: string, seconds: number | null | undefined, colour: string | null | undefined, text: string): Promise<BridgeCommandResult>;
     /**
@@ -4370,12 +4370,12 @@ export interface Host {
     enabled(): boolean;
     /** Whether the bot is connected right now; true at once for a plugin loaded while it is up.
      * `discord:ready` and `discord:gone` announce the settled changes, a few seconds after them.
-     * @since 7.0.0
+     * @since 7.0.3
      */
     ready(): boolean;
     /** The bot's own identity, never its token. `bot` is null with `code: 'bot_offline'` while the bot is down.
      * Declares `"discord:read"` (informational). Newer managers only: test `typeof host.discord.bot === 'function'`.
-     * @since 7.0.0
+     * @since 7.0.3
      */
     bot?(): { ok: boolean; code?: string; reason?: string; bot: { id: string; name: string; avatarUrl: string | null } | null };
     /** The admin's configured live-embed image URLs (any may be null).
@@ -4472,7 +4472,7 @@ export interface Host {
     /**
      * Where one game-log feed posts, read-only: the admin and players' channel ids, `null` where off.
      * `kind` is a short kind (`'kill'`, `'raid'`...) or the feed's key (`'KillFeed'`); `null` if unknown.
-     * @since 7.0.0
+     * @since 7.0.3
      */
     feedChannel(kind: FeedKind | string): { feed: string; admin: string | null; players: string | null } | null;
     /**
@@ -4480,7 +4480,7 @@ export interface Host {
      * pickers show, cached 15 s, 30 calls a minute. Never throws: a refusal is `{ ok: false, code }`
      * with an empty list (`bot_offline`, `no_guild`, `discord_failed`, `rate_limited`). Declare
      * `discord:read` (informational).
-     * @since 7.0.0
+     * @since 7.0.3
      */
     guild: {
       /** Text (0), announcement (5) and forum (15) channels, by category then name; `types` narrows the list. */
@@ -4505,7 +4505,7 @@ export interface Host {
      * sweep reports a delete it missed (`missed: true`). At most 100 messages per plugin, 30 calls a minute. Ids and a
      * tag only, never content. A channel the bot cannot read marks the entry `unreachable`, never deleted. Declare
      * `discord:read` (informational). Newer managers only: test `typeof host.discord.watch === 'object'`.
-     * @since 7.0.0
+     * @since 7.0.3
      */
     watch?: {
       /** Watch one message. Refusals: `bad_id`, `bad_tag`, `too_many`, `bot_offline`, `no_channel`, `no_message`,
@@ -4646,7 +4646,7 @@ export interface Host {
      * the live one, as the panel asks. Never throws; `{ ok: false, code, reason }` with `not_permitted`,
      * `switched_off` or the restore's own code (`server_running`, `unknown_backup`, `schema_mismatch`…). A real restore raises an
      * admin alert naming your plugin.
-     * @since 7.0.2
+     * @since 7.0.3
      */
     restore?(name: string, opts?: { dryRun?: boolean; allowUserVersion?: number }): Promise<{ ok: true; backup: string; kept: string | null; dryRun: boolean } | { ok: false; code: string; reason: string; error?: string }>;
     /**
@@ -4667,10 +4667,10 @@ export interface Host {
    */
   notify: HostNotify;
   /** A row of your own on the Events timeline, stamped with your plugin's id, under the timeline's burst guard and budget.
-   * @since 7.0.0
+   * @since 7.0.3
    */
   timeline: {
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     add(entry: {
       severity?: 'info' | 'warn' | 'critical';
       message: string;
@@ -4680,22 +4680,22 @@ export interface Host {
      * The Events timeline as the panel and the management API read it, without the admin trail: the last
      * `hours` (24 by default) or `fromMs`..`toMs`, of the `kinds` asked (all by default), at most `limit`
      * rows (200 by default), newest first. `available: false` with no events when it cannot be read.
-     * @since 7.0.2
+     * @since 7.0.3
      */
     list?(opts?: { hours?: number; kinds?: string | string[]; limit?: number; fromMs?: number; toMs?: number }): TimelinePage;
   };
   /** Adjust the player numbers others see; declare `"population:adjust"` so your card names it (see `HostPopulation`).
-   * @since 7.0.0
+   * @since 7.0.3
    */
   population: HostPopulation;
   /** The owner's Field Console site: read it, hear a publish, write a draft (`"fc:layout:write"`) or publish a post
    * (`"fc:posts:write"`); see `HostFieldConsole`.
-   * @since 7.0.2
+   * @since 7.0.3
    */
   fieldConsole: HostFieldConsole;
 
   /** Record an action of yours in the manager's admin audit trail, as `plugin:<your id>`; `details` pass the trail's sanitiser (credential-like keys redacted, 4000 characters). Refusals: `bad_action` (not 1 to 80 printable characters), `capability_refused` (the `audit` word, enforce mode), `quota_audit`.
-   * @since 7.0.0
+   * @since 7.0.3
    */
   audit(action: string, target?: string | number | null, details?: unknown): { ok: boolean; code?: string };
 
@@ -4708,7 +4708,7 @@ export interface Host {
     /** @since 5.0.3 */
     after(ms: number, fn: () => void): () => void;
     /** A job at a clock time in `tz` ("HH:MM", `{ at, days }` or a one-off date), kept across a restart; a missed run inside `window` minutes runs once at start. A refused call warns and returns a no-op.
-     * @since 7.0.0
+     * @since 7.0.3
      */
     at(when: string | { at: string | string[]; days?: Array<number | string> } | Date | number, fn: () => unknown, opts?: {
       id?: string;
@@ -4838,28 +4838,28 @@ export interface Host {
     serverDir: string;
     /** @since 5.0.3 */
     appRoot: string;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     savedDir?: string | null;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     demosDir?: string | null;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     logsDir?: string | null;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     ue4ssModsDir?: string | null;
   };
 
   /** The game-log lines the manager's feeds already parsed, so you never read a log twice. Only an
    * `active(kind)` is delivered; a login line has no IP address. Needs no capability.
-   * @since 7.0.0
+   * @since 7.0.3
    */
   gameLog: {
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     kinds(): string[];
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     active(kind: string): boolean;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     on(kind: string, handler: (line: GameLogLine) => void): () => void;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     read(kind: string, opts?: {
       since?: number | Date;
       sinceStart?: boolean;
@@ -4869,40 +4869,40 @@ export interface Host {
   };
 
   /** Your manifest's `permissions`. `has(req | adminId, id)`; `guard(id, handler?)` answers 403 to the rest.
-   * @since 7.0.0
+   * @since 7.0.3
    */
   permissions: {
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     list(): Array<{ id: string; key: string; label: string; labelKey: string }>;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     has(who: any, permId: string): boolean;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     guard(permId: string, handler?: (req: any, res: any, next?: any) => any): (req: any, res: any, next?: any) => any;
   };
 
   /** Your plugin's own UE4SS mod, copied from a folder inside your plugin. Needs `"ue4ss:mods"` and the
    * server stopped; a folder you did not place is refused (`not-ours`). Nothing throws.
-   * @since 7.0.0
+   * @since 7.0.3
    */
   ue4ss: {
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     install(modName: string, sourceDir: string): Ue4ssResult;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     remove(modName: string): Ue4ssResult;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     enabled(modName: string, on?: boolean): Ue4ssResult | boolean | null;
-    /** @since 7.0.0 */
+    /** @since 7.0.3 */
     list(): Array<{ name: string; dir: string; present: boolean; enabled: boolean | null }>;
   };
 
-  /** Dashboard tiles the manager draws under your plugin's name: 3 tiles and 2 ready rows each, 24 tiles in all, 20 calls in 10 s; a refusal is `{ ok: false, code }`. Display, so no capability. */ /** @since 7.0.0 */ dashboard: { set(id: string, tile: { label: string; labelKey?: string; value: number | string; severity?: 'ok' | 'info' | 'warn' | 'bad'; href?: string }): { ok: boolean; code?: string; reason?: string }; clear(id?: string): { ok: true }; ready(id: string, row: { label: string; labelKey?: string; done?: boolean; hint?: string; href?: string } | null): { ok: boolean; code?: string; reason?: string } };
+  /** Dashboard tiles the manager draws under your plugin's name: 3 tiles and 2 ready rows each, 24 tiles in all, 20 calls in 10 s; a refusal is `{ ok: false, code }`. Display, so no capability. */ /** @since 7.0.3 */ dashboard: { set(id: string, tile: { label: string; labelKey?: string; value: number | string; severity?: 'ok' | 'info' | 'warn' | 'bad'; href?: string }): { ok: boolean; code?: string; reason?: string }; clear(id?: string): { ok: true }; ready(id: string, row: { label: string; labelKey?: string; done?: boolean; hint?: string; href?: string } | null): { ok: boolean; code?: string; reason?: string } };
   /** Offer a named API to other plugins (`"services"`): `version` defaults to 1.0.0 and a name another plugin holds is refused (`taken`). `consume` gives a live handle inside `range` (`^1`, `~1.2`, `>=1 <2`) or null, and it throws `service_gone` while the provider is away. `withdraw` takes a service back and `service:gone` tells its consumers. A throw inside a service counts on the provider's card.
    * @since 5.0.3
    */
   provide(name: string, api: any, opts?: { version?: string }): { ok: boolean; code?: string; reason?: string; name?: string; version?: string };
   /** @since 5.0.3 */
   consume<T = any>(name: string, opts?: { range?: string }): T | null;
-  /** @since 7.0.0 */
+  /** @since 7.0.3 */
   withdraw(name: string): boolean;
   /** @since 5.0.3 */
   onUnload(fn: () => void): void;
@@ -4913,7 +4913,7 @@ export interface Host {
 export interface HostDiscordData {
   /** Give, take or test one role of one member of the owner's Discord server; needs `"discord:roles"`. Refused with a `code`:
    * a role at or above the bot's own, @everyone, a managed role, no member, no bot. Audited, naming you; 30 per minute.
-   * @since 7.0.0
+   * @since 7.0.3
    */
   roles: {
     add(userId: string, roleId: string, opts?: { reason?: string }): Promise<RoleResult>;
@@ -4923,7 +4923,7 @@ export interface HostDiscordData {
   /** A Discord feed of your own, listed under Settings, Discord, Plugin feeds with a channel picker; needs `"discord:feeds"`.
    * It posts nothing until the owner picks a channel. At most 10 feeds per plugin and 20 sends per feed per minute.
    * Refused with a `code`: bad_id, bad_label, too_many.
-   * @since 7.0.0
+   * @since 7.0.3
    */
   feed(spec: DiscordFeedSpec): DiscordFeedResult;
 }
@@ -5007,7 +5007,7 @@ export interface HostNotify {
   /** A notification kind of your own, listed under Plugins in Settings, Notifications, where the owner routes or mutes it;
    * needs `"notify:kinds"`. The embed is the manager's, with your plugin's name as its author. Discord only, never game chat.
    * At most 20 kinds per plugin and 30 sends per kind per minute. Refused with a `code`: bad_id, bad_title, bad_route, too_many.
-   * @since 7.0.0
+   * @since 7.0.3
    */
   kind(spec: NotifyKindSpec): NotifyKindResult;
 }
@@ -5032,12 +5032,12 @@ export interface HostPopulation {
   /** Replace your adjustment: `online` (-1000..1000), up to 200 `players`, 50 `kills` (`at` in epoch ms, the last day), `{ name, value }`
    * rows on up to 20 manager `boards`, for `ttlMs` (60 s to 24 h, default 10 min); it stops when the plugin is disabled.
    * Refused with a `code`: rate_limited (60 a minute), bad_online, bad_players, bad_kills, bad_boards, bad_ttl.
-   * @since 7.0.0
+   * @since 7.0.3
    */
   adjust(spec: PopulationSpec): { ok: true; until: number } | { ok: false; code: string; reason: string };
-  /** @since 7.0.0 */
+  /** @since 7.0.3 */
   clear(): { ok: true; cleared: boolean };
-  /** @since 7.0.0 */
+  /** @since 7.0.3 */
   current(): Record<string, any> | null;
 }
 
@@ -5052,15 +5052,15 @@ export interface PopulationSpec {
 /** `host.fieldConsole`: the owner's Field Console site. Each write is in the admin audit as `plugin:<your id>`. */
 export interface HostFieldConsole {
   /** The site in force: the published site, else today's page as the builder would open it. A copy; null on a fault.
-   * @since 7.0.2
+   * @since 7.0.3
    */
   site(): Record<string, any> | null;
   /** Call `fn` after each publish of the site; returns `off()`. No plugin can emit this event.
-   * @since 7.0.2
+   * @since 7.0.3
    */
   onPublished(fn: (e: { rev: number; at: number; mode: string; pages: string[] }) => void): () => void;
   /** The draft being edited, or the site in force with `rev` 0 when there is none; needs `"fc:layout:write"`.
-   * @since 7.0.2
+   * @since 7.0.3
    */
   draft(): { rev: number; by: string; at: number; site: Record<string, any> } | { ok: false; code: string; reason: string } | null;
   /** Replace whole top-level keys of the draft (`pages`, `home`, `notFound`, `menus`, `regions`, `tokens`, `styles`,
@@ -5068,10 +5068,10 @@ export interface HostFieldConsole {
    * Needs `"fc:layout:write"` (`"*"` does not cover it). `opts.rev` is the draft revision you read; a change in between
    * answers `draft_conflict`. `problems` are the builder's own findings. Refused with a `code`: capability_refused,
    * bad_patch, rate_limited (20 a minute), draft_conflict, too_large.
-   * @since 7.0.2
+   * @since 7.0.3
    */
   saveDraft(patch: Record<string, any>, opts?: { rev?: number }): { ok: true; rev: number; problems: Array<{ level: string; code: string; at?: string }> } | { ok: false; code: string; reason: string };
-  /** @since 7.0.2 */
+  /** @since 7.0.3 */
   posts: {
     /** Publish a post on the site's news at once, or at `at` (epoch ms) when that is later. A text is one string
      * (English) or an object by language. Needs `"fc:posts:write"` (`"*"` does not cover it); nothing goes to Discord.
@@ -5097,14 +5097,14 @@ export interface HostChatData {
   /** See a game chat line before the Discord relay posts it; needs `"chat:moderate"`. Return false or `{ drop: true }`
    * to hold it back, a string or `{ text }` (500 characters) to post it edited. Synchronous: a throw, a promise
    * or over 25 ms passes the line. Audited, naming you. Removed at unload; returns `off()`.
-   * @since 7.0.0
+   * @since 7.0.3
    */
   onBeforeRelay(fn: (line: RelayLine) => RelayVerdict): (() => void) | { ok: false; error: string; reason: string };
   /**
    * The chat history newest first, a page at a time, as the management API's /chat reads it. `limit` is
    * 1 to 200 (50 by default); pass `next` back as `before`, `null` on the last page; `type` keeps one
    * channel. Deleted lines are not in it. A cursor that is not `"<ts>:<id>"` answers `code: 'bad_cursor'`.
-   * @since 7.0.2
+   * @since 7.0.3
    */
   history?(opts?: { limit?: number; before?: string; type?: string }): ChatPage;
 }
@@ -5588,7 +5588,7 @@ export type ChatCommandStatus =
  * Every event the manager raises on the plugin bus. Two more names reach you that no list can hold:
  * `<yourId>:config` (your own config was saved, the payload is the new config; `config.onChange` is
  * the same thing) and anything another plugin `emit()`s as `<itsId>:<name>`. `service:back` and `service:gone` carry `{ name, provider, version }`.
- * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `discord:gone` 7.0.0, `discord:messageDeleted` 7.0.0, `discord:ready` 7.0.0, `player:banned` 7.0.0, `player:linked` 7.0.0, `player:unbanned` 7.0.0, `player:unlinked` 7.0.0, `server:lootOverrideChanged` 7.0.0, `server:settingsChanged` 7.0.0, `service:back` 7.0.0, `service:gone` 7.0.0, `squad:created` 7.0.0, `squad:disbanded` 7.0.0, `squad:joined` 7.0.0, `squad:left` 7.0.0, `fc:published` 7.0.2.
+ * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `discord:gone` 7.0.3, `discord:messageDeleted` 7.0.3, `discord:ready` 7.0.3, `fc:published` 7.0.3, `player:banned` 7.0.3, `player:linked` 7.0.3, `player:unbanned` 7.0.3, `player:unlinked` 7.0.3, `server:lootOverrideChanged` 7.0.3, `server:settingsChanged` 7.0.3, `service:back` 7.0.3, `service:gone` 7.0.3, `squad:created` 7.0.3, `squad:disbanded` 7.0.3, `squad:joined` 7.0.3, `squad:left` 7.0.3.
  */
 export type PluginEvent =
   | 'server:online' | 'server:offline' | 'server:starting' | 'server:loading' | 'server:stopping'
@@ -5865,7 +5865,7 @@ export interface PluginManifest {
     /** @since 4.0.2 */
     script?: string; style?: string; /** @since 5.53.0 */ requireLogin?: boolean;
     /** Blocks the site builder offers in its Plugins group; your script draws them with `FC.blocks.register(id, …)`.
-     * @since 7.0.2
+     * @since 7.0.3
      */
     blocks?: Array<{
       /** Lower case, digits and dashes, at most 32. */
@@ -5908,7 +5908,7 @@ export interface PluginManifest {
   capabilities?: string[];
   /** Your own admin permissions, ticked per admin on the Admins screen and read with `host.permissions`.
    * `label` is the English when your locale has no `labelKey` (default `pl.<id>.perm.<permId>`). At most 32.
-   * @since 7.0.0
+   * @since 7.0.3
    */
   permissions?: Array<{ id: string; label?: string; labelKey?: string }>;
   /** Read rows of your admin routes opened to the management API, each behind one of your `permissions`
@@ -6127,7 +6127,7 @@ export interface SSAMapLayer {
  * a timer or after an `await`, use the object `SSA.map.client()` returned at load.
  */
 export interface SSABridgeNeeds {
-  /** @since 7.0.0 */
+  /** @since 7.0.3 */
   status(): Promise<{
     ok: boolean;
     error?: string;
@@ -6141,7 +6141,7 @@ export interface SSABridgeNeeds {
       switches: Array<{ key: string; label: string; state: string; block: string | null; ownerMay: boolean }>;
     }>;
   }>;
-  /** @since 7.0.0 */
+  /** @since 7.0.3 */
   apply(opts?: { only?: string[]; confirm?: boolean }): Promise<{
     ok: boolean;
     error?: string;
@@ -6183,7 +6183,7 @@ export interface SSAMap {
    * @since 6.2.0
    */
   canPickPosition(): boolean;
-  /** A section of your own in the card and popover of every marker of one kind, under your plugin's name, kept across redraws. `fn(marker, kind)` gets a copy of the marker and returns text, `{ title?, rows?, text? }` (rows as `[label, value]` or `{ label, value }`, at most 12; text up to 500 characters) or null for none. A section that throws shows a quiet "could not be shown". Returns the unregister. Display, so no capability. */ /** @since 7.0.0 */ cardSection(kind: 'players' | 'vehicles' | 'bases' | 'bunkers' | 'cargo' | 'chests' | 'corpses' | 'gameevents' | 'gardens' | 'resources' | 'storage' | 'traps' | 'turrets', fn: (marker: any, kind: string) => string | { title?: string; rows?: Array<[string, string | number] | { label: string; value: string | number }>; text?: string } | null | void): () => void;
+  /** A section of your own in the card and popover of every marker of one kind, under your plugin's name, kept across redraws. `fn(marker, kind)` gets a copy of the marker and returns text, `{ title?, rows?, text? }` (rows as `[label, value]` or `{ label, value }`, at most 12; text up to 500 characters) or null for none. A section that throws shows a quiet "could not be shown". Returns the unregister. Display, so no capability. */ /** @since 7.0.3 */ cardSection(kind: 'players' | 'vehicles' | 'bases' | 'bunkers' | 'cargo' | 'chests' | 'corpses' | 'gameevents' | 'gardens' | 'resources' | 'storage' | 'traps' | 'turrets', fn: (marker: any, kind: string) => string | { title?: string; rows?: Array<[string, string | number] | { label: string; value: string | number }>; text?: string } | null | void): () => void;
   /** This object bound to your plugin. Take it at load and use it from asynchronous code.
    * @since 6.2.0
    */
@@ -6230,7 +6230,7 @@ export interface SSA {
     mount(anchor: string | HTMLElement, render: (el: HTMLElement) => void, opts?: { when?: () => boolean }): () => void;
     /** @since 4.0.2 */
     replace(tabId: string, render: (el: HTMLElement) => void): void;
-    /** A section of data on one of the manager's own screens, drawn under your plugin's name inside the screen's own redraw. `render(anchor)` returns text, `{ title?, rows?, text? }` (as a map card section) or null; at most 3 per plugin per anchor; an unknown anchor is refused with a warning. Returns the unregister. Display, so no capability. */ /** @since 7.0.0 */ section(anchor: 'game-settings' | 'economy' | 'traders', opts: { title?: string; render: (anchor: string) => string | { title?: string; rows?: Array<[string, string | number] | { label: string; value: string | number }>; text?: string } | null | void }): () => void;
+    /** A section of data on one of the manager's own screens, drawn under your plugin's name inside the screen's own redraw. `render(anchor)` returns text, `{ title?, rows?, text? }` (as a map card section) or null; at most 3 per plugin per anchor; an unknown anchor is refused with a warning. Returns the unregister. Display, so no capability. */ /** @since 7.0.3 */ section(anchor: 'game-settings' | 'economy' | 'traders', opts: { title?: string; render: (anchor: string) => string | { title?: string; rows?: Array<[string, string | number] | { label: string; value: string | number }>; text?: string } | null | void }): () => void;
   };
   /** @since 4.0.2 */
   actions: {
@@ -6311,13 +6311,13 @@ export interface SSA {
     defaults?: Record<string, string>;
     languages?: { code: string; name: string }[];
     serverLang?: string;
-    /** Since 7.0.1: fold the editor to one row (label, current text, own or built-in) that opens it. Older managers ignore it and draw the full editor. */
+    /** Since 7.0.3: fold the editor to one row (label, current text, own or built-in) that opens it. Older managers ignore it and draw the full editor. */
     compact?: boolean;
     /** Compact only: start open. */
     open?: boolean;
     /** Compact only: a node drawn before the row's summary, such as the message's own switch. */
     lead?: HTMLElement;
-    /** Since 7.0.1: offer the tokens in one "Insert placeholder" picker in the foot instead of the "Insert a value" fold. Defaults to `compact`. */
+    /** Since 7.0.3: offer the tokens in one "Insert placeholder" picker in the foot instead of the "Insert a value" fold. Defaults to `compact`. */
     tokenPicker?: boolean;
   }): {
     el: HTMLElement;
@@ -6334,7 +6334,7 @@ export interface SSA {
    * bar, shown only when there is something to save and never on a read-only tab. Draw your tab into
    * `page.body`. The panel's workspace bar already names the plugin: do not draw a title of your own.
    * Newer managers only: test `if (SSA.page)` and keep your own frame otherwise.
-   * @since 7.0.1
+   * @since 7.0.3
    */
   page?(root: HTMLElement, opts: {
     intro?: string | HTMLElement;
@@ -6349,34 +6349,34 @@ export interface SSA {
     save?: { run(): any; discard?(): void; label?: string };
   }): SSAPage;
   /** The pieces a plugin tab is built from, in the panel's own look. Newer managers only: test `if (SSA.ui)`.
-   * @since 7.0.1
+   * @since 7.0.3
    */
   ui?: {
-    /** @since 7.0.1 */
+    /** @since 7.0.3 */
     section(opts: { title?: string; hint?: string; actions?: Array<HTMLElement | SSAPageAction>; body?: any }): HTMLElement;
-    /** @since 7.0.1 */
+    /** @since 7.0.3 */
     row(opts: { label: string; hint?: string; control?: any; unit?: string }): HTMLElement;
     /** The panel's one switch, with an optional label and no On/Off word.
-     * @since 7.0.1
+     * @since 7.0.3
      */
     switch(opts: { checked?: boolean; disabled?: boolean; label?: string; title?: string; onChange?(checked: boolean, input: HTMLInputElement): void }): HTMLElement;
-    /** @since 7.0.1 */
+    /** @since 7.0.3 */
     notice(kind: 'ok' | 'warn' | 'err' | 'info', content: string | HTMLElement, opts?: { title?: string; action?: SSAPageAction }): HTMLElement;
-    /** @since 7.0.1 */
+    /** @since 7.0.3 */
     empty(text: string, opts?: { icon?: string; action?: SSAPageAction }): HTMLElement;
     /** Settings that only matter while a parent is on: dimmed, with one note, while it is off.
-     * @since 7.0.1
+     * @since 7.0.3
      */
     depends(opts: { note?: string; body?: any; on?: boolean }): { el: HTMLElement; set(parentOn: boolean): void };
     /** A selection bar for a list: hidden at 0, "Selected: n" and the actions otherwise.
-     * @since 7.0.1
+     * @since 7.0.3
      */
     bulkBar(opts: { actions: Array<SSAPageAction & { danger?: boolean }>; onClear?(): void }): { el: HTMLElement; set(n: number): void };
     /** A time as the panel writes it: relative within a week, a short date otherwise, the full time on hover.
-     * @since 7.0.1
+     * @since 7.0.3
      */
     date(ts: number | string | Date | null, opts?: { absolute?: boolean }): HTMLElement;
-    /** @since 7.0.1 */
+    /** @since 7.0.3 */
     dateText(ts: number | string | Date | null, opts?: { absolute?: boolean }): string;
   };
   /**
@@ -6576,7 +6576,7 @@ export interface SSA {
    * @since 6.2.0
    */
   map: SSAMap;
-  /** Admin console verbs under your plugin's name: `command()` adds one to the console's catalogue and builder; `run` is your own backend route (path under your plugin), which checks its own permission and answers `{ ok, lines }`. Up to 8 fields, required ones first. Refused with `{ ok: false, code }`: `verb_invalid`, `verb_taken_game`, `verb_taken_plugin`, `args_invalid`, `run_invalid`. Display, so no capability. */ /** @since 7.0.0 */ console: { command(def: { verb: string; label: string; run: string; args?: Array<{ name: string; label?: string; type?: 'text' | 'number' | 'bool' | 'player' | 'item' | 'coords' | 'enum'; options?: string[]; required?: boolean }> }): { ok: boolean; code?: string; reason?: string } };
+  /** Admin console verbs under your plugin's name: `command()` adds one to the console's catalogue and builder; `run` is your own backend route (path under your plugin), which checks its own permission and answers `{ ok, lines }`. Up to 8 fields, required ones first. Refused with `{ ok: false, code }`: `verb_invalid`, `verb_taken_game`, `verb_taken_plugin`, `args_invalid`, `run_invalid`. Display, so no capability. */ /** @since 7.0.3 */ console: { command(def: { verb: string; label: string; run: string; args?: Array<{ name: string; label?: string; type?: 'text' | 'number' | 'bool' | 'player' | 'item' | 'coords' | 'enum'; options?: string[]; required?: boolean }> }): { ok: boolean; code?: string; reason?: string } };
 
   // ── data helpers (same endpoints the panel uses) ──
   /** @since 4.0.2 */
@@ -6585,7 +6585,7 @@ export interface SSA {
   itemInfo(codes: string | string[]): Promise<any[]>;
   /** @since 4.0.2 */
   searchItems(query: string, opts?: { domain?: 'items' | 'vehicles' | 'all' | string; reject?: boolean }): Promise<any[]>;
-  /** @since 7.0.0 */
+  /** @since 7.0.3 */
   bridgeNeeds: SSABridgeNeeds & { client(): SSABridgeNeeds };
 
   // ── capability flags (feature-detect before wiring an affordance up) ──
@@ -6694,10 +6694,10 @@ export interface FC {
   /** Site blocks (`FC.version` 2): draw a block declared under `fc.blocks` in plugin.json wherever the owner placed it
    *  in the site builder. `id` is the manifest's block id; call it while your script loads. `set` holds the owner's
    *  settings (a text setting is a language map: `ctx.text(set.title)`); a throw shows the block's error note.
-   * @since 7.0.2
+   * @since 7.0.3
    */
   blocks: {
-    /** @since 7.0.2 */
+    /** @since 7.0.3 */
     register(id: string, def: {
       render(el: HTMLElement, set: Record<string, any>, ctx: FCBlockContext): void;
       /** Called once a second while the block is on screen. */
@@ -6707,16 +6707,16 @@ export interface FC {
   /** The published site as this visitor gets it (`GET /api/public/site`), and one page with its blocks. Rejects with `{ status, code }`.
    *  Inside the site builder's preview it is the draft as the chosen audience gets it. `FC.on('site', fn)` hears the
    *  same answer once every plugin has loaded (a listener added later gets it at once).
-   * @since 7.0.2
+   * @since 7.0.3
    */
   site: { get<T = any>(): Promise<T>; page<T = any>(id: string): Promise<T> };
   /** A layer of your own on the console's maps (the zone map and the My Stuff map): `draw` paints into its own box over
    *  the island on every refresh while the reader has it switched on, the legend names it in the map's layer list.
    *  Your drawing never takes a press: the map's gestures go on working over it. Returns the call that takes it off.
-   * @since 7.0.2
+   * @since 7.0.3
    */
   map: {
-    /** @since 7.0.2 */
+    /** @since 7.0.3 */
     layers: {
       add(id: string, def: {
         draw(el: HTMLElement, map: FCMapDraw): void;
@@ -6728,7 +6728,7 @@ export interface FC {
     };
   };
   /** The theme's colours as the page has them now (`--bg`, `--panel`, `--accent`… or the names you ask for).
-   * @since 7.0.2
+   * @since 7.0.3
    */
   style: { vars(names?: string[]): Record<string, string> };
 }

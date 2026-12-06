@@ -1,6 +1,6 @@
 {
   "name": "ssa-bridge-sdk",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "private": true,
   "description": "Typings and a dependency-free Node client for the SSA Bridge, the SCUM server mod that answers JSON on a TCP socket.",
   "main": "ssa-bridge-client.js",
