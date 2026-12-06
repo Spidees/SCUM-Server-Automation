@@ -150,4 +150,4 @@ own README.
 
 ## License
 
-The files in this folder are MIT licensed (`../LICENSE`).
+The files in this folder are MIT licensed ([plugins/examples/LICENSE](../../plugins/examples/LICENSE)).
