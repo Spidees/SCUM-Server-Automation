@@ -1,79 +1,19 @@
 'use strict';
 
 /**
- * Loot Zones — one rectangle, several halves, kept in step.
+ * Loot Zones: one rectangle drives a loot override, a map zone and the guards inside it, so the area
+ * a player sees is exactly the area whose loot and guards changed.
  *
- * SCUM lets a server change what spawns inside a rectangle: you put spawner-preset files in
- * `Config/WindowsServer/Loot/Spawners/Presets/Override/<anything>/` together with a `Zones.json`
- * naming the corners, and the game applies them inside it. `ReloadLootCustomizationsAndResetSpawners`
- * makes that take effect without a restart. Separately, the game lets an admin draw a custom zone on
- * the map — a named, coloured rectangle players can see. Separately again, the world holds sentries
- * and the bridge can remove things from a place and put things back.
+ * What the game does, and this file relies on: loot priority goes by zone size (smallest wins), so an
+ * owner's root overrides stay global and lowest. The reload resets every examine spawner on the map
+ * (hence `minMinutesBetweenSwitches`) but not Vicinity or World spawners. A zone write rewrites the
+ * whole zone set and needs a read-back with a player online, so the loot half runs at once and the
+ * map half is retried (`drawn`). The two map switches belong to a configuration (`configMode`). A
+ * removed sentry is refilled within seconds, and the respawn delay is one server-wide unsaved number.
+ * An NPC put on a post is not registered, so posts are patrolled.
  *
- * Those are unrelated features that happen to share a rectangle, and doing them by hand means copying
- * a folder, running a command, drawing a zone whose corners you hope match, and sweeping the sentries
- * yourself. This plugin makes the ONE rectangle drive all of it, so the area a player sees is exactly
- * the area whose loot changed and exactly the area whose guards did.
- *
- * ── WHAT THE GAME ACTUALLY DOES, because none of these is obvious ────────────────────────────────
- *
- * **Loot priority is by zone SIZE, smallest wins** — not by folder depth or name. A preset file at
- * the root of `Override/` with no `Zones.json` is global, which is the largest area there is and so
- * the lowest priority. That is what makes this plugin safe to run on a server that already has its
- * own permanent overrides: a zone folder wins inside its rectangle and changes nothing outside it,
- * and the owner's root files are never read, moved or written.
- *
- * **The reload resets every examine spawner on the map, not just the ones in the zone.** So each
- * switch hands every player on the server a fresh set of searchable containers everywhere. That is
- * the game's command, not a choice this plugin makes, and it is why `minMinutesBetweenSwitches`
- * exists and why it is checked for a manual switch too.
- *
- * **Vicinity and World spawners are NOT reset by it** — loot lying on the ground changes only as its
- * own cooldown expires. Roughly a fifth of a typical preset set is that kind, so a zone does not
- * fully "arrive" the instant it is switched on. Told to the admin in the tab rather than hidden.
- *
- * **A zone write rewrites the game's WHOLE zone set**, so the bridge refuses one until it has read
- * the current set back at least once — otherwise a write deletes every zone an admin ever drew.
- * Reading it back needs a player online, because the refresh goes out on a player's RPC channel. So
- * the loot half of a switch works on an empty server and the map half genuinely cannot, and this
- * plugin does the loot immediately and keeps trying the rectangle rather than reporting a zone it
- * never drew. `drawn` is per zone and it is on the screen.
- *
- * **Visible on map and Notification on entry belong to a CONFIGURATION, not to a zone.** A zone
- * carries a name, a shape, a rectangle and the index of a configuration; the two switches live on
- * that configuration, as bits of one byte. So `configMode: 'own'` keeps a configuration of this
- * plugin's own and writes them there, and `'existing'` points at one the owner already has and
- * touches nothing.
- *
- * **A sentry removed here comes back within seconds, and NO timer an owner can change governs that.**
- * The guarded place refills a removed sentry at its own zone tick — measured, about three seconds,
- * 464 removals in a day with the respawn delay at its shipped 600 s — so lengthening that delay does
- * not keep a removed sentry away; putting the sentry away (below) is what does. The delay
- * (`_timeToRespawnSentry` on the one `AGlobalGuardedZoneManager`) is what the bridge describes as the
- * wait before a KILLED sentry comes back; that it governs a kill, and whether a respawn already
- * scheduled picks up a new value, are not measured here. SCUM keeps one set of those numbers for
- * every guarded zone on the map — `guardedtune` takes no level argument — so changing it is a
- * server-wide change, and the property is not `SaveGame` (the bridge logs it as resetting on restart,
- * so it has to be re-applied). That is why it is an extra an owner switches on knowing what it costs.
- *
- * **An NPC put in a sentry's place is NOT registered with SCUM**, so it is gone at the next restart,
- * and it can be killed like anything else. Keeping a post guarded is therefore a patrol as well:
- * the plugin remembers where each post is and puts a new one there when the old one has gone.
- *
- * ── WHAT THIS PLUGIN WILL NOT DO ────────────────────────────────────────────────────────────────
- *
- * It never writes into `Override/` except inside its own `LOOT_ZONES_*` folder, and it removes only
- * folders with that prefix. An owner's existing overrides are untouchable by construction rather
- * than by care.
- *
- * It never invents a rectangle. Every zone's corners are READ from that set's own `Zones.json` —
- * the same file the game reads — so the map zone and the loot zone cannot drift apart. A set whose
- * `Zones.json` is missing or unreadable is refused and named, not guessed at.
- *
- * It never sweeps a sphere. The bridge's despawn is a sphere and a zone is a rectangle, so every
- * candidate is PREVIEWED first and removed one by one by its own id, and only the ones whose
- * position is inside the rectangle. A sentry a metre outside the owner's zone is not this plugin's
- * to touch.
+ * It writes only inside its own `LOOT_ZONES_*` folders, reads every rectangle from the set's own
+ * `Zones.json`, and removes a previewed candidate by its id only when it is inside the rectangle.
  */
 
 const fs = require('fs');
@@ -648,28 +588,10 @@ module.exports = {
     /**
      * ── ONE BRIDGE READ, WITH THE REASON ATTACHED ────────────────────────────────────────────────
      *
-     * ⚠ **`host.bridge.data()` ANSWERS `null` FOR THREE DIFFERENT FACTS AND EVERY SCREEN IN THIS
-     * PLUGIN READ IT AS ONE.** *The bridge is not there*, *the module is switched off* and *the
-     * module refused, in its own words* all collapse into that one value, and the real sentence is
-     * written to the manager's log where a plugin cannot reach it. So `rate_limited`, a class path
-     * that does not resolve, a point outside the map and the bridge's own **Bosses** switch being
-     * off all reached an owner's card as *"the bridge did not answer"* — while the Bridge card at
-     * the top of the same tab said everything was on. Nothing on the page could be acted on.
-     *
-     * `host.bridge.query(module, wire)` has always answered `{ ok, data, code, reason, error }`
-     * instead, with `code` one of `bridge_off` / `no_module` / `module_off` / `refused` and the
-     * module's own sentence in `reason`. `readZones()` below has used it since it was written; this
-     * is the same door for every other read, so the wire strings live in ONE table rather than being
-     * spelled out at fourteen call sites.
-     *
-     * ⚠ **IT RAISES NO MINIMUM.** `query()` shipped in manager 5.0.3 and this plugin already
-     * declares 5.16.2, so every install that can run this build has it. The `bx()` fallback below is
-     * kept anyway — a host is whatever the owner has, and a plugin that assumes otherwise is the
-     * `typeof === 'function'` guard this product already has a rule about.
-     *
-     * The wire strings are copied from `src/plugins/host.js`'s own wrappers, which is where they are
-     * built today; `check-loot-zones` drives every one of them against a mock that parses the wire,
-     * so a spelling that drifts is a failure here rather than a refusal on somebody's live server.
+     * `host.bridge.data()` answers `null` for no bridge, a module switched off and a module refusal
+     * alike, so every read goes through `host.bridge.query()`, which keeps `code` and the module's own
+     * `reason`. The wire strings live in this one table, copied from the host's own wrappers and driven
+     * by `check-loot-zones`; `bx()` stays as the fallback for a host without `query`.
      */
     const WIRE = {
       whereIs: ['place', (x, y, z) => `where:${Number(x)},${Number(y)},${Number(z)}`],
