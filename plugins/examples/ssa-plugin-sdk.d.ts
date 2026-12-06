@@ -251,13 +251,13 @@ export interface Host {
      * Every player in the save, a page at a time by the save's user id, as the management API's roster
      * reads it. `limit` is 1 to 200 (50 by default); pass `next` back as `after`, `null` on the last page.
      * A cursor that is not a whole number answers `code: 'bad_cursor'` with no rows.
-     * @since the release after 7.0.1
+     * @since 7.0.2
      */
     list(opts?: { limit?: number; after?: number }): PlayerPage;
     /**
      * The panel's search box: a 17-digit Steam ID exactly, an IP fragment (`kind: 'ip'`, which reads
      * addresses and so is named by `"players:ip"`), or a partial name. Empty text answers `kind: 'none'`.
-     * @since the release after 7.0.1
+     * @since 7.0.2
      */
     search(q: string): PlayerSearch;
     /**
@@ -329,11 +329,11 @@ export interface Host {
      */
     events: readonly PluginEvent[];
     /** Every squad in the save, a page at a time by squad id, as the Squads screen lists them; `{ limit?, after? }` as `players.list`.
-     * @since the release after 7.0.1
+     * @since 7.0.2
      */
     list?(opts?: { limit?: number; after?: number }): SquadPage;
     /** One squad with its members, or `null` when the id is not a whole number or the squad is gone.
-     * @since the release after 7.0.1
+     * @since 7.0.2
      */
     get?(squadId: number): (Record<string, any> & { id: number; members: Array<Record<string, any>> }) | null;
   };
@@ -614,7 +614,7 @@ export interface Host {
      * counts when scumsa sent them. `null` while the manager does not know the page (no scumsa account, no
      * listing yet, or scumsa keeps the listing apart). Read-only, needs no capability. Feature-detect:
      * `typeof host.server.vote === 'function'`.
-     * @since the release after 7.0.1
+     * @since 7.0.2
      */
     vote(): ServerVote | null;
     /**
@@ -680,7 +680,7 @@ export interface Host {
      *  • `too_soon`        a plugin asked for an update (now or scheduled) less than 30 minutes ago
      *  • `update_failed`   the update did not complete; the manager log says why
      * `reason` is one line of your own for the manager log. Each update a plugin asks for is in the panel's audit trail.
-     * @since the release after 7.0.1
+     * @since 7.0.2
      */
     update?(reason?: string): Promise<{ ok: true } | { ok: false; code: string; reason: string; error?: string }>;
     /**
@@ -691,7 +691,7 @@ export interface Host {
      * `update(minutes)` also needs what `update()` needs (`"server:update"` and the owner's switch).
      * Refusals: `bad_args` (minutes under 1), `unknown_action`, and for an update `not_permitted`,
      * `switched_off`, `too_soon`. Feature-detect it.
-     * @since the release after 7.0.1
+     * @since 7.0.2
      */
     schedule?: {
       restart(minutes: number): Promise<ServerScheduleResult>;
@@ -839,19 +839,19 @@ export interface Host {
     /**
      * The changes the bridge keeps across a game restart (`command(…, { persist: true })`), every
      * caller's, or `null` when the bridge cannot be read.
-     * @since the release after 7.0.1
+     * @since 7.0.2
      */
     persisted?(): Promise<PersistedList | null>;
     /**
      * Stop replaying one of YOUR kept changes at the next boot (it does not undo it in this run). Another
      * caller's record answers `not_yours`; others: `bad_args`, `not_found`, `failed`.
-     * @since the release after 7.0.1
+     * @since 7.0.2
      */
     forgetPersisted?(recordId: number): Promise<{ ok: true; forgotten?: number; left?: number } | { ok: false; code: string; reason?: string; error?: string }>;
     /**
      * The panel's curated actions (Bridge, Actions) in its groups, each action with its `risk`:
      * `safe` (reads or changes nothing lasting), `reversible` or `destructive`.
-     * @since the release after 7.0.1
+     * @since 7.0.2
      */
     actions?(): { groups: Array<{ id: string; label: string; actions: Array<{ id: string; risk: 'safe' | 'reversible' | 'destructive' } & Record<string, any>> }>; ungrouped?: any[] };
     /**
@@ -860,7 +860,7 @@ export interface Host {
      * nothing, and so does a reversible one whose arguments cannot be put back (`lock.health` with a value
      * of 0, `squad.removeMember` of a squad's last member); an unknown id `unknown_action`; a bridge that
      * is off the usual four refusal codes.
-     * @since the release after 7.0.1
+     * @since 7.0.2
      */
     action?(actionId: string, args?: Record<string, any>): Promise<BridgeCommandResult & { action?: string; module?: string; wire?: string }>;
     /**
@@ -1104,15 +1104,15 @@ export interface Host {
     spectate(viewerSteamId: string, targetSteamId: string | 'off', mode?: 'eyes' | 'behind' | 'shoulder' | 'above' | 'pawn' | 'default' | 'thirdperson' | 'firstperson',
              nums?: { distance?: number; height?: number; side?: number; pitch?: number }): Promise<BridgeCommandResult>;
     /** Change the camera of a running spectate. Refused `not_watching` when they watch nobody.
-     * @since the release after 7.0.1
+     * @since 7.0.2
      */
     spectateMode(viewerSteamId: string, mode: 'eyes' | 'behind' | 'shoulder' | 'above' | 'pawn'): Promise<BridgeCommandResult>;
     /** Move one number of the running view: distance -1..30, height -3..30, side -5..5 (metres), pitch -89..60 (degrees).
-     * @since the release after 7.0.1
+     * @since 7.0.2
      */
     spectateSet(viewerSteamId: string, key: 'distance' | 'height' | 'side' | 'pitch', value: number): Promise<BridgeCommandResult>;
     /** Put the running view's numbers back to the server's.
-     * @since the release after 7.0.1
+     * @since 7.0.2
      */
     spectateReset(viewerSteamId: string): Promise<BridgeCommandResult>;
     /** Who is watching whom: `{ on, views, followMax, following: [...] }`, or null.
@@ -4646,7 +4646,7 @@ export interface Host {
      * the live one, as the panel asks. Never throws; `{ ok: false, code, reason }` with `not_permitted`,
      * `switched_off` or the restore's own code (`server_running`, `unknown_backup`, `schema_mismatch`…). A real restore raises an
      * admin alert naming your plugin.
-     * @since the release after 7.0.1
+     * @since 7.0.2
      */
     restore?(name: string, opts?: { dryRun?: boolean; allowUserVersion?: number }): Promise<{ ok: true; backup: string; kept: string | null; dryRun: boolean } | { ok: false; code: string; reason: string; error?: string }>;
     /**
@@ -4680,7 +4680,7 @@ export interface Host {
      * The Events timeline as the panel and the management API read it, without the admin trail: the last
      * `hours` (24 by default) or `fromMs`..`toMs`, of the `kinds` asked (all by default), at most `limit`
      * rows (200 by default), newest first. `available: false` with no events when it cannot be read.
-     * @since the release after 7.0.1
+     * @since 7.0.2
      */
     list?(opts?: { hours?: number; kinds?: string | string[]; limit?: number; fromMs?: number; toMs?: number }): TimelinePage;
   };
@@ -4690,7 +4690,7 @@ export interface Host {
   population: HostPopulation;
   /** The owner's Field Console site: read it, hear a publish, write a draft (`"fc:layout:write"`) or publish a post
    * (`"fc:posts:write"`); see `HostFieldConsole`.
-   * @since the release after 7.0.1
+   * @since 7.0.2
    */
   fieldConsole: HostFieldConsole;
 
@@ -5052,15 +5052,15 @@ export interface PopulationSpec {
 /** `host.fieldConsole`: the owner's Field Console site. Each write is in the admin audit as `plugin:<your id>`. */
 export interface HostFieldConsole {
   /** The site in force: the published site, else today's page as the builder would open it. A copy; null on a fault.
-   * @since the release after 7.0.1
+   * @since 7.0.2
    */
   site(): Record<string, any> | null;
   /** Call `fn` after each publish of the site; returns `off()`. No plugin can emit this event.
-   * @since the release after 7.0.1
+   * @since 7.0.2
    */
   onPublished(fn: (e: { rev: number; at: number; mode: string; pages: string[] }) => void): () => void;
   /** The draft being edited, or the site in force with `rev` 0 when there is none; needs `"fc:layout:write"`.
-   * @since the release after 7.0.1
+   * @since 7.0.2
    */
   draft(): { rev: number; by: string; at: number; site: Record<string, any> } | { ok: false; code: string; reason: string } | null;
   /** Replace whole top-level keys of the draft (`pages`, `home`, `notFound`, `menus`, `regions`, `tokens`, `styles`,
@@ -5068,10 +5068,10 @@ export interface HostFieldConsole {
    * Needs `"fc:layout:write"` (`"*"` does not cover it). `opts.rev` is the draft revision you read; a change in between
    * answers `draft_conflict`. `problems` are the builder's own findings. Refused with a `code`: capability_refused,
    * bad_patch, rate_limited (20 a minute), draft_conflict, too_large.
-   * @since the release after 7.0.1
+   * @since 7.0.2
    */
   saveDraft(patch: Record<string, any>, opts?: { rev?: number }): { ok: true; rev: number; problems: Array<{ level: string; code: string; at?: string }> } | { ok: false; code: string; reason: string };
-  /** @since the release after 7.0.1 */
+  /** @since 7.0.2 */
   posts: {
     /** Publish a post on the site's news at once, or at `at` (epoch ms) when that is later. A text is one string
      * (English) or an object by language. Needs `"fc:posts:write"` (`"*"` does not cover it); nothing goes to Discord.
@@ -5104,7 +5104,7 @@ export interface HostChatData {
    * The chat history newest first, a page at a time, as the management API's /chat reads it. `limit` is
    * 1 to 200 (50 by default); pass `next` back as `before`, `null` on the last page; `type` keeps one
    * channel. Deleted lines are not in it. A cursor that is not `"<ts>:<id>"` answers `code: 'bad_cursor'`.
-   * @since the release after 7.0.1
+   * @since 7.0.2
    */
   history?(opts?: { limit?: number; before?: string; type?: string }): ChatPage;
 }
@@ -5588,7 +5588,7 @@ export type ChatCommandStatus =
  * Every event the manager raises on the plugin bus. Two more names reach you that no list can hold:
  * `<yourId>:config` (your own config was saved, the payload is the new config; `config.onChange` is
  * the same thing) and anything another plugin `emit()`s as `<itsId>:<name>`. `service:back` and `service:gone` carry `{ name, provider, version }`.
- * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `discord:gone` 7.0.0, `discord:messageDeleted` 7.0.0, `discord:ready` 7.0.0, `player:banned` 7.0.0, `player:linked` 7.0.0, `player:unbanned` 7.0.0, `player:unlinked` 7.0.0, `server:lootOverrideChanged` 7.0.0, `server:settingsChanged` 7.0.0, `service:back` 7.0.0, `service:gone` 7.0.0, `squad:created` 7.0.0, `squad:disbanded` 7.0.0, `squad:joined` 7.0.0, `squad:left` 7.0.0, `fc:published` the release after 7.0.1.
+ * @since 4.0.2 for every event listed here. Later: `backup:restored` 5.18.0, `discord:gone` 7.0.0, `discord:messageDeleted` 7.0.0, `discord:ready` 7.0.0, `player:banned` 7.0.0, `player:linked` 7.0.0, `player:unbanned` 7.0.0, `player:unlinked` 7.0.0, `server:lootOverrideChanged` 7.0.0, `server:settingsChanged` 7.0.0, `service:back` 7.0.0, `service:gone` 7.0.0, `squad:created` 7.0.0, `squad:disbanded` 7.0.0, `squad:joined` 7.0.0, `squad:left` 7.0.0, `fc:published` 7.0.2.
  */
 export type PluginEvent =
   | 'server:online' | 'server:offline' | 'server:starting' | 'server:loading' | 'server:stopping'
@@ -5865,7 +5865,7 @@ export interface PluginManifest {
     /** @since 4.0.2 */
     script?: string; style?: string; /** @since 5.53.0 */ requireLogin?: boolean;
     /** Blocks the site builder offers in its Plugins group; your script draws them with `FC.blocks.register(id, …)`.
-     * @since the release after 7.0.1
+     * @since 7.0.2
      */
     blocks?: Array<{
       /** Lower case, digits and dashes, at most 32. */
@@ -6694,10 +6694,10 @@ export interface FC {
   /** Site blocks (`FC.version` 2): draw a block declared under `fc.blocks` in plugin.json wherever the owner placed it
    *  in the site builder. `id` is the manifest's block id; call it while your script loads. `set` holds the owner's
    *  settings (a text setting is a language map: `ctx.text(set.title)`); a throw shows the block's error note.
-   * @since the release after 7.0.1
+   * @since 7.0.2
    */
   blocks: {
-    /** @since the release after 7.0.1 */
+    /** @since 7.0.2 */
     register(id: string, def: {
       render(el: HTMLElement, set: Record<string, any>, ctx: FCBlockContext): void;
       /** Called once a second while the block is on screen. */
@@ -6707,16 +6707,16 @@ export interface FC {
   /** The published site as this visitor gets it (`GET /api/public/site`), and one page with its blocks. Rejects with `{ status, code }`.
    *  Inside the site builder's preview it is the draft as the chosen audience gets it. `FC.on('site', fn)` hears the
    *  same answer once every plugin has loaded (a listener added later gets it at once).
-   * @since the release after 7.0.1
+   * @since 7.0.2
    */
   site: { get<T = any>(): Promise<T>; page<T = any>(id: string): Promise<T> };
   /** A layer of your own on the console's maps (the zone map and the My Stuff map): `draw` paints into its own box over
    *  the island on every refresh while the reader has it switched on, the legend names it in the map's layer list.
    *  Your drawing never takes a press: the map's gestures go on working over it. Returns the call that takes it off.
-   * @since the release after 7.0.1
+   * @since 7.0.2
    */
   map: {
-    /** @since the release after 7.0.1 */
+    /** @since 7.0.2 */
     layers: {
       add(id: string, def: {
         draw(el: HTMLElement, map: FCMapDraw): void;
@@ -6728,7 +6728,7 @@ export interface FC {
     };
   };
   /** The theme's colours as the page has them now (`--bg`, `--panel`, `--accent`… or the names you ask for).
-   * @since the release after 7.0.1
+   * @since 7.0.2
    */
   style: { vars(names?: string[]): Record<string, string> };
 }
