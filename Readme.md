@@ -82,6 +82,8 @@ The **SSA Bridge** is the in-game mod that lets anything talk to a running SCUM 
 
 **Building your own tool?** [`ssa_bridge/sdk/`](ssa_bridge/sdk) has typings for the whole interface and a small client for Node and for Python. Your bot, website or tool can then talk to the bridge without the manager.
 
+**Talking to the manager instead?** [`api/`](api) is the reference for its two HTTP APIs, each with an OpenAPI document, TypeScript types and runnable examples for curl, Node and Python. The [Management API](api/manage) reads and changes what the admin panel does, under the panel's own permissions. The [Field Console API](api/field-console) serves what your public Field Console shows, for your own website, bot or app. A key for either is created in the admin panel under **Settings, API keys**.
+
 ### 📡 The SSA Reporter, for the server browser
 
 The **SSA Reporter** is a small in-game mod, on the [Releases page](https://github.com/Spidees/SCUM-Server-Automation/releases) with its version and checksum in [**`ssa_reporter/`**](ssa_reporter). It tells [scumsa.com](https://scumsa.com) your server's name, player count, version, game time and uptime once a minute. Your listing in the server browser is then live and yours to claim, even when the official master list is stale or wrong. Unpack it into your server's `SCUM/Binaries/Win64/`, paste the token from your scumsa account page into its config, restart. It sends nothing from the save and no player names. Run the bridge or the Reporter, not both: the bridge has the same report built in.
@@ -147,6 +149,7 @@ Anyone can write plugins against a small, documented API, with no access to the 
 - [**`server-pak-example`**](plugins/examples/server-pak-example) and [**`client-pak-example`**](plugins/examples/client-pak-example): how to make, pack and publish a pak for the server or for players' games.
 - [**`zone-list-tool`**](plugins/examples/zone-list-tool): a small read-only tool, and how to share one on scumsa.com/tools.
 - [**`ssa-plugin-sdk.d.ts`**](plugins/examples/ssa-plugin-sdk.d.ts): TypeScript typings for the whole `host` / `SSA` / `FC` surface (editor autocomplete).
+- [**`api/`**](api): the manager's Management API and Field Console API, for a program outside the manager. A reference, an OpenAPI document, TypeScript types and examples for curl, Node and Python.
 
 The complete **Plugin SDK**, with every method, all events and the UE4SS guide, is at [**scumsa.com/docs**](https://scumsa.com/docs).
 
@@ -166,7 +169,7 @@ The same check runs on every pull request. Your own plugins go to the [mod libra
 
 ## 📄 License
 
-The plugins and the manager release are **© 2026 Martin Zámečník, all rights reserved** (see [`LICENSE`](LICENSE)); the source is public for transparency, not for reuse. The developer examples in [`plugins/examples/`](plugins/examples) and the bridge SDK in [`ssa_bridge/sdk/`](ssa_bridge/sdk) are **MIT-licensed**: copy them freely as a starting point for your own plugins and tools.
+The plugins and the manager release are **© 2026 Martin Zámečník, all rights reserved** (see [`LICENSE`](LICENSE)); the source is public for transparency, not for reuse. The developer examples in [`plugins/examples/`](plugins/examples) and the bridge SDK in [`ssa_bridge/sdk/`](ssa_bridge/sdk) and the API reference and examples in [`api/`](api) are **MIT-licensed**: copy them freely as a starting point for your own plugins and tools.
 
 ---
 
