@@ -671,11 +671,26 @@ export interface Host {
     /** @since 5.0.3 */
     restart(reason?: string): Promise<boolean>;
     /**
+     * Update the game server now, as the panel's Update now: the server stops, SteamCMD updates it and it
+     * starts again. Needs `"server:control"` AND the strict `"server:update"` in `capabilities` ("*" does not
+     * include it), AND the owner's switch "May update the game server" on your card. Never throws:
+     *  • `not_permitted`   `"server:update"` is not declared
+     *  • `switched_off`    the owner has not switched it on for your plugin
+     *  • `update_running`  an update is already running
+     *  • `too_soon`        a plugin asked for an update (now or scheduled) less than 30 minutes ago
+     *  • `update_failed`   the update did not complete; the manager log says why
+     * `reason` is one line of your own for the manager log. Each update a plugin asks for is in the panel's audit trail.
+     * @since the release after 7.0.1
+     */
+    update?(reason?: string): Promise<{ ok: true } | { ok: false; code: string; reason: string; error?: string }>;
+    /**
      * A restart, stop or update in `minutes` (1 or more), the same schedule the panel's Restart in… and
      * Discord's `/server-restart` set: players are warned on the owner's warning times, and it shows on the
      * dashboard. `cancel(action)` drops a pending one, `skipNext()` skips the next DAILY restart as the
-     * dashboard's switch does, and `pending()` is `restarts().pending`. Declare `"server:control"`.
-     * Refusals: `bad_args` (minutes under 1), `unknown_action`. Feature-detect it.
+     * dashboard's switch does, and `pending()` is `restarts().pending`. Declare `"server:control"`;
+     * `update(minutes)` also needs what `update()` needs (`"server:update"` and the owner's switch).
+     * Refusals: `bad_args` (minutes under 1), `unknown_action`, and for an update `not_permitted`,
+     * `switched_off`, `too_soon`. Feature-detect it.
      * @since the release after 7.0.1
      */
     schedule?: {
@@ -842,7 +857,9 @@ export interface Host {
     /**
      * Run one of those actions by id, as the panel's button and the management API do, with the
      * module's own capability check. A `destructive` one answers `code: 'destructive_stage_4'` and runs
-     * nothing; an unknown id `unknown_action`; a bridge that is off the usual four refusal codes.
+     * nothing, and so does a reversible one whose arguments cannot be put back (`lock.health` with a value
+     * of 0, `squad.removeMember` of a squad's last member); an unknown id `unknown_action`; a bridge that
+     * is off the usual four refusal codes.
      * @since the release after 7.0.1
      */
     action?(actionId: string, args?: Record<string, any>): Promise<BridgeCommandResult & { action?: string; module?: string; wire?: string }>;
@@ -4622,6 +4639,17 @@ export interface Host {
      */
     create(opts?: { reason?: string }): Promise<{ ok: true; fileName: string } | { ok: false; code: string; reason: string; error?: string }>;
     /**
+     * Put a backup back over the live save, through the restore the panel's Restore runs: the game server
+     * must be stopped, and the save it replaces is kept beside it. Needs the strict `"backups:restore"` in
+     * `capabilities` ("*" does not include it) AND the owner's switch "May put a backup back" on your card.
+     * `{ dryRun: true }` runs every step but the swap. `allowUserVersion` names a save version that differs from
+     * the live one, as the panel asks. Never throws; `{ ok: false, code, reason }` with `not_permitted`,
+     * `switched_off` or the restore's own code (`server_running`, `unknown_backup`, `schema_mismatch`…). A real restore raises an
+     * admin alert naming your plugin.
+     * @since the release after 7.0.1
+     */
+    restore?(name: string, opts?: { dryRun?: boolean; allowUserVersion?: number }): Promise<{ ok: true; backup: string; kept: string | null; dryRun: boolean } | { ok: false; code: string; reason: string; error?: string }>;
+    /**
      * Every finished backup, newest first. `null` when the backup folder could not be read, which is
      * not the same answer as `[]`: a folder that does not exist yet is an install that has never taken
      * a backup and answers `[]`.
@@ -5864,6 +5892,8 @@ export interface PluginManifest {
    * `"*"` does not include it, and the owner must also allow it on the plugin's card. `"ue4ss:mods"`
    * (for `host.ue4ss`), `"discord:raw"` (for `host.discord.client()`) and `"backups:write"` (for
    * `host.backups.create()`; listing and reading the settings need no word) are named the same way, and so are
+   * `"server:update"` (for `host.server.update()`) and `"backups:restore"` (for `host.backups.restore()`), which are
+   * strict like `"save:write"` and also need the owner's switch on the card, and so are
    * the strict data words (`"players:link"`, `"players:ban"`, `"population:adjust"`, `"discord:roles"`, `"fc:layout:write"`, `"fc:posts:write"`; an undeclared call to the first three works, marked on the card).
    * `"players:intel"` (risk verdicts and the `player:intel` event) and `"players:ip"` (addresses) name
    * the player data a plugin reads; an undeclared read still answers, logged once and named on the card,
