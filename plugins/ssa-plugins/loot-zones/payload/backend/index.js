@@ -697,6 +697,12 @@ module.exports = {
      * into the sentence this plugin already has for them.
      */
     async function bq(verb) {
+      const first = await bqOnce.apply(null, arguments);
+      if (!SPAWN_WRITES.has(verb) || !(saysWait(first) || saysWait(first.data))) return first;
+      await new Promise((rs) => setTimeout(rs, WAIT_RETRY_MS));
+      return bqOnce.apply(null, arguments);
+    }
+    async function bqOnce(verb) {
       const args = Array.prototype.slice.call(arguments, 1);
       const spec = WIRE[verb];
       const q = host.bridge && host.bridge.query;
@@ -706,6 +712,10 @@ module.exports = {
           r = await Promise.resolve(q.call(host.bridge, spec[0], spec[1].apply(null, args))).catch(() => null);
         } catch { r = null; }
         if (!r) return { ok: false, data: null, code: null, reason: null };
+        // Bridge 3.0 made the two spawns commands. A newer manager sends them that way itself; an
+        // older one still sends a read, which 3.0 refuses `use_command`, so the same line goes again
+        // as a command. Bridge 2.45 never answers that word, so it keeps the read it always had.
+        if (r.ok !== true && SPAWN_WRITES.has(verb) && saysUseCommand(r)) return spawnCommand(spec, args);
         if (r.ok !== true) {
           return { ok: false, data: null, code: r.code || null, reason: r.reason || null, error: r.error || null };
         }
@@ -717,6 +727,40 @@ module.exports = {
       const d = await bx.apply(null, [verb].concat(args));
       if (d == null) return { ok: false, data: null, code: null, reason: null };
       return { ok: true, data: d, code: null, reason: null };
+    }
+    const SPAWN_WRITES = new Set(['spawnAt', 'spawnPersistent']);
+    const saysUseCommand = (r) => r.reasonCode === 'use_command' || r.error === 'use_command'
+      || /module_command/.test(String(r.reason || ''));
+    // A wait rather than a no: the request was held too long and never ran, or it landed inside the
+    // bridge's spawn gap. `bq` sends a spawn once more after the gap for either.
+    const saysWait = (r) => !!r && (r.reasonCode === 'held_too_long' || r.error === 'held_too_long'
+      || /paces/.test(String(r.reason || '')));
+    const WAIT_RETRY_MS = 450;
+    /**
+     * A spawn sent as a command, answered in `bq`'s shape. What was made comes back as the reply's
+     * `result` (a manager that knows the route) or spread into the reply (an older one). The module's
+     * own refusal is handed back as the payload refusal the read route always carried, so the callers
+     * below read `class_not_loaded` the same way on either bridge.
+     */
+    async function spawnCommand(spec, args) {
+      const cmd = host.bridge && host.bridge.command;
+      if (typeof cmd !== 'function') return { ok: false, data: null, code: null, reason: null };
+      let c = null;
+      try {
+        c = await Promise.resolve(cmd.call(host.bridge, spec[0], spec[1].apply(null, args))).catch(() => null);
+      } catch { c = null; }
+      if (!c) return { ok: false, data: null, code: null, reason: null };
+      if (c.ok === true) {
+        let made = c.result;
+        if (!made || typeof made !== 'object') {
+          made = Object.assign({}, c);
+          delete made.ok; delete made.accepted;
+        }
+        return { ok: true, data: made, code: null, reason: null };
+      }
+      const word = c.reasonCode || null;
+      if (word && c.reason) return { ok: true, data: { spawned: false, error: word, reason: String(c.reason) }, code: null, reason: null };
+      return { ok: false, data: null, code: c.code || null, reason: c.reason || null, error: c.error || null };
     }
     /**
      * ⚠ **ONE READ IS NOT THE SHAPE ITS WRAPPER HANDS BACK, AND GOING ROUND THE WRAPPER LOSES IT.**
@@ -6675,13 +6719,18 @@ module.exports = {
      * Ask the bridge to bring a class into memory. `{ ok }` when it is resident afterwards,
      * `{ ok:false, why }` with the bridge's own sentence otherwise (switch off, older bridge).
      */
+    // Bridge 3.0 retired the forced load (`load_retired`), and so does a newer manager on any bridge:
+    // once either says so it is never asked again this session, and a boss waits for the game instead.
+    let loadRetired = false;
     async function loadClass(cls) {
+      if (loadRetired) return { ok: false, why: null };
       let r = null;
       try {
         r = (host.bridge && typeof host.bridge.command === 'function')
           ? await host.bridge.command('spawn', 'load:' + cls) : null;
       } catch { r = null; }
       if (r && r.ok) { log.info(`loaded ${cls} so it can be placed${r.note ? ` (${r.note})` : ''}`); return { ok: true }; }
+      if (r && (r.reasonCode === 'load_retired' || r.error === 'load_retired')) { loadRetired = true; return { ok: false, why: null }; }
       return { ok: false, why: r && r.reason ? String(r.reason) : null };
     }
     const bootstrapped = new Set();
@@ -6972,7 +7021,8 @@ module.exports = {
              * at the requested point right after the load. So
              * no boss has to wait for the game to make one, and no command lands on a player.
              * Tried once per class per round; the older routes below stay for a bridge with the
-             * load switch off.
+             * load switch off. Bridge 3.0 retired this load (`load_retired`): after the first such
+             * answer `loadClass` stops asking and the routes below are the only ones.
              */
             if (!loadTried.has(cls)) {
               loadTried.add(cls);
@@ -10699,11 +10749,8 @@ module.exports = {
           // need off the list, which is the case where nothing appears and the checklist is green.
           if (types.some((t) => routeOf(t) === 'game')) add('Sending guards', ['spawn.persistent']);
           if (types.some((t) => routeOf(t) === 'engine')) add('Sending guards', ['spawn.creatures', 'entities.enabled']);
-          // ⚠ THE CLASS LOADER SHIPS OFF on the bridge (`makeResident`, default false), and after a
-          // restart almost nothing is resident: without it a Razor with no named point waits for the
-          // game to make one, measured on the dev bridge 2026-10-17 (`load_disabled`). Listed so the
-          // one switch that decides whether a boss guard ever appears is on the screen.
-          if (types.some((t) => routeOf(t) === 'engine')) add('Sending guards', ['spawn.makeResident']);
+          // `spawn.makeResident` is not listed: bridge 3.0 reads it and ignores it, because the class
+          // loader it switched on is retired. A boss with no named point waits for the game to make one.
           // A Brenner, a Razor, a dropship or a sentry needs the bridge's "Bosses" switch, and the
           // bridge decides that from the CLASS NAME rather than from the kind it was asked for —
           // so the test here is the same one it makes, or the two can disagree and an owner is

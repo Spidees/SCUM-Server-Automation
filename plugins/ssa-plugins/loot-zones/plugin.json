@@ -91,10 +91,9 @@
           "enabled",
           "creatures",
           "bosses",
-          "persistent",
-          "makeResident"
+          "persistent"
         ],
-        "why": "Puts the guard of your choosing where a sentry stood, and puts a new one there when it dies, an armed NPC, a puppet or an animal, whichever you pick. Used only if you set the sentries inside a zone to be replaced rather than simply cleared. 'Bosses' is a separate switch because the bridge decides what a boss is from the CLASS NAME and not from the kind you picked: a Brenner, a Razor, a Dropship or a Sentry is refused without it however it was asked for, and the refusal names no switch you can see on this plugin's tab. 'Load a class the game has not made yet' lets a guard of a kind the game has not made since it started be placed straight away; the bridge ships it off, and without it a Razor waits until the game has made one."
+        "why": "Puts the guard of your choosing where a sentry stood, and puts a new one there when it dies, an armed NPC, a puppet or an animal, whichever you pick. Used only if you set the sentries inside a zone to be replaced rather than simply cleared. 'Bosses' is a separate switch because the bridge decides what a boss is from the CLASS NAME and not from the kind you picked: a Brenner, a Razor, a Dropship or a Sentry is refused without it however it was asked for, and the refusal names no switch you can see on this plugin's tab. A guard of a kind the game has not made since it started waits until the game has made one."
       },
       {
         "module": "despawn",

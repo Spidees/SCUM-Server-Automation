@@ -4752,12 +4752,12 @@
   }
 
   /**
-   * The four bridge settings that decide whether a guard ever appears and whether a zone can be
-   * cleared, each only where this configuration uses it: the class loader, the boss switch and the
+   * The bridge settings that decide whether a guard ever appears and whether a zone can be
+   * cleared, each only where this configuration uses it: the boss switch and the
    * game clock come from `/bridge-check` (which lists a switch only when something here needs it),
    * and the reach of one despawn call comes from `/status`.
    */
-  var HEADER_SWITCHES = [['spawn', 'makeResident'], ['spawn', 'bosses'], ['live', 'time']];
+  var HEADER_SWITCHES = [['spawn', 'bosses'], ['live', 'time']];
   // The despawn module's own caption for the reach of one call, as its card ships it (not translated,
   // for the reason `ACTIVITY_SWITCH` gives).
   var DESPAWN_RADIUS = 'Largest radius one call may use';

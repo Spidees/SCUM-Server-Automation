@@ -118,8 +118,8 @@ The tab has four screens under one header:
 - **The header**, on every screen: whether Loot Zones is on, the zones, how many are in rotation and
   live, the posts held and the guards standing in the live zones. With the server stopped it says
   so, since everything can be set up then. It also names, with their live state, the bridge settings
-  this setup uses that decide whether a guard ever appears or a zone can be cleared: **Load a class
-  the game has not made yet** and **Bosses** on Precise spawning, **Time of day and day length** on
+  this setup uses that decide whether a guard ever appears or a zone can be cleared: **Bosses** on
+  Precise spawning, **Time of day and day length** on
   Live player data, and **Largest radius one call may use** on Remove from the world. A new owner
   gets a note naming the screens to start with.
 - **Zones**: the whole list on one page, one row per zone with its name and loot set, its sector,
@@ -212,12 +212,9 @@ The tab has four screens under one header:
 - **That is also what keeps a guard in its zone.** The game removes an admin-spawned guard once
   every player is more than about 175 m away; one placed directly is not on that list at all, so it
   stays.
-- **Every class is loaded by the bridge when the zone first needs it**, bosses included: a Razor or a
-  Brenner is placed at its post with nobody having met one first. Loading pauses the server for
-  about a fifth of a second, once per kind. It needs **Load a class the game has not made yet**
-  on the bridge's **Precise spawning** card, which the bridge ships **off**; the Bridge box at the top of
-  the tab lists it. Without it an armed NPC's first one comes through the game's own command, and a
-  Razor waits until the game has made one or you name a point for it. A Dropship, a Sentry and a
+- **A class the game already holds is placed directly**, bosses included. The bridge no longer loads
+  a class itself (since bridge 3.0), so an armed NPC's first one comes through the game's own
+  command, and a Razor waits until the game has made one or you name a point for it. A Dropship, a Sentry and a
   drone are still placed only once the game has made one.
 - **Only places the zone chose ever move.** A point you named stays exactly where you typed it, and
   a random guard or one placed without an id is not moved by *Move a standing guard after*, because
