@@ -4996,7 +4996,7 @@
   function nowCard(c, st) {
     var kids = [];
     if (c.enabled !== true) {
-      kids.push(note('bad', T('pl.loot-zones.now.offTop', 'Loot Zones is switched off: nothing is switched, guarded or announced. Turn on "{control}" at the top of this page.', { control: labMasterOn() })));
+      kids.push(note('bad', T('pl.loot-zones.now.offTop', 'Loot Zones is switched off: nothing is switched, guarded or announced. Turn on "{control}" at the top.', { control: labMasterOn() })));
     }
     kids.push(rotationNote(c, null, true));
     var live = st.active || [];
@@ -6991,7 +6991,7 @@
        * check when the answer to "why does nothing happen" is "nothing is meant to".
        */
       if (c.enabled === false) {
-        live.push(note('bad', T('pl.loot-zones.live.pluginOffTop', 'Loot Zones is off: no zone is switched on, guarded or announced. Turn on "{control}" at the top of this page.',
+        live.push(note('bad', T('pl.loot-zones.live.pluginOffTop', 'Loot Zones is off: no zone is switched on, guarded or announced. Turn on "{control}" at the top.',
           { control: labMasterOn() })));
       }
       if (st.nextSwitchInMs > 0) {
