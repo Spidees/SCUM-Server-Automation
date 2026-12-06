@@ -787,6 +787,10 @@ export interface Host {
      * On a refusal `reason` is the module's OWN sentence, written for a human and safe to print
      * ("someone is driving it", "nothing within 800 cm of that point"), or `null` when it refused
      * without saying. Logs nothing, unlike `data()`.
+     *
+     * A spawn write (`spawn:`, `persistent:`) is a command since bridge 3.0. Asked here, it is sent by
+     * the command route for a plugin with the module's write access, and refused `not_permitted` for a
+     * read-only one. The spawn module's `load:` and `loadcheck:` answer `reasonCode: 'load_retired'`.
      * @since 5.0.3
      */
     query(moduleId: string, what: string): Promise<BridgeResult>;
@@ -794,11 +798,11 @@ export interface Host {
      * Did this payload come back a REFUSAL? `{ error, reason }`, or `null` when it is an answer.
      *
      * A module whose `data()` always returns something cannot refuse the way the others do — the
-     * bridge only turns a refusal into a failed reply when the payload is EMPTY. So `spawn` and
-     * `despawn` refuse INSIDE a successful one, and `query()` answers `ok: true` because the read really did succeed:
+     * bridge only turns a refusal into a failed reply when the payload is EMPTY. So `despawn`, and the
+     * spawn payload `spawnAt()` hands back, refuse INSIDE a successful answer:
      *
-     *     const r = await host.bridge.query('spawn', `spawn:${kind}:…`);
-     *     const no = r.ok && host.bridge.refusalIn(r.data);
+     *     const made = await host.bridge.spawnAt(kind, x, y, z, 0, 0, 0, cls);
+     *     const no = made && host.bridge.refusalIn(made);
      *     if (no) return say(no.reason || no.error);
      *
      * Read `error` — the CODE — and treat `reason` as words for a screen. `class_not_loaded` means
@@ -2493,8 +2497,9 @@ export interface Host {
     revertAllSettings(): Promise<BridgeCommandResult>;
 
     // ── creating things in the world ─────────────────────────────────────────────────────────────
-    // ⚠ Note the shape: the spawn itself is a READ verb — a write wearing a read's shape, because it
-    // answers with what it made. So these two return a payload or `null`, not `{ ok }`.
+    // ⚠ Note the shape: these two return the spawn payload (what was made, or `{ spawned: false,
+    // error, reason }`) or `null`, not `{ ok }`. The write goes by the command route on bridge 3.0
+    // and later and by the data route on 2.45; both need the spawn module's write access.
 
     /** Every kind name this module accepts, with the route it takes and the switch it needs.
      * @since 5.1.0
@@ -5308,6 +5313,12 @@ export interface BridgeFailure {
    *
    * `mod_protect` sends `unknown_verb`, `no_manager`, `wrong_protection_type`, `already_running`,
    * `already_armed`, `snapshot_exists`, `switched_off`, `bad_value`; `mod_despawn` sends `scan_failed`.
+   *
+   * Since bridge 3.0 the bridge itself also answers: `held_too_long` (waited over 7 s, never ran;
+   * safe to send again, the host retries once), `too_many_commands` (a batch over 64; the host splits),
+   * `use_command` (a write sent as a read), `load_retired` (`spawn` `load:`/`loadcheck:`), `no_frame`,
+   * `lock_data_shared`, `secret_setting` (a hidden setting cannot be read) and `target_not_stable` (a
+   * kept change that names its target by index only).
    *
    * ⚠ **`null` is not a verdict.** It is null on every bridge older than 2.29.1 and on any refusal
    * a module has not named a token for, so fall through to what you did before rather than reading
