@@ -52,6 +52,7 @@
   "pl.commands-kits.channel.squad": "Отряд",
   "pl.commands-kits.channel.admin": "Админ",
   "pl.commands-kits.channel.server": "Сервер",
+  "pl.commands-kits.ch.default": "По умолчанию ({name})",
   "pl.commands-kits.currency.free": "Бесплатно",
   "pl.commands-kits.currency.money": "Деньги",
   "pl.commands-kits.currency.gold": "Золото",

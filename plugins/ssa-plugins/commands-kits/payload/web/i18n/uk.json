@@ -52,6 +52,7 @@
   "pl.commands-kits.channel.squad": "Загін",
   "pl.commands-kits.channel.admin": "Адмін",
   "pl.commands-kits.channel.server": "Сервер",
+  "pl.commands-kits.ch.default": "За замовчуванням ({name})",
   "pl.commands-kits.currency.free": "Безкоштовно",
   "pl.commands-kits.currency.money": "Гроші",
   "pl.commands-kits.currency.gold": "Золото",

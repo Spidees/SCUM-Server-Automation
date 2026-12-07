@@ -2,6 +2,7 @@
   "joinDelaySeconds": 0,
   "commandPrefix": "/",
   "replyChannel": "local",
+  "ownChannels": false,
   "itemSpawnCmd": "#SpawnItem {item} {count} Location {steamid}",
   "vehicleSpawnCmd": "#SpawnVehicle {code} {count} Location {steamid}",
   "invSpawnCmd": "#SpawnInventoryFullOf {container} {sets} {fill}",
@@ -10,7 +11,7 @@
   "messages": {},
   "welcome": {
     "enabled": true,
-    "channel": "local",
+    "channel": "",
     "message": "Welcome to {server}, {player}!\nThere are {online}/{maxplayers} players online. Type /info for details.",
     "messageI18n": {}
   },
@@ -18,7 +19,7 @@
     {
       "name": "info",
       "enabled": true,
-      "channel": "local",
+      "channel": "",
       "broadcast": false,
       "cooldownHours": 0,
       "requireLinked": false,
@@ -35,7 +36,7 @@
     {
       "name": "discord",
       "enabled": false,
-      "channel": "local",
+      "channel": "",
       "broadcast": false,
       "cooldownHours": 0,
       "requireLinked": false,
@@ -52,7 +53,7 @@
     {
       "name": "rules",
       "enabled": true,
-      "channel": "local",
+      "channel": "",
       "broadcast": false,
       "cooldownHours": 0,
       "requireLinked": false,
@@ -69,7 +70,7 @@
     {
       "name": "ping",
       "enabled": true,
-      "channel": "local",
+      "channel": "",
       "broadcast": false,
       "cooldownHours": 0,
       "requireLinked": false,
@@ -86,7 +87,7 @@
     {
       "name": "vote",
       "enabled": false,
-      "channel": "local",
+      "channel": "",
       "broadcast": false,
       "cooldownHours": 0,
       "requireLinked": false,
@@ -121,7 +122,7 @@
       "items": [],
       "vehicles": [],
       "actions": [],
-      "replyChannel": "local",
+      "replyChannel": "",
       "message": "Welcome to {server}, {player}! Enjoy your starter pack.",
       "messageI18n": {}
     },
@@ -144,7 +145,7 @@
       "items": [],
       "vehicles": [],
       "actions": [],
-      "replyChannel": "local",
+      "replyChannel": "",
       "message": "Here's your daily kit, {player}! Come back in 24h.",
       "messageI18n": {}
     },
@@ -168,7 +169,7 @@
       "items": [],
       "vehicles": [],
       "actions": [],
-      "replyChannel": "local",
+      "replyChannel": "",
       "message": "Thanks for voting, {player}! Here is your reward.",
       "messageI18n": {}
     }

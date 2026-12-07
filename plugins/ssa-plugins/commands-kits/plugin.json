@@ -19,6 +19,7 @@
   },
   "config": "config.json",
   "settings": {
+    "placement": "tab",
     "groups": [
       {
         "id": "vote",

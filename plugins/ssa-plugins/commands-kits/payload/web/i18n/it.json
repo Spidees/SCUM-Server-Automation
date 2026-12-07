@@ -52,6 +52,7 @@
   "pl.commands-kits.channel.squad": "Squadra",
   "pl.commands-kits.channel.admin": "Admin",
   "pl.commands-kits.channel.server": "Server",
+  "pl.commands-kits.ch.default": "Predefinito ({name})",
   "pl.commands-kits.currency.free": "Gratis",
   "pl.commands-kits.currency.money": "Denaro",
   "pl.commands-kits.currency.gold": "Oro",

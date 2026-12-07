@@ -903,6 +903,7 @@ const SURFACE = {
     "onlinePlayers": 0,
     "itemInfo": 1,
     "searchItems": 2,
+    "settingsForm": 1,
     "canOpenPlayer": 0,
     "canOpenEntityAdmin": 0,
     "canShowOnMap": 0,
@@ -911,6 +912,7 @@ const SURFACE = {
     "canOpenRecord": 0,
     "canPickOnMap": 0,
     "canMap": 0,
+    "canSettingsForm": 0,
     "map": "object",
     "map.addLayer": 1,
     "map.toScreen": 2,
@@ -984,7 +986,8 @@ const CONSTS = {
 
 // ── the mock SDK: SSA (admin panel) and FC (Field Console) over the DOM above ──
 const HOST_OF = { canOpenPlayer: 'openPlayer', canOpenEntityAdmin: 'openEntityAdmin', canShowOnMap: 'openPlayerOnMap',
-  canItemPreview: 'glItemPreview', canPickItem: 'openItemPicker', canOpenRecord: 'openRecordCard', canPickOnMap: 'openMapPicker', canMap: 'map' };
+  canItemPreview: 'glItemPreview', canPickItem: 'openItemPicker', canOpenRecord: 'openRecordCard', canPickOnMap: 'openMapPicker', canMap: 'map',
+  canSettingsForm: 'settingsForm' };
 const own = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
 const isErr = (x) => !!x && typeof x === 'object' && typeof x.message === 'string' && typeof x.stack === 'string';
 const escHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1028,7 +1031,7 @@ function createMockSDK(opts) {
     visitor: o.visitor || null, bridgeNeeds: o.bridgeNeeds || { ok: true, needs: [] }, mapView: o.mapView || null,
     gameCommands: (o.gameCommands || []).map((c) => String(c && c.name ? c.name : c).replace(/^#/, '').toLowerCase()),
     mapVerdicts: o.mapVerdicts || {}, hosts: Object.assign({ openPlayer: true, openPlayerAdmin: true, openEntityAdmin: true,
-      openPlayerOnMap: true, glItemPreview: true, openItemPicker: true, openRecordCard: true, openMapPicker: true, map: true, showTab: true }, o.hosts || {}),
+      openPlayerOnMap: true, glItemPreview: true, openItemPicker: true, openRecordCard: true, openMapPicker: true, map: true, showTab: true, settingsForm: true }, o.hosts || {}),
     answers: Object.assign({ confirm: true, pickItem: null, pickVehicle: null, pickPlayer: null, pickOnMap: null }, o.answers || {}),
   };
   const S = { o, fx, lang: o.locale || o.lang || 'en', calls: [], fetchLog: [], unanswered: [], logs: [], warnings: [], errors: [],
@@ -1622,6 +1625,7 @@ function ssaImpl(S, P) {
     itemPreview: function () { if (can('glItemPreview')) opened('itemPreview', arguments); },
     openRecord: (code, opts) => { if (can('openRecordCard')) opened('openRecord', [code, { domain: (opts && opts.domain) || 'items' }]); },
     showTab: function () { if (can('showTab')) opened('showTab', arguments); },
+    settingsForm: (el) => { if (!can('settingsForm')) return Promise.resolve(false); opened('settingsForm', [el]); return Promise.resolve(true); },
     pickItem: (o) => pick(S, P, 'pickItem', o || {}),
     pickVehicle: (o) => pick(S, P, 'pickVehicle', Object.assign({ domain: 'vehicles' }, o || {})),
     pickPlayer: (o) => answer(S, P, 'pickPlayer', o || {}, 'openPlayer'),

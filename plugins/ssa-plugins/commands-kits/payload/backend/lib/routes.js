@@ -127,6 +127,8 @@ module.exports = {
         packs: Array.isArray(b.packs) ? b.packs : [],
         messages: (b.messages && typeof b.messages === 'object') ? b.messages : {},
         replyChannel: TARGET_OK[b.replyChannel] ? b.replyChannel : DEFAULT_CHANNEL,
+        // The panel always sends true: from then on an item's own 'local' is a choice, not the old seed.
+        ownChannels: b.ownChannels === true || (b.ownChannels === undefined && cfg().ownChannels === true),
         commandPrefix: (typeof b.commandPrefix === 'string' && b.commandPrefix.trim()) ? b.commandPrefix.trim() : '/',
         itemSpawnCmd: b.itemSpawnCmd || DEFAULT_ITEM_CMD,
         vehicleSpawnCmd: b.vehicleSpawnCmd || DEFAULT_VEH_CMD,

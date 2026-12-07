@@ -52,6 +52,7 @@
   "pl.commands-kits.channel.squad": "Takım",
   "pl.commands-kits.channel.admin": "Yönetici",
   "pl.commands-kits.channel.server": "Sunucu",
+  "pl.commands-kits.ch.default": "Varsayılan ({name})",
   "pl.commands-kits.currency.free": "Ücretsiz",
   "pl.commands-kits.currency.money": "Para",
   "pl.commands-kits.currency.gold": "Altın",

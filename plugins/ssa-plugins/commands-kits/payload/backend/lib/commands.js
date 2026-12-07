@@ -6,9 +6,9 @@ module.exports = {
   make(host, deps, shared) {
     const {
       affordGate, anyWindowWhy, blockReason, cfg, charge, chatPrefix, clear, cooldownLeftH, cooldownLeftMs, curWord,
-      DEFAULT_CHANNEL, deliver, dmLine, fill, fmtLeft, gameClock, gameClockCached, gameWindowOf, hasVariant, inFlight,
+      deliver, dmLine, fill, fmtLeft, gameClock, gameClockCached, gameWindowOf, hasVariant, inFlight,
       isPaid, langOf, ledger, msgText, offs, packId, playerLocNow, playerName, recordUse, replyChannelFor, replyLine,
-      reportUnpaid, runActions, safeChannel, sendLine, serverLabel, serverLang, shortVars, sidOf, splitLines, substLive, textFor,
+      reportUnpaid, runActions, sendLine, serverLabel, serverLang, shortVars, sidOf, splitLines, substLive, textFor,
       touchRecent, votes, WELCOME_MIN_GAP_MS,
     } = deps;
 
@@ -173,7 +173,7 @@ module.exports = {
             await sendReply(ctx, (l) => substLive(fill(msgText('spawnFailed', l), varsFor(l)), ctx.name, ctx.steamId, ctx, undefined, l), ch, false);
           } else if (cmd.response || hasVariant(cmd.responseI18n)) {
             await sendReply(ctx, (l) => substLive(fill(textFor(cmd.response, cmd.responseI18n, l), varsFor(l)), ctx.name, ctx.steamId, ctx, { loc: frozen }, l),
-              cmd.broadcast ? (cmd.channel || 'global') : ch, cmd.broadcast);
+              ch, cmd.broadcast);
           }
           // Fuse: charge AFTER the effect — if the command had actions and none of them ran, take nothing.
           // And say so when the charge itself does not land: the effect has already happened, so the
@@ -302,12 +302,12 @@ module.exports = {
       if (w.enabled && (w.message || hasVariant(w.messageI18n)) && (Date.now() - lastW) >= WELCOME_MIN_GAP_MS) {
         ledger.set({ ['wmsg:' + steamId]: Date.now() }, { lazy: true });
         host.schedule.after(delayMs, () => {
-          const ch = safeChannel(w.channel || c.replyChannel || DEFAULT_CHANNEL);
+          const ch = replyChannelFor(w);
           // The live tokens ({ping}, {sector} …) are read now, when the line is sent, not at join.
           // …and in the language this player reads, asked at send time as well: a `/lang` typed in the
           // seconds before still counts.
           const lang = langOf(steamId);
-          substLive(textFor(w.message, w.messageI18n, lang), name, steamId, { channel: w.channel, joined: true }, undefined, lang).then((text) => {
+          substLive(textFor(w.message, w.messageI18n, lang), name, steamId, { channel: ch, joined: true }, undefined, lang).then((text) => {
             for (const line of splitLines(text)) dmLine(steamId, line, { channel: ch }).catch(() => {});
           }).catch(() => {});
         });

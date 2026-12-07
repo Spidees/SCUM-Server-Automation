@@ -52,6 +52,7 @@
   "pl.commands-kits.channel.squad": "หมู่รบ",
   "pl.commands-kits.channel.admin": "แอดมิน",
   "pl.commands-kits.channel.server": "เซิร์ฟเวอร์",
+  "pl.commands-kits.ch.default": "ค่าเริ่มต้น ({name})",
   "pl.commands-kits.currency.free": "ฟรี",
   "pl.commands-kits.currency.money": "เงิน",
   "pl.commands-kits.currency.gold": "ทอง",

@@ -52,6 +52,7 @@
   "pl.commands-kits.channel.squad": "小隊",
   "pl.commands-kits.channel.admin": "管理員",
   "pl.commands-kits.channel.server": "伺服器",
+  "pl.commands-kits.ch.default": "預設（{name}）",
   "pl.commands-kits.currency.free": "免費",
   "pl.commands-kits.currency.money": "金錢",
   "pl.commands-kits.currency.gold": "金幣",
