@@ -52,6 +52,7 @@
   "pl.commands-kits.channel.squad": "스쿼드",
   "pl.commands-kits.channel.admin": "관리자",
   "pl.commands-kits.channel.server": "서버",
+  "pl.commands-kits.ch.default": "기본값 ({name})",
   "pl.commands-kits.currency.free": "무료",
   "pl.commands-kits.currency.money": "돈",
   "pl.commands-kits.currency.gold": "금",

@@ -108,11 +108,7 @@
       settings: T('pl.commands-kits.nav.settings', 'Settings'),
     };
   }
-  // ⚠ THIS MAP IS THE LABEL, NEVER THE LIST. The screen used to draw exactly the keys named here,
-  // so a message added in the backend had no field at all — `emptyKit` and `closed` were shipped
-  // English that no owner could see or change, on a screen whose own heading promises every line a
-  // player reads. The fields are drawn from the backend's own defaults now (`META.defaultMessages`),
-  // and a key with no entry here gets its name humanised rather than disappearing.
+  // Labels only: the fields come from the backend's defaults (`META.defaultMessages`); an unnamed key is humanised.
   function msgLabels() {
     return {
       cooldown: T('pl.commands-kits.msglabel.cooldown', 'Cooldown not elapsed'),
@@ -350,6 +346,15 @@
     var s = h('select', { class: 'ck-in', onchange: function () { onchange(s.value); markDirty(); } }, opts);
     return s;
   }
+  // A command's, kit's or welcome's "Reply in": blank follows the Default reply channel and says which it is now.
+  var chState = null;   // the editor's state, for the default's name
+  function defaultLabel() { var d = (chState && chState.replyChannel) || 'local'; return T('pl.commands-kits.ch.default', 'Default ({name})', { name: chLabels()[d] || d }); }
+  function chSel(value, onchange) {
+    var s = sel(value || '', [['', defaultLabel()]].concat(META.channels.map(function (c) { return [c, chLabels()[c] || c]; })), onchange);
+    s.options[0].className = 'ck-ch-def';
+    return s;
+  }
+  function relabelDefault() { var t = defaultLabel(); document.querySelectorAll('option.ck-ch-def').forEach(function (o) { o.textContent = t; }); }
   function txt(value, ph, oninput, cls) { var i = h('input', { class: cls || 'ck-in', type: 'text', placeholder: ph || '', oninput: function () { oninput(i.value); markDirty(); } }); i.value = value == null ? '' : value; return i; }
   function numf(value, oninput, o) { o = o || {}; var i = h('input', { class: 'ck-in ck-num', type: 'number', min: o.min != null ? o.min : 0, step: o.step || 1, oninput: function () { oninput(Number(i.value) || 0); markDirty(); } }); i.value = value == null ? 0 : value; if (o.title) i.title = o.title; return i; }
   // A text box that is as tall as what is in it — for prose people read, where a one-line input hides
@@ -502,11 +507,7 @@
 
   // ── the game clock: a second window ANDed with the one above; unreadable means not applied, never closed ──
   var gwClock = null;                      // { known, hhmm, speed } — asked once per tab
-  // ⚠ **ONE REQUEST, AND EVERY EDITOR ON THE PAGE REPAINTS WHEN IT LANDS.** A screen with several
-  // kits open draws several of these at once, and the obvious shape — a flag that says "somebody is
-  // already asking" — leaves every editor but the first holding the answer it had before the reply
-  // arrived, which here is the NOT-APPLIED sentence. So the callbacks are collected: the first one
-  // through sends the request and the rest queue behind it, and all of them are called.
+  // One request per tab: every editor's callback queues behind it and all of them repaint when it lands.
   var gwWaiting = null;
   function gwLoadClock(then) {
     if (gwClock) { then(); return; }
@@ -817,6 +818,7 @@
   function editor(root) {
     root.innerHTML = '';
     var state = { commands: [], welcome: {}, packs: [], messages: {}, replyChannel: 'local', commandPrefix: '/', itemSpawnCmd: '', vehicleSpawnCmd: '', invSpawnCmd: '', joinDelaySeconds: 0, spawnGapMs: 180, spawnTries: 3, view: 'commands' };
+    chState = state;
     // Live delivery status (queue depth + counters + activity log), refreshed from /status + realtime.
     var statusData = { queue: 0, current: null, queueItems: [], stats: { deliveries: 0, ok: 0, failed: 0 }, recent: [] };
     // A poll that failed. The counters and queue above keep the last figures that DID arrive — a
@@ -1112,7 +1114,7 @@
       if (!open) return h('div', { class: 'ck-card', 'data-s': s }, [head]);
       return h('div', { class: 'ck-card open', 'data-s': s }, [head, h('div', { class: 'ck-card-b' }, [
         h('div', { class: 'ck-grid' }, [
-          inlineField(T('pl.commands-kits.replyIn', 'Reply in'), sel(cmd.channel || 'local', META.channels.map(function (c) { return [c, chLabels()[c] || c]; }), function (v) { cmd.channel = v; })),
+          inlineField(T('pl.commands-kits.replyIn', 'Reply in'), chSel(cmd.channel, function (v) { cmd.channel = v; })),
           h('div', { class: 'ck-inl', title: T('pl.commands-kits.cmd.announce.hint', 'On = everyone sees the reply. Off = only the player who typed it.') }, [h('span', {}, T('pl.commands-kits.cmd.announce', 'Announce to all')), toggle(!!cmd.broadcast, function (v) { cmd.broadcast = v; render(); })]),
           h('div', { class: 'ck-inl', title: T('pl.commands-kits.linkedOnly.hint', 'On = only players with a character linked to Discord (Field Console). Off = anybody.') }, [h('span', {}, T('pl.commands-kits.linkedOnly', 'Linked players only')), toggle(!!cmd.requireLinked, function (v) { cmd.requireLinked = v; render(); })]),
           inlineField(T('pl.commands-kits.cooldownH', 'Cooldown (h)'), numf(cmd.cooldownHours, function (v) { cmd.cooldownHours = v; render(); }), T('pl.commands-kits.cmd.cooldown.hint', 'Hours before the same player can reuse it. 0 = none.')),
@@ -1138,7 +1140,7 @@
       var head = [
         h('button', { class: 'secondary', onclick: function () { state.commands.forEach(function (c) { expanded.add(c); }); render(); } }, T('pl.commands-kits.expandAll', 'Expand all')),
         h('button', { class: 'secondary', onclick: function () { state.commands.forEach(function (c) { expanded.delete(c); }); render(); } }, T('pl.commands-kits.collapseAll', 'Collapse all')),
-        h('button', { class: 'secondary', onclick: function () { var c = { name: '', enabled: true, channel: 'local', broadcast: false, response: '', cooldownHours: 0, group: '', requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], actions: [] }; state.commands.push(c); expanded.add(c); markDirty(); render(); } }, T('pl.commands-kits.cmd.add', 'Add command')),
+        h('button', { class: 'secondary', onclick: function () { var c = { name: '', enabled: true, channel: '', broadcast: false, response: '', cooldownHours: 0, group: '', requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], actions: [] }; state.commands.push(c); expanded.add(c); markDirty(); render(); } }, T('pl.commands-kits.cmd.add', 'Add command')),
       ];
       // Once the list gets long, add a live search so admins can find a command fast.
       if (state.commands.length > 6) head.unshift(listSearch(function () { return cmdFilter; }, function (v) { cmdFilter = v; }, listRef, T('pl.commands-kits.cmd.search', 'Search commands…'))); else cmdFilter = '';
@@ -1368,15 +1370,7 @@
       var open = expanded.has(pack);
       var s = ((pack.name || '') + ' ' + (pack.command || '') + ' ' + (pack.group || '')).toLowerCase();
       var counts = (pack.items.length + pack.vehicles.length + (pack.inventories ? pack.inventories.length : 0));
-      // ── A KIT WITH NOTHING IN IT, SAID ON THE ROW RATHER THAN ONLY INSIDE IT ─────────────────────
-      //
-      // The backend refuses to hand out a kit that has nothing to give, so a player is never thanked
-      // for an empty parcel — but until the owner opens the kit, nothing on the list said which one
-      // it was. The reward badge is simply ABSENT when the count is zero, and an absent badge reads
-      // as a tidy row, not as a kit that cannot work. This is the same fact stated the other way up.
-      //
-      // It counts a bare entry as nothing: a row added with the picker never used has no `item` and
-      // gives the player nothing, which is exactly the case an owner is most likely to leave behind.
+      // A kit with nothing to give says so on its row; a picker row never filled counts as nothing.
       var hasReward = pack.items.some(function (x) { return x && x.item; })
         || pack.vehicles.some(function (x) { return x && x.code; })
         || (pack.inventories || []).some(function (x) { return x && x.container && x.fill; })
@@ -1418,7 +1412,7 @@
         h('div', { class: 'ck-grid' }, [
           inlineField(T('pl.commands-kits.kit.giveWhen', 'Give when'), sel(pack.trigger || 'welcome', triggers(), function (v) { pack.trigger = v; render(); })),
           pack.trigger === 'command' ? inlineField(T('pl.commands-kits.kit.command', 'Command'), h('span', { class: 'ck-cmdwrap' }, [h('span', { class: 'ck-slash' }, state.commandPrefix || '/'), txt(pack.command, 'daily', function (v) { pack.command = v.replace(/^\/+/, '').replace(/\s+/g, ''); }, 'ck-in ck-name')])) : null,
-          inlineField(T('pl.commands-kits.replyIn', 'Reply in'), sel(pack.replyChannel || 'local', META.channels.map(function (c) { return [c, chLabels()[c] || c]; }), function (v) { pack.replyChannel = v; })),
+          inlineField(T('pl.commands-kits.replyIn', 'Reply in'), chSel(pack.replyChannel, function (v) { pack.replyChannel = v; })),
           inlineField(T('pl.commands-kits.cooldownH', 'Cooldown (h)'), numf(pack.cooldownHours, function (v) { pack.cooldownHours = v; render(); }), T('pl.commands-kits.kit.cooldown.hint', '0 = welcome once ever / command no cooldown.')),
           inlineField(T('pl.commands-kits.kit.maxPer', 'Max / player'), numf(pack.maxClaims, function (v) { pack.maxClaims = v; }), T('pl.commands-kits.kit.maxPer.hint', '0 = unlimited (subject to cooldown).')),
           inlineField(T('pl.commands-kits.kit.group', 'Exclusive group'), txt(pack.group, T('pl.commands-kits.kit.group.ph', 'e.g. starter'), function (v) { pack.group = v.trim(); }), T('pl.commands-kits.kit.group.hint', 'Packs in the same group are mutually exclusive.')),
@@ -1457,11 +1451,8 @@
       var head = [
         h('button', { class: 'secondary', onclick: function () { state.packs.forEach(function (p) { expanded.add(p); }); render(); } }, T('pl.commands-kits.expandAll', 'Expand all')),
         h('button', { class: 'secondary', onclick: function () { state.packs.forEach(function (p) { expanded.delete(p); }); render(); } }, T('pl.commands-kits.collapseAll', 'Collapse all')),
-        // ⚠ `newId`, not `'pack' + Date.now()`. Two of these pressed inside one millisecond produced
-        // ONE id, and a kit's id is the key its claims, its cooldown and each player's place in its
-        // variant rotation live under — so the two kits shared all three and neither screen showed
-        // anything wrong. Same fix as the copy button beside it, and for the same reason.
-        h('button', { class: 'secondary', onclick: function () { var p = { id: newId('pack'), name: T('pl.commands-kits.kit.newName', 'New Pack'), enabled: true, trigger: 'command', command: '', cooldownHours: 0, maxClaims: 0, group: '', requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], items: [], vehicles: [], inventories: [], actions: [], message: '', replyChannel: 'local' }; state.packs.push(p); expanded.add(p); markDirty(); render(); } }, T('pl.commands-kits.kit.add', 'Add pack')),
+        // `newId`, not a timestamp: two kits made in one millisecond would share claims, cooldown and rotation.
+        h('button', { class: 'secondary', onclick: function () { var p = { id: newId('pack'), name: T('pl.commands-kits.kit.newName', 'New Pack'), enabled: true, trigger: 'command', command: '', cooldownHours: 0, maxClaims: 0, group: '', requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], items: [], vehicles: [], inventories: [], actions: [], message: '', replyChannel: '' }; state.packs.push(p); expanded.add(p); markDirty(); render(); } }, T('pl.commands-kits.kit.add', 'Add pack')),
       ];
       if (state.packs.length > 6) head.unshift(listSearch(function () { return packFilter; }, function (v) { packFilter = v; }, listRef, T('pl.commands-kits.kit.search', 'Search kits…'))); else packFilter = '';
       wrap.appendChild(ckSection(navLabels().packs, T('pl.commands-kits.kit.sectionSub', 'Reward bundles — items, vehicles and full containers — claimable on join or via a command, with cost, cooldown, claim limit and groups.'), [list], head));
@@ -1539,12 +1530,7 @@
         // failed request — it would come back on the next refresh with the admin already believing
         // it was gone.
         .catch(function (err) { toast(T('pl.commands-kits.log.clearFailed', 'The delivery log was NOT cleared — {why}', { why: why(err) }), 'error'); }); }); } }, [icon('close'), T('pl.commands-kits.log.clear', 'Clear log')]);
-      // The Deliveries / Failed counters in the header only ever go up. The backend has always been
-      // able to reset them and there was no way to ask it to, so an owner who fixed a broken kit was
-      // left reading "Failed: 47" for ever — a number that no longer described anything.
-      //
-      // Next to Clear log because the two are the same act: putting the history straight after you
-      // have dealt with what it was telling you.
+      // The header counters only ever go up: this resets them, beside Clear log because it is the same act.
       var resetStats = h('button', { class: 'secondary', onclick: function () {
         SSA.confirm(T('pl.commands-kits.stats.resetConfirm', 'Reset the delivery counters to zero?\n\nThe log is kept; only the header totals clear.'),
           { title: T('pl.commands-kits.stats.reset', 'Reset counters'), okLabel: T('pl.commands-kits.reset', 'Reset') }).then(function (ok) {
@@ -1565,11 +1551,7 @@
         columns: [
           { key: 'at', label: T('pl.commands-kits.col.when', 'When'), sort: true, sortVal: function (r) { return r.at || 0; }, tdClass: 'dim', render: function (r) { return document.createTextNode(fmtAgo(r.at)); } },
           { key: 'player', label: T('pl.commands-kits.col.player', 'Player'), sort: true, sortVal: function (r) { return String(r.player || r.steamId || '').toLowerCase(); }, render: function (r) { return SSA.cell.player(r.player, r.steamId); } },
-          // ⚠ **THE VARIANT IS ON THE ROW BECAUSE NOTHING ELSE CAN SHOW IT.** A weighted roll is
-          // invisible from every other screen: the kit's name is the same whichever variant came
-          // up, so "it always gives me the same one" is a report an owner has no way to answer.
-          // This column IS the answer, and it is also the only place the chances can be checked
-          // against what really went out.
+          // The variant column is the only place a weighted roll can be seen and checked against what went out.
           { key: 'reward', label: T('pl.commands-kits.col.reward', 'Reward'), sort: true,
             sortVal: function (r) { return String(r.reward || '').toLowerCase(); },
             render: function (r) {
@@ -1659,7 +1641,7 @@
         h('h3', { class: 'ck-card-t' }, T('pl.commands-kits.set.general', 'General')),
         h('div', { class: 'ck-grid' }, [
           inlineField(T('pl.commands-kits.set.prefix', 'Command prefix'), txt(state.commandPrefix || '/', '/', function (v) { state.commandPrefix = (v || '/').trim().slice(0, 3) || '/'; }), T('pl.commands-kits.set.prefix.hint', 'What players type before a command. Set here — overrides the bridge.')),
-          inlineField(T('pl.commands-kits.set.replyChannel', 'Default reply channel'), sel(state.replyChannel || 'local', META.channels.map(function (c) { return [c, chLabels()[c] || c]; }), function (v) { state.replyChannel = v; }), T('pl.commands-kits.set.replyChannel.hint', 'Used when a command/pack has no channel of its own.')),
+          inlineField(T('pl.commands-kits.set.replyChannel', 'Default reply channel'), sel(state.replyChannel || 'local', META.channels.map(function (c) { return [c, chLabels()[c] || c]; }), function (v) { state.replyChannel = v; relabelDefault(); }), T('pl.commands-kits.set.replyChannel.hint', 'Used when a command/pack has no channel of its own.')),
           inlineField(T('pl.commands-kits.set.welcomeDelay', 'Welcome delay (s)'), numf(state.joinDelaySeconds, function (v) { state.joinDelaySeconds = v; }), T('pl.commands-kits.set.welcomeDelay.hint', '0 = greet instantly on spawn-in.')),
         ]),
       ]));
@@ -1684,7 +1666,7 @@
         h('h3', { class: 'ck-card-t' }, T('pl.commands-kits.welcome.section', 'Welcome message')),
         h('div', { class: 'ck-grid' }, [
           h('div', { class: 'ck-inl' }, [h('span', {}, T('pl.commands-kits.enabled', 'Enabled')), toggle(w.enabled, function (v) { w.enabled = v; })]),
-          inlineField(T('pl.commands-kits.dc.channel', 'Channel'), sel(w.channel || 'local', META.channels.map(function (c) { return [c, chLabels()[c] || c]; }), function (v) { w.channel = v; })),
+          inlineField(T('pl.commands-kits.dc.channel', 'Channel'), chSel(w.channel, function (v) { w.channel = v; })),
         ]),
         tokenBar(),
         locEditor(T('pl.commands-kits.welcome.message', 'Message'), w, 'message', { ph: T('pl.commands-kits.welcome.message.ph', 'Message sent to a player when they join.'), tokens: WELCOME_TOKENS }),
@@ -1721,6 +1703,8 @@
         commands: state.commands.filter(function (c) { return (c.name || '').trim(); }),
         welcome: state.welcome, packs: state.packs, messages: state.messages,
         replyChannel: state.replyChannel, commandPrefix: state.commandPrefix || '/',
+        // Blank = follows the default; anything else, 'local' included, is now the owner's own pick.
+        ownChannels: true,
         itemSpawnCmd: state.itemSpawnCmd, vehicleSpawnCmd: state.vehicleSpawnCmd, invSpawnCmd: state.invSpawnCmd, joinDelaySeconds: state.joinDelaySeconds,
         spawnGapMs: state.spawnGapMs, spawnTries: state.spawnTries,
         // The save builds an EXPLICIT object rather than sending `state`, so anything not listed
@@ -1747,6 +1731,9 @@
     }
     function toast(m, k) { if (window.SSA && SSA.toast) SSA.toast(m, k); }
     function normCh(v) { return META.channels.indexOf(v) >= 0 ? v : 'local'; }
+    // An item's own channel, or '' when it follows the default. A 'local' saved before "Default" existed
+    // (`ownChannels` not yet true) is the old seed, so it shows and works as the default.
+    function itemCh(v, own) { return (META.channels.indexOf(v) < 0 || (v === 'local' && !own)) ? '' : v; }
 
     // Where the first load's failure goes. Without a slot, a throwing client only moves the
     // silence: the promise rejects, `render()` never runs, and the tab sits on "Loading…" for
@@ -1779,9 +1766,10 @@
         var obj = function (v) { return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; };
         state.discord = obj(cfg.discord);
         state.vote = obj(cfg.vote);
-        state.commands = (Array.isArray(cfg.commands) ? cfg.commands : []).map(function (c) { c.channel = normCh(c.channel); return c; });
-        state.welcome = (cfg.welcome && typeof cfg.welcome === 'object') ? cfg.welcome : {}; state.welcome.channel = normCh(state.welcome.channel);
-        state.packs = (Array.isArray(cfg.packs) ? cfg.packs : []).map(function (p) { p.replyChannel = normCh(p.replyChannel); return p; });
+        var own = cfg.ownChannels === true;
+        state.commands = (Array.isArray(cfg.commands) ? cfg.commands : []).map(function (c) { c.channel = itemCh(c.channel, own); return c; });
+        state.welcome = (cfg.welcome && typeof cfg.welcome === 'object') ? cfg.welcome : {}; state.welcome.channel = itemCh(state.welcome.channel, own);
+        state.packs = (Array.isArray(cfg.packs) ? cfg.packs : []).map(function (p) { p.replyChannel = itemCh(p.replyChannel, own); return p; });
         state.messages = (cfg.messages && typeof cfg.messages === 'object') ? cfg.messages : {};
         state.replyChannel = normCh(cfg.replyChannel || 'local');
         state.commandPrefix = cfg.commandPrefix || '/';

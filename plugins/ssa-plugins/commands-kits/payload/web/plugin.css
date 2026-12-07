@@ -501,3 +501,6 @@
 .ck-dc-ext{font-size:.75rem;opacity:.85}
 @media (max-width:1100px){ .ck-dpanel{grid-template-columns:minmax(0,1fr)} .ck-dpanel-prev{position:static} }
 @media (max-width:480px){ .ck-dc{padding:10px} .ck-dc-embed{padding:8px 10px 10px} .ck-dc-thumb{width:56px;height:56px} }
+/* The vote key is set on the Settings tab, in the vote rewards card. Its declaration exists only so the manager stores
+   the key; the copy of that form the manager would add under every tab, and the gear on the plugin's card, stand down. */
+#pl-workspace[data-id="commands-kits"] #pl-ws-settings,.pl-card[data-id="commands-kits"] .pl-settings{display:none!important}

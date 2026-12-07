@@ -52,6 +52,7 @@
   "pl.commands-kits.channel.squad": "Osztag",
   "pl.commands-kits.channel.admin": "Admin",
   "pl.commands-kits.channel.server": "Szerver",
+  "pl.commands-kits.ch.default": "Alapértelmezett ({name})",
   "pl.commands-kits.currency.free": "Ingyen",
   "pl.commands-kits.currency.money": "Pénz",
   "pl.commands-kits.currency.gold": "Arany",

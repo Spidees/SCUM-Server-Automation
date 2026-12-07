@@ -52,6 +52,7 @@
   "pl.commands-kits.channel.squad": "Ομάδα",
   "pl.commands-kits.channel.admin": "Διαχειριστής",
   "pl.commands-kits.channel.server": "Διακομιστής",
+  "pl.commands-kits.ch.default": "Προεπιλογή ({name})",
   "pl.commands-kits.currency.free": "Δωρεάν",
   "pl.commands-kits.currency.money": "Χρήματα",
   "pl.commands-kits.currency.gold": "Χρυσός",

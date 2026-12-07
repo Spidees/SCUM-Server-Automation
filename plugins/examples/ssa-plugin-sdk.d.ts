@@ -6587,6 +6587,12 @@ export interface SSA {
   searchItems(query: string, opts?: { domain?: 'items' | 'vehicles' | 'all' | string; reject?: boolean }): Promise<any[]>;
   /** @since 7.0.3 */
   bridgeNeeds: SSABridgeNeeds & { client(): SSABridgeNeeds };
+  /** The manager's form for the settings your manifest declares, drawn into `el`: fields, credentials and the save bar,
+   * saved through the settings route. For a manifest whose `settings` says `"placement": "tab"`, which keeps the form off
+   * your page's other tabs and your card. Resolves whether it was drawn (false on a manager without it: `canSettingsForm`).
+   * @since the release after 7.0.3
+   */
+  settingsForm(el: HTMLElement): Promise<boolean>;
 
   // ── capability flags (feature-detect before wiring an affordance up) ──
   /** @since 4.0.2 */
@@ -6607,6 +6613,10 @@ export interface SSA {
   canPickOnMap(): boolean;
   /** @since 6.2.0 */
   canMap(): boolean;
+  /** Can this panel draw your declared settings form on your own tab (`settingsForm`)?
+   * @since the release after 7.0.3
+   */
+  canSettingsForm(): boolean;
 }
 
 // ── Public Field Console frontend: window.FC (payload/fc/plugin.js) ───────────

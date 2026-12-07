@@ -52,6 +52,7 @@
   "pl.commands-kits.channel.squad": "Odred",
   "pl.commands-kits.channel.admin": "Admin",
   "pl.commands-kits.channel.server": "Server",
+  "pl.commands-kits.ch.default": "Zadano ({name})",
   "pl.commands-kits.currency.free": "Besplatno",
   "pl.commands-kits.currency.money": "Novac",
   "pl.commands-kits.currency.gold": "Zlato",

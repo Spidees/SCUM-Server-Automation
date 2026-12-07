@@ -181,6 +181,9 @@ const DEFAULTS = {
   joinDelaySeconds: 0,
   commandPrefix: '/',
   replyChannel: DEFAULT_CHANNEL,
+  // false in a config saved before the per-item "Default" existed: its stored 'local' is then the old seed and
+  // follows replyChannel. The panel saves true, after which an item's own 'local' is the owner's choice.
+  ownChannels: false,
   itemSpawnCmd: DEFAULT_ITEM_CMD,
   vehicleSpawnCmd: DEFAULT_VEH_CMD,
   invSpawnCmd: DEFAULT_INV_CMD,
@@ -189,34 +192,34 @@ const DEFAULTS = {
   messages: {},
   welcome: {
     enabled: true,
-    channel: 'local',
+    channel: '',
     message: SHIPPED.welcome,
     messageI18n: {},
   },
   // What ships on must be true at once: `/discord` (a placeholder link) and the two empty example kits
   // ship off; `/info` and `/rules` ship on.
   commands: [
-    { name: 'info', enabled: true, channel: 'local', broadcast: false, cooldownHours: 0, requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], actions: [],
+    { name: 'info', enabled: true, channel: '', broadcast: false, cooldownHours: 0, requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], actions: [],
       response: SHIPPED.cmdInfo, responseI18n: {} },
-    { name: 'discord', enabled: false, channel: 'local', broadcast: false, cooldownHours: 0, requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], actions: [],
+    { name: 'discord', enabled: false, channel: '', broadcast: false, cooldownHours: 0, requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], actions: [],
       response: SHIPPED.cmdDiscord, responseI18n: {} },
-    { name: 'rules', enabled: true, channel: 'local', broadcast: false, cooldownHours: 0, requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], actions: [],
+    { name: 'rules', enabled: true, channel: '', broadcast: false, cooldownHours: 0, requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], actions: [],
       response: SHIPPED.cmdRules, responseI18n: {} },
     // An example of a live token; a config that has its own `commands` list never gets it.
-    { name: 'ping', enabled: true, channel: 'local', broadcast: false, cooldownHours: 0, requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], actions: [],
+    { name: 'ping', enabled: true, channel: '', broadcast: false, cooldownHours: 0, requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], actions: [],
       response: SHIPPED.cmdPing, responseI18n: {} },
-    { name: 'vote', enabled: false, channel: 'local', broadcast: false, cooldownHours: 0, requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], actions: [],
+    { name: 'vote', enabled: false, channel: '', broadcast: false, cooldownHours: 0, requireLinked: false, cost: { currency: 'free', amount: 0 }, allow: [], deny: [], actions: [],
       response: SHIPPED.cmdVote, responseI18n: {} },
   ],
   packs: [
     { id: 'welcome', name: 'Welcome Pack', enabled: false, trigger: 'welcome', command: '', cooldownHours: 0, requireLinked: false, maxClaims: 0, group: '',
-      cost: { currency: 'free', amount: 0 }, allow: [], deny: [], items: [], vehicles: [], actions: [], replyChannel: 'local',
+      cost: { currency: 'free', amount: 0 }, allow: [], deny: [], items: [], vehicles: [], actions: [], replyChannel: '',
       message: SHIPPED.packWelcome, messageI18n: {} },
     { id: 'daily', name: 'Daily Kit', enabled: false, trigger: 'command', command: 'daily', cooldownHours: 24, requireLinked: false, maxClaims: 0, group: '',
-      cost: { currency: 'free', amount: 0 }, allow: [], deny: [], items: [], vehicles: [], actions: [], replyChannel: 'local',
+      cost: { currency: 'free', amount: 0 }, allow: [], deny: [], items: [], vehicles: [], actions: [], replyChannel: '',
       message: SHIPPED.packDaily, messageI18n: {} },
     { id: 'vote', name: 'Vote Reward', enabled: false, trigger: 'command', command: 'reward', requireVote: true, cooldownHours: 0, requireLinked: false, maxClaims: 0, group: '',
-      cost: { currency: 'free', amount: 0 }, allow: [], deny: [], items: [], vehicles: [], actions: [], replyChannel: 'local',
+      cost: { currency: 'free', amount: 0 }, allow: [], deny: [], items: [], vehicles: [], actions: [], replyChannel: '',
       message: SHIPPED.packVote, messageI18n: {} },
   ],
   // The look keys are blank in an owner's older config, which draws the panel as it always looked.
@@ -268,7 +271,14 @@ module.exports = {
     // The five channels the bridge accepts for a chat line; anything else falls back to the default.
     const TARGET_OK = { local: 1, global: 1, squad: 1, admin: 1, server: 1 };
     const safeChannel = (ch) => (ch && TARGET_OK[ch]) ? ch : DEFAULT_CHANNEL;
-    const replyChannelFor = (obj) => safeChannel((obj && (obj.channel || obj.replyChannel)) || cfg().replyChannel || DEFAULT_CHANNEL);
+    // An item's own channel, or null when it has none and follows the default reply channel. A stored
+    // 'local' in a config the panel has not saved since "Default" existed is the old seed, not a choice.
+    const ownChannel = (obj, c) => {
+      const v = obj && (obj.channel || obj.replyChannel);
+      if (!v || !TARGET_OK[v]) return null;
+      return (v === DEFAULT_CHANNEL && c.ownChannels !== true) ? null : v;
+    };
+    const replyChannelFor = (obj) => { const c = cfg(); return ownChannel(obj, c) || safeChannel(c.replyChannel); };
     // ── player languages ──────────────────────────────────────────────────────
     // A text is a config pair: the owner's field and its `…I18n` sibling. One reader gets their
     // language's variant, else the built-in translation while the field is still the shipped English,
@@ -418,9 +428,9 @@ module.exports = {
       claimPack, reload,
     } = commands.make(host, {
       affordGate, anyWindowWhy, blockReason, cfg, charge, chatPrefix, clear, cooldownLeftH, cooldownLeftMs, curWord,
-      DEFAULT_CHANNEL, deliver, dmLine, fill, fmtLeft, gameClock, gameClockCached, gameWindowOf, hasVariant, inFlight,
+      deliver, dmLine, fill, fmtLeft, gameClock, gameClockCached, gameWindowOf, hasVariant, inFlight,
       isPaid, langOf, ledger, msgText, offs, packId, playerLocNow, playerName, recordUse, replyChannelFor, replyLine,
-      reportUnpaid, runActions, safeChannel, sendLine, serverLabel, serverLang, shortVars, sidOf, splitLines, substLive, textFor,
+      reportUnpaid, runActions, sendLine, serverLabel, serverLang, shortVars, sidOf, splitLines, substLive, textFor,
       touchRecent, votes, WELCOME_MIN_GAP_MS,
     }, shared);
 
