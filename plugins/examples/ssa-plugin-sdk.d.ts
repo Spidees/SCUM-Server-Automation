@@ -4662,6 +4662,56 @@ export interface Host {
     settings(): { dir: string | null; maxBackups: number; compress: boolean; intervalMinutes: number };
   };
 
+  /**
+   * The Things page's read side: a chest, a vehicle, a base element or a player's loadout read whole from the
+   * save or one backup, the diff of two captures, every backup's index of things, what is gone since a backup,
+   * and the owner's templates. Read only: nothing here writes a save or reaches the game. Declare `"things"`
+   * (informational: an undeclared call still works and is marked on the card). No call throws; a failure is
+   * `{ ok: false, code, reason }`. Feature-detect: `typeof host.things?.capture === 'function'`.
+   * @since the release after 7.0.3
+   */
+  things?: {
+    /**
+     * One capture as a Thing spec (version 1). `target` is `{ id }` (an entity id, from the Live Map card) or
+     * `{ steamId }` (a loadout); `opts.backup` names one backup to read instead of the current save. Codes:
+     * `bad_target`, `unknown_backup`, `capture_refused` (nothing there, or no character yet), `read_failed`.
+     * @since the release after 7.0.3
+     */
+    capture(target: { id: number } | { steamId: string }, opts?: { backup?: string }): Promise<
+      { ok: true; spec: ThingSpec; validate: ThingValidation } | { ok: false; code: string; reason: string; spec: null }>;
+    /** What changed between two captures of one kind, one row per property. `bad_spec` for anything else.
+     * @since the release after 7.0.3
+     */
+    diff(then: ThingSpec, now: ThingSpec): { ok: true; rows: ThingDiffRow[] } | { ok: false; code: string; reason: string; rows: [] };
+    /** Whether a document is a Thing spec this manager reads, with what it could not name.
+     * @since the release after 7.0.3
+     */
+    validate(doc: unknown): ThingValidation;
+    /** The history index over the backups. Asking queues any backup not indexed yet.
+     * @since the release after 7.0.3
+     */
+    index(): Promise<{ ok: true; indexed: number; total: number; pending: number; bytes: number } | { ok: false; code: string; reason: string }>;
+    /** One thing through every indexed backup, oldest first and the current save last. `key` is its id or Steam ID.
+     * @since the release after 7.0.3
+     */
+    history(kind: 'container' | 'vehicle' | 'element' | 'prisoner', key: string | number): Promise<
+      { ok: true; rows: ThingHistoryRow[] } | { ok: false; code: string; reason: string; rows: [] }>;
+    /** Things a backup holds that the current save does not. `limit` is 200 at most; `more` says the list was cut.
+     * @since the release after 7.0.3
+     */
+    gone(filter?: { kind?: 'container' | 'vehicle' | 'element' | 'prisoner'; owner?: string; cls?: string; sector?: string; backup?: string; limit?: number }): Promise<
+      { ok: true; rows: ThingHistoryRow[]; more: boolean } | { ok: false; code: string; reason: string; rows: []; more: false }>;
+    /** The captures the owner kept as templates in the manager's own database.
+     * @since the release after 7.0.3
+     */
+    templates: {
+      /** Every template without its spec, newest first. */
+      list(): { ok: true; templates: ThingTemplateInfo[] } | { ok: false; code: string; reason: string; templates: [] };
+      /** One template with its spec; `not_found` when there is none. */
+      get(id: number): { ok: true; template: ThingTemplateInfo & { spec: ThingSpec } } | { ok: false; code: string; reason: string; template: null };
+    };
+  };
+
   /** Put a notification on the manager's bus with `data.plugin` set to your id: admin realtime and other plugins; Discord only for a routed `admin.alert`. A manager type answers `{ ok: false, code: 'core_type' }`, one past the owner's per-minute limit `{ ok: false, code: 'quota_notify' }`. `notify.kind()` adds a kind of your own.
    * @since 5.0.3
    */
@@ -5897,7 +5947,8 @@ export interface PluginManifest {
    * the strict data words (`"players:link"`, `"players:ban"`, `"population:adjust"`, `"discord:roles"`, `"fc:layout:write"`, `"fc:posts:write"`; an undeclared call to the first three works, marked on the card).
    * `"players:intel"` (risk verdicts and the `player:intel` event) and `"players:ip"` (addresses) name
    * the player data a plugin reads; an undeclared read still answers, logged once and named on the card,
-   * and a later version will withhold it.
+   * and a later version will withhold it. `"things"` (for `host.things`) is informational: an undeclared
+   * read works and is marked on the card.
    * Every call goes through by default; one outside the list is logged once and shown on the card.
    * With `plugins.capabilities` set to `enforce` it is refused with `code: 'not_permitted'` (a chat
    * call rejects with `capability_refused`). No key counts as declaring nothing. Older managers ignore it.
@@ -5970,6 +6021,58 @@ export type SaveWriteResult =
       refused: { reasonCode: SaveWriteRefusalCode; message: string };
       changes: 0;
       backup: string | null };
+
+/**
+ * A Thing spec, version 1: one chest, vehicle or base element with everything inside it (`kind: 'thing'`), or one
+ * player's loadout (`kind: 'loadout'`), read from the save or a backup. Fields the manager could not name are kept
+ * as the save wrote them; `validate()` lists them. The full field list is on the Things page of the docs.
+ */
+export interface ThingSpec {
+  v: 1;
+  kind: 'thing' | 'loadout';
+  /** The root node: `class`, `name`, `qty`, `health`, `contents` and the decoded properties. */
+  thing?: { class: string; kind?: string; name?: string; contents?: any[]; [field: string]: any };
+  /** Vitals, skills, fame, money and the worn and carried items (`kind: 'loadout'`). */
+  loadout?: { steamId: string; name?: string; [field: string]: any };
+  /** Where the capture came from: `source` is `save` or `backup:<name>`, `at` the backup's own time (ISO). */
+  captured: { source: string; at: string | null; by: string };
+  notes?: string;
+}
+export interface ThingValidation {
+  ok: boolean;
+  version: number;
+  errors: string[];
+  unknownFields: Array<{ path: string; field: string }>;
+  unknownClasses: string[];
+  nodes: number;
+  catalogue: { count: number; loaded: boolean };
+}
+/** One changed property: `path` names the node (`loadout`, `contents.2`...), `field` the property. */
+export interface ThingDiffRow { path: string; class: string; field: string; then: any; now: any; change: 'changed' | 'added' | 'removed' }
+/** One thing in one indexed backup (`backup: 'save'` is the current save). */
+export interface ThingHistoryRow {
+  backup: string;
+  /** The backup's own time in milliseconds, from its name. */
+  at: number | null;
+  /** `false` in a backup the thing was not in; the other fields are then absent. `gone()` rows leave it out. */
+  present?: boolean;
+  /** The content differs from the last backup it was in. */
+  changed?: boolean;
+  kind?: 'container' | 'vehicle' | 'element' | 'prisoner';
+  key?: string;
+  class?: string;
+  ownerProfile?: number | null; ownerSteam?: string | null; ownerName?: string | null;
+  x?: number | null; y?: number | null; z?: number | null;
+  /** The content hash, and the number of items inside. */
+  hash?: string; items?: number;
+  extra?: Record<string, any> | null;
+}
+export interface ThingTemplateInfo {
+  id: number; name: string; kind: 'thing' | 'loadout';
+  /** The root's class, or the loadout's Steam ID. */
+  class: string | null;
+  source: string | null; createdBy: string | null; createdAt: number; updatedAt: number;
+}
 
 export interface PluginModule {
   register(host: Host): void | Promise<void>;
