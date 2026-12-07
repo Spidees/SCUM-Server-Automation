@@ -62,12 +62,12 @@ permissions takes either; a change that names two with "and" needs both.
 | `game-settings:read`, `game-settings:write` | Game Settings | Settings | 4 | 6 | 4 |
 | `translations:read`, `translations:write` | Translations | Settings | 4 | 10 | 4 |
 | `players-ban:read`, `players-ban:write` | Ban / unban players | Actions | 1 | 6 | 3 |
-| `bridge:read`, `bridge:write` | In-game control (SSA Bridge) | Actions | 16 | 17 | 6 |
+| `bridge:read`, `bridge:write` | In-game control (SSA Bridge) | Actions | 19 | 19 | 7 |
 | `server-start:read`, `server-start:write` | Start server | Actions | 0 | 1 | 1 |
 | `server-stop:read`, `server-stop:write` | Stop server | Actions | 0 | 3 | 2 |
 | `server-restart:read`, `server-restart:write` | Restart server | Actions | 0 | 4 | 1 |
 | `server-update:read`, `server-update:write` | Update / validate server | Actions | 0 | 4 | 3 |
-| `server-backup:read`, `server-backup:write` | Backups | Actions | 2 | 2 | 1 |
+| `server-backup:read`, `server-backup:write` | Backups | Actions | 3 | 2 | 1 |
 
 Three scopes stand beside them:
 
@@ -446,6 +446,9 @@ Grouped by the permission that reads or changes it. `openapi.json` has the param
 
 | Call | Scope | Risk | What it does |
 |---|---|---|---|
+| `GET /things/capture` | `bridge:read` (needs the game save) | read | A chest, vehicle or loadout from the save, as a Thing spec |
+| `GET /things/templates` | `bridge:read` | read | Saved Thing templates |
+| `GET /things/templates/{id}` | `bridge:read` | read | One Thing template with its spec |
 | `GET /bridge/status` | `bridge:read` | read | Bridge state |
 | `GET /bridge/commands` | `bridge:read` | read | The admin command catalogue |
 | `GET /bridge/chat-templates` | `bridge:read` | read | Saved chat templates |
@@ -475,12 +478,15 @@ Grouped by the permission that reads or changes it. `openapi.json` has the param
 | `POST /bridge/squads/{id}/rank` | `bridge:write` | reversible | Promote or demote a squad member |
 | `POST /bridge/heal` | `bridge:write` | reversible | Heal a player |
 | `POST /bridge/actions/{id}` | `bridge:write` | reversible | Run one in-game action (a destructive one, by its own risk or its arguments, in two calls) |
+| `POST /things/diff` | `bridge:read` | safe | Compare two Thing captures, property by property |
+| `POST /things/templates` | `bridge:write` | reversible | Save a Thing capture as a template (never into the save) |
 | `POST /bridge/cmd` | `bridge:write` + `destructive` | destructive | Run one admin command. Any admin command, including the ones that kill or destroy. |
 | `POST /bridge/batch` | `bridge:write` + `destructive` | destructive | Run admin commands in a batch. Any admin commands, including the ones that kill or destroy. |
 | `POST /bridge/modules/{id}/command` | `bridge:write` + `destructive` | destructive | Run one module command. Any module command. |
 | `POST /bridge/modules/{id}/kept/migrate` | `bridge:write` + `destructive` | destructive | Send kept module changes again. Sends kept module changes again and forgets the old ones. |
 | `POST /bridge/map-memory/forget` | `bridge:write` + `destructive` | destructive | Forget remembered map places. Forgets them for good. |
 | `POST /bridge/zones/saved-write` | `bridge:write` + `destructive` + `save:write` | destructive | Write zones into the game save. Writes the game save. |
+| `DELETE /things/templates/{id}` | `bridge:write` + `destructive` | destructive | Delete a Thing template. Deletes the template for good. |
 
 ### Start server (`server-start`)
 
@@ -518,6 +524,7 @@ Grouped by the permission that reads or changes it. `openapi.json` has the param
 |---|---|---|---|
 | `GET /backups` | `server-backup:read` | read | Backups on disk |
 | `GET /backups/stats` | `server-backup:read` | read | Backup totals |
+| `GET /backups/things/capture` | `server-backup:read` | read | A chest, vehicle or loadout as it was in a backup (needs bridge too) |
 | `POST /control/backup` | `server-backup:write` | reversible | Make a backup now; the answer waits for the archive (minutes on a large save) |
 
 ## What a key never does

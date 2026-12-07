@@ -163,6 +163,10 @@ export type ReadPath =
   | '/announcements'
   | '/backups'
   | '/backups/stats'
+  | '/backups/things/capture'
+  | '/things/capture'
+  | '/things/templates'
+  | '/things/templates/{id}'
   | '/economy/traders'
   | '/fc-config/zones'
   | '/fc-access'
@@ -273,6 +277,8 @@ export type WriteCall =
   | 'POST /account-linking/unlink'
   | 'POST /announcements/{id}/send'
   | 'POST /discord/sync-linked-roles'
+  | 'POST /things/diff'
+  | 'POST /things/templates'
   | 'POST /game-config/list/{key}'
   | 'POST /game-config/json/{key}'
   | 'POST /game-config/ini/server-settings/remove-unknown'
@@ -314,4 +320,5 @@ export type WriteCall =
   | 'POST /manager/restart'
   | 'POST /manager/update'
   | 'POST /chat-history/delete'
-  | 'DELETE /chat-history/{id}';
+  | 'DELETE /chat-history/{id}'
+  | 'DELETE /things/templates/{id}';
