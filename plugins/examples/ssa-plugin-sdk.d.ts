@@ -508,7 +508,7 @@ export interface Host {
     /** @since 7.0.3 */
     list(): BanEntry[];
     /** @since 7.0.3 */
-    add(steamId: string, opts?: { reason?: string; until?: number | string; by?: string }): BanResult;
+    add(steamId: string, opts?: { reason?: string; publicReason?: string | Record<string, string>; until?: number | string; by?: string }): BanResult;
     /** @since 7.0.3 */
     lift(steamId: string, opts?: { reason?: string; by?: string }): BanResult;
   };
