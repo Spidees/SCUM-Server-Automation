@@ -48,6 +48,7 @@
 const { performance } = require('perf_hooks');
 const messages = require('./lib/messages');
 const live = require('./lib/live');
+const placerDir = require('./lib/placers');
 const routes = require('./lib/routes');
 
 /** Store version 1: `seen` became `handled` (+ `seeded`), `warned` became `offenses` (one each, already warned). */
@@ -348,11 +349,9 @@ module.exports = {
     const persistRecent = () => { try { host.store.set('recent', recent.slice(0, 100)); } catch (e) { /* ignore */ } };
 
     // ── helpers ──
-    function resolvePlacer(profileId) {
-      if (!profileId) return null;
-      try { const p = host.db.scum.get('SELECT user_id AS steamId, name FROM user_profile WHERE id = ?', Number(profileId)); return p && p.steamId ? { steamId: String(p.steamId), name: p.name || null } : null; }
-      catch (e) { return null; }
-    }
+    // Placers are read once per profile and remembered (lib/placers.js): the scan below only peeks.
+    const placers = placerDir.make(host);
+    const resolvePlacer = (profileId) => placers.resolve(profileId);
     // Who the bridge has seen join and not yet leave. The saved online list trails a real join by up
     // to a save, so "the save lists nobody" alone is not "nobody is here" — a player the bridge
     // announced a moment ago is HERE. A leave that never arrives only keeps them counted until the
@@ -385,15 +384,15 @@ module.exports = {
       return (world && Array.isArray(world.traps)) ? world.traps : null;   // null = DB not readable now
     }
     // All currently-placed mines/traps of a watched type (armed OR not) — for the overview table.
-    function watchedTraps(c) {
-      const traps = worldTraps();
+    function watchedTraps(c, all) {
+      const traps = all === undefined ? worldTraps() : all;
       if (traps === null) return null;
       const watch = new Set(c.watchedTypes);
       return traps.filter((t) => watch.has(t.type));
     }
     // Just the ARMED, placer-known ones — the actual enforcement candidates.
-    function armedWatchedMines(c) {
-      const traps = watchedTraps(c);
+    function armedWatchedMines(c, all) {
+      const traps = watchedTraps(c, all);
       if (traps === null) return null;
       return traps.filter((t) => t.armed === true && t.ownerId);
     }
@@ -504,8 +503,10 @@ module.exports = {
       const c = cfg();
       if (!c.enabled || !c.punishEnabled) return;
 
-      const mines = armedWatchedMines(c);
+      const all = worldTraps();
+      const mines = all === null ? null : armedWatchedMines(c, all);
       if (mines === null) return;                  // world not readable right now → skip, keep memory
+      placers.prune(all);                          // a placer with no mine left is forgotten
 
       const marginCm = Math.max(0, Number(c.marginMeters) || 0) * 100;
       const exempt = new Set(c.exemptSteamIds.map(String));
@@ -526,14 +527,14 @@ module.exports = {
       const n = mines.length;
       const from = n ? pollCursor % n : 0;
       pollCursor = 0;
+      // The placers this scan needs and has not met: read here, a bounded few, once each. The loop
+      // below only looks them up, so a mine skipped on this scan costs the save nothing on the next.
+      placers.prime(mines.filter((m) => !handled.has(String(m.id))).map((m) => m.ownerId));
       for (let k = 0; k < n; k++) {
         const m = mines[(from + k) % n];
         const id = String(m.id);
         if (handled.has(id)) continue;             // already dealt with
-        if (pace.over()) { pollCursor = (from + k) % n; break; }   // the rest on the next scan
-        const due = pace.due();
-        if (due) await due;
-        const placer = resolvePlacer(m.ownerId);
+        const placer = placers.peek(m.ownerId);
         if (!placer) continue;                      // can't resolve the placer yet → retry next scan
         if (exempt.has(placer.steamId)) { handled.add(id); continue; }
         // Offline → retry when they return. Asked BEFORE anything else is: a placer who is not here
@@ -541,6 +542,9 @@ module.exports = {
         // buys anything for them — and both were paid again on every scan, per offline placer, for
         // as long as they stayed away.
         if (c.requireOnline && online && !online.has(placer.steamId)) continue;
+        if (pace.over()) { pollCursor = (from + k) % n; break; }   // the rest on the next scan
+        const due = pace.due();
+        if (due) await due;
         // THREE answers, not two. `null` means the manager could not say — the game database was
         // unreadable, or that player is not resolvable in it yet — and it must never be read as
         // "outside their flag", because the next line teleports them onto an armed mine.
