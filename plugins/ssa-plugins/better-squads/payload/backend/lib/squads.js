@@ -92,6 +92,50 @@ module.exports = {
       return squad;
     }
 
+    // The squads of many players in one read: the roster watch asks for everyone online at once rather
+    // than one query per squad and per player in none. Same rows as SQUAD_SQL, so a squad comes back
+    // exactly as squadOf() builds it. A Map of steamId -> squad or null; undefined when the save cannot
+    // be opened, as squadOf() answers.
+    const BATCH = 200;
+    const batchSql = new Map();   // ids in the chunk -> query
+    function squadsSql(n) {
+      if (!batchSql.has(n)) {
+        batchSql.set(n, host.db.scum.excludeDeleted(`
+          SELECT u.user_id AS steamId, u.name AS name, sm.rank AS rank, s.name AS squadName, s.id AS squadId
+          FROM user_profile u
+          JOIN squad_member sm ON sm.user_profile_id = u.id
+          JOIN squad s ON s.id = sm.squad_id
+          WHERE sm.squad_id IN (
+            SELECT sm2.squad_id
+            FROM user_profile u2
+            JOIN squad_member sm2 ON sm2.user_profile_id = u2.id
+            WHERE u2.user_id IN (${new Array(n).fill('?').join(',')})
+          )`));
+      }
+      return batchSql.get(n);
+    }
+    function squadsOf(steamIds) {
+      const ids = [...new Set((steamIds || []).map(String).filter(Boolean))];
+      if (typeof host.db.scum.available === 'function' && !host.db.scum.available()) return undefined;
+      const squads = new Map();   // squadId -> squad
+      const of = new Map();
+      for (let i = 0; i < ids.length; i += BATCH) {
+        const chunk = ids.slice(i, i + BATCH);
+        const read = new Map();
+        for (const r of host.db.scum.all(squadsSql(chunk.length), ...chunk) || []) {
+          let sq = read.get(r.squadId);
+          if (!sq) { sq = { id: r.squadId, name: r.squadName || '', members: [] }; read.set(r.squadId, sq); }
+          sq.members.push({ steamId: String(r.steamId), name: r.name });
+        }
+        // A squad with members in two chunks is read twice, identically: keep the first copy.
+        for (const [id, sq] of read) if (!squads.has(id)) squads.set(id, sq);
+      }
+      for (const sq of squads.values()) for (const m of sq.members) if (!of.has(m.steamId)) of.set(m.steamId, sq);
+      const out = new Map();
+      for (const id of ids) out.set(id, of.get(id) || null);
+      return out;
+    }
+
     function onlineIndex() {
       const byId = new Map();
       try { (host.players.online() || []).forEach((p) => { const s = sidOf(p); if (s) byId.set(s, nmOf(p)); }); } catch { /* server offline */ }
@@ -336,7 +380,7 @@ module.exports = {
 
     return {
       actorDisplayName, bearing, direction, displayName, liveNote, metres, nameCache, onlineIndex, positions,
-      profileIdCache, profileRowCache, sectorOf, squadCache, squadFor, squadOf, worldSnapshot,
+      profileIdCache, profileRowCache, sectorOf, squadCache, squadFor, squadOf, squadsOf, worldSnapshot,
     };
   },
 };

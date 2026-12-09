@@ -269,7 +269,7 @@ module.exports = {
 
     const {
       actorDisplayName, bearing, direction, displayName, liveNote, metres, nameCache, onlineIndex, positions,
-      profileIdCache, profileRowCache, sectorOf, squadCache, squadFor, squadOf, worldSnapshot,
+      profileIdCache, profileRowCache, sectorOf, squadCache, squadFor, squadOf, squadsOf, worldSnapshot,
     } = squads.make(host, { cfg, compassWord, nmOf, sidOf }, shared);
 
     const { announce, inQuietHours, rateOk, stopMaint } = alerts.make(host, {
@@ -281,7 +281,7 @@ module.exports = {
     const { registerCommand, startRosterPoll } = commands.make(host, {
       announce, bearing, cfg, cmdPrefix, deliveredOf, direction, displayName, EVENT_KEYS, every, joined, langOf,
       linesFor, metres, note, offs, onlineIndex, persist, positions, prefFor, rateOk, safeChannel, say, sectorOf,
-      sqName, squadCache, squadFor, squadOf, SUB_KEYS, worldSnapshot,
+      sqName, squadCache, squadFor, squadOf, squadsOf, SUB_KEYS, worldSnapshot,
     }, shared);
 
     function wire() { clear(); registerCommand(); startRosterPoll(); }

@@ -9,7 +9,7 @@ module.exports = {
     const {
       announce, bearing, cfg, cmdPrefix, deliveredOf, direction, displayName, EVENT_KEYS, every, joined, langOf,
       linesFor, metres, note, offs, onlineIndex, persist, positions, prefFor, rateOk, safeChannel, say, sectorOf,
-      sqName, squadCache, squadFor, squadOf, SUB_KEYS, worldSnapshot,
+      sqName, squadCache, squadFor, squadOf, squadsOf, SUB_KEYS, worldSnapshot,
     } = deps;
 
     // ── squad roster changes ─────────────────────────────────────────────────
@@ -18,6 +18,18 @@ module.exports = {
 
     const ROSTER_TTL_MS = 15 * 60 * 1000;
 
+    // Everyone online is read in one query (squadsOf); the walk below then takes each player's squad
+    // from that answer, and caches it exactly where a per-player read would have.
+    function readOnline(online) {
+      const batch = squadsOf([...online.keys()]);
+      if (batch === undefined) return null;   // save not readable: nothing to compare this cycle
+      return (sid) => {
+        const squad = batch.get(sid) || null;
+        squadCache.set(sid, { at: Date.now(), squad });
+        return squad;
+      };
+    }
+
     function pollRosters() {
       shared.rosterLast = Date.now();
       try {
@@ -25,12 +37,12 @@ module.exports = {
         const seen = new Set();
         const handled = new Set();
         const stamp = Date.now();
-        for (const sid of online.keys()) {
+        const take = readOnline(online);              // fresh: a cached read would lag a whole cycle
+        for (const sid of take ? online.keys() : []) {
           if (handled.has(sid)) continue;             // already covered by a squad we just read
-          const sq = squadOf(sid, true);              // fresh: a cached read would lag a whole cycle
+          const sq = take(sid);
           if (!sq) { handled.add(sid); continue; }
-          // The query returns the WHOLE squad, so mark every member handled — otherwise a five-man
-          // squad costs five identical queries every cycle.
+          // The answer holds the WHOLE squad, so mark every member handled: it is diffed once.
           sq.members.forEach((m) => handled.add(m.steamId));
           if (seen.has(sq.id)) continue;
           seen.add(sq.id);
@@ -80,9 +92,12 @@ module.exports = {
     // An online member still in `squadId`, other than `skip`: the line about a leaver goes through them.
     function anchorIn(squadId, skip) {
       const handled = new Set([String(skip)]);
-      for (const sid of onlineIndex().keys()) {
+      const online = onlineIndex();
+      const take = readOnline(online);
+      if (!take) return null;
+      for (const sid of online.keys()) {
         if (handled.has(sid)) continue;
-        const sq = squadOf(sid, true);
+        const sq = take(sid);
         if (!sq) { handled.add(sid); continue; }
         sq.members.forEach((m) => handled.add(m.steamId));
         if (Number(sq.id) === Number(squadId)) return { sq, sid };
