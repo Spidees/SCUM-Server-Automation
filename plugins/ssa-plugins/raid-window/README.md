@@ -82,6 +82,9 @@ in the panel, above the screens.
   minute**, so protection cannot switch on between two pushes unless your server's start delay is
   under about a minute. On offline protection these pushes do not count towards **Most pushes for one
   raid**.
+- **It reads before it pushes.** On offline protection each check first reads the base's protection.
+  A base that holds none right now, whose protection already ended or already starts later than the
+  push would set, is left alone, so no change is sent to the game that the game would ignore.
 - **On offline protection a push is live only.** The game's save keeps the start it wrote itself, so
   after a server restart protection starts when the game had set it, which ends a raid anyway.
 - **Everything can be set with the server stopped.** While the server stops, starts or restarts the
