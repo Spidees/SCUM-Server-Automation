@@ -50,6 +50,7 @@ const messages = require('./lib/messages');
 const live = require('./lib/live');
 const placerDir = require('./lib/placers');
 const routes = require('./lib/routes');
+const destroys = require('./lib/destroys');
 
 /** Store version 1: `seen` became `handled` (+ `seeded`), `warned` became `offenses` (one each, already warned). */
 function pre14Keys(d) {
@@ -351,6 +352,7 @@ module.exports = {
     // ── helpers ──
     // Placers are read once per profile and remembered (lib/placers.js): the scan below only peeks.
     const placers = placerDir.make(host);
+    const destroyer = destroys.make(host, (r) => ffWhy('items', r));
     const resolvePlacer = (profileId) => placers.resolve(profileId);
     // Who the bridge has seen join and not yet leave. The saved online list trails a real join by up
     // to a save, so "the save lists nobody" alone is not "nobody is here" — a player the bridge
@@ -615,9 +617,10 @@ module.exports = {
     // A destroy of a deployable is confirmed on a LATER frame (2.4-3.3 s measured), so the call's
     // answer is never the verdict. A mine counts as removed on positive evidence only: the module's
     // own confirmed-destroy counter moving past what it read before the call, the live row reporting
-    // `destroyed`, or a later save no longer holding the entity. A refusal is logged in the module's
-    // own words and the mine is tried again on a later pass, until the delay plus the grace runs out;
-    // whatever is still standing then is reported as left, never as removed.
+    // `destroyed`, or a later save no longer holding the entity. A mine with contents is sent in the
+    // confirmed form the module asks for; any other refusal is logged once in the module's own words
+    // and the mine is held back for a growing while (lib/destroys.js), until the delay plus the grace
+    // runs out; whatever is still standing then is reported as left, never as removed.
     const FF_HALF_CM = 5000;               // the flag square's half side, the manager's FLAG_HALF_CM
     const FF_TICK_MS = 15000;              // how often flags are compared while nothing is in flight
     const FF_RETRY_MS = 30000;             // a pass that could not act looks again after this
@@ -1168,23 +1171,25 @@ module.exports = {
       //    a batch, never more in flight than `RM_MAX_INFLIGHT` over every job.
       const room = Math.min(c.removeBatch || 1, RM_MAX_INFLIGHT - rmInFlight());
       const ids = [];
-      let unloaded = 0;
+      let unloaded = 0, held = 0, heldUntil = 0;
       for (const id of Object.keys(mines)) {
         const m = mines[id];
         if (m.state !== 'pending') continue;
         const row = ffLiveRow(live, id, m);
         if (row && row.destroyed === true) { markRemoved(a, id, m, 'bridge'); continue; }
+        // A mine the bridge refused waits out its hold (lib/destroys.js) and wakes nothing meanwhile.
+        if (destroyer.held(id, now)) { held++; const u = destroyer.heldUntil(id); heldUntil = heldUntil ? Math.min(heldUntil, u) : u; continue; }
         if (!row) { unloaded++; continue; }
         if (ids.length < room) ids.push(id);
       }
-      if (ids.length || (room < 1 && ffCount(a, 'pending') > unloaded)) {
+      if (ids.length || (room < 1 && ffCount(a, 'pending') > unloaded + held)) {
         if (!ids.length) { a.nextAt = now + 2000; return; }       // every slot is taken: wait for one
         const one = (c.removeBatch || 1) === 1;
         const before = await ffDestroyedCount();
         const sent = [];
         for (const id of ids) {
           const m = mines[id];
-          const r = await host.bridge.destroyItem(`eid:${id}`);
+          const r = await destroyer.send(id, m, now, jobLabel(a));
           m.tries = (m.tries || 0) + 1; ffDirty = true;
           if (r && r.ok) {
             m.state = 'sent'; m.sentAt = now; m.before = before ? before.n : null;
@@ -1193,8 +1198,13 @@ module.exports = {
           }
           const why = ffWhy('items', r);
           m.why = why;
-          if (m.tries >= FF_MAX_TRIES) m.state = 'failed';
-          ffNote(a, `a mine could not be removed: ${why}`);
+          // A mine the destroyer now holds back was logged there, once; it is asked once more in this
+          // job, after its first hold, and then left to a later job once its hold runs out.
+          const heldNow = destroyer.held(id, now);
+          if (heldNow) m.held = (m.held || 0) + 1;
+          if (m.tries >= FF_MAX_TRIES || m.held >= 2) m.state = 'failed';
+          if (heldNow) { if (a.note !== `a mine could not be removed: ${why}`) { a.note = `a mine could not be removed: ${why}`; ffDirty = true; } }
+          else ffNote(a, `a mine could not be removed: ${why}`);
           if (!r || r.code !== 'refused') break;                 // a switch or the bridge itself: stop here
         }
         if (!sent.length) return;
@@ -1204,6 +1214,7 @@ module.exports = {
         return;
       }
       if (ffCount(a, 'pending') + ffCount(a, 'sent') === 0) { await ffFinish(a, c, ffCount(a, 'failed') ? 'partial' : 'cleared', now); return; }
+      if (held && !unloaded && !ffCount(a, 'sent')) { a.nextAt = Math.max(a.nextAt || 0, Math.min(heldUntil, a.giveUpAt || heldUntil)); return; }
 
       // 5. What is left is not loaded: nobody is near. The bridge's visitor can load it; when it
       //    cannot, the job is parked until the game loads the area (`ffPark`).
@@ -1315,6 +1326,7 @@ module.exports = {
         let wait = null;
         if (busy.has(id)) wait = 'queued';
         else if (o.retryAt && now < o.retryAt) wait = 'retry';
+        else if (destroyer.held(id, now)) { wait = 'retry'; o.retryAt = destroyer.heldUntil(id); orDirty = true; }
         else if (now - o.firstAt < grace) wait = 'grace';
         else {
           const pl = o.ownerId ? resolvePlacer(o.ownerId) : null;
