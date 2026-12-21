@@ -16,10 +16,13 @@ module.exports = {
       shared.cmdOffs.forEach(function (off) { try { if (typeof off === 'function') off(); } catch (e) {} });
       shared.cmdOffs = [];
     }
+    // The set last logged: a config save that leaves the commands alone writes no line.
+    let saidCommands = null;
+    function sayCommands(text) { if (text !== saidCommands) { saidCommands = text; host.logger.info('in-game commands: ' + text); } }
     function registerCommands() {
       unregisterCommands();
       const c0 = cfg();
-      if (c0.inGameCommands === false) { host.logger.info('in-game commands: off'); return; }
+      if (c0.inGameCommands === false) { sayCommands('off'); return; }
 
       // Where this player stands, for the built-in `/help`: active cap, rent cooldown (as a time) and daily
       // count, read from the plugin's own SQLite only. `limitsError`'s sentences are still English literals.
@@ -205,7 +208,7 @@ module.exports = {
         return reply(ctx, line);
       }, { status: haveRentalStatus }));
 
-      host.logger.info('in-game commands: ' + [cmdWord(c0.cmdRent, 'rent'), cmdWord(c0.cmdMine, 'myrent'), cmdWord(c0.cmdExtend, 'extend'), cmdWord(c0.cmdReturn, 'return')].map(function (n) { return (host.chat.prefix ? host.chat.prefix() : '/') + n; }).join(' '));
+      sayCommands([cmdWord(c0.cmdRent, 'rent'), cmdWord(c0.cmdMine, 'myrent'), cmdWord(c0.cmdExtend, 'extend'), cmdWord(c0.cmdReturn, 'return')].map(function (n) { return (host.chat.prefix ? host.chat.prefix() : '/') + n; }).join(' '));
     }
 
     return {
