@@ -15,6 +15,13 @@
 .ee-f>span{font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#8b9099);font-family:var(--ui,inherit)}
 .ee-f input,.ee-f textarea,.ee-f select{width:100%;background:var(--bg,#0b0c0e);border:1px solid var(--line-2,#343943);border-radius:6px;color:var(--text,#f1f3f5);font:inherit;font-size:.86rem;padding:.45rem .6rem}
 .ee-f textarea{resize:vertical;min-height:64px;font-family:var(--mono,monospace)}
+/* The panel swaps a <select> for its own button: it fills the field as the boxes around it do, on one line. */
+.ee-f .cdd,.ce-head .cdd{display:flex;width:100%;min-width:0}.ee-f .cdd>.cdd-btn,.ce-head .cdd>.cdd-btn{width:100%;min-width:0;justify-content:space-between;white-space:nowrap}
+.ee-f .cdd-lbl,.ce-head .cdd-lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The hidden select's min-width does not reach the button that replaces it: the wrapper carries it. */
+.es-f .cdd{display:flex;min-width:0}.es-f .cdd:has(>select.es-sel){min-width:min(220px,100%)}
+.es-f .cdd>.cdd-btn{width:100%;min-width:0;justify-content:space-between;white-space:nowrap}
+.es-f .cdd-lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Prose Discord shows on one line (a title, a field name): it wraps and grows instead of scrolling sideways. */
 .ee-f textarea.ee-line{min-height:0;resize:none;overflow:hidden;font-family:inherit;line-height:1.35}
 .ee-f input[type=color]{padding:2px;height:34px;cursor:pointer}
@@ -224,6 +231,8 @@
 /* custom live embeds */
 .ce-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 14px; }
 .ce-head-f { min-width: 150px; }
+/* The channel takes its share of the row: sized to its text it sat shorter than the boxes beside it. */
+.ce-head-f:has(.cdd) { flex: 1 1 180px; }
 .ce-head-f.grow { flex: 1 1 200px; }
 .ce-head .es-chk { padding-bottom: .4rem; }
 .ce-head input:not([type=checkbox]), .ce-head select { width: 100%; background: var(--bg, #0b0c0e); border: 1px solid var(--line-2, #343943); border-radius: 6px; color: var(--text, #f1f3f5); font: inherit; font-size: .86rem; padding: .45rem .6rem; }
