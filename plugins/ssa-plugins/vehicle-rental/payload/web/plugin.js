@@ -731,9 +731,6 @@
       var s = status || {};
       var d = s.day || {};
       var next = h('div', {}, []);
-      var on = s.enabled != null ? s.enabled !== false : c.enabled !== false; // the panel's switch moves it between saves
-      next.appendChild(h('div', { class: 'vr-stat ' + (on ? 'ok' : 'off') }, [h('span', { class: 'vr-stat-dot' }),
-        h('span', { class: 'vr-stat-l' }, on ? T('pl.vehicle-rental.stat.on', 'Rentals on') : T('pl.vehicle-rental.stat.off', 'Rentals off'))]));
       var vehicles = (c.vehicles || []);
       var offeredN = vehicles.filter(function (v) { return v && v.enabled !== false && (v.options || []).some(function (o) { return o && o.enabled !== false; }); }).length;
       next.appendChild(statBadge(offeredN + ' / ' + vehicles.length, T('pl.vehicle-rental.stat.offered', 'On offer')));
@@ -761,6 +758,7 @@
           ' ', T('pl.vehicle-rental.stat.errText', '{why} Settings are unaffected; it keeps retrying.', { why: statusErr }),
         ]));
       }
+      renderFirstRun();
       // A tick redraws the header only when something in it changed.
       var html = next.innerHTML;
       if (html === lastStat) return;
@@ -768,8 +766,10 @@
       statBar.innerHTML = '';
       while (next.firstChild) statBar.appendChild(next.firstChild);
     }
+    // At most one notice above the content: the first-visit hint yields to a real state notice.
     function renderFirstRun() {
       firstRun.innerHTML = '';
+      if ((status && status.serverRunning === false) || statusErr) return;
       if (!config || (config.vehicles || []).some(function (v) { return v && v.code && (v.options || []).length; })) return;
       var L = navLabels();
       firstRun.appendChild(h('div', { class: 'vr-note-off' }, [
