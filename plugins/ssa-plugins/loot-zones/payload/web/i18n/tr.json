@@ -429,7 +429,6 @@
   "pl.loot-zones.live.pendingOn": "Ganimet yeniden yüklemeyi bekliyor: \"{button}\" düğmesine basın (Bridge 2.22.2+) veya yeniden başlatın. Dikdörtgen zaten görünüyor.",
   "pl.loot-zones.live.pendingUnknown": "Durum bilinmiyor. Son başlatmadan beri mi açıldı? Bir sonraki yeniden başlatmada gelir.",
   "pl.loot-zones.live.held": "Sonraki geçiş {n} dakika daha bekler: her geçiş tüm haritadaki kapları sıfırlar.",
-  "pl.loot-zones.bridge.notNeeded": "Bu sayfada henüz bridge'e ihtiyaç duyan bir şey yok.",
   "pl.loot-zones.bridge.allOn": "Bu sayfanın kullandığı her şey bridge'de açık.",
   "pl.loot-zones.bridge.forWhat": "{what}: ",
   "pl.loot-zones.bridge.need": "{module} → {label}{byHand}",

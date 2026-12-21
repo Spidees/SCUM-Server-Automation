@@ -538,7 +538,7 @@
    */
   function discard() {
     return Promise.resolve(SSA.confirm(T('pl.loot-zones.discard.confirm',
-      'Throw away every change since the last save?\n\nThe server is not affected.')))
+      'Throw away every change since the last save?\n\nThe server is not affected.'), { okLabel: labDiscard() }))
       .then(function (yes) {
         if (!yes) return null;
         unsaved = false;
@@ -682,7 +682,7 @@
     });
     return Promise.resolve(SSA.confirm(T('pl.loot-zones.bridge.confirm',
       'Turn these on in the SSA Bridge?\n\n{lines}\n\nSwitch any off again in {where}.',
-      { lines: lines.join('\n'), where: bridgeWhere() })))
+      { lines: lines.join('\n'), where: bridgeWhere() }), { okLabel: items.length === 1 ? T('pl.loot-zones.bridge.turnOnOne', 'Turn it on in the bridge') : T('pl.loot-zones.bridge.turnOnMany', 'Turn them on in the bridge') }))
       .then(function (yes) {
         if (!yes) return null;
         var only = items.map(function (x) { return x.module + '.' + x.key; });
@@ -3987,8 +3987,8 @@
       // its own key (`pl.loot-zones.gt.closed`).
       T('pl.loot-zones.set.gameHours.hint',
         'Game time, not server time. 21–5 crosses midnight. Closing stops refills. Per guard: "{fold}".', { fold: labPerGuard() })) : null,
-      row(T('pl.loot-zones.set.wake', 'Only while a player is within'), field(numIn(sm.wakeDistance == null ? 40000 : sm.wakeDistance, function (v) { sm.wakeDistance = v; markDirty(); }, 50, 2000, T('pl.loot-zones.unit.metres', 'm'), M),
-        T('pl.loot-zones.set.wake.cap', 'of the zone')),
+      row(T('pl.loot-zones.set.wake', 'Only while a player is within'), field(numIn(sm.wakeDistance == null ? 40000 : sm.wakeDistance, function (v) { sm.wakeDistance = v; markDirty(); }, 50, 2000,
+        T('pl.loot-zones.unit.metres', 'm') + ' ' + T('pl.loot-zones.set.wake.cap', 'of the zone'), M)),   // one phrase beside the box
       T('pl.loot-zones.set.wake.hint', 'Acts only with a player this close. Over 500 m, it acts before sentries appear.')),
     ].concat(guardsOn ? [h('h4', { class: 'lz-group' }, T('pl.loot-zones.group.life', 'How long they stay'))]
       .concat(ownLifeRows(sm)) : []).concat([
@@ -4998,7 +4998,7 @@
     if (c.enabled !== true) {
       kids.push(note('bad', T('pl.loot-zones.now.offTop', 'Loot Zones is switched off: nothing is switched, guarded or announced. Turn on "{control}" at the top.', { control: labMasterOn() })));
     }
-    kids.push(rotationNote(c, null, true));
+    kids.push(rotationNote(c, null, true, c.enabled !== true));
     var live = st.active || [];
     if (!live.length) {
       kids.push(note('', T('pl.loot-zones.now.none', 'No zone is live right now.')));
@@ -5337,7 +5337,7 @@
    * to its figures and inside the bar the action is pressed in, which rotation this is, how many zones
    * can be live at once, and where that is changed. Nothing here changes either setting.
    */
-  function rotationNote(c, picked, plain) {
+  function rotationNote(c, picked, plain, offSaid) {
     var n = Math.max(1, Math.round(Number(c.maxActive) || 1));
     var inRot = (c.zones || []).filter(function (z) { return z && z.enabled !== false; }).length;
     var parts = [];
@@ -5350,7 +5350,7 @@
       parts.push(T('pl.loot-zones.rot.line.manual', 'Rotation: by hand. A zone goes live only when you switch it on in its editor; at most {n} at once.', { n: n }));
       if (picked) parts.push(T('pl.loot-zones.rot.line.bulkManual', 'Putting zones in rotation does not switch them on while rotation is by hand.'));
     }
-    if (c.enabled === false) {
+    if (c.enabled === false && !offSaid) { // offSaid: an off notice is already drawn beside it
       parts.push(T('pl.loot-zones.rot.line.pluginOff', 'Loot Zones is switched off, so no zone can go live.'));
     }
     var tab = navLabels().settings;
@@ -5728,7 +5728,7 @@
           if (!b.withVariants.length) return;
           SSA.confirm(T('pl.loot-zones.bulk.dropVariantsConfirm',
             'Remove every variant from {n} zones?\n\n{names}\n\nEach zone then runs its own guard settings every session. Nothing changes until {save}.',
-            { n: b.withVariants.length, names: b.short, save: labSave() })).then(function (yes) {
+            { n: b.withVariants.length, names: b.short, save: labSave() }), { okLabel: T('pl.loot-zones.bulk.dropVariants', 'Remove their variants') }).then(function (yes) {
             if (!yes) return;
             b.withVariants.forEach(function (z) { delete z.variants; });
             listChanged(true);
@@ -5757,7 +5757,7 @@
             ? T('pl.loot-zones.bulk.removeConfirm.one',
               'Remove {n} zone from the list?{live}\n\n{names}\n\nNothing changes until {save}; "{discard}" undoes it.', rmVars)
             : T('pl.loot-zones.bulk.removeConfirm',
-              'Remove {n} zones from the list?{live}\n\n{names}\n\nNothing changes until {save}; "{discard}" undoes it.', rmVars)).then(function (yes) {
+              'Remove {n} zones from the list?{live}\n\n{names}\n\nNothing changes until {save}; "{discard}" undoes it.', rmVars), { okLabel: T('pl.loot-zones.bulk.removeButton', 'Remove') }).then(function (yes) {
             if (!yes) return;
             var cc = state.cfg;
             if (!cc) return;
@@ -5769,7 +5769,7 @@
       }, [icon('close'), T('pl.loot-zones.bulk.removeButton', 'Remove')]),
       h('button', { class: 'secondary', type: 'button', onclick: function () { zonePick = {}; listChanged(false); } },
         T('pl.loot-zones.bulk.untick', 'Untick all')),
-      rotationNote(c, picked),
+      rotationNote(c, picked, false, true),
     ]);
   }
 
@@ -5843,7 +5843,7 @@
         'Its standing guards are taken away now; the new variant\'s guards come with the next patrol. Loot and area stay.')
       + (guardsNow ? '\n\n' + T('pl.loot-zones.reroll.guardsNow', '⚠ Guards are standing in at least one of these zones, and nearby players will see them go.') : '')
       + (unsaved ? '\n\n' + T('pl.loot-zones.reroll.unsaved', 'This uses the saved variants; this page\'s changes are not in it yet.') : '');
-    Promise.resolve(SSA.confirm(msg)).then(function (yes) {
+    Promise.resolve(SSA.confirm(msg, { okLabel: everyZone ? T('pl.loot-zones.reroll.all', 'New variants for every zone now') : T('pl.loot-zones.bulk.reroll', 'New variant now ({n})', { n: list.length }) })).then(function (yes) {
       if (!yes) return;
       api('/reroll', { method: 'POST', body: rerollBody(list, everyZone) })
         .then(function (r) {
@@ -6198,7 +6198,7 @@
                 '\n\n⚠ This zone is live. Switch it off first, or press "{button}" under {card} afterwards.',
                 { button: labReconcile(), card: cardActions() }) : '',
               save: labSave(), discard: labDiscard(),
-            })).then(function (yes) {
+            }), { okLabel: T('pl.loot-zones.zone.removeTitle', 'Remove this zone') }).then(function (yes) {
               if (!yes) return;
               var k = c.zones.indexOf(z);
               if (k >= 0) c.zones.splice(k, 1);
@@ -6474,7 +6474,7 @@
           } }, T('pl.loot-zones.var.copy', 'Copy')),
           h('button', { class: 'lz-del', type: 'button', title: T('pl.loot-zones.var.remove', 'Remove this variant'), 'aria-label': T('pl.loot-zones.var.remove', 'Remove this variant'),
             onclick: function () {
-              SSA.confirm(T('pl.loot-zones.var.removeConfirm', 'Remove the variant "{label}"?\n\nNothing changes until {save}.', { label: v.label || '', save: labSave() })).then(function (yes) {
+              SSA.confirm(T('pl.loot-zones.var.removeConfirm', 'Remove the variant "{label}"?\n\nNothing changes until {save}.', { label: v.label || '', save: labSave() }), { okLabel: T('pl.loot-zones.var.remove', 'Remove this variant') }).then(function (yes) {
                 if (!yes) return;
                 list.splice(i, 1);
                 if (!list.length) delete z.variants;
@@ -6851,7 +6851,7 @@
         h('div', { class: 'lz-actions' }, [
           h('button', {
             class: 'secondary', type: 'button', onclick: function () {
-              SSA.confirm(T('pl.loot-zones.act.offConfirm', 'Switch every loot zone off and put the loot back to normal?')).then(function (yes) {
+              SSA.confirm(T('pl.loot-zones.act.offConfirm', 'Switch every loot zone off and put the loot back to normal?'), { okLabel: T('pl.loot-zones.act.off', 'Switch everything off') }).then(function (yes) {
                 if (!yes) return;
                 api('/deactivate', { method: 'POST', body: { force: true } }).then(function (r) {
                   SSA.toast(r && r.ok === false ? (r.why || T('pl.loot-zones.refused', 'Refused'))
@@ -6865,7 +6865,7 @@
           // refused by the backend with a sentence, never sent the command that crashed it.
           h('button', {
             class: 'secondary', type: 'button', onclick: function () {
-              SSA.confirm(T('pl.loot-zones.act.reloadConfirm', 'Reload loot now? Every searchable container on the whole map resets.')).then(function (yes) {
+              SSA.confirm(T('pl.loot-zones.act.reloadConfirm', 'Reload loot now? Every searchable container on the whole map resets.'), { okLabel: T('pl.loot-zones.act.reloadLoot', 'Reload loot now') }).then(function (yes) {
                 if (!yes) return;
                 api('/reload-loot', { method: 'POST', body: {} }).then(function (r) {
                   SSA.toast(r && r.ok ? T('pl.loot-zones.act.reloadDone', 'Loot reloaded')
@@ -6953,7 +6953,7 @@
             return a.name || a.set;
           }).join(', '),
         })));
-      } else if (st.zonesKnown) {
+      } else if (st.zonesKnown && c.enabled !== false) { // off: the off notice below says it
         live.push(note('', T('pl.loot-zones.live.none', 'No loot zone is switched on.')));
       }
 
@@ -7027,7 +7027,7 @@
           && !br.items.some(function (x) { return x.module === 'spawn' && x.key === 'bosses'; });
         var kidsB = [];
         if (!br.items.length && !bossGap) {
-          kidsB.push(note('', T('pl.loot-zones.bridge.notNeeded', 'Nothing on this page needs the bridge yet.')));
+          kidsB = null; // nothing needs the bridge: no card at all
         } else if (!off.length && !gone.length && !unsure.length && !bossGap) {
           kidsB.push(note('good', T('pl.loot-zones.bridge.allOn', 'Everything this page uses is switched on in the bridge.')));
         } else {
@@ -7082,11 +7082,11 @@
               T('pl.loot-zones.bridge.bossGap',
                 'One guard is a boss, so turn on Precise spawning → Bosses (Brenner, Razor, Dropship, Sentry).')])]));
         }
-        root.appendChild(card('check-shield', cardBridge(), null, kidsB));
+        if (kidsB) root.appendChild(card('check-shield', cardBridge(), null, kidsB));
       }
 
       // The figures are in the header above every screen (`statHeader`), so they are not repeated here.
-      root.appendChild(rotationNote(c, null));
+      root.appendChild(rotationNote(c, null, false, true));
 
       root.appendChild(zonesCard(c, st, sets));
     }

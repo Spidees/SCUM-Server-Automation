@@ -429,7 +429,6 @@
   "pl.loot-zones.live.pendingOn": "Looten väntar på omladdning: tryck ”{button}” (Bridge 2.22.2+) eller starta om. Rektangeln syns redan.",
   "pl.loot-zones.live.pendingUnknown": "Status okänd. Påslagen sedan senaste start? Den kommer vid nästa omstart.",
   "pl.loot-zones.live.held": "Nästa växling väntar {n} min till: varje växling återställer behållare på hela kartan.",
-  "pl.loot-zones.bridge.notNeeded": "Ingenting på den här sidan behöver bridgen ännu.",
   "pl.loot-zones.bridge.allOn": "Allt den här sidan använder är påslaget i bridgen.",
   "pl.loot-zones.bridge.forWhat": "{what}: ",
   "pl.loot-zones.bridge.need": "{module} → {label}{byHand}",

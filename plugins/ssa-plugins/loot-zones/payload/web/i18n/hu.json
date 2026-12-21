@@ -429,7 +429,6 @@
   "pl.loot-zones.live.pendingOn": "A loot újratöltésre vár: nyomd meg: „{button}” (Bridge 2.22.2+), vagy indíts újra. A téglalap már látszik.",
   "pl.loot-zones.live.pendingUnknown": "Az állapot ismeretlen. Az utolsó indítás óta kapcsoltad be? A következő újraindításkor érkezik.",
   "pl.loot-zones.live.held": "A következő váltás még {n} percet vár: minden váltás visszaállítja a tárolókat az egész térképen.",
-  "pl.loot-zones.bridge.notNeeded": "Ezen az oldalon egyelőre semmihez sem kell a bridge.",
   "pl.loot-zones.bridge.allOn": "Minden, amit ez az oldal használ, be van kapcsolva a bridge-ben.",
   "pl.loot-zones.bridge.forWhat": "{what}: ",
   "pl.loot-zones.bridge.need": "{module} → {label}{byHand}",

@@ -440,7 +440,6 @@
   "pl.loot-zones.live.pendingOn": "Loot čaká na načítanie: stlač „{button}“ (Bridge 2.22.2+) alebo reštartuj. Obdĺžnik už je vidieť.",
   "pl.loot-zones.live.pendingUnknown": "Nevieme, či je loot živý. Zapol si ho od posledného štartu? Dorazí pri ďalšom reštarte.",
   "pl.loot-zones.live.held": "Ďalšie prepnutie počká ešte {n} min: každé prepnutie resetuje kontajnery na celej mape.",
-  "pl.loot-zones.bridge.notNeeded": "Nič na tejto stránke zatiaľ Bridge nepotrebuje.",
   "pl.loot-zones.bridge.allOn": "Všetko, čo táto stránka používa, je v Bridge zapnuté.",
   "pl.loot-zones.bridge.forWhat": "{what}: ",
   "pl.loot-zones.bridge.need": "{module} → {label}{byHand}",

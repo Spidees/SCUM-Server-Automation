@@ -429,7 +429,6 @@
   "pl.loot-zones.live.pendingOn": "ของรอการโหลดใหม่: กด \"{button}\" (Bridge 2.22.2+) หรือรีสตาร์ท สี่เหลี่ยมแสดงแล้ว",
   "pl.loot-zones.live.pendingUnknown": "ไม่ทราบสถานะสด เปิดไว้ตั้งแต่เริ่มครั้งล่าสุดหรือไม่? ของจะลงในการรีสตาร์ทครั้งถัดไป",
   "pl.loot-zones.live.held": "การสลับครั้งถัดไปต้องรออีก {n} นาที: การสลับแต่ละครั้งจะรีเซ็ตกล่องทั่วทั้งแผนที่",
-  "pl.loot-zones.bridge.notNeeded": "ยังไม่มีอะไรในหน้านี้ที่ต้องใช้ bridge",
   "pl.loot-zones.bridge.allOn": "ทุกอย่างที่หน้านี้ใช้เปิดอยู่ใน bridge แล้ว",
   "pl.loot-zones.bridge.forWhat": "{what}: ",
   "pl.loot-zones.bridge.need": "{module} → {label}{byHand}",

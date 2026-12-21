@@ -429,7 +429,6 @@
   "pl.loot-zones.live.pendingOn": "Der Loot wartet auf ein Neuladen: Drücke „{button}“ (Bridge 2.22.2+) oder starte neu. Das Rechteck ist schon sichtbar.",
   "pl.loot-zones.live.pendingUnknown": "Live-Status unbekannt. Seit dem letzten Start eingeschaltet? Dann kommt er beim nächsten Neustart.",
   "pl.loot-zones.live.held": "Der nächste Wechsel wartet noch {n} Min.: Jeder Wechsel setzt die Container auf der ganzen Karte zurück.",
-  "pl.loot-zones.bridge.notNeeded": "Nichts auf dieser Seite braucht die Bridge bisher.",
   "pl.loot-zones.bridge.allOn": "Alles, was diese Seite verwendet, ist in der Bridge eingeschaltet.",
   "pl.loot-zones.bridge.forWhat": "{what}: ",
   "pl.loot-zones.bridge.need": "{module} → {label}{byHand}",

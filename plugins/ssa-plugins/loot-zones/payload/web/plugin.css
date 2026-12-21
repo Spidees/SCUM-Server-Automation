@@ -101,6 +101,11 @@
   font-size: 0.92rem; font-weight: 600; color: var(--text);
 }
 .lz-ctl { grid-area: control; display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+/* Every dropdown fills the control column on one line: a long choice wrapped to two and made its row
+   taller than its siblings, a short one sat narrower than the box under it. */
+.lz-ctl > .cdd { align-self: stretch; width: 100%; min-width: 0; }
+.lz-ctl > .cdd > .cdd-btn { width: 100%; min-width: 0; white-space: nowrap; justify-content: space-between; }
+.lz-ctl > .cdd .cdd-lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A short caption beside a control — inside `.lz-routes`, `.lz-sub` and the schedule block, which
    are flex rows, so this is about the TEXT and never about placement. (It used to name a grid area
    as well, which is inert inside the flex parent declared two lines above it.) */

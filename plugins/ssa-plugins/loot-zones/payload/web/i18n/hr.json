@@ -440,7 +440,6 @@
   "pl.loot-zones.live.pendingOn": "Loot čeka ponovno učitavanje: pritisni „{button}” (Bridge 2.22.2+) ili ponovno pokreni. Pravokutnik je već vidljiv.",
   "pl.loot-zones.live.pendingUnknown": "Stanje nepoznato. Uključeno nakon zadnjeg pokretanja? Stiže pri sljedećem ponovnom pokretanju.",
   "pl.loot-zones.live.held": "Sljedeće prebacivanje čeka još {n} min: svako prebacivanje resetira spremnike na cijeloj karti.",
-  "pl.loot-zones.bridge.notNeeded": "Ništa na ovoj stranici zasad ne treba bridge.",
   "pl.loot-zones.bridge.allOn": "Sve što ova stranica koristi uključeno je u bridgeu.",
   "pl.loot-zones.bridge.forWhat": "{what}: ",
   "pl.loot-zones.bridge.need": "{module} → {label}{byHand}",

@@ -451,7 +451,6 @@
   "pl.loot-zones.live.pendingOn": "Loot czeka na przeładowanie: naciśnij „{button}” (Bridge 2.22.2+) albo zrestartuj. Prostokąt już widać.",
   "pl.loot-zones.live.pendingUnknown": "Stan nieznany. Włączone od ostatniego startu? Pojawi się przy następnym restarcie.",
   "pl.loot-zones.live.held": "Następne przełączenie czeka jeszcze {n} min: każde resetuje pojemniki na całej mapie.",
-  "pl.loot-zones.bridge.notNeeded": "Nic na tej stronie nie potrzebuje jeszcze SSA Bridge.",
   "pl.loot-zones.bridge.allOn": "Wszystko, czego używa ta strona, jest włączone w SSA Bridge.",
   "pl.loot-zones.bridge.forWhat": "{what}: ",
   "pl.loot-zones.bridge.need": "{module} → {label}{byHand}",

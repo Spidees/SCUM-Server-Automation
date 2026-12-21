@@ -429,7 +429,6 @@
   "pl.loot-zones.live.pendingOn": "戰利品等待重新載入：按「{button}」（Bridge 2.22.2+）或重啟。矩形已顯示。",
   "pl.loot-zones.live.pendingUnknown": "無法確定是否已生效。若在上次啟動後才啟用，會在下次重啟時生效。",
   "pl.loot-zones.live.held": "下次切換還需等 {n} 分鐘：每次切換都會重置整張地圖的容器。",
-  "pl.loot-zones.bridge.notNeeded": "本頁上目前沒有任何東西需要 SSA Bridge。",
   "pl.loot-zones.bridge.allOn": "本頁用到的一切都已在 SSA Bridge 中開啟。",
   "pl.loot-zones.bridge.forWhat": "{what}： ",
   "pl.loot-zones.bridge.need": "{module} → {label}{byHand}",

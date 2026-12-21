@@ -440,7 +440,6 @@
   "pl.loot-zones.live.pendingOn": "Loot čeká na načtení: stiskni „{button}“ (Bridge 2.22.2+) nebo restartuj. Obdélník už je vidět.",
   "pl.loot-zones.live.pendingUnknown": "Nevíme, jestli je loot živý. Zapnul jsi ho od posledního startu? Dorazí při příštím restartu.",
   "pl.loot-zones.live.held": "Další přepnutí počká ještě {n} min: každé přepnutí resetuje kontejnery na celé mapě.",
-  "pl.loot-zones.bridge.notNeeded": "Nic na téhle stránce zatím Bridge nepotřebuje.",
   "pl.loot-zones.bridge.allOn": "Všechno, co tahle stránka používá, je v Bridge zapnuté.",
   "pl.loot-zones.bridge.forWhat": "{what}: ",
   "pl.loot-zones.bridge.need": "{module} → {label}{byHand}",

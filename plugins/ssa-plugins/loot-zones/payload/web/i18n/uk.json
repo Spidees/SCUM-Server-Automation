@@ -451,7 +451,6 @@
   "pl.loot-zones.live.pendingOn": "Лут чекає перезавантаження: натисніть «{button}» (Bridge 2.22.2+) або перезапустіть. Прямокутник уже видно.",
   "pl.loot-zones.live.pendingUnknown": "Стан невідомий. Увімкнули після останнього запуску? З'явиться при наступному перезапуску.",
   "pl.loot-zones.live.held": "Наступне перемикання через {n} хв: кожне скидає контейнери на всій мапі.",
-  "pl.loot-zones.bridge.notNeeded": "Нічому на цій сторінці SSA Bridge поки не потрібен.",
   "pl.loot-zones.bridge.allOn": "Усе, чим користується ця сторінка, у SSA Bridge увімкнено.",
   "pl.loot-zones.bridge.forWhat": "{what}: ",
   "pl.loot-zones.bridge.need": "{module} → {label}{byHand}",

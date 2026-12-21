@@ -429,7 +429,6 @@
   "pl.loot-zones.live.pendingOn": "Loot odottaa uudelleenlatausta: paina ”{button}” (Bridge 2.22.2+) tai käynnistä uudelleen. Suorakulmio näkyy jo.",
   "pl.loot-zones.live.pendingUnknown": "Tila tuntematon. Kytkettiinkö päälle viime käynnistyksen jälkeen? Se tulee seuraavassa uudelleenkäynnistyksessä.",
   "pl.loot-zones.live.held": "Seuraava vaihto odottaa vielä {n} min: jokainen vaihto nollaa säiliöt koko kartalla.",
-  "pl.loot-zones.bridge.notNeeded": "Mikään tällä sivulla ei vielä tarvitse bridgeä.",
   "pl.loot-zones.bridge.allOn": "Kaikki mitä tämä sivu käyttää on kytketty päälle bridgessä.",
   "pl.loot-zones.bridge.forWhat": "{what}: ",
   "pl.loot-zones.bridge.need": "{module} → {label}{byHand}",

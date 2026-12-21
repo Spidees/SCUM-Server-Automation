@@ -429,7 +429,6 @@
   "pl.loot-zones.live.pendingOn": "Το loot περιμένει φόρτωση: πάτα «{button}» (Bridge 2.22.2+) ή κάνε επανεκκίνηση. Το ορθογώνιο φαίνεται ήδη.",
   "pl.loot-zones.live.pendingUnknown": "Άγνωστο αν είναι ενεργό. Ενεργοποιήθηκε μετά την τελευταία εκκίνηση; Θα μπει στην επόμενη επανεκκίνηση.",
   "pl.loot-zones.live.held": "Η επόμενη αλλαγή περιμένει {n} λεπτά ακόμη: κάθε αλλαγή επαναφέρει τα κοντέινερ σε όλο τον χάρτη.",
-  "pl.loot-zones.bridge.notNeeded": "Τίποτα σε αυτή τη σελίδα δεν χρειάζεται ακόμη το SSA Bridge.",
   "pl.loot-zones.bridge.allOn": "Ό,τι χρησιμοποιεί αυτή η σελίδα είναι ανοιχτό στο SSA Bridge.",
   "pl.loot-zones.bridge.forWhat": "{what}: ",
   "pl.loot-zones.bridge.need": "{module} → {label}{byHand}",

@@ -429,7 +429,6 @@
   "pl.loot-zones.live.pendingOn": "전리품은 다시 불러오기를 기다립니다: \"{button}\"(Bridge 2.22.2+)을 누르거나 재시작하세요. 사각형은 이미 표시됨.",
   "pl.loot-zones.live.pendingUnknown": "실시간 상태를 알 수 없습니다. 마지막 시작 이후 켰다면 다음 재시작 때 적용됩니다.",
   "pl.loot-zones.live.held": "다음 전환은 {n}분 더 기다립니다: 전환할 때마다 맵 전체의 컨테이너가 초기화됩니다.",
-  "pl.loot-zones.bridge.notNeeded": "이 페이지에는 아직 브리지가 필요한 항목이 없습니다.",
   "pl.loot-zones.bridge.allOn": "이 페이지가 사용하는 모든 항목이 브리지에서 켜져 있습니다.",
   "pl.loot-zones.bridge.forWhat": "{what}: ",
   "pl.loot-zones.bridge.need": "{module} → {label}{byHand}",

@@ -451,7 +451,6 @@
   "pl.loot-zones.live.pendingOn": "Лут ждёт перезагрузки: нажмите «{button}» (Bridge 2.22.2+) или перезапустите. Прямоугольник уже виден.",
   "pl.loot-zones.live.pendingUnknown": "Состояние неизвестно. Включили после последнего запуска? Появится при следующем перезапуске.",
   "pl.loot-zones.live.held": "Следующее переключение через {n} мин: каждое сбрасывает контейнеры на всей карте.",
-  "pl.loot-zones.bridge.notNeeded": "Ничему на этой странице SSA Bridge пока не нужен.",
   "pl.loot-zones.bridge.allOn": "Всё, чем пользуется эта страница, в SSA Bridge включено.",
   "pl.loot-zones.bridge.forWhat": "{what}: ",
   "pl.loot-zones.bridge.need": "{module} → {label}{byHand}",

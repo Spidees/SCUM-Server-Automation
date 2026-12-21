@@ -429,7 +429,6 @@
   "pl.loot-zones.live.pendingOn": "O loot aguarda recarga: pressione \"{button}\" (Bridge 2.22.2+) ou reinicie. O retângulo já aparece.",
   "pl.loot-zones.live.pendingUnknown": "Estado desconhecido. Ligado desde o último início? Chega no próximo reinício.",
   "pl.loot-zones.live.held": "A próxima troca espera mais {n} min: cada troca reinicia os contêineres do mapa inteiro.",
-  "pl.loot-zones.bridge.notNeeded": "Nada nesta página precisa do bridge ainda.",
   "pl.loot-zones.bridge.allOn": "Tudo o que esta página usa está ligado no bridge.",
   "pl.loot-zones.bridge.forWhat": "{what}: ",
   "pl.loot-zones.bridge.need": "{module} → {label}{byHand}",
