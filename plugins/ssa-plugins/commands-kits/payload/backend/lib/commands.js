@@ -241,6 +241,7 @@ module.exports = {
       };
     }
 
+    let saidCommands = null;   // the set last logged: a save that leaves it alone writes no line
     function reload() {
       clear();
       const c = cfg();
@@ -287,7 +288,9 @@ module.exports = {
         if (somebodyOnline()) gameClock().catch(() => {});
         offs.push(host.schedule.every(60000, () => { if (somebodyOnline()) gameClock().catch(() => {}); }));
       }
-      host.logger.info('commands & packs registered');
+      const p = (typeof host.chat.prefix === 'function' && host.chat.prefix()) || c.commandPrefix || '/';
+      const said = Object.keys(seen).sort().map((n) => p + n).join(' ') || 'none';
+      if (said !== saidCommands) { saidCommands = said; host.logger.info('in-game commands: ' + said); }
     }
     reload();
     host.config.onChange(() => reload());

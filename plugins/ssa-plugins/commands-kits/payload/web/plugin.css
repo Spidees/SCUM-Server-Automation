@@ -71,9 +71,9 @@
 .ck-tok>summary { cursor:pointer;font-size:.78rem;color:var(--muted,#8b9099);padding:8px 0;list-style:none;user-select:none;--hov-bg:transparent;--hov-fg:var(--amber-hi,#ff9a3c) }
 .ck-tok>summary:hover, .ck-adv>summary:hover { background:var(--hov-bg);color:var(--hov-fg) }
 .ck-tok>summary::-webkit-details-marker{display:none}
-.ck-tok-pal{display:flex;flex-direction:column;gap:8px;padding:4px 0 12px}
-.ck-tok-grp{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.ck-tok-lbl{font-size:.64rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted,#8b9099);min-width:92px}
+.ck-tok-pal{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;align-items:start;padding:4px 0 12px}
+.ck-tok-grp{display:contents}.ck-tok-chips{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+.ck-tok-lbl{font-size:.64rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted,#8b9099);white-space:nowrap;line-height:calc(1.11rem + .36rem + 2px)}
 /* ⚠ NO `min-width: 0` HERE, AND THE TOKEN ITSELF NEVER SHRINKS. The wrap is a flex item in a
    wrapping row, so its automatic content floor is the only thing keeping `{squadsize}` whole —
    without it the chip lost two to eight pixels of its own name on every narrow view. The
@@ -133,6 +133,9 @@
 .ck-card-b .ck-in,.ck-open-card .ck-in{background:var(--panel,#15171b)}
 .ck-in:focus,.ck-area:focus{outline:none;border-color:var(--accent,var(--amber,#ff6a1a))}
 .ck-in.ck-bad{border-color:#ed4245}
+/* The panel swaps a <select> for its own button: it fills the row as the boxes around it do, on one line. */
+.cdd:has(>select.ck-in){display:flex;width:100%;min-width:0}.cdd:has(>select.ck-in)>.cdd-btn{width:100%;min-width:0;justify-content:space-between;white-space:nowrap}
+.cdd:has(>select.ck-in) .cdd-lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ck-num{max-width:96px}
 .ck-grow{width:100%}
 .ck-area{width:100%;background:var(--panel,#15171b);border:1px solid var(--line-2,#343943);border-radius:6px;color:var(--text,#f1f3f5);font:inherit;font-size:.86rem;padding:.5rem .6rem;resize:vertical;min-height:52px}
@@ -348,12 +351,14 @@
   /* A TOOLTIP IS A HOVER AND A PHONE HAS NONE, so what the tooltip says becomes text. The group
      turns into one row per token — a chip and its sentence — rather than a wrapped bed of chips
      whose meanings are all unreachable. The caption swaps for the same reason. */
-  .ck-tok-grp { flex-direction: column; align-items: stretch; }
-  .ck-tok-lbl { min-width: 0; }
-  /* The sentence keeps its words whole: beside a long token it drops under the chip rather than
-     being squeezed until "Constitution" breaks across two lines. */
-  .ck-tokwrap { width: 100%; flex-wrap: wrap; }
-  .ck-tokdesc { display: inline; flex: 1 1 10rem; min-width: 0; font-size: .72rem; color: var(--muted, #8b9099);
+  .ck-tok-pal { display: flex; flex-direction: column; }
+  .ck-tok-grp { display: flex; flex-direction: column; align-items: stretch; gap: 7px; }
+  .ck-tok-lbl { white-space: normal; line-height: 1.4; }
+  /* Chips of a group share one column, so every sentence starts at the same x; words stay whole. */
+  .ck-tok-chips { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 10px; align-items: center; }
+  .ck-tokwrap { display: contents; }
+  .ck-tokwrap > .ck-tokbtn { justify-self: stretch; text-align: left; }
+  .ck-tokdesc { display: inline; min-width: 0; font-size: .72rem; color: var(--muted, #8b9099);
     white-space: normal; overflow-wrap: break-word; }
   .ck-tok-tip-wide { display: none; }
   .ck-tok-tip-narrow { display: inline; }

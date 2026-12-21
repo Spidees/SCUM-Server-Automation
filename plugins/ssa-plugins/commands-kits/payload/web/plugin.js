@@ -787,12 +787,12 @@
       if (extra) groups = groups.concat([[T('pl.commands-kits.tokgrp.message', 'Message'), extra]]);
       var pal = h('div', { class: 'ck-tok-pal' });
       groups.forEach(function (g) {
-        pal.appendChild(h('div', { class: 'ck-tok-grp' }, [h('span', { class: 'ck-tok-lbl' }, g[0])].concat(
+        pal.appendChild(h('div', { class: 'ck-tok-grp' }, [h('span', { class: 'ck-tok-lbl' }, g[0]), h('div', { class: 'ck-tok-chips' },
           g[1].map(function (tk) {
             var tok = Array.isArray(tk) ? tk[0] : tk, desc = Array.isArray(tk) ? tk[1] : '';
             var btn = h('button', { type: 'button', class: 'ck-tokbtn', title: desc ? T('pl.commands-kits.tok.title', '{token} — {what}', { token: tok, what: desc }) : tok, onclick: function () { insertToken(tok); } }, tok);
             return h('span', { class: 'ck-tokwrap' }, desc ? [btn, h('span', { class: 'ck-tokdesc' }, desc)] : [btn]);
-          }))));
+          }))]));
       });
       return h('details', { class: 'ck-tok' }, [h('summary', {}, [icon('bulb'), h('span', {}, T('pl.commands-kits.tok.insert', 'Insert token')),
         h('span', { class: 'ck-tok-tip ck-tok-tip-wide' }, T('pl.commands-kits.tok.tipWide', 'click a text field first · hover a token to see what it shows')),
@@ -1287,7 +1287,7 @@
       renderQueue();
 
       // 2) Delivery log — every kit/reward handed out, with clickable players + failed items.
-      var clearLog = h('button', { class: 'secondary', onclick: function () { SSA.confirm(T('pl.commands-kits.log.clearConfirm', 'Clear the delivery log?')).then(function (ok) { if (!ok) return; api('/clear-history', { method: 'POST' }).then(function () { statusData.recent = []; if (actTable) actTable.refresh(); })
+      var clearLog = h('button', { class: 'secondary', onclick: function () { SSA.confirm(T('pl.commands-kits.log.clearConfirm', 'Clear the delivery log?'), { okLabel: T('pl.commands-kits.log.clear', 'Clear log') }).then(function (ok) { if (!ok) return; api('/clear-history', { method: 'POST' }).then(function () { statusData.recent = []; if (actTable) actTable.refresh(); })
         // A refusal must never read like a success, and the log must not be cleared locally on a
         // failed request — it would come back on the next refresh with the admin already believing
         // it was gone.
