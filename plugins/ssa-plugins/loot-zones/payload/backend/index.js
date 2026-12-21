@@ -10205,7 +10205,7 @@ module.exports = {
 
     host.routes.get('/sets', (req, res) => {
       const l = listSets();
-      res.json({ root: l.root, readable: l.readable, sets: l.sets, overrideDir, serverConfigured: !!serverDir });
+      res.json({ root: l.root, readable: l.readable, missing: l.missing, why: l.why, sets: l.sets, overrideDir, serverConfigured: !!serverDir });
     });
 
     /**

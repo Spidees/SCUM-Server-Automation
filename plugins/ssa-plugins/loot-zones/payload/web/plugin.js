@@ -286,7 +286,7 @@
   function labMaxPosts() { return T('pl.loot-zones.set.maxPosts', 'At most this many places'); }
   function labTechnical() { return T('pl.loot-zones.more.technical', 'Technical settings'); }
   function labPerGuard() { return T('pl.loot-zones.ovr.only', 'Only for this guard'); }
-  function labMasterOn() { return T('pl.loot-zones.set.masterOn', 'Loot Zones on'); }
+  function labMasterOn() { return T('pl.loot-zones.set.masterOn', 'Loot Zones'); }
   function labReloadOnSwitch() { return T('pl.loot-zones.set.reloadOnSwitch', 'Reload loot after a switch'); }
   function labConfigMode() { return T('pl.loot-zones.set.configMode', 'Colour and visibility'); }
   function labSave() { return T('pl.loot-zones.save', 'Save'); }
@@ -4004,7 +4004,7 @@
         T('pl.loot-zones.set.maxPosts.hint', 'Ceiling on sentry spots plus spread places. Tunnel places have their own.')) : null,
         row(T('pl.loot-zones.set.patrolEvery', 'Look every'), numIn(sm.nearbyPatrolSeconds == null ? 5 : sm.nearbyPatrolSeconds, function (v) { sm.nearbyPatrolSeconds = v; markDirty(); }, 3, 60, T('pl.loot-zones.unit.seconds', 'seconds')),
           T('pl.loot-zones.set.patrolEvery.hint', 'How often the zone is checked while a player is near.')),
-        row(T('pl.loot-zones.set.searchBox', 'Search height and reach'), h('div', { class: 'lz-routes' }, [
+        row(T('pl.loot-zones.set.searchBox', 'Search height and reach'), h('div', { class: 'lz-pairs' }, [
           h('small', { 'data-fragment': '' }, T('pl.loot-zones.set.searchBox.height', 'Height')),
           numIn(sm.centreZ, function (v) { sm.centreZ = v; markDirty(); }, null, null, T('pl.loot-zones.unit.metres', 'm'), M),
           h('small', { 'data-fragment': '' }, T('pl.loot-zones.set.searchBox.reach', 'Up and down')),
@@ -4725,10 +4725,8 @@
       guardsUp += Number(p.inZone) || 0;
     });
     var enabledZones = (c.zones || []).filter(function (z) { return z.enabled !== false; }).length;
-    var on = c.enabled === true;
+    // On or off is said once, by the master switch above this strip; a chip here repeated it.
     var kids = [h('div', { class: 'lz-figs' }, [
-      h('div', { class: 'lz-fig lz-fig-sw' + (on ? ' good' : ' off') }, [h('span', { class: 'lz-dot' }),
-        h('span', {}, on ? T('pl.loot-zones.stat.on', 'Loot Zones on') : T('pl.loot-zones.stat.off', 'Loot Zones off'))]),
       h('div', { class: 'lz-fig' }, [h('b', {}, String((c.zones || []).length)), h('span', {}, T('pl.loot-zones.fig.zones', 'zones'))]),
       h('div', { class: 'lz-fig' }, [h('b', {}, String(enabledZones)), h('span', {}, T('pl.loot-zones.fig.inRotation', 'in rotation'))]),
       h('div', { class: 'lz-fig' + ((st.active || []).length ? ' good' : '') },
@@ -4739,8 +4737,9 @@
     ].filter(Boolean))];
     // Everything on the four screens is configured with the server stopped, and that is the better
     // moment to do it; only what is drawn, guarded and announced waits for a running game. Said in
-    // words, because zeroes and an empty log otherwise read as "it is not working".
-    if (st.serverRunning === false) {
+    // words, because zeroes and an empty log otherwise read as "it is not working". On the Zones list it
+    // yields to the missing-folder error drawn there, so one notice shows at a time.
+    if (st.serverRunning === false && !(zonesListBlocked() && editId == null && !/^(activity|messages|settings)$/.test(view))) {
       kids.push(h('div', { class: 'lz-note wait' }, [
         h('b', {}, T('pl.loot-zones.stat.stoppedTitle', 'The server is not running.')),
         ' ', T('pl.loot-zones.stat.stoppedText', 'Set up everything now. Zones are drawn, guarded and announced once it runs.'),
@@ -4793,6 +4792,13 @@
    * What a new owner meets first. Shown while there is no zone at all, and it names the screens in
    * the order they are worth visiting, by the names the tabs above carry.
    */
+  function zonesListBlocked() {
+    var s = state.sets || {};
+    return s.serverConfigured === false || s.readable === false;
+  }
+  function stateNoticeShown(st) {
+    return st.serverRunning === false || zonesListBlocked();
+  }
   function firstRunNote(c) {
     if ((c.zones || []).length) return null;
     var L = navLabels();
@@ -6737,7 +6743,8 @@
 
     root.appendChild(tabNav(c));
     root.appendChild(statHeader(c, st));
-    var first = firstRunNote(c);
+    // At most one notice above the content: the first-visit hint yields to a real state notice.
+    var first = stateNoticeShown(st) ? null : firstRunNote(c);
     if (first) root.appendChild(first);
     var zEdit = editId != null ? zoneById(editId) : null;
     // An address naming a zone this configuration does not have (removed since, or an unsaved one
@@ -6953,7 +6960,7 @@
             return a.name || a.set;
           }).join(', '),
         })));
-      } else if (st.zonesKnown && c.enabled !== false) { // off: the off notice below says it
+      } else if (st.zonesKnown && c.enabled !== false) { // off: the switch at the top says it
         live.push(note('', T('pl.loot-zones.live.none', 'No loot zone is switched on.')));
       }
 
@@ -6983,16 +6990,6 @@
         // needs nothing.
         live.push(note('', T('pl.loot-zones.live.pendingUnknown',
           'Live status unknown. Switched on since the last start? It lands at the next restart.')));
-      }
-      /**
-       * ⚠ **A SCHEDULE THAT WILL NEVER RUN LOOKED EXACTLY LIKE A SCHEDULE THAT WORKS.** Rotation ships
-       * OFF, and every zone's days and hours draw, verdict and all, whether or not anything will ever
-       * read them. That is the panel's own switch at the top of the page, and it is the first thing to
-       * check when the answer to "why does nothing happen" is "nothing is meant to".
-       */
-      if (c.enabled === false) {
-        live.push(note('bad', T('pl.loot-zones.live.pluginOffTop', 'Loot Zones is off: no zone is switched on, guarded or announced. Turn on "{control}" at the top.',
-          { control: labMasterOn() })));
       }
       if (st.nextSwitchInMs > 0) {
         live.push(note('', T('pl.loot-zones.live.held', 'Next switch waits {n} more min: each switch resets containers across the whole map.',
