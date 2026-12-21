@@ -278,7 +278,7 @@
   "pl.mine-protection.act.jobsSub": "Kaldırmalar her seferinde tek bir yerde yapılır ve yalnızca oyun alanı yüklü tutarken çalışır.",
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "Kapalı konum cezayı ve tüm kaldırmaları durdurur. Ayarlar korunur.",
-  "pl.mine-protection.set.master": "Mine Protection açık",
+  "pl.mine-protection.set.master": "Mine Protection",
   "pl.mine-protection.set.punishTitle": "Ceza",
   "pl.mine-protection.set.punishSub": "Yerleştirenin kendi veya ekibinin bayrağı dışında kurulan izlenen bir mayın için.",
   "pl.mine-protection.set.punish": "Bayrak dışında kurulan mayınları cezalandır",

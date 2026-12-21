@@ -278,7 +278,7 @@
   "pl.mine-protection.act.jobsSub": "Вилучення йде по одному місцю за раз, і лише поки гра тримає зону завантаженою.",
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "Вимкнення зупиняє покарання й усі вилучення. Налаштування зберігаються.",
-  "pl.mine-protection.set.master": "Mine Protection увімкнено",
+  "pl.mine-protection.set.master": "Mine Protection",
   "pl.mine-protection.set.punishTitle": "Покарання",
   "pl.mine-protection.set.punishSub": "Для відстежуваної міни, зведеної поза прапором того, хто поставив, або прапором його загону.",
   "pl.mine-protection.set.punish": "Карати за міни, зведені поза прапором",

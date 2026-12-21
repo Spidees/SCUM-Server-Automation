@@ -278,7 +278,7 @@
   "pl.mine-protection.act.jobsSub": "Uklanjanja idu mjesto po mjesto, i samo dok igra ima učitano područje.",
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "Isključeno zaustavlja kažnjavanje i svako uklanjanje. Postavke se čuvaju.",
-  "pl.mine-protection.set.master": "Mine Protection je uključen",
+  "pl.mine-protection.set.master": "Mine Protection",
   "pl.mine-protection.set.punishTitle": "Kazna",
   "pl.mine-protection.set.punishSub": "Za nadziranu minu aktiviranu izvan zastave postavljača ili njegova squada.",
   "pl.mine-protection.set.punish": "Kažnjavaj mine aktivirane izvan zastave",

@@ -278,7 +278,7 @@
   "pl.mine-protection.act.jobsSub": "Usuwanie idzie po jednym miejscu naraz i tylko wtedy, gdy gra ma ten obszar wczytany.",
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "Wyłączenie zatrzymuje karanie i każde usuwanie. Ustawienia zostają zachowane.",
-  "pl.mine-protection.set.master": "Mine Protection jest włączone",
+  "pl.mine-protection.set.master": "Mine Protection",
   "pl.mine-protection.set.punishTitle": "Kara",
   "pl.mine-protection.set.punishSub": "Dla pilnowanej miny uzbrojonej poza flagą stawiającego lub jego squadu.",
   "pl.mine-protection.set.punish": "Karz za miny uzbrojone poza flagą",

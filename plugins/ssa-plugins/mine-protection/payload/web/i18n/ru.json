@@ -278,7 +278,7 @@
   "pl.mine-protection.act.jobsSub": "Удаление идёт по одному месту за раз и только пока игра держит зону загруженной.",
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "Выключение останавливает наказание и любое удаление. Настройки сохраняются.",
-  "pl.mine-protection.set.master": "Mine Protection включён",
+  "pl.mine-protection.set.master": "Mine Protection",
   "pl.mine-protection.set.punishTitle": "Наказание",
   "pl.mine-protection.set.punishSub": "За отслеживаемую мину, взведённую вне флага поставившего или его сквада.",
   "pl.mine-protection.set.punish": "Наказывать за мины, взведённые вне флага",

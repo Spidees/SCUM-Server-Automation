@@ -278,7 +278,7 @@
   "pl.mine-protection.act.jobsSub": "제거는 한 번에 한 장소씩, 게임이 그 영역을 불러온 동안에만 진행됩니다.",
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "끄면 처벌과 모든 제거가 멈춥니다. 설정은 유지됩니다.",
-  "pl.mine-protection.set.master": "Mine Protection 켜짐",
+  "pl.mine-protection.set.master": "Mine Protection",
   "pl.mine-protection.set.punishTitle": "처벌",
   "pl.mine-protection.set.punishSub": "설치자 자신이나 스쿼드의 깃발 밖에서 작동시킨 감시 대상 지뢰에 적용됩니다.",
   "pl.mine-protection.set.punish": "깃발 밖에서 작동시킨 지뢰 처벌",

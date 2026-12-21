@@ -278,7 +278,7 @@
   "pl.mine-protection.act.jobsSub": "Les retraits se font un lieu à la fois, et seulement quand le jeu a chargé la zone.",
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "Désactivé, il arrête la sanction et tous les retraits. Les réglages sont conservés.",
-  "pl.mine-protection.set.master": "Mine Protection est activé",
+  "pl.mine-protection.set.master": "Mine Protection",
   "pl.mine-protection.set.punishTitle": "Sanction",
   "pl.mine-protection.set.punishSub": "Pour une mine surveillée armée hors du drapeau du poseur ou de celui de son escouade.",
   "pl.mine-protection.set.punish": "Sanctionner les mines armées hors d'un drapeau",

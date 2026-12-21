@@ -278,7 +278,7 @@
   "pl.mine-protection.act.jobsSub": "移除一次只处理一个地点，且只在游戏加载了该范围时进行。",
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "关闭会停止惩罚和所有移除。设置会保留。",
-  "pl.mine-protection.set.master": "Mine Protection 已开启",
+  "pl.mine-protection.set.master": "Mine Protection",
   "pl.mine-protection.set.punishTitle": "惩罚",
   "pl.mine-protection.set.punishSub": "针对在放置者自己或小队旗帜范围外布设的受监视地雷。",
   "pl.mine-protection.set.punish": "惩罚在旗帜范围外布设的地雷",

@@ -198,7 +198,7 @@
       pg = SSA.page(root, {
         intro: lead,
         enabled: {
-          label: T('pl.mine-protection.set.master', 'Mine Protection is on'),
+          label: T('pl.mine-protection.set.master', 'Mine Protection'),
           get: function () { return !!(S.config && S.config.enabled); },
           set: function (v) {
             if (!S.config) return false;
@@ -433,12 +433,15 @@
         }
       }
       showNotes(out);
+      S.stateNotes = out.length;
+      renderFirstRun();
     }
+    // At most one notice above the content: the first-visit hint yields to a real state notice.
     function renderFirstRun() {
       var c = S.config;
       if (!c) return;
       var st = S.status || {};
-      var fresh = !c.fallenFlagCleanup && !c.orphanCleanup && !((st.removals || []).length) && !((st.recent || []).length);
+      var fresh = !S.stateNotes && !c.fallenFlagCleanup && !c.orphanCleanup && !((st.removals || []).length) && !((st.recent || []).length);
       if (pg) {
         pg.notice('first', 'info', fresh ? T('pl.mine-protection.first.short', 'Under Settings, pick the watched mines and switch on clean-ups. Flags shows mines no flag protects any more.') : null,
           { title: T('pl.mine-protection.first.title', 'New here? Two screens to start with.') });
@@ -976,7 +979,7 @@
       var d = markDirty;
       // the master switch (the shared page has it in its head)
       if (!pg) body.appendChild(card(T('pl.mine-protection.set.masterTitle', 'Mine Protection'), T('pl.mine-protection.set.masterSub', 'Off stops the punishment and every removal. Settings are kept.'), [
-        sw(T('pl.mine-protection.set.master', 'Mine Protection is on'), function () { return c.enabled; }, function (v) { c.enabled = v; d(); }),
+        sw(T('pl.mine-protection.set.master', 'Mine Protection'), function () { return c.enabled; }, function (v) { c.enabled = v; d(); }),
       ]));
 
       // watched types (picker)

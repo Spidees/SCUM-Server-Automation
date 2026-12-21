@@ -278,7 +278,7 @@
   "pl.mine-protection.act.jobsSub": "Poistot tehdään paikka kerrallaan ja vain, kun peli on ladannut alueen.",
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "Pois päältä pysäyttää rangaistukset ja kaikki poistot. Asetukset säilyvät.",
-  "pl.mine-protection.set.master": "Mine Protection on päällä",
+  "pl.mine-protection.set.master": "Mine Protection",
   "pl.mine-protection.set.punishTitle": "Rangaistus",
   "pl.mine-protection.set.punishSub": "Valvotulle miinalle, joka on viritetty sijoittajan oman tai squadin lipun ulkopuolelle.",
   "pl.mine-protection.set.punish": "Rankaise lipun ulkopuolelle viritetyistä miinoista",
