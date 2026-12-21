@@ -479,9 +479,11 @@
 
     // The first-run note names the screens worth visiting first, by their nav names. It shows only
     // while the plugin has done nothing yet: no line sent, no command run, nothing in the log.
+    // At most one notice above the content: the hint yields to a real state notice in the header.
     function renderFirstRun() {
       firstRun.innerHTML = '';
       var s = st.status.stats || {};
+      if (statBar.querySelector('.bs-note-off, .bs-live-err, .bs-warn')) return;
       if ((s.sent || 0) + (s.commands || 0) + (s.failed || 0) > 0 || (st.status.recent || []).length) return;
       var L = navLabels();
       firstRun.appendChild(h('div', { class: 'bs-note-off' }, [
@@ -905,7 +907,6 @@
       }
       var L = navLabels();
       var pfx = st.status.prefix || '/';
-      box.appendChild(liveRow(T('pl.better-squads.live.plugin', 'Plugin'), n.enabled ? T('pl.better-squads.stat.on', 'Plugin on') : T('pl.better-squads.stat.off', 'Plugin off'), n.enabled ? 'ok' : 'off'));
       box.appendChild(liveRow(L.alerts, T('pl.better-squads.live.alertson', '{n} of {total} switched on', { n: n.alertsOn, total: n.alertsTotal }), n.alertsOn ? 'ok' : 'off'));
       box.appendChild(liveRow(L.commands, n.commandsOn ? T('pl.better-squads.live.commandson', 'Players can type {cmd}', { cmd: pfx + (st.cfg.commands.root || '') }) : T('pl.better-squads.live.commandsoff', 'Switched off'), n.commandsOn ? 'ok' : 'off'));
       var q = n.quietHours || {};
