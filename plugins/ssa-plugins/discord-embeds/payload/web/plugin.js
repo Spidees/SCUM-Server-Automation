@@ -178,7 +178,7 @@
       if (vb.textContent !== String(v)) vb.textContent = String(v);
       if (lb.textContent !== label) lb.textContent = label;
     }
-    function note(cls, title, text) { return h('div', { class: cls }, [h('b', {}, title), ' ', text]); }
+    function note(cls, title, text) { var box = notes.querySelector(':scope > .' + cls) || h('div', { class: cls }); box.appendChild(h('span', {}, [h('b', {}, title), ' ', text, ' '])); return box.parentNode ? document.createDocumentFragment() : box; }
     var lastNotes = null, lastFirst = null;
     function paint() {
       var s = eeStat.data || {};
@@ -191,12 +191,13 @@
         : T('pl.discord-embeds.stat.botOff', 'Bot offline'), bot.tag || '');
       setPill(gameP, s.serverRunning === true, s.serverRunning === true ? T('pl.discord-embeds.stat.gameOn', 'Game running')
         : (s.serverRunning === false ? T('pl.discord-embeds.stat.gameOff', 'Game stopped') : T('pl.discord-embeds.stat.gameUnknown', 'Game state unknown')));
+      // A state a note below says is not said again by its pill; the notes share one box per kind.
+      botP.style.display = eeStat.data && !bot.ready ? 'none' : ''; gameP.style.display = eeStat.data && s.serverRunning === false ? 'none' : '';
       setBadge(liveB, (c.customActive || 0) + ' / ' + (c.custom || 0), T('pl.discord-embeds.stat.live', 'Live embeds on'), (c.customFailing || 0) > 0);
       setBadge(styledB, c.styled || 0, T('pl.discord-embeds.stat.styled', 'Restyled embeds'));
       setBadge(schedB, c.scheduled || 0, T('pl.discord-embeds.stat.scheduled', 'Scheduled'), !!(s.scheduler && s.scheduler.waitingForBot));
       setBadge(failB, c.failedToday || 0, T('pl.discord-embeds.stat.failedToday', 'Failed today'), (c.failedToday || 0) > 0);
-      // The notes are rebuilt only when what they say changes.
-      var paused = [];
+      var paused = []; // the notes are rebuilt only when what they say changes
       if (sw.styling === false) paused.push(L.builtin);
       if (sw.liveEmbeds === false) paused.push(L.custom);
       if (sw.clickActions === false) paused.push(T('pl.discord-embeds.act.heading', 'Click actions'));
@@ -210,14 +211,13 @@
           T('pl.discord-embeds.stat.botOffText', 'Set everything up now. Sending, live embeds and click actions wait for the bot.')));
         if (eeStat.data && s.serverRunning === false) notes.appendChild(note('ee-note-off', T('pl.discord-embeds.stat.gameOffTitle', 'The game server is not running.'),
           T('pl.discord-embeds.stat.gameOffText', 'Live data in a message shows its last known value until it starts.')));
-        if (s.scheduler && s.scheduler.waitingForBot) notes.appendChild(note('ee-note-off', T('pl.discord-embeds.stat.schedWaitTitle', 'Scheduled messages are waiting.'),
-          T('pl.discord-embeds.stat.schedWaitText', 'They go out as soon as the bot is back.')));
+        if (s.scheduler && s.scheduler.waitingForBot) notes.appendChild(note('ee-note-off', T('pl.discord-embeds.stat.schedWaitTitle', 'Scheduled messages are waiting.'), T('pl.discord-embeds.stat.schedWaitText', 'They go out as soon as the bot is back.')));
         if ((c.customFailing || 0) > 0) notes.appendChild(note('ee-note-err', T('pl.discord-embeds.stat.liveFailTitle', 'A live embed is failing.'),
           T('pl.discord-embeds.stat.liveFailText', 'The {where} screen says which one and why.', { where: L.activity })));
         if (paused.length) notes.appendChild(note('ee-note-off', T('pl.discord-embeds.stat.pausedTitle', 'Switched off in {where}:', { where: L.settings }), paused.join(', ')));
       }
-      // First run: nothing sent, booked, saved, styled or live yet. Names the screens worth a visit.
-      var fresh = !!eeStat.data && !(c.history || c.scheduled || c.templates || c.custom || c.styled);
+      // First run: nothing sent, booked, saved, styled or live yet; it yields to a real state notice.
+      var fresh = !!eeStat.data && !notes.firstChild && !(c.history || c.scheduled || c.templates || c.custom || c.styled);
       if (fresh !== lastFirst) {
         lastFirst = fresh;
         first.innerHTML = '';
@@ -1884,7 +1884,7 @@
   // standalone editor tab
   SSA.ready(function () {
     SSA.registerTab({
-      id: 'embed-editor', label: T('pl.discord-embeds.tab.editor', 'Embeds'), icon: '📝', premium: true,
+      id: 'embed-editor', label: T('pl.discord-embeds.tab.editor', 'Embeds'), icon: '#i-discord', premium: true,
       render: function (el) {
         el.innerHTML = '';
         // Asked now, with the header's own status, rather than after the channel list arrives.
@@ -3093,9 +3093,9 @@
 
   SSA.ready(function () {
     var L = window.eeNav();
-    SSA.registerTab({ id: 'embed-styler', label: L.builtin, icon: '🎨', premium: true, render: editor });
-    SSA.registerTab({ id: 'embed-custom', label: L.custom, icon: '📡', premium: true, render: customEditor });
-    SSA.registerTab({ id: 'embed-activity', label: L.activity, icon: '📈', premium: true, render: activityTab });
-    SSA.registerTab({ id: 'embed-settings', label: L.settings, icon: '⚙️', premium: true, render: settingsTab });
+    SSA.registerTab({ id: 'embed-styler', label: L.builtin, icon: '#i-sliders', premium: true, render: editor });
+    SSA.registerTab({ id: 'embed-custom', label: L.custom, icon: '#i-signal', premium: true, render: customEditor });
+    SSA.registerTab({ id: 'embed-activity', label: L.activity, icon: '#i-pulse', premium: true, render: activityTab });
+    SSA.registerTab({ id: 'embed-settings', label: L.settings, icon: '#i-cog', premium: true, render: settingsTab });
   });
 }());
