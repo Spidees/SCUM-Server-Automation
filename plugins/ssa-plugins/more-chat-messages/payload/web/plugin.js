@@ -530,10 +530,12 @@
     const firstRun = el('div', { class: 'mcm-firstrun' });
     if (!pg) page.appendChild(firstRun);
     const anyOn = () => CARDS.some((d) => state[d.key].enabled === true);
+    // At most one notice above the content: the first-visit hint yields to a real state notice.
+    const noticeShown = () => !!statusErr || !!(status && status.serverRunning === false) || (!pg && state.enabled === false);
     function paintFirstRun() {
       // "Nothing is switched on" is the one state in which this plugin does nothing at all, and the
       // only thing that says so is this sentence. It names the two screens worth visiting first.
-      const first = anyOn() ? null : [
+      const first = anyOn() || noticeShown() ? null : [
         el('span', {}, T('pl.more-chat-messages.first.announcements', 'On {screen}, switch on what your players should hear.', { screen: L.announcements })),
         el('span', {}, ' '),
         el('span', {}, T('pl.more-chat-messages.first.messages', 'On {screen}, change the words in each language.', { screen: L.messages })),
@@ -593,11 +595,10 @@
             { value: st.skipped || 0, label: T('pl.more-chat-messages.result.skipped', 'Not said'), tone: st.skipped ? 'warn' : '' });
         }
         pg.status(items);
-        say('stopped', 'warn', status && status.serverRunning === false
+        say('stopped', 'warn', !statusErr && status && status.serverRunning === false
           ? T('pl.more-chat-messages.live.stopped', 'The server is stopped. Set everything up now; it goes live when it starts.') : null);
-        // The page head's switch is the master switch, so the note points at it rather than at Settings.
-        say('paused', 'warn', paused ? T('pl.more-chat-messages.live.pausedHead', 'Paused: the switch at the top of this page is off. Nothing is said, and every choice is kept.') : null);
         say('counters', 'err', statusErr ? T('pl.more-chat-messages.counters.stopped', 'These counters have stopped updating: {error}. Every setting below is unaffected and still saves.', { error: statusErr }) : null);
+        paintFirstRun();
         return;
       }
       const kids = [
@@ -613,16 +614,15 @@
       const notes = [];
       // Said out loud, because zeroes and an empty log read as "this is not working" when the real
       // answer is that there is no game to announce anything about yet.
-      if (status && status.serverRunning === false) {
-        notes.push(note('wait', T('pl.more-chat-messages.live.stopped', 'The server is stopped. Set everything up now; it goes live when it starts.')));
-      }
-      if (paused) {
-        notes.push(note('wait', T('pl.more-chat-messages.live.paused', 'Paused: the master switch on {screen} is off. Nothing is said, and every choice is kept.', { screen: L.settings })));
-      }
       if (statusErr) {
         notes.push(note('bad', T('pl.more-chat-messages.counters.stopped', 'These counters have stopped updating: {error}. Every setting below is unaffected and still saves.', { error: statusErr })));
+      } else if (status && status.serverRunning === false) {
+        notes.push(note('wait', T('pl.more-chat-messages.live.stopped', 'The server is stopped. Set everything up now; it goes live when it starts.')));
+      } else if (paused) {
+        notes.push(note('wait', T('pl.more-chat-messages.live.paused', 'Paused: the master switch on {screen} is off. Nothing is said, and every choice is kept.', { screen: L.settings })));
       }
       swap(statNotes, notes);
+      paintFirstRun();
     }
 
     const body = pg ? pg.body : el('div', { class: 'mcm-view' });
