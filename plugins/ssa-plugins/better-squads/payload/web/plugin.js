@@ -620,8 +620,8 @@
         h('code', {}, '{player} died[ in {sector}].'),
         T('pl.better-squads.note.brackets.example', ' reads “Petr died in B3.” normally and “Petr died.” when the position is unknown.'),
       ]);
-      var eventDeaths = h('div', { class: 'bs-ev' }, [h('div', { class: 'bs-ev-head' }, [
-        switchCtl(function () { return c.eventDeaths === true; }, function (v) { c.eventDeaths = v; markDirty(); }, T('pl.better-squads.event.eventdeaths.title', 'Deaths in game events')),
+      var eventDeaths = h('div', { class: 'bs-ev is-solo' }, [h('div', { class: 'bs-ev-head' }, [
+        switchCtl(function () { return c.eventDeaths === true; }, function (v) { c.eventDeaths = v; markDirty(); }, T('pl.better-squads.event.eventdeaths.title', 'Deaths in game events'), { cls: 'bs-sw-solo' }),
         h('small', { class: 'bs-ev-sub' }, T('pl.better-squads.event.eventdeaths.when', 'Also announce deaths inside a game event, with the lines above')),
       ])]);
       return [card(T('pl.better-squads.card.events', 'Events'),
@@ -694,11 +694,11 @@
               onchange: function () { if (cb.checked) st.pickSquad[id] = true; else delete st.pickSquad[id]; paintBulk(); } });
             return h('label', { class: 'bs-pick' }, [cb]);
           } },
-          { key: 'name', label: T('pl.better-squads.col.squad', 'Squad'), sort: true, sortVal: function (s) { return String(s.name || '').toLowerCase(); },
-            render: function (s) { return h('b', {}, s.name || T('pl.better-squads.squads.noname', 'Unnamed squad')); } },
-          { key: 'online', label: T('pl.better-squads.col.online', 'Online'), sort: true, sortVal: function (s) { return s.online * 1000 + s.size; },
+          { key: 'name', label: T('pl.better-squads.col.squad', 'Squad'), thClass: 'bs-col-name', tdClass: 'bs-col-name', sort: true, sortVal: function (s) { return String(s.name || '').toLowerCase(); },
+            render: function (s) { var n = s.name || T('pl.better-squads.squads.noname', 'Unnamed squad'); return h('b', { title: n }, n); } },
+          { key: 'online', label: T('pl.better-squads.col.online', 'Online'), thClass: 'bs-num', tdClass: 'bs-num', sort: true, sortVal: function (s) { return s.online * 1000 + s.size; },
             render: function (s) { return h('span', { class: s.online > 1 ? 'bs-on' : '' }, T('pl.better-squads.squads.onlineof', '{n} of {size}', { n: s.online, size: s.size })); } },
-          { key: 'score', label: T('pl.better-squads.col.score', 'Score'), sort: true, sortVal: function (s) { return s.score == null ? -1e12 : s.score; },
+          { key: 'score', label: T('pl.better-squads.col.score', 'Score'), thClass: 'bs-num', tdClass: 'bs-num', sort: true, sortVal: function (s) { return s.score == null ? -1e12 : s.score; },
             render: function (s) { return document.createTextNode(s.score == null ? '—' : String(s.score)); } },
           { key: 'members', label: T('pl.better-squads.col.members', 'Members'), render: function (s) {
             var box = h('span', { class: 'bs-members' });
@@ -1002,7 +1002,7 @@
         });
       } }, [icon('chat'), T('pl.better-squads.test.send', 'Send a test')]);
       var resetBtn = h('button', { class: 'secondary', onclick: function () {
-        SSA.confirm(T('pl.better-squads.stats.resetconfirm', 'Set the header counters back to zero? The log is kept.')).then(function (ok) {
+        SSA.confirm(T('pl.better-squads.stats.resetconfirm', 'Set the header counters back to zero? The log is kept.'), { okLabel: T('pl.better-squads.stats.reset', 'Reset counters') }).then(function (ok) {
           if (!ok) return;
           api('/stats/reset', { method: 'POST' }).then(function (r) {
             if (r && r.ok) { st.status.stats = r.stats || {}; renderStat(); return; }
@@ -1011,7 +1011,7 @@
         });
       } }, [icon('refresh'), T('pl.better-squads.stats.reset', 'Reset counters')]);
       var clearBtn = h('button', { class: 'secondary', onclick: function () {
-        SSA.confirm(T('pl.better-squads.log.confirmclear', 'Clear the activity log?')).then(function (ok) {
+        SSA.confirm(T('pl.better-squads.log.confirmclear', 'Clear the activity log?'), { okLabel: T('pl.better-squads.log.clear', 'Clear log') }).then(function (ok) {
           if (!ok) return;
           // The list on screen is cleared only once the backend confirms: a refusal must never look
           // like a clear that happened.
