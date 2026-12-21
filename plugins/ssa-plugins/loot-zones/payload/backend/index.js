@@ -1867,13 +1867,13 @@ module.exports = {
     const SERVER_DOWN_WHY = 'the server is stopped, so the game cannot be asked; the save is the route until it starts';
     let downSince = null;
     const serverDown = () => downSince != null;
-
+    const playerWait = require('./lib/player-wait').make(host, log);   // no refresh while nobody is online
     async function zoneSet(opts) {
       if (serverDown()) return { known: false, why: SERVER_DOWN_WHY };
       const first = await readZones();
       if (first && first.known === true) return first;
       if (opts && opts.noAsk) return first;
-      const asked = await bx('refreshZones');
+      const asked = await playerWait.ask(() => bx('refreshZones'), NOT_KNOWN);
       // A refresh that was not even accepted sends no reply to wait for: say why at once. The
       // refresh's own refusal is the better sentence when there is one: it is the call that needs
       // a player, so it is the call that says so.
