@@ -654,6 +654,8 @@
           || (p.actions || []).some(function (a) { return String((a && (a.cmd || a.command)) || (typeof a === 'string' ? a : '')).trim(); });
       });
       if (anyFilled) return;
+      // At most one notice above the content: the hint yields to a real state notice in the header.
+      if (statusData.serverRunning === false || statusErr) return;
       var L = navLabels();
       firstRun.appendChild(h('div', { class: 'ck-note-off' }, [
         h('b', {}, T('pl.commands-kits.first.title', 'New here? Two screens to start with.')),
@@ -710,6 +712,7 @@
           T('pl.commands-kits.stat.errText', ' {why} Commands, kits and every message are unaffected.', { why: statusErr }),
         ]));
       }
+      renderFirstRun();
     }
 
     // Pull live status (queue depth + counters + recent log) and reflect it in the header + activity table.
