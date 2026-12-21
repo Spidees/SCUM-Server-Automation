@@ -1131,11 +1131,11 @@
         columns: [
           { key: 'at', label: T('pl.raid-window.col.when', 'When'), sort: true, sortVal: function (e) { return e.at || 0; }, tdClass: 'dim',
             render: function (e) { return h('span', { class: 'rw-when', title: ago(e.at) }, fmtWhen(e.at, serverNow())); } },
-          { key: 'base', label: T('pl.raid-window.col.base', 'Base'), sort: true, sortVal: function (e) { return String(e.baseName || e.base || '').toLowerCase(); },
+          { key: 'base', label: T('pl.raid-window.col.base', 'Base'), tdClass: 'rw-col-base', sort: true, sortVal: function (e) { return String(e.baseName || e.base || '').toLowerCase(); },
             render: function (e) {
               if (e.base == null) return h('span', { class: 'rw-small' }, T('pl.raid-window.hist.allRaids', 'Every raid'));
               var who = baseLabel(e.base, e.baseName);
-              return h('span', {}, [who, e.flag ? h('span', { class: 'rw-small' }, ' · ' + T('pl.raid-window.flag.plain', 'Flag {flag}', { flag: e.flag })) : null]);
+              return h('span', { class: 'rw-base-t', title: who }, [who, e.flag ? h('span', { class: 'rw-small' }, ' · ' + T('pl.raid-window.flag.plain', 'Flag {flag}', { flag: e.flag })) : null]);
             } },
           { key: 'state', label: T('pl.raid-window.col.what', 'What'), sort: true, sortVal: function (e) { return kindOf(e) + e.state; },
             render: function (e) { var m = verdictOf(e.state); return badge(m[0], m[1]); } },
