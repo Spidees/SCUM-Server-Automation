@@ -286,6 +286,7 @@ module.exports = {
       const last = styleFailNoted[kind];
       if (last && last.text === failed && Date.now() - last.at < 600000) return;
       styleFailNoted[kind] = { text: failed, at: Date.now() };
+      host.logger.warn(`applyStyle(${kind}): style part(s) not applied: ${failed}. Check the Built-in Embeds tab.`);
       record({ kind: 'style', ok: false, code: 'style_part', why: failed, title: kind, embedKind: kind });
     }
     SH.styleStats = () => {
@@ -357,9 +358,6 @@ module.exports = {
         if (extras.length) extraEmbeds = extras.map((x) => editor.apiEmbed(x)).filter(Boolean);
       });
 
-      if (failed.length) {
-        host.logger.warn(`applyStyle(${kind}): ${failed.length} style part(s) not applied: ${failed.join('; ')}. Check the Built-in Embeds tab.`);
-      }
       noteStyle(kind, failed.length ? failed.join('; ') : '');
       if (content === undefined && components === undefined && extraEmbeds === undefined) return embed;
       return { embed, content, components, extraEmbeds };

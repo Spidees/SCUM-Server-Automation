@@ -15,6 +15,8 @@ module.exports = {
 
     const loadCustom = () => held('custom', []);
     const lastPost = {};
+    // The last failure logged per embed: a refresh that fails the same way every interval logs it once.
+    const failSaid = {};
     // What each custom embed last put in Discord: `{ sig, channelId, msgId, msg, at }`. A refresh
     // whose message would come out byte-identical is not sent — every check used to fetch the message
     // and edit it regardless, two Discord calls per embed per interval for a message that had not
@@ -158,6 +160,7 @@ module.exports = {
         if (!force && same && (Date.now() - prev.at) < reverifyMs()) return { ok: true, skipped: true, unchanged: true };
         const remember = (msg, oldId) => {
           lastSent[ce.id] = { sig, channelId: ce.channelId, msgId: String(msg.id), msg, at: Date.now() };
+          delete failSaid[ce.id];
           watchLive(ce, String(msg.id), oldId);
         };
         // The kept Message belongs to the channel it was posted in. A changed channel must not edit
@@ -191,7 +194,8 @@ module.exports = {
         if (sent && sent.id) { ids[ce.id] = sent.id; host.store.set('customMsg', ids); forget('customMsg'); remember(sent, oldId); }
         return { ok: true, how: hadMsg ? 'reposted' : 'posted', messageId: sent && sent.id ? String(sent.id) : '' };
       } catch (err) {
-        host.logger.warn(`custom embed "${ce.id}" failed: ${err.message}`);
+        const said = String(err.message || '');
+        if (failSaid[ce.id] !== said) { failSaid[ce.id] = said; host.logger.warn(`custom embed "${ce.id}" failed: ${said}`); }
         return { ok: false, code: 'post_failed', detail: String(err.message || ''), why: err.message };
       }
     }
