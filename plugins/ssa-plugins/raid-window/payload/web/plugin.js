@@ -469,9 +469,10 @@
     }
 
     // ── head: first-run note, stat header ───────────────────────────────────────────────────────
-    function renderFirstRun() {
+    // At most one notice above the content: the first-visit hint yields to a real state notice.
+    function renderFirstRun(noticeShown) {
       var kids = [];
-      var empty = status && !(status.open || []).length && !(status.recent || []).length && !(status.historyTotal || (status.history || []).length);
+      var empty = !noticeShown && status && !(status.open || []).length && !(status.recent || []).length && !(status.historyTotal || (status.history || []).length);
       if (empty) {
         var L = navLabels();
         kids.push(h('div', { class: 'rw-note flat' }, [
@@ -489,9 +490,7 @@
         h('span', {}, String(label).replace(/(\d) (?=\S)/g, '$1 '))]);
     }
     function renderHead() {
-      renderFirstRun();
-      if (!cfg) return;
-      var on = status ? status.enabled !== false : cfg.enabled;
+      if (!cfg) { renderFirstRun(false); return; }
       var open = status ? (status.open || []).length : 0;
       var day = (status && status.day) || { pushes: 0, refusals: 0, full: false };
       var plus = day.full ? '+' : '';
@@ -499,7 +498,6 @@
         ? (status.nextPassAt <= serverNow() ? T('pl.raid-window.fig.now', 'now') : dur((status.nextPassAt - serverNow()) / 1000))
         : T('pl.raid-window.fig.never', '—');
       swap(figs, [
-        fig(on ? 'good' : '', on ? T('pl.raid-window.fig.on', 'On') : T('pl.raid-window.fig.off', 'Off'), T('pl.raid-window.fig.plugin', 'plugin')),
         fig(open ? 'wait' : '', open, T('pl.raid-window.fig.underRaidNow', 'under raid now')),
         fig('', day.pushes + plus, T('pl.raid-window.fig.pushesDay', 'pushes, 24 h')),
         fig(day.refusals ? 'bad' : '', day.refusals + plus, T('pl.raid-window.fig.refusedDay', 'refused, 24 h')),
@@ -521,6 +519,7 @@
         ]));
       }
       swap(figNote, notes);
+      renderFirstRun(notes.length > 0);
       dirtyTag.textContent = isDirty() ? T('pl.raid-window.save.unsaved', 'Unsaved changes') : '';
       dirtyTag.className = 'rw-dirty' + (isDirty() ? ' unsaved' : '');
     }
