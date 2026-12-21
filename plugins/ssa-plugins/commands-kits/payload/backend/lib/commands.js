@@ -280,9 +280,12 @@ module.exports = {
       // clearing the last one disarms it, with no separate bookkeeping.
       const wantsGameClock = [].concat(Array.isArray(c.commands) ? c.commands : [], Array.isArray(c.packs) ? c.packs : [])
         .some((e) => e && e.enabled !== false && gameWindowOf(e).on);
+      // With nobody online nobody can type `/help`, and a claim reads a fresh clock itself, so the
+      // minute's read waits for a player.
+      const somebodyOnline = () => { try { return (host.players.online() || []).length > 0; } catch (e) { return true; } };
       if (wantsGameClock) {
-        gameClock().catch(() => {});
-        offs.push(host.schedule.every(60000, () => { gameClock().catch(() => {}); }));
+        if (somebodyOnline()) gameClock().catch(() => {});
+        offs.push(host.schedule.every(60000, () => { if (somebodyOnline()) gameClock().catch(() => {}); }));
       }
       host.logger.info('commands & packs registered');
     }
