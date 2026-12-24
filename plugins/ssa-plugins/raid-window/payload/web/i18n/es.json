@@ -231,6 +231,7 @@
   "pl.raid-window.never.button": "No tocar nunca",
   "pl.raid-window.live.exemptNote": "Esta base está en la lista de no tocar, así que no se aplaza nada. Se queda aquí hasta que esté tranquila.",
   "pl.raid-window.due.off": "El plugin está desactivado, así que no busca daño de asalto.",
+  "pl.raid-window.due.stopped": "Busca daño de raid en cuanto el servidor de juego esté en marcha.",
   "pl.raid-window.due.idle": "No hay nadie conectado. Vuelve a mirar cuando alguien se conecte.",
   "pl.raid-window.due.lookNow": "Próxima búsqueda de daño de asalto: ahora.",
   "pl.raid-window.due.lookIn": "Próxima búsqueda de daño de asalto: {when}.",

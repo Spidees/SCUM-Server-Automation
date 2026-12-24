@@ -231,6 +231,7 @@
   "pl.raid-window.never.button": "건드리지 않기",
   "pl.raid-window.live.exemptNote": "이 기지는 건드리지 않기 목록에 있어 아무것도 연기하지 않습니다. 조용해질 때까지 여기에 표시됩니다.",
   "pl.raid-window.due.off": "플러그인이 꺼져 있어 레이드 피해를 확인하지 않습니다.",
+  "pl.raid-window.due.stopped": "게임 서버가 실행되면 레이드 피해를 찾기 시작합니다.",
   "pl.raid-window.due.idle": "접속한 사람이 없습니다. 누군가 접속하면 다시 확인합니다.",
   "pl.raid-window.due.lookNow": "다음 레이드 피해 확인: 지금.",
   "pl.raid-window.due.lookIn": "다음 레이드 피해 확인: {when}.",

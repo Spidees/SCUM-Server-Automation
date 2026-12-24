@@ -231,6 +231,7 @@
   "pl.raid-window.never.button": "Soha ne nyúljon",
   "pl.raid-window.live.exemptNote": "Ez a bázis a soha nem érintendők listáján van, így semmit nem tol ki. Itt marad, amíg el nem csendesedik.",
   "pl.raid-window.due.off": "A plugin ki van kapcsolva, így nem keres raidsebzést.",
+  "pl.raid-window.due.stopped": "A raidsebzést akkor keresi, amikor a játékszerver fut.",
   "pl.raid-window.due.idle": "Senki sincs online. Amint valaki csatlakozik, újra keres.",
   "pl.raid-window.due.lookNow": "Következő raidsebzés-keresés: most.",
   "pl.raid-window.due.lookIn": "Következő raidsebzés-keresés: {when}.",

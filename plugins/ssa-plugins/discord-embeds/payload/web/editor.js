@@ -1195,7 +1195,7 @@
       tplTable = SSA.table({
         columns: [
           tplBulk.column(),
-          { key: 'name', label: T('pl.discord-embeds.f.name', 'Name'), sort: true, sortVal: function (r) { return r.name.toLowerCase(); }, render: function (r) { return h('b', {}, r.name); } },
+          { key: 'name', label: T('pl.discord-embeds.f.name', 'Name'), title: true, sort: true, sortVal: function (r) { return r.name.toLowerCase(); }, render: function (r) { return h('b', {}, r.name); } },
           { key: 'title', label: T('pl.discord-embeds.f.title', 'Title'), render: function (r) { return h('span', { class: 'ee-hmeta' }, (r.data && r.data.title) || T('pl.discord-embeds.noTitle', '(no title)')); } },
           { key: 'act', label: '', tdClass: 'ee-rowacts', render: function (r) {
             return h('span', { class: 'ee-rowbtns' }, [

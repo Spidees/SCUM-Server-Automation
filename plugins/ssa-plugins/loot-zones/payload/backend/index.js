@@ -2127,8 +2127,11 @@ module.exports = {
       }
       if (list.length > 1 && batchKnown !== false) {
         const r = await bx('zoneBatch', list);
+        // The bridge's token first; its words only for a bridge older than its refusal tokens.
+        const code = r && r.ok !== true ? String(r.reasonCode || '') : '';
         const why = r ? String(r.reason || r.error || '') : '';
-        const tooOld = !r || (r.ok !== true && /commands are refresh/.test(why) && !/batch:/.test(why));
+        const tooOld = !r || (r.ok !== true && (code ? code === 'unknown_verb'
+          : /commands are refresh/.test(why) && !/batch:/.test(why)));
         if (!tooOld) {
           batchKnown = true;
           return list.map(() => r);
@@ -6725,49 +6728,13 @@ module.exports = {
     }
 
     /**
-     * ══ WHICH WIRE A GUARD GOES OUT ON — ONE DECISION, IN ONE PLACE ═══════════════════════════
-     *
-     * Three, and they are not interchangeable:
-     *
-     *   · `random`  — the game's own `SpawnRandom*`. Nothing has to be resident and nothing has to
-     *     be named, it aims (46 cm, measured), and what it costs is IDENTITY: the post can never be
-     *     asked about and is held by any creature of that kind, the game's own wildlife included.
-     *   · `game`    — the game's own named spawn command. It places to the centimetre, SCUM makes
-     *     the creature as one of its own, it needs somebody online, and it hands back no id.
-     *   · `engine`  — the bridge's direct spawn. The only one with a FACING, the only one that
-     *     hands back an id, and the only one that works with nobody online — at the cost of the
-     *     class having to be resident already and the creature being gone at the next restart.
-     *
-     * ⚠ **THE ENGINE ROUTE USED TO FAULT FOR EVERY ORDINARY HUMANOID AND SINCE BRIDGE 2.27.0 IT
-     * DOES NOT — so a guard an owner picked from the NPC, Zombie or Animal picker now takes it.**
-     * Until then `BP_Guard_Lvl_2_C`, `BP_Drifter_Lvl_2_C`, `BP_Zombie_Civilian_Normal_Male_C` and
-     * `BP_Zombie2_C` all answered `call_failed` / `begin_failed` and each left a half-built pawn
-     * behind, so this refused to re-route and named the fault instead. That judgement was right
-     * and its premise expired: 2.27.0 runs the route's `Begin` and `Finish` inside one game-thread
-     * job, and the A/B at one point with the class resident both times is 4 of 4 faulted against
-     * 8 of 8 placed.
-     *
-     * **What the move BUYS is the thing the owner asked for and no setting could give.** An
-     * admin-spawned NPC is a *rogue character*: the encounter manager owns it and destroys it once
-     * no player is within 175 m, five seconds after the last one leaves. An engine-placed one is
-     * not registered at all, so that walk never looks at it — four guards measured still standing
-     * at 45 s with the nearest player 50 km away, where an admin-spawned one dies about 9 s in.
-     * Guards that stay in a zone the players are not standing in.
-     *
-     * **What it COSTS is on the card rather than in here.** No entity id and no save row, so it is
-     * gone at the next server restart; and the class has to be resident already, which the first
-     * fill arranges by going through the game's own command once. Both are drawn on the guard's
-     * own row — a route an owner did not choose must not be a route they cannot see.
-     *
-     * ⚠ **`null` KEEPS TODAY'S BEHAVIOUR.** A bridge that has not answered is not an old bridge,
-     * and a route moved on a reading nobody got is the worst of the three outcomes: the fault is
-     * back, silently, with a body left behind every patrol.
-     *
-     * ⚠ **AND A ROW WITH NO BLUEPRINT PATH STAYS ON THE GAME ROUTE WHATEVER THE VERSION SAYS.**
-     * The game's command takes a spawn NAME; the engine needs a path, and five of the catalogue's
-     * classes have one and no verb while none has a verb and no path. `classPathFor` is the test,
-     * so an owner who typed a name the catalogue has never heard of keeps the route that can still
-     * work for them.
+     * Which wire a guard goes out on, decided here alone: `random` (the game's `SpawnRandom*`, no
+     * identity), `game` (the named spawn command, needs somebody online, no id) or `engine` (the
+     * bridge's direct spawn: a facing, an id, nobody online needed, gone at restart, class resident).
+     * Since bridge 2.27.0 the engine route no longer faults for ordinary humanoids, and an
+     * engine-placed guard is not walked away by the encounter manager. `null` from the version read
+     * keeps the game route, and a row with no blueprint path stays on it. The full reasoning: manager
+     * `.claude/knowledge/plugin-loot-zones.md`, "backend: `routeOf`".
      */
     const routeOf = (t) => {
       if (t && t.random) return 'random';
@@ -7211,55 +7178,13 @@ module.exports = {
     // ══════════════════════════════════════════════════════════════════════════════════════════════
     // HOW BUSY A ZONE IS — the game's own population layer, and not a borrowed player
     // ══════════════════════════════════════════════════════════════════════════════════════════════
-    //
-    // Everything else this plugin does about creatures puts ONE character in ONE place: it clears a
-    // sentry and stands a guard of the owner's choosing where it stood. That is an aimed act and it
-    // needs the game's own spawn route, which is why it needs somebody online.
-    //
-    // This is the other half and it is a different question. *"How busy is this place?"* is not
-    // something the game answers by placing anything: SCUM keeps its whole population plan in one
-    // cooked asset, `The_Island_LevelStaticData`, and **the running server re-reads it**. A PLACE
-    // there is a rectangle with a schedule behind it — a spawn chance and how often the game rolls
-    // it — and the game spawns from that schedule when a player comes near the place.
-    //
-    // So a zone can be made busier or quieter with **no borrowed player at all**, which is the thing
-    // that was wrong with doing it the other way. What has not changed, and what the screen has to
-    // say out loud, is that **nothing appears anywhere until somebody is near it**. The game has
-    // never had a creature standing in a place nobody is close to, and no setting here invents one.
-    //
-    // ── AND THE SCHEDULE IS SHARED, WHICH IS THE WHOLE SHAPE OF THIS FEATURE ──────────────────────
-    //
-    // The island's 294 places run on **27 distinct schedules**. One schedule is every village; one
-    // is every military compound. So a zone cannot turn up ITS village — it turns up VILLAGES. That
-    // is a real limit and it is not one this plugin can design away: the schedule is the game's,
-    // shared by construction, and inventing a new one means creating a cooked asset inside a running
-    // server, which nobody here has established is safe.
-    //
-    // Everything in this section therefore exists to make that limit visible rather than to hide it.
-    // `activityPlan()` counts, for every zone, how many places its rectangle covers, how many kinds
-    // of place those are, and **how many OTHER places on the island share those kinds**. The tab
-    // prints that third number before an owner has chosen anything, the backend refuses a kind whose
-    // reach is over the owner's own ceiling, and nothing is ever applied that has not been counted.
-    //
-    // ── WHAT IS PUT BACK, AND WHEN ────────────────────────────────────────────────────────────────
-    //
-    // These are the game's objects, not this plugin's configuration, and a server left with every
-    // village at a hundred percent is a wrecked server. Four things put them back and only the first
-    // is this plugin's doing:
-    //
-    //   · a zone going off, this plugin being switched off, the tab being unloaded — `restoreActivity`;
-    //   · the BRIDGE's own hold. Every write says how long it is meant for and the bridge puts the
-    //     schedule back by itself when that lapses. `applyActivity` runs on the slow tick and asks
-    //     again each time, so the hold is always several ticks ahead — and a manager that CRASHES
-    //     stops asking, and the island comes back on its own. That is the one that survives this
-    //     process dying, and it is why the hold is never set to something enormous;
-    //   · a server restart, because nothing here is saved anywhere;
-    //   · and the bridge restoring when its own switch goes off.
-    //
-    // ⚠ **THIS PLUGIN RESTORES BY NAME, NEVER BY ASKING FOR EVERYTHING.** `restoreEncounterZones()`
-    // with no argument puts back every schedule the BRIDGE has changed, which is not the same set as
-    // the ones this plugin changed — the panel and another plugin can reach the same verb. So the
-    // store remembers which schedules are ours and each one is named on the way back.
+    // A zone is made busier or quieter through the schedules of `The_Island_LevelStaticData`, which
+    // the running server re-reads; nothing appears until somebody is near. The island's 294 places
+    // share 27 schedules, so a zone turns up every place of its kinds: `activityPlan()` counts that
+    // reach and the backend refuses a kind over the owner's ceiling. Put back by `restoreActivity`,
+    // by the bridge's own hold lapsing, by a restart and by the bridge's switch; always BY NAME,
+    // never `restoreEncounterZones()` bare. The full reasoning: manager
+    // `.claude/knowledge/plugin-loot-zones.md`, "backend: how busy a zone is".
 
     /**
      * The zone's own activity settings, or the page defaults. The single reader, exactly like

@@ -231,6 +231,7 @@
   "pl.raid-window.never.button": "Rör aldrig",
   "pl.raid-window.live.exemptNote": "Den här basen står på listan över baser som aldrig rörs, så ingenting skjuts upp. Den stannar här tills det blir tyst.",
   "pl.raid-window.due.off": "Pluginet är avstängt, så det letar inte efter raidskada.",
+  "pl.raid-window.due.stopped": "Den letar efter raidskada så snart spelservern körs.",
   "pl.raid-window.due.idle": "Ingen är online. Det kollar igen när någon ansluter.",
   "pl.raid-window.due.lookNow": "Nästa koll efter raidskada: nu.",
   "pl.raid-window.due.lookIn": "Nästa koll efter raidskada: {when}.",

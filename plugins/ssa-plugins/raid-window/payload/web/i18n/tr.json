@@ -231,6 +231,7 @@
   "pl.raid-window.never.button": "Asla dokunma",
   "pl.raid-window.live.exemptNote": "Bu üs asla dokunulmayanlar listesinde, bu yüzden hiçbir şey ertelenmiyor. Sakinleşene kadar burada kalır.",
   "pl.raid-window.due.off": "Eklenti kapalı, bu yüzden baskın hasarına bakmıyor.",
+  "pl.raid-window.due.stopped": "Oyun sunucusu çalıştığında baskın hasarını aramaya başlar.",
   "pl.raid-window.due.idle": "Kimse çevrimiçi değil. Biri bağlanınca yeniden bakar.",
   "pl.raid-window.due.lookNow": "Baskın hasarına sonraki bakış: şimdi.",
   "pl.raid-window.due.lookIn": "Baskın hasarına sonraki bakış: {when}.",

@@ -231,6 +231,7 @@
   "pl.raid-window.never.button": "Ne jamais toucher",
   "pl.raid-window.live.exemptNote": "Cette base est sur la liste « ne jamais toucher », rien n'est donc repoussé. Elle reste ici jusqu'au retour au calme.",
   "pl.raid-window.due.off": "Le plugin est désactivé, il ne cherche donc pas de dégâts de raid.",
+  "pl.raid-window.due.stopped": "Il cherche les dégâts de raid dès que le serveur de jeu tourne.",
   "pl.raid-window.due.idle": "Personne n'est en ligne. Il cherchera à nouveau dès que quelqu'un se connecte.",
   "pl.raid-window.due.lookNow": "Prochaine recherche de dégâts de raid : maintenant.",
   "pl.raid-window.due.lookIn": "Prochaine recherche de dégâts de raid : {when}.",

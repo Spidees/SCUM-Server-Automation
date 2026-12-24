@@ -119,7 +119,8 @@
       kids.push(note('wait', T('pl.loot-zones.now.pending', 'Loot changed since the server read it; it lands on "{button}" or at the next start.',
         { button: T('pl.loot-zones.act.reloadLoot', 'Reload loot now') })));
     }
-    return card('pulse', T('pl.loot-zones.card.now', 'Live now'), null, kids);
+    var idle = live.length && (c.enabled === false || st.serverRunning === false);
+    return card('pulse', idle ? T('pl.loot-zones.card.nowWaiting', 'Switched on, waiting to go live') : T('pl.loot-zones.card.now', 'Live now'), null, kids);
   }
 
   /** What changes next by itself, in the rotation this server has. Read, never taken. */

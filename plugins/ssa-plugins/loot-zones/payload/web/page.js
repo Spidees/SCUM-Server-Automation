@@ -35,7 +35,7 @@
       // and a stopped server is the status block's: neither is said again here, and nothing live is
       // counted while the game is not running.
       // A word after a count takes the count's plural form (`key.one` / `key.few` beside the base).
-      var up = st.serverRunning !== false;
+      var up = st.serverRunning !== false && c.enabled !== false;
       var nz = (c.zones || []).length; var nl = (st.active || []).length;
       var pills = [
         { label: nz === 1 ? T('pl.loot-zones.fig.zones.one', 'zone', { n: nz }) : T('pl.loot-zones.fig.zones', 'zones', { n: nz }), value: String(nz) },
@@ -54,7 +54,7 @@
         h('span', {}, on ? T('pl.loot-zones.stat.on', 'Loot Zones on') : T('pl.loot-zones.stat.off', 'Loot Zones off'))]),
       h('div', { class: 'lz-fig' }, [h('b', {}, String((c.zones || []).length)), h('span', {}, T('pl.loot-zones.fig.zones', 'zones'))]),
       h('div', { class: 'lz-fig' }, [h('b', {}, String(enabledZones)), h('span', {}, T('pl.loot-zones.fig.inRotation', 'in rotation'))]),
-      h('div', { class: 'lz-fig' + ((st.active || []).length ? ' good' : '') },
+      h('div', { class: 'lz-fig' + ((st.active || []).length && on && st.serverRunning !== false ? ' good' : '') },
         [h('b', {}, String((st.active || []).length)), h('span', {}, T('pl.loot-zones.fig.liveNow', 'live now'))]),
       postsAll ? h('div', { class: 'lz-fig' + (held < postsAll ? ' wait' : ' good') },
         [h('b', {}, held + '/' + postsAll), h('span', {}, T('pl.loot-zones.fig.postsHeld', 'posts held'))]) : null,
@@ -84,6 +84,8 @@
   // The despawn module's caption for the reach of one call, as its card ships it in English.
   var DESPAWN_RADIUS = 'Largest radius one call may use';
   function headerNeeds(c, st) {
+    // With Loot Zones off nothing here uses the bridge, so its switches are not this page's to show.
+    if (c.enabled === false) return null;
     var items = (state.bridge && state.bridge.items) || [];
     var chips = [];
     HEADER_SWITCHES.forEach(function (k) {
@@ -384,8 +386,7 @@
           : T('pl.loot-zones.live.noZoneList', 'The game has not sent its zone list yet; nothing to draw.')));
       }
       if (st.active && st.active.length) {
-        live.push(note('good', T('pl.loot-zones.live.on', 'Switched on: {list}', {
-          list: st.active.map(function (a) {
+        var onList = st.active.map(function (a) {
             // Which of the two routes drew it, because "players can see this now" and "players will see
             // this when the server starts" are different facts and a rectangle looks the same either way.
             if (a.drawn === false) {
@@ -395,8 +396,13 @@
               return T('pl.loot-zones.live.on.save', '{name} (rectangle written into the save — visible when the server starts)', { name: a.name || a.set });
             }
             return a.name || a.set;
-          }).join(', '),
-        })));
+        }).join(', ');
+        // Green "Switched on" only while something runs the zones; off or stopped, the line says when they go live.
+        var heldOff = c.enabled === false, notUp = st.serverRunning === false;
+        live.push(note(heldOff || notUp ? '' : 'good', heldOff
+          ? T('pl.loot-zones.live.onHeld', 'Loot Zones is off. These zones go live again once it is on: {list}', { list: onList })
+          : notUp ? T('pl.loot-zones.live.onAtStart', 'Live once the server starts: {list}', { list: onList })
+            : T('pl.loot-zones.live.on', 'Switched on: {list}', { list: onList })));
       } else if (st.zonesKnown && !down) {
         live.push(note('', T('pl.loot-zones.live.none', 'No loot zone is switched on.')));
       }

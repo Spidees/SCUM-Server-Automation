@@ -401,6 +401,12 @@
     var body = h('div', { class: 'rw-view' });
     // The panel's page (7.0.3 on): its tabs, its status row, its notices and its save bar.
     var pg = null, srv = null;
+    // The game is down when the panel's own status block says so, or (an older manager) when the save cannot be read.
+    // The backend's serverRunning only means "the save is readable", which it is with the server stopped too.
+    function gameDown() {
+      var f = srv && typeof srv.state === 'function' ? srv.state() : null;
+      return !!(f && f.key === 'server') || !!(status && status.serverRunning === false);
+    }
     if (SSA.page) {
       var L0 = navLabels();
       pg = SSA.page(root, {
@@ -764,7 +770,7 @@
           T('pl.raid-window.note.stillPushed', ' A raid that is already being pushed is not ended because of this.')]));
       }
       // A stopped server is said once, above the tabs; "nobody is online" would say it again.
-      if (status.serverRunning === false) return out;
+      if (gameDown()) return out;
       if (status.idle && (status.idle.code || status.idle.text)) {
         var idleSaid = status.idle.code === 'nobody_online'
           ? T('pl.raid-window.idle.nobodyOnline', 'nobody is online, so nobody can be raiding. It starts again when somebody connects.')
@@ -899,6 +905,7 @@
       if (status) {
         var look;
         if (status.enabled === false) look = T('pl.raid-window.due.off', 'The plugin is off, so it does not look for raid damage.');
+        else if (gameDown()) look = T('pl.raid-window.due.stopped', 'It looks for raid damage once the game server runs.');
         else if (status.idle && status.idle.code === 'nobody_online') look = T('pl.raid-window.due.idle', 'Nobody is online. It looks again when somebody connects.');
         else if (status.nextPassAt) {
           look = status.nextPassAt <= serverNow()

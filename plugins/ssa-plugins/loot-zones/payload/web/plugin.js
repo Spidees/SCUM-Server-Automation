@@ -912,6 +912,13 @@
     ((st && st.active) || []).forEach(function (a) { out[String(a.id)] = a; });
     return out;
   }
+  // A switched-on zone reads "live" only while Loot Zones is on and the server runs; otherwise it says when.
+  function liveBadge(a) {
+    if (pluginOff()) return h('span', { class: 'lz-badge' }, T('pl.loot-zones.badge.held', 'on hold'));
+    if ((state.status || {}).serverRunning === false) return h('span', { class: 'lz-badge' }, T('pl.loot-zones.badge.atStart', 'at start'));
+    return h('span', { class: 'lz-badge on' }, a && a.drawn === false
+      ? T('pl.loot-zones.badge.liveNotDrawn', 'live, not drawn') : T('pl.loot-zones.badge.live', 'live'));
+  }
   /**
    * ── WHAT "IN ROTATION" DOES UNDER THE ROTATION THIS SERVER HAS, SAID WHERE IT IS PRESSED ──────
    *
@@ -1362,6 +1369,7 @@
     env.discard = discard; env.failed = failed; env.h = h; env.icon = icon; env.isPlainObj = isPlainObj;
     env.itemFor = itemFor; env.itemMod = itemMod; env.itemSw = itemSw; env.kitDirty = kitDirty;
     env.clockOf = clockOf; env.journalText = journalText; env.listFilter = listFilter; env.liveIdsOf = liveIdsOf;
+    env.liveBadge = liveBadge;
     env.markDirty = markDirty; env.mergeKeys = mergeKeys;
     env.modName = modName; env.navLabels = navLabels; env.navLink = navLink; env.noteRoute = noteRoute;
     env.openHints = openHints; env.openMore = openMore; env.openZone = openZone;

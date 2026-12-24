@@ -586,7 +586,7 @@
       if (pg) {
         // How many are on everywhere; what was said only where the said lines are listed.
         const items = [{ value: T('pl.more-chat-messages.fig.onof', '{n} of {total}', { n: on, total: CARDS.length }),
-          label: T('pl.more-chat-messages.fig.on', 'Announcements on'), tone: on ? 'ok' : 'off' }];
+          label: T('pl.more-chat-messages.fig.on', 'Announcements on'), tone: on ? (paused || (status && status.serverRunning === false) ? null : 'ok') : 'off' }];
         if (view === 'activity') {
           items.push({ value: st.sent || 0, label: T('pl.more-chat-messages.fig.sent', 'Sent') },
             { value: st.failed || 0, label: T('pl.more-chat-messages.fig.failed', 'Failed'), tone: st.failed ? 'bad' : '' },
@@ -604,7 +604,7 @@
         el('div', { class: 'mcm-stat ' + (paused ? 'warn' : (on ? 'ok' : 'off')) }, [el('span', { class: 'mcm-stat-dot' }),
           el('span', { class: 'mcm-stat-l' }, paused ? T('pl.more-chat-messages.stat.paused', 'Paused')
             : (on ? T('pl.more-chat-messages.card.state.announcing', 'Announcing') : T('pl.more-chat-messages.stat.nothingon', 'Nothing on')))]),
-        stat(T('pl.more-chat-messages.fig.onof', '{n} of {total}', { n: on, total: CARDS.length }), T('pl.more-chat-messages.fig.on', 'Announcements on'), on ? 'ok' : ''),
+        stat(T('pl.more-chat-messages.fig.onof', '{n} of {total}', { n: on, total: CARDS.length }), T('pl.more-chat-messages.fig.on', 'Announcements on'), on && !paused && !(status && status.serverRunning === false) ? 'ok' : ''),
         stat(st.sent || 0, T('pl.more-chat-messages.fig.sent', 'Sent')),
         stat(st.failed || 0, T('pl.more-chat-messages.fig.failed', 'Failed'), st.failed ? 'bad' : ''),
         stat(st.skipped || 0, T('pl.more-chat-messages.result.skipped', 'Not said'), st.skipped ? 'warn' : ''),

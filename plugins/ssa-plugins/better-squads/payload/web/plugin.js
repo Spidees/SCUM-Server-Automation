@@ -761,7 +761,6 @@
       tables.squads = SSA.table({
         rows: squadRows,
         pageSize: 25,
-        phone: 'scroll',
         search: function (s) { return [s.name].concat(s.members.map(function (m) { return m.name; })).join(' '); },
         searchPlaceholder: T('pl.better-squads.squads.search', 'Search squads or players…'),
         sort: { key: 'online', dir: 'desc' },
@@ -773,13 +772,13 @@
           return T('pl.better-squads.squads.empty', 'There are no squads in the save yet. They appear here as players form them.');
         },
         columns: [
-          { key: 'pick', label: '', thClass: 'bs-col-pick', tdClass: 'bs-col-pick', render: function (s) {
+          { key: 'pick', label: '', thClass: 'bs-col-pick', tdClass: 'bs-col-pick ssa-tsel-c', render: function (s) {
             var id = String(s.id);
             var cb = h('input', { type: 'checkbox', checked: !!st.pickSquad[id], 'aria-label': T('pl.better-squads.bulk.tick', 'Tick {name}', { name: s.name || T('pl.better-squads.squads.noname', 'Unnamed squad') }),
               onchange: function () { if (cb.checked) st.pickSquad[id] = true; else delete st.pickSquad[id]; paintBulk(); } });
             return h('label', { class: 'bs-pick' }, [cb]);
           } },
-          { key: 'name', label: T('pl.better-squads.col.squad', 'Squad'), sort: true, sortVal: function (s) { return String(s.name || '').toLowerCase(); },
+          { key: 'name', label: T('pl.better-squads.col.squad', 'Squad'), title: true, sort: true, sortVal: function (s) { return String(s.name || '').toLowerCase(); },
             render: function (s) { return h('b', {}, s.name || T('pl.better-squads.squads.noname', 'Unnamed squad')); } },
           { key: 'online', label: T('pl.better-squads.col.online', 'Online'), sort: true, sortVal: function (s) { return s.online * 1000 + s.size; },
             render: function (s) { return h('span', { class: s.online > 1 ? 'bs-on' : '' }, T('pl.better-squads.squads.onlineof', '{n} of {size}', { n: s.online, size: s.size })); } },
@@ -795,7 +794,7 @@
             if (s.members.length > shown.length) box.appendChild(h('span', { class: 'bs-mem more' }, T('pl.better-squads.squads.more', '+{n} more', { n: s.members.length - shown.length })));
             return box;
           } },
-          { key: 'act', label: '', render: function (s) {
+          { key: 'act', label: '', kind: 'act', render: function (s) {
             return h('button', { class: 'secondary', disabled: s.online < 1 ? true : null, title: s.online < 1 ? T('pl.better-squads.test.nobodyonline', 'Nobody from that squad is online') : null,
               onclick: function () { testSquad(s).then(function (r) { testToast(r); refreshLive(true); }); } }, [icon('chat'), T('pl.better-squads.test.short', 'Test')]);
           } },

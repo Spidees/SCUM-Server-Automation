@@ -231,6 +231,7 @@
   "pl.raid-window.never.button": "绝不处理",
   "pl.raid-window.live.exemptNote": "这个基地在绝不处理名单上，因此不会推迟。它会留在这里，直到平静下来。",
   "pl.raid-window.due.off": "插件已关闭，因此不会检查突袭伤害。",
+  "pl.raid-window.due.stopped": "游戏服务器运行后才会开始查找突袭伤害。",
   "pl.raid-window.due.idle": "没有人在线。有人连接后会再次检查。",
   "pl.raid-window.due.lookNow": "下次检查突袭伤害：现在。",
   "pl.raid-window.due.lookIn": "下次检查突袭伤害：{when}。",

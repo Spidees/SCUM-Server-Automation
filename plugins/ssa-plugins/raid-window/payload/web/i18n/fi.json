@@ -231,6 +231,7 @@
   "pl.raid-window.never.button": "Älä koske",
   "pl.raid-window.live.exemptNote": "Tämä tukikohta on älä koske -listalla, joten mitään ei siirretä. Se pysyy tässä, kunnes on rauhallista.",
   "pl.raid-window.due.off": "Laajennus on pois päältä, joten se ei etsi raid-vahinkoa.",
+  "pl.raid-window.due.stopped": "Se etsii raid-vahinkoa, kun pelipalvelin on käynnissä.",
   "pl.raid-window.due.idle": "Kukaan ei ole paikalla. Se tarkistaa taas, kun joku yhdistää.",
   "pl.raid-window.due.lookNow": "Seuraava raid-vahingon tarkistus: nyt.",
   "pl.raid-window.due.lookIn": "Seuraava raid-vahingon tarkistus: {when}.",

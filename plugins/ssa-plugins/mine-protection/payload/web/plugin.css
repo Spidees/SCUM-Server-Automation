@@ -151,4 +151,4 @@ tr:hover .mpr-off-x, .mpr-off-x:focus-visible { opacity: 1; }
 .mpr-fchip{border:1px solid var(--line-2,#343943);border-radius:999px;padding:.1rem .55rem;font-size:.75rem;color:var(--muted,#8b9099);white-space:nowrap}
 .mpr-fdet[open] .mpr-filters{margin-top:8px}
 .mpr-tags{display:inline-flex;gap:6px;flex-wrap:wrap}
-.mpr-mines td{white-space:nowrap}
+.mpr-mines td .gl-loc,.mpr-mines td [class^="gl-tag"]{white-space:nowrap}.mpr-mines td .mpr-wrap{white-space:normal}.mpr-mines th,.mpr-mines th .th-sort-btn,.mpr-mines th .th-sort-in,.mpr-mines td .gl-item{white-space:normal}
