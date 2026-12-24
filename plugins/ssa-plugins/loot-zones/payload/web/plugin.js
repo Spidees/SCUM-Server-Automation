@@ -39,7 +39,7 @@
   // Defined in the other files of this tab; set by linkParts() before the first draw.
   var bindJournalSocket, cardActions, codedText, draw, humanMins, labDiscard, labReconcile, labSave, listChanged,
     messageTitle, nCharacters, nElsewhere, nPlaces, nPlans, note, openMixDialog, overviewNow, placeTable,
-    refreshJournal, rerollConfirm, saveBarNode, snapDraft, syncDraft, why, withoutAgo;
+    refreshJournal, rerollConfirm, saveBarNode, snapDraft, syncDraft, variantName, why, withoutAgo, zoneName;
 
   /**
    * ⚠ **`apiClient()` TAKES NO ARGUMENT, AND PASSING ONE READ AS IF IT DID.** It captures whichever
@@ -836,13 +836,13 @@
             + (why ? ' ' + why : '');
       case 'variant':
         if (e.by === 'owner') {
-          return T('pl.loot-zones.j.reroll', 'A new variant was picked by hand: {label}.', { label: e.label || '' })
+          return T('pl.loot-zones.j.reroll', 'A new variant was picked by hand: {label}.', { label: variantName(e.label) })
             + (n ? ' ' + T('pl.loot-zones.j.rerollGuards', 'Guards of the old one taken away: {n}.', { n: n }) : '')
             + (why ? ' ' + why : '');
         }
         return e.by === 'restart'
-          ? T('pl.loot-zones.j.variantRestart', 'Variant for the next session: {label}.', { label: e.label || '' })
-          : T('pl.loot-zones.j.variantFirst', 'First variant picked: {label}.', { label: e.label || '' });
+          ? T('pl.loot-zones.j.variantRestart', 'Variant for the next session: {label}.', { label: variantName(e.label) })
+          : T('pl.loot-zones.j.variantFirst', 'First variant picked: {label}.', { label: variantName(e.label) });
       case 'variants':
         return e.by === 'restart'
           ? T('pl.loot-zones.j.variantsRestart', 'Zones not live picked their variant for the next session: {n}.', { n: n })
@@ -1067,7 +1067,7 @@
     var c = state.cfg || {};
     var zones = c.zones || [];
     var picked = zones.filter(function (z) { return z && !!zonePick[z.id]; });
-    var names = picked.map(function (z) { return z.name || z.set || ''; }).filter(Boolean);
+    var names = picked.map(function (z) { return zoneName(z); }).filter(Boolean);
     return {
       c: c, zones: zones, picked: picked,
       short: names.slice(0, 8).join(', ') + (names.length > 8 ? T('pl.loot-zones.bulk.andMore', ' and {n} more', { n: names.length - 8 }) : ''),
@@ -1378,7 +1378,7 @@
     env.rotationNote = rotationNote; env.save = save; env.savedHasVariants = savedHasVariants; env.shut = shut;
     env.state = state; env.swName = swName; env.tabNav = tabNav; env.turnOnInBridge = turnOnInBridge;
     env.typed = typed; env.zoneById = zoneById;
-    env.zoneRoute = zoneRoute;
+    env.zoneRoute = zoneRoute; env.routeHref = routeHref;
     function live(name, get, set) { Object.defineProperty(env, name, { get: get, set: set }); }
     live('KIT', function () { return KIT; }, function (v) { KIT = v; });
     live('actorSoon', function () { return actorSoon; }, function (v) { actorSoon = v; });
@@ -1419,7 +1419,7 @@
     nPlaces = env.nPlaces; nPlans = env.nPlans; note = env.note; openMixDialog = env.openMixDialog;
     placeTable = env.placeTable; refreshJournal = env.refreshJournal; rerollConfirm = env.rerollConfirm;
     saveBarNode = env.saveBarNode; snapDraft = env.snapDraft; syncDraft = env.syncDraft; why = env.why;
-    withoutAgo = env.withoutAgo;
+    withoutAgo = env.withoutAgo; zoneName = env.zoneName; variantName = env.variantName;
     linked = true;
     return true;
   }

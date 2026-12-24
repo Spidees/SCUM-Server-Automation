@@ -48,6 +48,8 @@ module.exports = {
         // one. `running` above is the SPAWN QUEUE's own flag and answers a different question, which is
         // why this is its own key. Feature-detected: an older manager has no `isRunning`.
         serverRunning: (host.server && typeof host.server.isRunning === 'function') ? !!host.server.isRunning() : null,
+        // The main switch, so the page never reads as live while it is off.
+        enabled: cfg().enabled !== false,
       };
     }
 

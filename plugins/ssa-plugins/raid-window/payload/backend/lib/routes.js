@@ -1,4 +1,13 @@
 'use strict';
+// A read answers GET, so opening a tab writes no admin-activity row; its body rides as JSON in ?b=.
+function viaQuery(fn) {
+  return (req, res) => {
+    let b = {};
+    try { b = JSON.parse(String((req.query && req.query.b) || '{}')) || {}; } catch (_) { b = {}; }
+    req.body = b;
+    return fn(req, res);
+  };
+}
 
 // Raid Window: the admin tab's endpoints. `shared` is the entry's live state (the feed, the last
 // pass, the protection mode), read and set through it so there is one copy of each.
@@ -140,6 +149,8 @@ module.exports = {
         // meaningful signal for this plugin and is not the same as a process check: a server
         // mid-restart is up and its save is not there to read.
         serverRunning: save === 'readable',
+        // Whether the game runs, as the manager's own status says it (null on a manager that cannot tell).
+        isRunning: (host.server && typeof host.server.isRunning === 'function') ? !!host.server.isRunning() : null,
         // absent | unreadable | readable — so the tab can tell "no save yet" from "the save is
         // there and cannot be read right now", which is every stop, start and restart.
         save,
@@ -148,10 +159,8 @@ module.exports = {
 
     // What the save and the running game say about one flag right now — so an owner setting a fixed
     // Duration can see the numbers rather than invent one.
-    // A POST rather than a GET with a query string: it reads nothing that is not already on this
-    // tab and it writes nothing, but the id travels in a body so the route's own path stays a plain
-    // literal on both sides — which is what lets the build check prove the UI and the backend agree.
-    host.routes.post('/flag', async (req, res) => {
+    // A read, so the tab asks with GET (`?b=` carries the id); the POST stays for an older page.
+    const readFlag = async (req, res) => {
       const flagId = Number((req.body || {}).id);
       if (!(Number.isFinite(flagId) && flagId > 0)) return res.status(400).json({ error: 'a positive flag id is required' });
       const cache = { flags: new Map() };
@@ -165,7 +174,9 @@ module.exports = {
         offline,
         note: 'the saved figure is the game’s own whole-second record; the live one is decoded out of a 15-bit packed word and is accurate to a couple of minutes in a day, never to the second',
       });
-    });
+    };
+    host.routes.get('/flag', viaQuery(readFlag));
+    host.routes.post('/flag', readFlag);
 
     // Stop pushing one base by hand. It writes nothing into the game: the window the last push wrote
     // simply runs out, which is what the owner asked for when the raid is over.
@@ -204,19 +215,21 @@ module.exports = {
     });
 
     /**
-     * The whole feed, newest first, for the Activity screen. A POST for the same reason as `/flag`:
-     * the path stays a plain literal on both sides.
+     * The whole feed, newest first, for the Activity screen. A GET, so opening the tab writes no
+     * admin-activity row; the POST stays for an older page.
      */
-    host.routes.post('/activity', (req, res) => {
+    const readActivity = (req, res) => {
       res.json({ now: now0(), total: shared.history.length, keep: HISTORY_KEEP, history: shared.history.slice(0, HISTORY_KEEP) });
-    });
+    };
+    host.routes.get('/activity', viaQuery(readActivity));
+    host.routes.post('/activity', readActivity);
 
     /**
      * Names for ids an owner typed, so the never-touch lists read "Bravo (base 12)" rather than a
      * bare number. `readable: false` is "the save could not be read", which is not "no such base":
      * the names are then null and the tab says why.
      */
-    host.routes.post('/names', (req, res) => {
+    const readNames = (req, res) => {
       const body = req.body || {};
       const baseIds = idList(body.bases).slice(0, 500);
       const flagIds = idList(body.flags).slice(0, 500);
@@ -232,7 +245,9 @@ module.exports = {
         flags[id] = (Number.isFinite(b) && b > 0) ? { base: b, name: baseName(b) } : null;
       }
       res.json({ readable, bases, flags });
-    });
+    };
+    host.routes.get('/names', viaQuery(readNames));
+    host.routes.post('/names', readNames);
 
     host.routes.post('/clear-history', (req, res) => { shared.history = []; persistHistory(); res.json({ ok: true }); });
 

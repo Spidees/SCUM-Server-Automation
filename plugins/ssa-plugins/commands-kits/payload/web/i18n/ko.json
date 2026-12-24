@@ -628,5 +628,12 @@
   "pl.commands-kits.notify.charge-failed.title": "청구 실패",
   "pl.commands-kits.notify.charge-failed.describe": "청구가 실패했거나 확인되지 않은 키트나 명령어를 플레이어가 받았습니다.",
   "pl.commands-kits.notify.vote-key.title": "투표 API 키 거부됨",
-  "pl.commands-kits.notify.vote-key.describe": "scumsa.com이 투표 API 키를 거부해서, 키를 바꿀 때까지 투표 키트가 지급되지 않습니다."
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com이 투표 API 키를 거부해서, 키를 바꿀 때까지 투표 키트가 지급되지 않습니다.",
+  "pl.commands-kits.err.off": "플러그인이 꺼져 있습니다: 먼저 페이지 상단에서 켜세요",
+  "pl.commands-kits.set.enabled": "채팅 명령어와 팩",
+  "pl.commands-kits.set.enabledHint": "끄면: 채팅 명령어에 응답하지 않고, 팩을 지급하지 않으며, 아무도 환영하지 않습니다. 설정은 그대로 남습니다.",
+  "pl.commands-kits.gate.off": "명령어 및 키트가 페이지 상단에서 꺼져 있습니다.",
+  "pl.commands-kits.gate.noBot": "Discord 봇이 연결되어 있지 않아 게시할 채널이 없습니다.",
+  "pl.commands-kits.gate.noChannel": "먼저 채널을 선택하세요.",
+  "pl.commands-kits.gate.noKey": "먼저 키를 붙여 넣으세요."
 }

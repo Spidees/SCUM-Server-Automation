@@ -309,5 +309,14 @@
   "pl.mine-protection.act.recentClearConfirm": "ล้างรายการการกระทำล่าสุดหรือไม่ คำเตือนที่นับแล้วยังคงอยู่",
   "pl.mine-protection.description": "ลงโทษทุ่นระเบิดและกับดักที่วางนอกพื้นที่ธงของผู้เล่นเองหรือของสควอด และเก็บกวาดสิ่งที่ธงที่ถูกทำลายทิ้งไว้",
   "pl.mine-protection.notify.mines-removed.title": "ลบทุ่นระเบิดแล้ว",
-  "pl.mine-protection.notify.mines-removed.describe": "ทุ่นระเบิดที่ถูกลบนอกพื้นที่ธงทุกผืน หรือที่เหลืออยู่ที่ธงที่ถูกทำลาย"
+  "pl.mine-protection.notify.mines-removed.describe": "ทุ่นระเบิดที่ถูกลบนอกพื้นที่ธงทุกผืน หรือที่เหลืออยู่ที่ธงที่ถูกทำลาย",
+  "pl.mine-protection.ff.why.stopped": "เซิร์ฟเวอร์ไม่ได้ทำงานอยู่ จะลบกับระเบิดเมื่อเซิร์ฟเวอร์ทำงาน",
+  "pl.mine-protection.ff.why.silent": "SSA Bridge ยังไม่ตอบ จะตอบเมื่อเกมโหลดเสร็จ",
+  "pl.mine-protection.ff.why.unserved": "SSA Bridge กำลังรอไลเซนส์จาก scumsa.com",
+  "pl.mine-protection.ff.why.bridgeOff": "SSA Bridge ไม่ตอบ กำลังลองอีกครั้ง",
+  "pl.mine-protection.ff.why.db": "ยังอ่านฐานข้อมูลของเกมไม่ได้ กำลังลองอีกครั้ง",
+  "pl.mine-protection.ff.why.switch": "เปิด “{switch}” ใน {where}",
+  "pl.mine-protection.ff.why.noModule": "SSA Bridge รุ่นนี้ไม่มีโมดูล “{module}” โปรดอัปเดต SSA Bridge",
+  "pl.mine-protection.ff.why.refused": "SSA Bridge ปฏิเสธ: {reason}",
+  "pl.mine-protection.ff.why.removeFailed": "ลบกับระเบิดหนึ่งลูกไม่ได้ {why}"
 }

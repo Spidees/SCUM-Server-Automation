@@ -629,5 +629,12 @@
   "pl.commands-kits.notify.charge-failed.title": "Naplata nije uspjela",
   "pl.commands-kits.notify.charge-failed.describe": "Igrač je dobio komplet ili naredbu čija naplata nije uspjela ili nije potvrđena.",
   "pl.commands-kits.notify.vote-key.title": "Ključ API-ja za glasanje odbijen",
-  "pl.commands-kits.notify.vote-key.describe": "scumsa.com je odbio ključ API-ja za glasanje, pa se kompleti za glas ne daju dok ga ne zamijeniš."
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com je odbio ključ API-ja za glasanje, pa se kompleti za glas ne daju dok ga ne zamijeniš.",
+  "pl.commands-kits.err.off": "plugin je isključen: najprije ga uključi na vrhu stranice",
+  "pl.commands-kits.set.enabled": "Naredbe u chatu i paketi",
+  "pl.commands-kits.set.enabledHint": "Isključeno: nijedna naredba u chatu ne dobiva odgovor, nijedan paket se ne dijeli i nitko se ne pozdravlja. Tvoje postavke ostaju.",
+  "pl.commands-kits.gate.off": "Naredbe i kompleti isključeni su na vrhu stranice.",
+  "pl.commands-kits.gate.noBot": "Discord bot nije povezan, pa nema kanala za objavu.",
+  "pl.commands-kits.gate.noChannel": "Prvo odaberi kanal.",
+  "pl.commands-kits.gate.noKey": "Prvo zalijepi ključ."
 }

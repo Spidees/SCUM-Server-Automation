@@ -243,7 +243,7 @@ module.exports = {
         const isSel = !!(i.isStringSelectMenu && i.isStringSelectMenu());
         if (!isBtn && !isSel) return;
         const cid = i.customId;
-        const actionsOn = S().clickActions.enabled;
+        const actionsOn = S().enabled !== false && S().clickActions.enabled;
         if (isBtn) {
           const act = findAction(cid);
           // The custom id is the key: a cooldown belongs to THAT button, not to every button an

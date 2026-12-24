@@ -747,7 +747,7 @@
         if (!ce.model) ce.model = edSvc.defaultModel();
         nameInp.value = ce.name || ''; chanSel.value = ce.channelId || ''; iv.value = ce.intervalSec || defaultEvery; active.checked = ce.enabled !== false;
         mountedEditor = edSvc.mount(edBox, { value: ce.model, tokens: tokens, onChange: function (m) { ce.model = m; markDirty(); renderActions(); } });
-        renderActions();
+        renderActions(); gatePost();
       }
       function saveAll(cb) {
         return saveGuard(function () { return api('/custom', { method: 'POST', body: { items: items, rev: rev } }); })
@@ -848,7 +848,7 @@
       sel.addEventListener('change', function () { if (sel.value === '') return; cur = +sel.value || 0; showOne(); });
       search.addEventListener('input', refreshSel);
       nameInp.addEventListener('input', function () { if (items[cur]) { items[cur].name = nameInp.value; var o = optFor(cur); if (o) o.textContent = optLabel(items[cur], cur); markDirty(); table.refresh(); } });
-      chanSel.addEventListener('change', function () { if (items[cur]) { items[cur].channelId = chanSel.value; markDirty(); table.refresh(); } });
+      chanSel.addEventListener('change', function () { if (items[cur]) { items[cur].channelId = chanSel.value; markDirty(); table.refresh(); } gatePost(); });
       iv.addEventListener('input', function () { if (items[cur]) { items[cur].intervalSec = Number(iv.value) || defaultEvery; markDirty(); table.refresh(); } });
       active.addEventListener('change', function () { if (items[cur]) { items[cur].enabled = active.checked; var o = optFor(cur); if (o) o.textContent = optLabel(items[cur], cur); markDirty(); table.refresh(); } });
 
@@ -889,11 +889,19 @@
         ]),
         edHead,
       ]));
+      var postBtn = null;
+      // Posting is disabled with its reason while nothing can go out, live embeds are off or this embed has no channel.
+      function gatePost() {
+        if (!postBtn) return;
+        var s = window.eeStatus() || {}, ce = items[cur];
+        var block = window.eeSendBlock() || ((s.switches || {}).liveEmbeds === false ? refusal({ code: 'live_off' }) : '');
+        window.eeGate(postBtn, block || (ce && !ce.channelId ? T('pl.discord-embeds.send.needChannel', 'Pick a channel first.') : ''));
+      }
       body.appendChild(h('div', { class: 'card es-card' }, [
         edBox,
         actionsBox,
         h('div', { class: 'es-actions' }, [
-          h('button', { class: 'es-btn primary', onclick: function () {
+          postBtn = h('button', { class: 'es-btn primary', onclick: function () {
             if (!items[cur]) { st.textContent = T('pl.discord-embeds.custom.addFirst', 'Add an embed first.'); return; }
             st.textContent = T('pl.discord-embeds.saving', 'Saving…');
             saveAll(function () {
@@ -914,6 +922,7 @@
         ]),
       ]));
 
+      if (window.eeOnStatus) window.eeOnStatus(postBtn, gatePost);
       refreshSel(); showOne();
     }
   }

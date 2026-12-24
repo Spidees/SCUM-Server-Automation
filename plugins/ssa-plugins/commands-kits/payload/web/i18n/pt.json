@@ -628,5 +628,12 @@
   "pl.commands-kits.notify.charge-failed.title": "A cobrança falhou",
   "pl.commands-kits.notify.charge-failed.describe": "Um jogador recebeu um kit ou comando cuja cobrança falhou ou não foi confirmada.",
   "pl.commands-kits.notify.vote-key.title": "Chave da API de votos recusada",
-  "pl.commands-kits.notify.vote-key.describe": "O scumsa.com recusou a chave da API de votos, por isso os kits de voto não são dados até a substituíres."
+  "pl.commands-kits.notify.vote-key.describe": "O scumsa.com recusou a chave da API de votos, por isso os kits de voto não são dados até a substituíres.",
+  "pl.commands-kits.err.off": "o plugin está desligado: ligue-o primeiro no topo da página",
+  "pl.commands-kits.set.enabled": "Comandos de chat e pacotes",
+  "pl.commands-kits.set.enabledHint": "Desligado: nenhum comando de chat é respondido, nenhum pacote é entregue e ninguém recebe boas-vindas. Sua configuração é mantida.",
+  "pl.commands-kits.gate.off": "Comandos e kits está desligado no topo da página.",
+  "pl.commands-kits.gate.noBot": "O bot do Discord não está ligado, então não há canal para publicar.",
+  "pl.commands-kits.gate.noChannel": "Escolhe primeiro um canal.",
+  "pl.commands-kits.gate.noKey": "Cola primeiro a chave."
 }

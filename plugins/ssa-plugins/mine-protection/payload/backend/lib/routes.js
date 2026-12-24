@@ -283,8 +283,8 @@ module.exports = {
     }
 
     // Live status for the UI header + recent-actions feed. "serverRunning" here means "the game DB is
-    // readable right now" (worldTraps() !== null) — the meaningful signal for this plugin, and the one
-    // that isn't a false-negative like a stale process check.
+    // readable right now" (worldTraps() !== null), which it is with the server stopped too; `isRunning` is
+    // whether the game runs, as the manager's own status says it (null on a manager that cannot tell).
     host.routes.get('/status', async (req, res) => {
       try {
         const c = cfg();
@@ -323,7 +323,7 @@ module.exports = {
         res.json({
           enabled: c.enabled, action: c.action, watchedTypes: c.watchedTypes, warningsBeforeAction: c.warningsBeforeAction,
           requireOnline: c.requireOnline, marginMeters: c.marginMeters, pollSeconds: c.pollSeconds, punishEnabled: c.punishEnabled,
-          serverRunning: readable, knownMines: handled.size, warnedPlayers: Object.keys(offenses).length, recent: shared.recent,
+          serverRunning: readable, isRunning: (host.server && typeof host.server.isRunning === 'function') ? !!host.server.isRunning() : null, knownMines: handled.size, warnedPlayers: Object.keys(offenses).length, recent: shared.recent,
           // What the two live cross-checks are doing. `null` for a check means the last time it ran it
           // answered — an owner should see "the game is being asked" or the reason it is not, and never
           // a plugin that quietly fell back to the save without saying.

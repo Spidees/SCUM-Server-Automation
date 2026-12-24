@@ -80,6 +80,38 @@
     return ctx.field(label, ctx.growArea(obj[key] || '', ph, function (v) { obj[key] = v; redraw(); }, max));
   }
 
+  /** A button whose precondition is known before the press: disabled, the reason beside it (the panel's gate where it has one). */
+  function gate(ctx, ctrl, why) {
+    if (!ctrl) return;
+    if (ctx.SSA && ctx.SSA.ui && typeof ctx.SSA.ui.gate === 'function') { ctx.SSA.ui.gate(ctrl, why || ''); return; }
+    ctrl.disabled = !!why; ctrl.title = why || '';
+    var w = ctrl.nextElementSibling && ctrl.nextElementSibling.classList.contains('ck-gate-why') ? ctrl.nextElementSibling : null;
+    if (!why) { if (w) w.remove(); return; }
+    if (!w) { w = document.createElement('span'); w.className = 'ck-gate-why'; ctrl.insertAdjacentElement('afterend', w); }
+    w.textContent = why;
+  }
+
+  /** Keeps a Post button gated: the plugin's switch, then the bot, then the channel; re-read on a pick and every few seconds. */
+  function postGate(ctx, btn, obj) {
+    var T = ctx.T, list = null, last = null;
+    function why() {
+      if (ctx.isOff && ctx.isOff()) return T('pl.commands-kits.gate.off', 'Commands & Kits is switched off at the top of the page.');
+      if (list && !list.length) return T('pl.commands-kits.gate.noBot', 'The Discord bot is not connected, so there is no channel to post in.');
+      if (!obj.channelId) return T('pl.commands-kits.gate.noChannel', 'Pick a channel first.');
+      return '';
+    }
+    function refresh() { var w = why(); if (w !== last) { last = w; gate(ctx, btn, w); } }
+    if (!ctx.cache.channels) ctx.cache.channels = ctx.api('/discord-channels');
+    ctx.cache.channels.then(function (l) { list = l || []; refresh(); }).catch(function () { refresh(); });
+    refresh();
+    var seen = false;
+    var timer = setInterval(function () {
+      if (btn.isConnected) seen = true; else if (seen) { clearInterval(timer); return; }
+      refresh();
+    }, 3000);
+    return refresh;
+  }
+
   /** The channel list of the bot's server; `obj.channelId` follows the pick. */
   function channelPick(ctx, obj) {
     var h = ctx.h, T = ctx.T;
@@ -133,6 +165,7 @@
     // The route answers a code; the sentence is this panel's, in the reader's language.
     var refusal = function (r) {
       var c = r && r.code;
+      if (c === 'off') return T('pl.commands-kits.err.off', 'the plugin is switched off: turn it on at the top of the page first');
       if (c === 'noChannel') return T('pl.commands-kits.dc.err.noChannel', 'no channel is set for the Discord panel');
       if (c === 'noKits') return T('pl.commands-kits.dc.err.noKits', 'no kit has "{switch}" on yet', { switch: T('pl.commands-kits.kit.discord', 'Claim from Discord') });
       if (c === 'postFailed') return T('pl.commands-kits.dc.err.postFailed', 'the bot could not post there (missing channel or permission)');
@@ -149,9 +182,11 @@
         if (r && r.ok) panelsInfo(ctx, true).then(function (p) { if (p) postedLine(ctx, p.claim.posted, posted); });
       }).catch(function (err) { status.textContent = T('pl.commands-kits.dc.notPosted', 'Not posted — {why}', { why: ctx.why(err) }); });
     } }, [ctx.icon('discord'), T('pl.commands-kits.look.post', 'Post or update')]);
+    var pick = channelPick(ctx, d);
+    pick.addEventListener('change', postGate(ctx, post, d));
     var edit = h('div', { class: 'ck-dpanel-edit' }, [
       h('div', { class: 'ck-grid' }, [
-        ctx.inlineField(T('pl.commands-kits.dc.channel', 'Channel'), channelPick(ctx, d), T('pl.commands-kits.dc.channel.hint', 'Where the panel message is posted.')),
+        ctx.inlineField(T('pl.commands-kits.dc.channel', 'Channel'), pick, T('pl.commands-kits.dc.channel.hint', 'Where the panel message is posted.')),
       ]),
       // One message in a channel everybody reads, so one text in the bot's language.
       words(ctx, T('pl.commands-kits.dc.button', 'Button label'), d, 'buttonLabel', ctx.META.claimDefault || '🎁 Claim a kit', 80, redraw),
@@ -171,14 +206,14 @@
     redraw();
     panelsInfo(ctx).then(function (p) { info = p; redraw(); postedLine(ctx, p && p.claim.posted, posted); });
     return h('div', { class: 'card ck-card ck-open-card' }, [
-      h('h3', { class: 'ck-card-t' }, T('pl.commands-kits.dc.section', 'Discord claim panel')),
+      h('h3', { class: 'ck-card-t set-card-h' }, T('pl.commands-kits.dc.section', 'Discord claim panel')),
       h('p', { class: 'ck-card-sub' }, T('pl.commands-kits.dc.sectionSub', 'Post a button so players claim kits from Discord; the in-game rules still apply.')),
       h('div', { class: 'ck-dpanel' }, [edit, prev.el]),
     ]);
   }
 
   window.CKPanels = {
-    channelPick: channelPick, claimCard: claimCard, fill: fill, hexOf: hexOf, lookFields: lookFields,
+    channelPick: channelPick, claimCard: claimCard, fill: fill, gate: gate, hexOf: hexOf, lookFields: lookFields, postGate: postGate,
     panelsInfo: panelsInfo, postedLine: postedLine, previewBox: previewBox, words: words,
   };
 })();

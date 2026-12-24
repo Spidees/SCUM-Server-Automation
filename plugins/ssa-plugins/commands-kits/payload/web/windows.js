@@ -65,7 +65,7 @@
         // earlier reply can land after a later one and leave the note describing a window the owner
         // has already changed — which is worse than a stale number, because it reads as authoritative.
         var mine = ++seq;
-        api('/clock/preview', { method: 'POST', body: { windows: list } }).then(function (r) {
+        api('/clock/preview' + '?b=' + encodeURIComponent(JSON.stringify({ windows: list }))).then(function (r) {
           if (mine !== seq) return;
           everGood = true;
           if (!r || r.supported === false) {

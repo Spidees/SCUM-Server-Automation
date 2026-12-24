@@ -628,5 +628,12 @@
   "pl.commands-kits.notify.charge-failed.title": "Η χρέωση απέτυχε",
   "pl.commands-kits.notify.charge-failed.describe": "Ένας παίκτης πήρε κιτ ή εντολή της οποίας η χρέωση απέτυχε ή δεν επιβεβαιώθηκε.",
   "pl.commands-kits.notify.vote-key.title": "Το κλειδί του API ψήφων απορρίφθηκε",
-  "pl.commands-kits.notify.vote-key.describe": "Το scumsa.com απέρριψε το κλειδί του API ψήφων, οπότε τα κιτ ψήφου δεν δίνονται μέχρι να το αντικαταστήσεις."
+  "pl.commands-kits.notify.vote-key.describe": "Το scumsa.com απέρριψε το κλειδί του API ψήφων, οπότε τα κιτ ψήφου δεν δίνονται μέχρι να το αντικαταστήσεις.",
+  "pl.commands-kits.err.off": "το plugin είναι απενεργοποιημένο: ενεργοποίησέ το πρώτα στο πάνω μέρος της σελίδας",
+  "pl.commands-kits.set.enabled": "Εντολές chat και πακέτα",
+  "pl.commands-kits.set.enabledHint": "Κλειστό: καμία εντολή chat δεν απαντάται, κανένα πακέτο δεν δίνεται και κανείς δεν χαιρετίζεται. Οι ρυθμίσεις σου διατηρούνται.",
+  "pl.commands-kits.gate.off": "Οι Εντολές και κιτ είναι απενεργοποιημένες στο πάνω μέρος της σελίδας.",
+  "pl.commands-kits.gate.noBot": "Το bot του Discord δεν είναι συνδεδεμένο, οπότε δεν υπάρχει κανάλι για δημοσίευση.",
+  "pl.commands-kits.gate.noChannel": "Διάλεξε πρώτα ένα κανάλι.",
+  "pl.commands-kits.gate.noKey": "Επικόλλησε πρώτα το κλειδί."
 }

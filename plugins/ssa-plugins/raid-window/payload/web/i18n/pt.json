@@ -309,5 +309,14 @@
   "pl.raid-window.players.none": "Este plugin não envia mensagens aos jogadores. Só muda quando começa a proteção offline de uma base sob raid.",
   "pl.raid-window.time.zone": "Os horários nesta aba estão no seu fuso: {zone}.",
   "pl.raid-window.time.lengths": "O plugin conta só durações, então a meia-noite ou uma mudança de horário nunca encurta um raid.",
-  "pl.raid-window.description": "Os defensores não terminam um raid saindo do jogo: enquanto uma base sofre dano real de raid, a sua proteção offline fica desligada."
+  "pl.raid-window.description": "Os defensores não terminam um raid saindo do jogo: enquanto uma base sofre dano real de raid, a sua proteção offline fica desligada.",
+  "pl.raid-window.why.clock": "O relógio da proteção offline do jogo não pôde ser lido ou não batia com o do servidor, por isso nada foi gravado. O próximo golpe tenta de novo.",
+  "pl.raid-window.why.unread": "A proteção offline do jogo não pôde ser lida, por isso nada foi gravado. O próximo golpe tenta de novo.",
+  "pl.raid-window.why.busy": "O jogo estava ocupado, por isso nada foi gravado. O próximo golpe tenta de novo.",
+  "pl.raid-window.why.switchedOff": "Adiar a proteção está desligado no cartão {module} em {where}.",
+  "pl.raid-window.why.noManager": "O jogo não tem nenhuma proteção offline ativa agora, por isso não havia nada para adiar.",
+  "pl.raid-window.why.gameRefused": "O jogo não aceitou o novo início, por isso nada mudou.",
+  "pl.raid-window.why.notConfirmed": "O novo início não pôde ser lido de volta, por isso pode não ter sido mantido.",
+  "pl.raid-window.why.unsupportedBuild": "Esta versão do jogo guarda a proteção offline de um modo que o SSA Bridge ainda não conhece. Atualize o SSA Bridge.",
+  "pl.raid-window.idle.serverStopped": "o servidor não está em execução, então ninguém pode estar a invadir. Recomeça assim que o servidor iniciar."
 }

@@ -309,5 +309,14 @@
   "pl.raid-window.players.none": "Tento plugin hráčom neposiela žiadne správy. Mení iba začiatok offline ochrany základne pod raidom.",
   "pl.raid-window.time.zone": "Časy na tejto karte sú v tvojom časovom pásme: {zone}.",
   "pl.raid-window.time.lengths": "Plugin počíta iba dĺžky času, takže polnoc ani zmena času nikdy neskráti raid.",
-  "pl.raid-window.description": "Obrancovia neukončia raid odhlásením: kým základňa dostáva skutočné poškodenie z raidu, jej offline ochrana sa nezapne."
+  "pl.raid-window.description": "Obrancovia neukončia raid odhlásením: kým základňa dostáva skutočné poškodenie z raidu, jej offline ochrana sa nezapne.",
+  "pl.raid-window.why.clock": "Hodiny offline ochrany v hre nešli prečítať alebo nesúhlasili s hodinami servera, takže sa nič nezapísalo. Ďalší zásah to skúsi znova.",
+  "pl.raid-window.why.unread": "Offline ochranu v hre nešlo prečítať, takže sa nič nezapísalo. Ďalší zásah to skúsi znova.",
+  "pl.raid-window.why.busy": "Hra bola zaneprázdnená, takže sa nič nezapísalo. Ďalší zásah to skúsi znova.",
+  "pl.raid-window.why.switchedOff": "Odsúvanie ochrany je vypnuté na karte {module} v {where}.",
+  "pl.raid-window.why.noManager": "V hre teraz nebeží žiadna offline ochrana, takže nebolo čo odsunúť.",
+  "pl.raid-window.why.gameRefused": "Hra nový začiatok neprijala, takže sa nič nezmenilo.",
+  "pl.raid-window.why.notConfirmed": "Nový začiatok nešlo spätne prečítať, takže sa možno neudržal.",
+  "pl.raid-window.why.unsupportedBuild": "Táto verzia hry drží offline ochranu spôsobom, ktorý SSA Bridge ešte nepozná. Aktualizuj SSA Bridge.",
+  "pl.raid-window.idle.serverStopped": "server nebeží, takže nikto nemôže raidovať. Znova sa začne, keď server pobeží."
 }

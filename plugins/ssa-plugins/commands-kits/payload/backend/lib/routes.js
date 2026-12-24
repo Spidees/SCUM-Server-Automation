@@ -1,4 +1,13 @@
 'use strict';
+// A read answers GET, so opening a tab writes no admin-activity row; its body rides as JSON in ?b=.
+function viaQuery(fn) {
+  return (req, res) => {
+    let b = {};
+    try { b = JSON.parse(String((req.query && req.query.b) || '{}')) || {}; } catch (_) { b = {}; }
+    req.body = b;
+    return fn(req, res);
+  };
+}
 
 // Commands & Kits: the admin tab's endpoints.
 // State the entry owns is read and set through `shared`, so there is one copy of it:
@@ -63,14 +72,16 @@ module.exports = {
      * and then the wrap rule, the day names and the clock caption would exist twice — with the copy
      * in the browser being the one that quietly drifted.
      */
-    host.routes.post('/clock/preview', (req, res) => {
+    const readClockPreview = (req, res) => {
       const t = host.time;
       if (!t || typeof t.describe !== 'function') return res.json({ supported: false, text: '', errors: [] });
       const w = (req.body && Array.isArray(req.body.windows)) ? req.body.windows : [];
       const v = t.validate(w);
       const state = t.isOpen(w);
       res.json({ supported: true, text: t.describe(w), open: !!state.open, why: state.why, errors: v.errors });
-    });
+    };
+    host.routes.get('/clock/preview', viaQuery(readClockPreview));
+    host.routes.post('/clock/preview', readClockPreview);
     // A body laid over what is stored, one level deep, so a body naming one key does not reset every
     // other section. By key presence, never truthiness; an array replaces rather than merging.
     function overlay(stored, body) {

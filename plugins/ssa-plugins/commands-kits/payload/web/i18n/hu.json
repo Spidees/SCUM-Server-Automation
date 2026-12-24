@@ -628,5 +628,12 @@
   "pl.commands-kits.notify.charge-failed.title": "A levonás sikertelen",
   "pl.commands-kits.notify.charge-failed.describe": "Egy játékos olyan készletet vagy parancsot kapott, amelynek levonása sikertelen volt vagy nem erősítették meg.",
   "pl.commands-kits.notify.vote-key.title": "A szavazási API kulcsát elutasították",
-  "pl.commands-kits.notify.vote-key.describe": "A scumsa.com elutasította a szavazási API kulcsát, így a szavazási készletek addig nem járnak, amíg le nem cseréled."
+  "pl.commands-kits.notify.vote-key.describe": "A scumsa.com elutasította a szavazási API kulcsát, így a szavazási készletek addig nem járnak, amíg le nem cseréled.",
+  "pl.commands-kits.err.off": "a plugin ki van kapcsolva: előbb kapcsold be az oldal tetején",
+  "pl.commands-kits.set.enabled": "Chatparancsok és csomagok",
+  "pl.commands-kits.set.enabledHint": "Ki: egyetlen chatparancsra sem jön válasz, nincs csomagkiosztás és üdvözlés. A beállításaid megmaradnak.",
+  "pl.commands-kits.gate.off": "A Parancsok és készletek ki van kapcsolva az oldal tetején.",
+  "pl.commands-kits.gate.noBot": "A Discord-bot nincs csatlakoztatva, így nincs csatorna a közzétételhez.",
+  "pl.commands-kits.gate.noChannel": "Előbb válassz csatornát.",
+  "pl.commands-kits.gate.noKey": "Előbb illeszd be a kulcsot."
 }

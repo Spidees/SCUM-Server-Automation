@@ -244,6 +244,8 @@ module.exports = {
     function reload() {
       clear();
       const c = cfg();
+      // Switched off: nothing is registered, so no command is answered until it is on again.
+      if (c.enabled === false) { host.logger.info('switched off: no chat command is answered'); return; }
       // The plugin owns the in-game prefix (overrides the bridge config file) so it's set in one place.
       if (typeof host.chat.setPrefix === 'function') host.chat.setPrefix(c.commandPrefix || '/');
       const seen = {};
@@ -282,7 +284,8 @@ module.exports = {
         .some((e) => e && e.enabled !== false && gameWindowOf(e).on);
       if (wantsGameClock) {
         gameClock().catch(() => {});
-        offs.push(host.schedule.every(60000, () => { gameClock().catch(() => {}); }));
+        // A stopped server has no bridge to ask: the reading waits for the game.
+        offs.push(host.schedule.every(60000, () => { if (host.server && typeof host.server.isRunning === 'function' && host.server.isRunning() === false) return; gameClock().catch(() => {}); }));
       }
       host.logger.info('commands & packs registered');
     }
@@ -294,6 +297,7 @@ module.exports = {
       const steamId = String((e && e.steamId) || ''); if (!steamId) return;
       const name = (e && e.playerName) || 'player';
       const c = cfg();
+      if (c.enabled === false) return;
       const delayMs = Math.max(0, Number(c.joinDelaySeconds != null ? c.joinDelaySeconds : 0)) * 1000;
       const w = c.welcome || {};
       // Guard against a repeated greeting: the live join can re-fire on a respawn or a quick reconnect,

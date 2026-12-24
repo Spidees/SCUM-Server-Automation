@@ -526,5 +526,13 @@
   "pl.discord-embeds.description": "在面板中通过实时预览撰写并发送 Discord 消息，重新设计 manager 的嵌入消息，并让实时嵌入消息保持最新。",
   "pl.discord-embeds.intro": "撰写并发送 Discord 消息，重新设计 manager 的嵌入消息，并让实时嵌入消息保持最新。",
   "pl.discord-embeds.page.label": "视图",
-  "pl.discord-embeds.partsMissing": "这个界面有一部分没有加载。请刷新页面后再试一次。"
+  "pl.discord-embeds.partsMissing": "这个界面有一部分没有加载。请刷新页面后再试一次。",
+  "pl.discord-embeds.err.pluginOff": "Discord Embeds 已关闭：请先在页面顶部开启",
+  "pl.discord-embeds.gate.off": "Discord Embeds 已在页面顶部关闭。",
+  "pl.discord-embeds.stat.off": "已关闭",
+  "pl.discord-embeds.stat.liveAll": "实时嵌入消息",
+  "pl.discord-embeds.stat.offTitle": "Discord Embeds 已关闭。",
+  "pl.discord-embeds.stat.offText": "不会发送任何内容，定时消息与实时嵌入消息会等待，manager 的嵌入消息则不套用样式发出。你的消息与设置都会保留。",
+  "pl.discord-embeds.set.enabled": "Discord Embeds",
+  "pl.discord-embeds.set.enabledHint": "关闭：不会发送任何内容，定时消息与实时嵌入消息会等待，manager 的嵌入消息则不套用样式发出。你的消息与设置都会保留。"
 }

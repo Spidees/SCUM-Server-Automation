@@ -1,4 +1,13 @@
 'use strict';
+// A read answers GET, so opening a tab writes no admin-activity row; its body rides as JSON in ?b=.
+function viaQuery(fn) {
+  return (req, res) => {
+    let b = {};
+    try { b = JSON.parse(String((req.query && req.query.b) || '{}')) || {}; } catch (_) { b = {}; }
+    req.body = b;
+    return fn(req, res);
+  };
+}
 
 /**
  * Loot Zones: one rectangle drives a loot override, a map zone and the guards inside it, so the area
@@ -628,6 +637,8 @@ module.exports = {
       const args = Array.prototype.slice.call(arguments, 1);
       const spec = WIRE[verb];
       const q = host.bridge && host.bridge.query;
+      // A stopped server has no bridge to answer, so it is not asked: the same answer as a bridge that did not.
+      if (spec && host.server && typeof host.server.isRunning === 'function' && host.server.isRunning() === false) return { ok: false, data: null, code: null, reason: null };
       if (spec && typeof q === 'function') {
         let r = null;
         try {
@@ -9938,7 +9949,7 @@ module.exports = {
     });
     // `{ zones: [...], base? }` -> what each zone shows in the list: sector, area, place class, the
     // nearest other zone, the warnings and the rules it breaks. The zones are the PAGE's.
-    host.routes.post('/overview', async (req, res) => {
+    const readOverview = async (req, res) => {
       const b = req.body || {};
       const zones = Array.isArray(b.zones) ? b.zones : (cfgRaw().zones || []);
       const base = (b.sentries && typeof b.sentries === 'object') ? merge(b.sentries, DEFAULTS.sentries) : (cfgRaw().sentries || {});
@@ -9947,7 +9958,9 @@ module.exports = {
       } catch (e) {
         res.json({ ok: false, why: `the overview could not be worked out: ${(e && e.message) || e}`, zones: {} });
       }
-    });
+    };
+    host.routes.get('/overview', viaQuery(readOverview));
+    host.routes.post('/overview', readOverview);
     // `{ zones: [...], presets?: [keys], mix?: true, count?: 3..5, seed? }` -> variants per zone.
     host.routes.post('/variants/build', (req, res) => {
       const b = req.body || {};
@@ -9963,11 +9976,13 @@ module.exports = {
       res.json({ ok: true, results });
     });
     // `{ set, marginM, shape }` -> the set's own box grown by the margin, as an area of the zone's own.
-    host.routes.post('/area-from-set', (req, res) => {
+    const readAreaFromSet = (req, res) => {
       const b = req.body || {};
       if (!b.set) return res.json({ ok: false, why: 'pick a loot set first.' });
       res.json(areaFromSet(String(b.set), b.marginM, String(b.shape || 'rect')));
-    });
+    };
+    host.routes.get('/area-from-set', viaQuery(readAreaFromSet));
+    host.routes.post('/area-from-set', readAreaFromSet);
     /**
      * `{ sets: [names], marginM, shape, mix?, count?, presets?, seed? }` -> one new zone per set,
      * each with its area grown out of the set's own Zones.json and, if asked, its variants. A set a
@@ -10047,7 +10062,7 @@ module.exports = {
      * ⚠ **IT ANSWERS WITH THE SERVER STOPPED**, like every other read on this tab, and says which
      * of the three "cannot" it is rather than handing back an empty verdict.
      */
-    host.routes.post('/check-spot', async (req, res) => {
+    const readCheckSpot = async (req, res) => {
       const b = req.body || {};
       const x = Number(b.x); const y = Number(b.y); const z = Number(b.z);
       if (![x, y, z].every((n) => Number.isFinite(n))) {
@@ -10089,7 +10104,9 @@ module.exports = {
           // A floor and room for a body, which is not proof a guard can walk out of the room.
           : (v.indoor ? 'It is inside a building; a guard may not find its way out.' : ''),
       });
-    });
+    };
+    host.routes.get('/check-spot', viaQuery(readCheckSpot));
+    host.routes.post('/check-spot', readCheckSpot);
 
     /**
      * ── WHERE EVERYBODY IS STANDING, WITH THEIR NAMES ────────────────────────────────────────────
@@ -10728,7 +10745,7 @@ module.exports = {
      * It compares with the loot set's own corners where a set was named, because *"how much bigger
      * than the loot is this?"* is the question somebody drawing a wider area is really asking.
      */
-    host.routes.post('/area-check', async (req, res) => {
+    const readAreaCheck = async (req, res) => {
       const b = (req.body && typeof req.body === 'object') ? req.body : {};
       const set = String(b.set == null ? '' : b.set);
       const entry = { name: String(b.name || set || 'this zone'), set, area: b.area };
@@ -10774,10 +10791,12 @@ module.exports = {
         lootRects: (from && from.ok) ? from.rects.length : null,
         lootWhy: from ? (from.ok ? null : from.why) : null,
       });
-    });
+    };
+    host.routes.get('/area-check', viaQuery(readAreaCheck));
+    host.routes.post('/area-check', readAreaCheck);
 
     /** What the bridge will remove, and what of it is really inside the rectangle. Removes nothing. */
-    host.routes.post('/guard-preview', async (req, res) => {
+    const readGuardPreview = async (req, res) => {
       const id = String((req.body && req.body.id) || '');
       const z = (cfg().zones || []).find((x) => String(x.id) === id);
       if (!z) return res.json({ error: 'no zone by that id' });
@@ -10835,7 +10854,9 @@ module.exports = {
         playersKnown: who.known,
         playersOnline: who.known ? who.at.length : null,
       });
-    });
+    };
+    host.routes.get('/guard-preview', viaQuery(readGuardPreview));
+    host.routes.post('/guard-preview', readGuardPreview);
 
     log.info('loot zones ready');
   },

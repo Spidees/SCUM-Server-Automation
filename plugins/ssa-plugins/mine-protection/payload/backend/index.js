@@ -573,14 +573,36 @@ module.exports = {
     const ffSameSide = (f, a) => (f.ownerId !== null && f.ownerId === a.ownerId)
       || (f.squadId !== null && f.squadId !== undefined && a.squadId !== null && a.squadId !== undefined && String(f.squadId) === String(a.squadId));
 
-    /** Say why a pass could not act, once per reason, and keep it for the panel. */
-    function ffNote(a, text) {
+    /**
+     * Say why a pass could not act, once per reason, and keep it for the panel: the English `text` for the log
+     * and an older page, `code` and `vars` for the page to word in the owner's language. A stopped server
+     * is the ordinary state, not a fault, so it is kept for the page and never logged.
+     */
+    function ffNote(a, text, code, vars) {
       const now = Date.now();
       if (a.note !== text) ffDirty = true;
-      a.note = text;
+      a.note = text; a.noteCode = code || null; a.noteVars = vars || null;
+      if (code === 'server_stopped') return;
       if (a.said === text && now - (a.saidAt || 0) < FF_SAY_EVERY_MS) return;
       a.said = text; a.saidAt = now;
       host.logger.warn(`${jobLabel(a)}: ${text}. Trying again.`);
+    }
+
+    // Can the bridge be asked at all? A stopped server has no bridge to answer, so nothing is sent and the
+    // reason is the server, not the bridge. `host.bridge.reach` (7.0.7) also tells a bridge still loading or
+    // waiting for its licence; an older manager has only the server flag. null = ask.
+    const REACH_TEXT = {
+      server_stopped: 'the server is not running',
+      bridge_silent: 'the SSA Bridge is not answering yet',
+      unserved: 'the SSA Bridge waits for a scumsa.com licence',
+      protocol: 'the SSA Bridge did not answer',
+    };
+    async function bridgeDown() {
+      try { if (host.server && typeof host.server.isRunning === 'function' && host.server.isRunning() === false) return 'server_stopped'; } catch (e) { /* ask */ }
+      if (!host.bridge || typeof host.bridge.reach !== 'function') return null;
+      let r = null;
+      try { r = await host.bridge.reach(); } catch (e) { r = null; }
+      return r && r.ok === false && REACH_TEXT[r.code] ? r.code : null;
     }
 
     /**
@@ -616,17 +638,19 @@ module.exports = {
       return swCache;
     }
 
-    /** A bridge failure in the module's own words, or the switch an owner has to find. */
-    function ffWhy(mod, q) {
+    /** A bridge failure: `{ text, code, vars }`, the module's own words where it has them, else the switch to find. */
+    function ffWhyOf(mod, q) {
       const code = (q && q.code) || 'bridge_off';
-      if (code === 'refused') return (q && q.reason) || `the bridge's ${mod} module refused without a reason`;
+      if (code === 'refused') return { text: (q && q.reason) || `the bridge's ${mod} module refused without a reason`, code: 'refused', vars: { reason: (q && q.reason) || '', module: mod } };
       if (code === 'module_off') {
         const off = q && q.switchTo && Array.isArray(q.switchTo.off) && q.switchTo.off[0];
-        return `turn on '${(off && off.label) || FF_SWITCH[mod] || mod}' in the SSA Bridge`;
+        const sw = (off && off.label) || FF_SWITCH[mod] || mod;
+        return { text: `turn on '${sw}' in the SSA Bridge`, code: 'switch_off', vars: { switch: sw } };
       }
-      if (code === 'no_module') return `this server's SSA Bridge has no '${mod}' module`;
-      return 'the SSA Bridge did not answer';
+      if (code === 'no_module') return { text: `this server's SSA Bridge has no '${mod}' module`, code: 'no_module', vars: { module: mod } };
+      return { text: 'the SSA Bridge did not answer', code: 'bridge_off', vars: null };
     }
+    const ffWhy = (mod, q) => ffWhyOf(mod, q).text;
 
     function ffTypeOk(c) {
       if (c.fallenFlagTypes !== 'watched') return () => true;
@@ -864,6 +888,14 @@ module.exports = {
         host.logger.info(`fallen flag ${ffLabel(a)}: no new flag in time, removing the mines in its area`);
       }
       if (a.state !== 'removing') return;
+      // A stopped server pauses the try clock: the time it was down is not a try the removal had.
+      if (host.server && typeof host.server.isRunning === 'function' && host.server.isRunning() === false) {
+        if (a.downSince) { a.giveUpAt = (Number(a.giveUpAt) || now) + (now - a.downSince); ffDirty = true; }
+        a.downSince = now;
+        ffNote(a, REACH_TEXT.server_stopped, 'server_stopped');
+        return;
+      }
+      a.downSince = 0;
       if (now >= a.giveUpAt && !a.parked) { await ffFinish(a, c, 'gaveup', now); return; }
       if (a.nextAt && now < a.nextAt) return;
       a.nextAt = now + FF_RETRY_MS;
@@ -872,7 +904,7 @@ module.exports = {
       if (isJob(a)) {
         // An orphan or manual job decides on THIS pass's reading of the save, never on an older one:
         // "is it still outside every flag" is a question about now.
-        if (!rmListed(a, scan, c)) { ffNote(a, 'the game database cannot be read yet'); return; }
+        if (!rmListed(a, scan, c)) { ffNote(a, 'the game database cannot be read yet', 'db_unreadable'); return; }
       } else {
       // 1. What the SAVE holds inside the square. An empty trap layer is not "no mines": each layer
       //    is caught on its own, so only a mine the save positively no longer holds changes state.
@@ -896,20 +928,23 @@ module.exports = {
         }
         a.listed = true;
       }
-      if (!a.listed) { ffNote(a, 'the game database cannot be read yet'); return; }
+      if (!a.listed) { ffNote(a, 'the game database cannot be read yet', 'db_unreadable'); return; }
       }
       const open = Object.keys(mines).filter((id) => mines[id].state === 'pending' || mines[id].state === 'sent');
       if (!open.length) { await ffFinish(a, c, ffCount(a, 'failed') ? 'partial' : 'cleared', now); return; }
 
-      // 2a. The bridge's own switches, before anything is sent (see `bridgeSwitches`).
+      // 2a. A server that is not running, or a bridge that cannot answer yet, is not asked anything.
+      const down = await bridgeDown();
+      if (down) { ffNote(a, REACH_TEXT[down], down); return; }
+      // 2b. The bridge's own switches, before anything is sent (see `bridgeSwitches`).
       const sw = await bridgeSwitches(now);
-      if (sw && sw.items === false) { ffNote(a, `turn on '${FF_SWITCH.items}' in the SSA Bridge`); return; }
-      if (sw && sw.destroy === false) { ffNote(a, "turn on 'Destroy an item' in the SSA Bridge"); return; }
+      if (sw && sw.items === false) { ffNote(a, `turn on '${FF_SWITCH.items}' in the SSA Bridge`, 'switch_off', { switch: FF_SWITCH.items }); return; }
+      if (sw && sw.destroy === false) { ffNote(a, "turn on 'Destroy an item' in the SSA Bridge", 'switch_off', { switch: 'Destroy an item' }); return; }
 
       // 2. What the RUNNING GAME has loaded. Nothing is destroyed or believed without this answer.
-      if (!canQuery()) { ffNote(a, 'the SSA Bridge did not answer'); return; }
+      if (!canQuery()) { ffNote(a, 'the SSA Bridge did not answer', 'bridge_off'); return; }
       const q = await host.bridge.query('items', 'traps');
-      if (!q || !q.ok) { ffNote(a, ffWhy('items', q)); return; }
+      if (!q || !q.ok) { const w = ffWhyOf('items', q); ffNote(a, w.text, w.code, w.vars); return; }
       const live = (q.data && Array.isArray(q.data.traps)) ? q.data.traps : [];
       if (a.parked && open.some((id) => mines[id].state === 'pending' && ffLiveRow(live, id, mines[id]))) ffUnpark(a, c, now, true);
 
@@ -979,10 +1014,10 @@ module.exports = {
             ffLastSent = `${a.id}:${id}`; sent.push(id);
             continue;
           }
-          const why = ffWhy('items', r);
+          const w = ffWhyOf('items', r), why = w.text;
           m.why = why;
           if (m.tries >= FF_MAX_TRIES) m.state = 'failed';
-          ffNote(a, `a mine could not be removed: ${why}`);
+          ffNote(a, `a mine could not be removed: ${why}`, 'remove_failed', { code: w.code, vars: w.vars });
           if (!r || r.code !== 'refused') break;                 // a switch or the bridge itself: stop here
         }
         if (!sent.length) return;
@@ -1195,7 +1230,9 @@ module.exports = {
       x: a.x, y: a.y, z: a.z, fellAt: a.fellAt, deadline: a.deadline, giveUpAt: a.giveUpAt, state: a.state,
       total: Object.keys(a.mines || {}).length, removed: ffCount(a, 'removed'), gone: ffCount(a, 'gone'),
       failed: ffCount(a, 'failed'), left: ffCount(a, 'pending') + ffCount(a, 'sent'),
-      note: FF_LIVE_STATES.has(a.state) ? (a.note || null) : null, keptBy: a.keptBy || null, endedAt: a.endedAt || null,
+      note: FF_LIVE_STATES.has(a.state) ? (a.note || null) : null,
+      noteCode: FF_LIVE_STATES.has(a.state) && a.note ? (a.noteCode || null) : null, noteVars: FF_LIVE_STATES.has(a.state) && a.note ? (a.noteVars || null) : null,
+      keptBy: a.keptBy || null, endedAt: a.endedAt || null,
       kind: a.kind || 'fallen', label: jobLabel(a), skipped: ffCount(a, 'skipped'), startedAt: a.startedAt || null,
       parked: (FF_LIVE_STATES.has(a.state) && a.parked) ? (ffCount(a, 'pending') || a.parked.n || 0) : 0,
       parkedSince: (FF_LIVE_STATES.has(a.state) && a.parked) ? a.parked.since : null,
@@ -1225,6 +1262,8 @@ module.exports = {
         return;
       }
       if (Date.now() - lastRun < c.pollSeconds * 1000) return;
+      // A stopped server has nobody to warn and no bridge to ask; the first scan waits for the game too.
+      if (host.server && typeof host.server.isRunning === 'function' && host.server.isRunning() === false) return;
       lastRun = Date.now();
       if (seeded && !anybodyHere()) return;        // the join hook below forces a scan the moment somebody arrives
       busy = true;

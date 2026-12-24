@@ -309,5 +309,14 @@
   "pl.raid-window.players.none": "Ta wtyczka nie wysyła graczom żadnych wiadomości. Zmienia tylko start ochrony offline bazy pod rajdem.",
   "pl.raid-window.time.zone": "Czas na tej zakładce jest w twojej strefie czasowej: {zone}.",
   "pl.raid-window.time.lengths": "Wtyczka liczy tylko długości czasu, więc północ ani zmiana czasu nigdy nie skracają rajdu.",
-  "pl.raid-window.description": "Obrońcy nie zakończą rajdu wylogowaniem: póki baza dostaje prawdziwe obrażenia z rajdu, jej ochrona offline pozostaje wyłączona."
+  "pl.raid-window.description": "Obrońcy nie zakończą rajdu wylogowaniem: póki baza dostaje prawdziwe obrażenia z rajdu, jej ochrona offline pozostaje wyłączona.",
+  "pl.raid-window.why.clock": "Zegara ochrony offline w grze nie dało się odczytać albo nie zgadzał się z zegarem serwera, więc nic nie zapisano. Następne trafienie spróbuje ponownie.",
+  "pl.raid-window.why.unread": "Ochrony offline w grze nie dało się odczytać, więc nic nie zapisano. Następne trafienie spróbuje ponownie.",
+  "pl.raid-window.why.busy": "Gra była zajęta, więc nic nie zapisano. Następne trafienie spróbuje ponownie.",
+  "pl.raid-window.why.switchedOff": "Odsuwanie ochrony jest wyłączone na karcie {module} w {where}.",
+  "pl.raid-window.why.noManager": "W grze nie działa teraz żadna ochrona offline, więc nie było czego odsuwać.",
+  "pl.raid-window.why.gameRefused": "Gra nie przyjęła nowego początku, więc nic się nie zmieniło.",
+  "pl.raid-window.why.notConfirmed": "Nowego początku nie dało się odczytać z powrotem, więc mógł nie zostać zachowany.",
+  "pl.raid-window.why.unsupportedBuild": "Ta wersja gry trzyma ochronę offline w sposób, którego SSA Bridge jeszcze nie zna. Zaktualizuj SSA Bridge.",
+  "pl.raid-window.idle.serverStopped": "serwer nie działa, więc nikt nie może rajdować. Wznowi się, gdy serwer wystartuje."
 }

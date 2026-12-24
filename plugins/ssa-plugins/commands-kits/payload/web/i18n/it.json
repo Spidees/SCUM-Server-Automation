@@ -628,5 +628,12 @@
   "pl.commands-kits.notify.charge-failed.title": "Addebito non riuscito",
   "pl.commands-kits.notify.charge-failed.describe": "Un giocatore ha ricevuto un kit o un comando il cui addebito non è riuscito o non è stato confermato.",
   "pl.commands-kits.notify.vote-key.title": "Chiave dell'API voti rifiutata",
-  "pl.commands-kits.notify.vote-key.describe": "scumsa.com ha rifiutato la chiave dell'API voti, quindi i kit per il voto non vengono dati finché non la sostituisci."
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com ha rifiutato la chiave dell'API voti, quindi i kit per il voto non vengono dati finché non la sostituisci.",
+  "pl.commands-kits.err.off": "il plugin è disattivato: attivalo prima in cima alla pagina",
+  "pl.commands-kits.set.enabled": "Comandi chat e pacchetti",
+  "pl.commands-kits.set.enabledHint": "Spento: nessun comando chat riceve risposta, nessun pacchetto viene consegnato e nessuno viene salutato. La tua configurazione resta.",
+  "pl.commands-kits.gate.off": "Comandi e kit è disattivato in cima alla pagina.",
+  "pl.commands-kits.gate.noBot": "Il bot Discord non è connesso, quindi non c’è un canale in cui pubblicare.",
+  "pl.commands-kits.gate.noChannel": "Scegli prima un canale.",
+  "pl.commands-kits.gate.noKey": "Incolla prima la chiave."
 }

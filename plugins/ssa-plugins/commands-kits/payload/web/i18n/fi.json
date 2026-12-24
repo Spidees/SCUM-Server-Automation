@@ -628,5 +628,12 @@
   "pl.commands-kits.notify.charge-failed.title": "Veloitus epäonnistui",
   "pl.commands-kits.notify.charge-failed.describe": "Pelaaja sai paketin tai komennon, jonka veloitus epäonnistui tai jäi vahvistamatta.",
   "pl.commands-kits.notify.vote-key.title": "Äänestys-API:n avain hylättiin",
-  "pl.commands-kits.notify.vote-key.describe": "scumsa.com hylkäsi äänestys-API:n avaimen, joten äänestyspaketteja ei anneta ennen kuin vaihdat sen."
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com hylkäsi äänestys-API:n avaimen, joten äänestyspaketteja ei anneta ennen kuin vaihdat sen.",
+  "pl.commands-kits.err.off": "plugin on pois päältä: kytke se ensin päälle sivun yläosasta",
+  "pl.commands-kits.set.enabled": "Chattikomennot ja paketit",
+  "pl.commands-kits.set.enabledHint": "Pois: chattikomentoihin ei vastata, paketteja ei jaeta eikä ketään tervehditä. Asetuksesi säilyvät.",
+  "pl.commands-kits.gate.off": "Komennot ja paketit on kytketty pois sivun yläosassa.",
+  "pl.commands-kits.gate.noBot": "Discord-botti ei ole yhteydessä, joten kanavaa julkaisemiseen ei ole.",
+  "pl.commands-kits.gate.noChannel": "Valitse ensin kanava.",
+  "pl.commands-kits.gate.noKey": "Liitä ensin avain."
 }

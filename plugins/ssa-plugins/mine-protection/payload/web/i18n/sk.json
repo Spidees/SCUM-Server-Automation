@@ -309,5 +309,14 @@
   "pl.mine-protection.act.recentClearConfirm": "Vymazať zoznam posledných akcií? Už započítané varovania zostanú.",
   "pl.mine-protection.description": "Trestá míny a pasce odistené mimo vlajky hráča alebo jeho squadu a upratuje tie, ktoré zostali po padnutej vlajke.",
   "pl.mine-protection.notify.mines-removed.title": "Odstránené míny",
-  "pl.mine-protection.notify.mines-removed.describe": "Míny odstránené mimo všetkých vlajok alebo ponechané pri padnutej vlajke."
+  "pl.mine-protection.notify.mines-removed.describe": "Míny odstránené mimo všetkých vlajok alebo ponechané pri padnutej vlajke.",
+  "pl.mine-protection.ff.why.stopped": "Server nebeží. Míny sa odstránia, hneď ako pobeží.",
+  "pl.mine-protection.ff.why.silent": "SSA Bridge zatiaľ neodpovedá. Odpovie, keď sa hra načíta.",
+  "pl.mine-protection.ff.why.unserved": "SSA Bridge čaká na licenciu zo scumsa.com.",
+  "pl.mine-protection.ff.why.bridgeOff": "SSA Bridge neodpovedal. Skúsi sa to znova.",
+  "pl.mine-protection.ff.why.db": "Hernú databázu zatiaľ nejde prečítať. Skúsi sa to znova.",
+  "pl.mine-protection.ff.why.switch": "Zapni „{switch}“ v {where}.",
+  "pl.mine-protection.ff.why.noModule": "Tento SSA Bridge nemá modul „{module}“. Aktualizuj SSA Bridge.",
+  "pl.mine-protection.ff.why.refused": "SSA Bridge odmietol: {reason}",
+  "pl.mine-protection.ff.why.removeFailed": "Mínu sa nepodarilo odstrániť. {why}"
 }

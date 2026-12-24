@@ -628,5 +628,12 @@
   "pl.commands-kits.notify.charge-failed.title": "Le débit a échoué",
   "pl.commands-kits.notify.charge-failed.describe": "Un joueur a reçu un kit ou une commande dont le débit a échoué ou n'a pas été confirmé.",
   "pl.commands-kits.notify.vote-key.title": "Clé de l'API de vote refusée",
-  "pl.commands-kits.notify.vote-key.describe": "scumsa.com a refusé la clé de l'API de vote, les kits de vote ne sont donc plus donnés tant qu'elle n'est pas remplacée."
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com a refusé la clé de l'API de vote, les kits de vote ne sont donc plus donnés tant qu'elle n'est pas remplacée.",
+  "pl.commands-kits.err.off": "le plugin est désactivé : activez-le d’abord en haut de la page",
+  "pl.commands-kits.set.enabled": "Commandes de chat et lots",
+  "pl.commands-kits.set.enabledHint": "Désactivé : aucune commande de chat n’obtient de réponse, aucun lot n’est remis et personne n’est accueilli. Votre configuration est conservée.",
+  "pl.commands-kits.gate.off": "Commandes et kits est désactivé en haut de la page.",
+  "pl.commands-kits.gate.noBot": "Le bot Discord n’est pas connecté, il n’y a donc aucun salon où publier.",
+  "pl.commands-kits.gate.noChannel": "Choisis d’abord un salon.",
+  "pl.commands-kits.gate.noKey": "Colle d’abord la clé."
 }

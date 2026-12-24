@@ -526,5 +526,13 @@
   "pl.discord-embeds.description": "Írj és küldj Discord-üzeneteket a panelről élő előnézettel, alakítsd át a manager embedjeit, és tartsd naprakészen az élő embedeket.",
   "pl.discord-embeds.intro": "Írj és küldj Discord-üzeneteket, alakítsd át a manager embedjeit, és tartsd naprakészen az élő embedeket.",
   "pl.discord-embeds.page.label": "Nézet",
-  "pl.discord-embeds.partsMissing": "A képernyő egy része nem töltődött be. Töltsd újra az oldalt, és próbáld újra."
+  "pl.discord-embeds.partsMissing": "A képernyő egy része nem töltődött be. Töltsd újra az oldalt, és próbáld újra.",
+  "pl.discord-embeds.err.pluginOff": "A Discord Embeds ki van kapcsolva: előbb kapcsold be az oldal tetején",
+  "pl.discord-embeds.gate.off": "A Discord Embeds ki van kapcsolva az oldal tetején.",
+  "pl.discord-embeds.stat.off": "Kikapcsolva",
+  "pl.discord-embeds.stat.liveAll": "Élő embedek",
+  "pl.discord-embeds.stat.offTitle": "A Discord Embeds ki van kapcsolva.",
+  "pl.discord-embeds.stat.offText": "Semmi nem megy ki, az ütemezett üzenetek és az élő embedek várnak, a manager embedjei pedig formázás nélkül mennek ki. Az üzeneteid és beállításaid megmaradnak.",
+  "pl.discord-embeds.set.enabled": "Discord Embeds",
+  "pl.discord-embeds.set.enabledHint": "Ki: semmi nem megy ki, az ütemezett üzenetek és az élő embedek várnak, a manager embedjei pedig formázás nélkül mennek ki. Az üzeneteid és beállításaid megmaradnak."
 }

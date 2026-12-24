@@ -178,6 +178,8 @@ const GAME_EN = gameWords(ENGLISH);
 // `{}` and must still draw a complete admin tab. `payload/config.json` must stay equal to it.
 // Merged by key presence, never truthiness: `"commands": []` is an owner who deleted every command.
 const DEFAULTS = {
+  // The main switch (the frame's master row). A config without the key is on.
+  enabled: true,
   joinDelaySeconds: 0,
   commandPrefix: '/',
   replyChannel: DEFAULT_CHANNEL,

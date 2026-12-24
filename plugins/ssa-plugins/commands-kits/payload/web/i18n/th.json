@@ -628,5 +628,12 @@
   "pl.commands-kits.notify.charge-failed.title": "การเรียกเก็บเงินล้มเหลว",
   "pl.commands-kits.notify.charge-failed.describe": "ผู้เล่นได้รับชุดอุปกรณ์หรือคำสั่งที่การเรียกเก็บเงินล้มเหลวหรือยังไม่ได้รับการยืนยัน",
   "pl.commands-kits.notify.vote-key.title": "คีย์ API โหวตถูกปฏิเสธ",
-  "pl.commands-kits.notify.vote-key.describe": "scumsa.com ปฏิเสธคีย์ API โหวต ชุดอุปกรณ์สำหรับโหวตจึงจะไม่ถูกแจกจนกว่าคุณจะเปลี่ยนคีย์"
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com ปฏิเสธคีย์ API โหวต ชุดอุปกรณ์สำหรับโหวตจึงจะไม่ถูกแจกจนกว่าคุณจะเปลี่ยนคีย์",
+  "pl.commands-kits.err.off": "ปลั๊กอินถูกปิดอยู่: เปิดที่ด้านบนของหน้าก่อน",
+  "pl.commands-kits.set.enabled": "คำสั่งแชตและแพ็ก",
+  "pl.commands-kits.set.enabledHint": "ปิด: ไม่ตอบคำสั่งแชตใด ไม่แจกแพ็ก และไม่ต้อนรับใคร การตั้งค่าของคุณยังอยู่",
+  "pl.commands-kits.gate.off": "คำสั่งและชุดอุปกรณ์ถูกปิดอยู่ที่ด้านบนของหน้า",
+  "pl.commands-kits.gate.noBot": "บอท Discord ไม่ได้เชื่อมต่อ จึงไม่มีช่องให้โพสต์",
+  "pl.commands-kits.gate.noChannel": "เลือกช่องก่อน",
+  "pl.commands-kits.gate.noKey": "วางคีย์ก่อน"
 }

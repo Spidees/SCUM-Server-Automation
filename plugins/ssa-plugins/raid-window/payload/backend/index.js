@@ -594,10 +594,11 @@ module.exports = {
     async function explainRefusal(text, r) {
       const said = String(text || '');
       // A bridge that already names the setting says it once; saying it again reads as two limits.
-      if (/Refuse Delay or Duration above/.test(said)) return { text: said, code: 'bridge', params: {} };
+      const reason = (r && typeof r.reasonCode === 'string' && r.reasonCode) || null;   // the tab words a known one
+      if (/Refuse Delay or Duration above/.test(said)) return { text: said, code: 'bridge', params: { reason } };
       const isRange = refusedAs(r, 'bad_value',
         /(delay|duration) must be a (?:plain decimal )?number between 0 and \d+/i);
-      if (!isRange) return { text: said, code: 'bridge', params: {} };
+      if (!isRange) return { text: said, code: 'bridge', params: { reason } };
       const m = await protectMaxValue();
       // `limit: null` is "I could not read the card", which is a different fact from a number and
       // must not put one in front of an owner.

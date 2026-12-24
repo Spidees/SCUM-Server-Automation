@@ -630,5 +630,12 @@
   "pl.commands-kits.notify.charge-failed.title": "Pobranie opłaty nie powiodło się",
   "pl.commands-kits.notify.charge-failed.describe": "Gracz dostał zestaw lub komendę, której opłata nie powiodła się albo nie została potwierdzona.",
   "pl.commands-kits.notify.vote-key.title": "Klucz API głosowania odrzucony",
-  "pl.commands-kits.notify.vote-key.describe": "scumsa.com odrzuciło klucz API głosowania, więc zestawy za głos nie są wydawane, dopóki go nie wymienisz."
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com odrzuciło klucz API głosowania, więc zestawy za głos nie są wydawane, dopóki go nie wymienisz.",
+  "pl.commands-kits.err.off": "wtyczka jest wyłączona: najpierw włącz ją na górze strony",
+  "pl.commands-kits.set.enabled": "Komendy czatu i paczki",
+  "pl.commands-kits.set.enabledHint": "Wyłączone: żadna komenda czatu nie dostaje odpowiedzi, żadna paczka nie jest wydawana i nikt nie jest witany. Twoje ustawienia zostają.",
+  "pl.commands-kits.gate.off": "Komendy i zestawy są wyłączone na górze strony.",
+  "pl.commands-kits.gate.noBot": "Bot Discord nie jest połączony, więc nie ma kanału do publikacji.",
+  "pl.commands-kits.gate.noChannel": "Najpierw wybierz kanał.",
+  "pl.commands-kits.gate.noKey": "Najpierw wklej klucz."
 }

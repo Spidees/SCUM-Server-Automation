@@ -55,7 +55,7 @@
     // The two NAMES are values — a zone's name is what the game calls it — so they travel as vars.
     SSA.toast(T('pl.loot-zones.zone.copied',
       'Copied as "{name}", off, sharing "{from}"\'s loot set. Give it its own.',
-      { name: copy.name, from: z.name || z.set || T('pl.loot-zones.zone.theOriginal', 'the original') }));
+      { name: env.zoneName(copy), from: env.zoneName(z) || T('pl.loot-zones.zone.theOriginal', 'the original') }));
   }
 
   // ── where the zone is, and how big ─────────────────────────────────────────────────────────────
@@ -300,7 +300,7 @@
         onclick: function () {
           Promise.resolve(SSA.pickOnMap({
             note: T('pl.loot-zones.area.pick.note', 'Tap the middle of {name}.',
-              { name: z.name || z.set || T('pl.loot-zones.zone.thisZone', 'this zone') }),
+              { name: env.zoneName(z) || T('pl.loot-zones.zone.thisZone', 'this zone') }),
           })).then(function (at) {
             if (!at) return;
             var now = zoneAgain(z.id);
@@ -346,7 +346,7 @@
         var k = areaKey(z);
         areaSaid[k] = 'asking';
         render();
-        api('/area-check', { method: 'POST', body: { set: z.set || '', name: z.name || '', area: areaOf(z) } })
+        api('/area-check' + '?b=' + encodeURIComponent(JSON.stringify({ set: z.set || '', name: z.name || '', area: areaOf(z) })))
           .then(function (r) {
             areaSaid[k] = (r && typeof r === 'object' && ('ok' in r)) ? r
               : { ok: true, onMap: null, onMapWhy: T('pl.loot-zones.at.noRoute',
@@ -717,7 +717,7 @@
         onBlocked ? h('small', { class: 'lz-warn' }, onBlocked) : null,
         ((z.sentries || c.sentries || {}).mode !== 'leave') ? h('button', {
           class: 'secondary', type: 'button', onclick: function () {
-            api('/guard-preview', { method: 'POST', body: { id: z.id } }).then(function (r) {
+            api('/guard-preview' + '?b=' + encodeURIComponent(JSON.stringify({ id: z.id }))).then(function (r) {
               if (r && r.error) return SSA.toast(r.error);
               var kindName = function (kind) {
                 if (kind === 'sentry') return T('pl.loot-zones.kind.sentry', 'Deployed sentries');

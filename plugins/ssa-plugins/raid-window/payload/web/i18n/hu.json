@@ -309,5 +309,14 @@
   "pl.raid-window.players.none": "Ez a plugin nem küld üzenetet a játékosoknak. Csak a raid alatt álló bázis offline védelmének kezdetét tolja ki.",
   "pl.raid-window.time.zone": "Ezen a lapon az idők a te időzónádban vannak: {zone}.",
   "pl.raid-window.time.lengths": "A plugin csak időtartamokat számol, így az éjfél vagy az óraátállítás sosem rövidít meg egy raidet.",
-  "pl.raid-window.description": "A védők nem vethetnek véget a raidnek kilépéssel: amíg a bázis valódi raidsebzést kap, az offline védelme kikapcsolva marad."
+  "pl.raid-window.description": "A védők nem vethetnek véget a raidnek kilépéssel: amíg a bázis valódi raidsebzést kap, az offline védelme kikapcsolva marad.",
+  "pl.raid-window.why.clock": "A játék offline védelmének órája nem volt olvasható, vagy nem egyezett a szerverével, így semmi nem íródott. A következő találat újra próbálja.",
+  "pl.raid-window.why.unread": "A játék offline védelme nem volt olvasható, így semmi nem íródott. A következő találat újra próbálja.",
+  "pl.raid-window.why.busy": "A játék foglalt volt, így semmi nem íródott. A következő találat újra próbálja.",
+  "pl.raid-window.why.switchedOff": "A védelem kitolása ki van kapcsolva a(z) {module} kártyán itt: {where}.",
+  "pl.raid-window.why.noManager": "A játékban most nem fut offline védelem, így nem volt mit kitolni.",
+  "pl.raid-window.why.gameRefused": "A játék nem fogadta el az új kezdést, így semmi nem változott.",
+  "pl.raid-window.why.notConfirmed": "Az új kezdést nem lehetett visszaolvasni, így lehet, hogy nem maradt meg.",
+  "pl.raid-window.why.unsupportedBuild": "Ez a játékverzió olyan módon tárolja az offline védelmet, amelyet az SSA Bridge még nem ismer. Frissítsd az SSA Bridge-et.",
+  "pl.raid-window.idle.serverStopped": "a szerver nem fut, így senki sem raidelhet. Újraindul, amint a szerver fut."
 }

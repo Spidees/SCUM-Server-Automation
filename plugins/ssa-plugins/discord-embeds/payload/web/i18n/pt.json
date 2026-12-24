@@ -526,5 +526,13 @@
   "pl.discord-embeds.description": "Escreve e envia mensagens do Discord a partir do painel com pré-visualização ao vivo, muda o estilo dos embeds do manager e mantém os embeds ao vivo atualizados.",
   "pl.discord-embeds.intro": "Escreve e envia mensagens do Discord, muda o estilo dos embeds do manager e mantém os embeds ao vivo atualizados.",
   "pl.discord-embeds.page.label": "Vista",
-  "pl.discord-embeds.partsMissing": "Parte deste ecrã não carregou. Recarrega a página e tenta de novo."
+  "pl.discord-embeds.partsMissing": "Parte deste ecrã não carregou. Recarrega a página e tenta de novo.",
+  "pl.discord-embeds.err.pluginOff": "O Discord Embeds está desligado: ligue-o primeiro no topo da página",
+  "pl.discord-embeds.gate.off": "O Discord Embeds está desligado no topo da página.",
+  "pl.discord-embeds.stat.off": "Desligado",
+  "pl.discord-embeds.stat.liveAll": "Embeds ao vivo",
+  "pl.discord-embeds.stat.offTitle": "O Discord Embeds está desligado.",
+  "pl.discord-embeds.stat.offText": "Nada é enviado, as mensagens agendadas e os embeds ao vivo esperam, e os embeds do manager saem sem estilo. Suas mensagens e configurações são mantidas.",
+  "pl.discord-embeds.set.enabled": "Discord Embeds",
+  "pl.discord-embeds.set.enabledHint": "Desligado: nada é enviado, as mensagens agendadas e os embeds ao vivo esperam, e os embeds do manager saem sem estilo. Suas mensagens e configurações são mantidas."
 }

@@ -116,6 +116,7 @@ module.exports = {
       const d = c.discord || {};
       const feedChannel = panelFeed ? panelFeed.channel() : null;
       const chId = String(channelId || d.channelId || '');
+      if (c.enabled === false) return { ok: false, code: 'off', error: 'the plugin is switched off' };
       if (!chId && !feedChannel) return { ok: false, code: 'noChannel', error: 'no channel is set for the Discord panel' };
       if (!discordPacks(c).length) return { ok: false, code: 'noKits', error: 'no kit is marked "claimable from Discord" yet' };
       const B = host.discord.js;
@@ -183,6 +184,8 @@ module.exports = {
       // saw Discord's own "This interaction failed" instead of the message written for them.
       try {
         const c = cfg();
+        // Switched off: the press is answered, with the line that says no kit can be claimed now.
+        if (c.enabled === false) return await i.reply({ content: msgText('discordNone', discordLang(i)), ...EPHEMERAL });
         const prof = host.players.linked(i.user.id);
         if (!prof || !prof.steamId) {
           return await i.reply({ content: msgText('discordLink', discordLang(i)), ...EPHEMERAL });

@@ -28,6 +28,15 @@
     ],
     "fields": [
       {
+        "key": "enabled",
+        "type": "toggle",
+        "label": "Chat commands and kits",
+        "labelKey": "pl.commands-kits.set.enabled",
+        "help": "Off: no chat command is answered, no kit is handed out and nobody is greeted. Your setup is kept.",
+        "helpKey": "pl.commands-kits.set.enabledHint",
+        "default": true
+      },
+      {
         "key": "voteApiKey",
         "type": "credential",
         "label": "scumsa.com vote API key",

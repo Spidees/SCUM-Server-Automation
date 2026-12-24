@@ -309,5 +309,14 @@
   "pl.mine-protection.act.recentClearConfirm": "Svuotare l'elenco delle azioni recenti? Gli avvisi già contati restano.",
   "pl.mine-protection.description": "Punisce mine e trappole armate fuori dalla bandiera del giocatore o della sua squadra e rimuove quelle lasciate da una bandiera caduta.",
   "pl.mine-protection.notify.mines-removed.title": "Mine rimosse",
-  "pl.mine-protection.notify.mines-removed.describe": "Mine rimosse fuori da ogni bandiera o lasciate presso una bandiera caduta."
+  "pl.mine-protection.notify.mines-removed.describe": "Mine rimosse fuori da ogni bandiera o lasciate presso una bandiera caduta.",
+  "pl.mine-protection.ff.why.stopped": "Il server non è in esecuzione. Le mine vengono rimosse appena parte.",
+  "pl.mine-protection.ff.why.silent": "L'SSA Bridge non risponde ancora. Risponde appena il gioco è caricato.",
+  "pl.mine-protection.ff.why.unserved": "L'SSA Bridge attende una licenza scumsa.com.",
+  "pl.mine-protection.ff.why.bridgeOff": "L'SSA Bridge non ha risposto. Nuovo tentativo in corso.",
+  "pl.mine-protection.ff.why.db": "Il database del gioco non si può ancora leggere. Nuovo tentativo in corso.",
+  "pl.mine-protection.ff.why.switch": "Attiva «{switch}» in {where}.",
+  "pl.mine-protection.ff.why.noModule": "Questo SSA Bridge non ha il modulo «{module}». Aggiorna l'SSA Bridge.",
+  "pl.mine-protection.ff.why.refused": "L'SSA Bridge ha rifiutato: {reason}",
+  "pl.mine-protection.ff.why.removeFailed": "Non è stato possibile rimuovere una mina. {why}"
 }

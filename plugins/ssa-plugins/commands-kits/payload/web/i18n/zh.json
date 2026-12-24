@@ -628,5 +628,12 @@
   "pl.commands-kits.notify.charge-failed.title": "收费失败",
   "pl.commands-kits.notify.charge-failed.describe": "玩家拿到了一个收费失败或未确认的礼包或命令。",
   "pl.commands-kits.notify.vote-key.title": "投票 API 密钥被拒绝",
-  "pl.commands-kits.notify.vote-key.describe": "scumsa.com 拒绝了投票 API 密钥，因此在你更换之前不会发放投票礼包。"
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com 拒绝了投票 API 密钥，因此在你更换之前不会发放投票礼包。",
+  "pl.commands-kits.err.off": "插件已关闭：请先在页面顶部开启",
+  "pl.commands-kits.set.enabled": "聊天命令与套装",
+  "pl.commands-kits.set.enabledHint": "关闭：不响应任何聊天命令、不发放套装，也不欢迎任何人。你的设置会保留。",
+  "pl.commands-kits.gate.off": "命令与礼包已在页面顶部关闭。",
+  "pl.commands-kits.gate.noBot": "Discord 机器人未连接，所以没有可发布的频道。",
+  "pl.commands-kits.gate.noChannel": "请先选择频道。",
+  "pl.commands-kits.gate.noKey": "请先粘贴密钥。"
 }

@@ -68,6 +68,7 @@ module.exports = {
 
     /** Post the vote panel, or edit the one posted last in the same channel. */
     async function post(channelId) {
+      if (cfg().enabled === false) return { ok: false, code: 'off', error: 'the plugin is switched off' };
       const chId = String(channelId || panelCfg().channelId || '');
       if (!chId) return { ok: false, code: 'noChannel', error: 'no channel is set for the vote panel' };
       const b = build(await monthNow(false));
@@ -89,7 +90,7 @@ module.exports = {
     // more is left alone until the owner posts again.
     let refreshing = false;
     host.schedule.every(REFRESH_MS, async () => {
-      if (refreshing) return;
+      if (refreshing || cfg().enabled === false) return;
       const kept = keptOf(KEY);
       if (!kept || kept.stale || panelCfg().showCount === false) return;
       if (typeof host.discord.ready === 'function' && !host.discord.ready()) return;

@@ -256,6 +256,37 @@
     }
     return sentence(m.text || '');
   }
+  /**
+   * The protect module's refusal in this page's words, from its reasonCode. An entry recorded by an
+   * older plugin has no code, so its clock sentence is recognised by its words. Null: show the bridge's own.
+   */
+  function refusalWords(reasonCode, text) {
+    var said = String(text || '');
+    if (!reasonCode && /clock/i.test(said) && /(does not agree|disagrees|could not be read)/i.test(said)) reasonCode = 'unread';
+    switch (reasonCode) {
+      case 'unread':
+        return /clock/i.test(said)
+          ? T('pl.raid-window.why.clock', 'The game\'s raid protection clock could not be read or did not match the server\'s, so nothing was written. The next hit tries again.')
+          : T('pl.raid-window.why.unread', 'The game\'s raid protection could not be read, so nothing was written. The next hit tries again.');
+      case 'busy':
+        return T('pl.raid-window.why.busy', 'The game was busy, so nothing was written. The next hit tries again.');
+      case 'switched_off':
+        return T('pl.raid-window.why.switchedOff', 'Postponing protection is switched off on the {module} card in {where}.', { module: modName('protect', ''), where: bridgeWhere() });
+      case 'no_manager':
+        return T('pl.raid-window.why.noManager', 'The game has no raid protection running right now, so there was nothing to postpone.');
+      case 'game_refused':
+        return T('pl.raid-window.why.gameRefused', 'The game did not accept the new start, so nothing changed.');
+      case 'not_confirmed':
+        return T('pl.raid-window.why.notConfirmed', 'The new start could not be read back, so it may not have been kept.');
+      case 'unsupported_build':
+      case 'layout_not_found':
+      case 'layout_too_few':
+      case 'layout_ambiguous':
+        return T('pl.raid-window.why.unsupportedBuild', 'This game version keeps raid protection in a way the SSA Bridge does not know yet. Update the SSA Bridge.');
+      default:
+        return null;
+    }
+  }
   /** A push verdict or a feed entry with a `code`, in words. Null when it carries none this tab knows. */
   function codeText(v) {
     if (!v || !v.code) return null;
@@ -280,7 +311,7 @@
           { setting: p.setting || '', limit: p.limit != null ? ' (' + p.limit + ')' : '', module: modName(p.moduleId, p.module), where: bridgeWhere(),
             screen: navLabels().protect });
       case 'bridge':
-        return v.text ? sentence(v.text) : T('pl.raid-window.why.noReason', 'The bridge did not say why.');
+        return refusalWords(p.reason, v.text) || (v.text ? sentence(v.text) : T('pl.raid-window.why.noReason', 'The bridge did not say why.'));
       case 'bridge_too_old':
         return T('pl.raid-window.why.bridgeTooOld', 'This SSA Bridge cannot postpone offline protection yet. Update the SSA Bridge.');
       case 'note':
@@ -401,11 +432,12 @@
     var body = h('div', { class: 'rw-view' });
     // The panel's page (7.0.3 on): its tabs, its status row, its notices and its save bar.
     var pg = null, srv = null;
-    // The game is down when the panel's own status block says so, or (an older manager) when the save cannot be read.
-    // The backend's serverRunning only means "the save is readable", which it is with the server stopped too.
+    // The game is down when the panel's own status block says so, or when this plugin's status says it does not run
+    // (`isRunning`; an older backend sends only serverRunning, which means "the save is readable").
+    function gameRuns() { return !status ? null : (status.isRunning != null ? status.isRunning : status.serverRunning); }
     function gameDown() {
       var f = srv && typeof srv.state === 'function' ? srv.state() : null;
-      return !!(f && f.key === 'server') || !!(status && status.serverRunning === false);
+      return !!(f && f.key === 'server') || gameRuns() === false;
     }
     if (SSA.page) {
       var L0 = navLabels();
@@ -544,7 +576,7 @@
         ]);
         pg.notice('statusErr', 'bad', statusErr || null, { title: T('pl.raid-window.stat.errTitle', 'These figures have stopped updating. ').trim() });
         if (!srv) {
-          var stopped = status && status.serverRunning === false && status.save !== 'unreadable';
+          var stopped = gameRuns() === false;
           pg.notice('stopped', 'warn', stopped ? T('pl.raid-window.stat.stoppedText', 'Everything here can be set now. Raids, pushes and these figures need a running game.') : null,
             { title: T('pl.raid-window.stat.stoppedTitle', 'The server is not running. ').trim() });
         }
@@ -561,7 +593,7 @@
       // Everything on the four screens can be set with the server stopped; only the figures above,
       // the raid list and Activity wait for a running game. Said out loud, because zeroes and an
       // empty list otherwise read as "it has not started working yet".
-      if (!srv && status && status.serverRunning === false && status.save !== 'unreadable') {
+      if (!srv && gameRuns() === false) {
         notes.push(h('div', { class: 'rw-note flat' }, [
           h('strong', {}, T('pl.raid-window.stat.stoppedTitle', 'The server is not running. ')),
           T('pl.raid-window.stat.stoppedText', 'Everything here can be set now. Raids, pushes and these figures need a running game.'),
@@ -608,7 +640,7 @@
     // ── little parts ──────────────────────────────────────────────────────────────────────────────
     function note(kind, kids) { return h('div', { class: 'rw-note ' + (kind || 'flat') }, kids); }
     function card(ico, title, kids, key, sub) {
-      return h('section', { class: 'card rw-card', 'data-card': key || null }, [h('h3', {}, [icon(ico), title]),
+      return h('section', { class: 'card rw-card', 'data-card': key || null }, [h('h3', { class: 'set-card-h' }, [icon(ico), title]),
         sub ? h('p', { class: 'rw-card-sub' }, sub) : null].concat(kids));
     }
     function badge(kind, text) { return h('span', { class: 'rw-badge ' + kind }, text); }
@@ -774,7 +806,9 @@
       if (status.idle && (status.idle.code || status.idle.text)) {
         var idleSaid = status.idle.code === 'nobody_online'
           ? T('pl.raid-window.idle.nobodyOnline', 'nobody is online, so nobody can be raiding. It starts again when somebody connects.')
-          : sentence(status.idle.text || '');
+          : status.idle.code === 'server_stopped'
+            ? T('pl.raid-window.idle.serverStopped', 'the server is not running, so nobody can be raiding. It starts again once the server runs.')
+            : sentence(status.idle.text || '');
         out.push(note('flat', [h('strong', {}, T('pl.raid-window.note.idle', 'Not looking right now: ')), idleSaid]));
         return out;
       }
@@ -829,7 +863,7 @@
     function flagRow(f, base) {
       var v = f.lastVerdict || {};
       var meta = verdictOf(v.state);
-      var said = meta[2] || codeText(v) || sentence(v.text || '');
+      var said = meta[2] || codeText(v) || (v.state === 'refused' && refusalWords(null, v.text)) || sentence(v.text || '');
       var detail = [];
       if (meta[2] && v.text) detail.push(h('p', {}, T('pl.raid-window.bridgeSaid', 'The bridge said: {text}', { text: sentence(v.text) })));
       if (f.before && f.before.mode === 'offline') {
@@ -907,6 +941,7 @@
         if (status.enabled === false) look = T('pl.raid-window.due.off', 'The plugin is off, so it does not look for raid damage.');
         else if (gameDown()) look = T('pl.raid-window.due.stopped', 'It looks for raid damage once the game server runs.');
         else if (status.idle && status.idle.code === 'nobody_online') look = T('pl.raid-window.due.idle', 'Nobody is online. It looks again when somebody connects.');
+        else if (status.idle && status.idle.code === 'server_stopped') look = T('pl.raid-window.due.stopped', 'The server is not running. It looks again once the server runs.');
         else if (status.nextPassAt) {
           look = status.nextPassAt <= serverNow()
             ? T('pl.raid-window.due.lookNow', 'Next look for raid damage: now.')
@@ -1004,7 +1039,7 @@
       var bases = (cfg.exemptBaseIds || []).filter(function (x) { return typeof x === 'number'; });
       var flags = (cfg.exemptFlagIds || []).filter(function (x) { return typeof x === 'number'; });
       if (!bases.length && !flags.length) return;
-      api('/names', { method: 'POST', body: { bases: bases, flags: flags } }).then(function (r) {
+      api('/names' + '?b=' + encodeURIComponent(JSON.stringify({ bases: bases, flags: flags }))).then(function (r) {
         if (!r) return;
         names.readable = r.readable;
         Object.keys(r.bases || {}).forEach(function (k) { names.bases[k] = r.bases[k]; });
@@ -1143,7 +1178,7 @@
     // ── Activity ──────────────────────────────────────────────────────────────────────────────────
     var actTable = null;
     function loadFeed() {
-      return api('/activity', { method: 'POST', body: {} }).then(function (r) {
+      return api('/activity').then(function (r) {
         takeClock(r);
         feed = (r && Array.isArray(r.history)) ? r : { history: [] };
         feedErr = null;
@@ -1220,7 +1255,7 @@
     }
     function textOf(e) {
       var meta = verdictOf(e.state);
-      var text = meta[2] || codeText(e) || sentence(e.text || '');
+      var text = meta[2] || codeText(e) || (e.state === 'refused' && refusalWords(null, e.text)) || sentence(e.text || '');
       if (e.state === 'moved' && e.mode === 'offline' && e.delaySeconds) {
         text = T('pl.raid-window.hist.offlineMoved', 'Offline protection now starts {t} after this push. Its length was not changed.', { t: dur(e.delaySeconds) });
       } else if (e.state === 'moved' && e.durationSeconds) {
@@ -1345,7 +1380,7 @@
         var v = Number(inp.value);
         if (!(isFinite(v) && v > 0)) { out.textContent = T('pl.raid-window.lookup.needId', 'Type a flag id first.'); return; }
         out.textContent = T('pl.raid-window.lookup.reading', 'Reading…');
-        api('/flag', { method: 'POST', body: { id: v } }).then(function (r) {
+        api('/flag' + '?b=' + encodeURIComponent(JSON.stringify({ id: v }))).then(function (r) {
           var savedLen = r.savedDurationSeconds;
           var parts = [savedLen == null ? T('pl.raid-window.lookup.noLengthAtAll', 'The save has no length for it')
             : (savedLen === 0 ? T('pl.raid-window.lookup.noLengthNow', 'The save holds no length right now')

@@ -629,5 +629,12 @@
   "pl.commands-kits.notify.charge-failed.title": "Platba selhala",
   "pl.commands-kits.notify.charge-failed.describe": "Hráč dostal sadu nebo příkaz, jehož platba selhala nebo nebyla potvrzena.",
   "pl.commands-kits.notify.vote-key.title": "Klíč k hlasovacímu API odmítnut",
-  "pl.commands-kits.notify.vote-key.describe": "scumsa.com odmítl klíč k hlasovacímu API, takže sady za hlas se nedávají, dokud ho nevyměníš."
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com odmítl klíč k hlasovacímu API, takže sady za hlas se nedávají, dokud ho nevyměníš.",
+  "pl.commands-kits.err.off": "plugin je vypnutý: nejdřív ho zapni nahoře na stránce",
+  "pl.commands-kits.set.enabled": "Chatové příkazy a balíčky",
+  "pl.commands-kits.set.enabledHint": "Vypnuto: na žádný chatový příkaz se neodpoví, žádný balíček se nevydá a nikdo se nepřivítá. Tvoje nastavení zůstane.",
+  "pl.commands-kits.gate.off": "Příkazy a sady jsou vypnuté nahoře na stránce.",
+  "pl.commands-kits.gate.noBot": "Discord bot není připojený, takže není kanál, kam poslat.",
+  "pl.commands-kits.gate.noChannel": "Nejdřív vyber kanál.",
+  "pl.commands-kits.gate.noKey": "Nejdřív vlož klíč."
 }

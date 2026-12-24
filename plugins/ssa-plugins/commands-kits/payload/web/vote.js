@@ -84,7 +84,13 @@
         refresh(r);
       }).catch(function (err) {
         say('ck-warn', T('pl.commands-kits.vote.testFailed', 'The test did not run: {why}', { why: ctx.why(err) }));
-      }).then(function () { test.disabled = false; });
+      }).then(function () { test.disabled = false; testGate(); });
+    }
+    // Nothing to test until a key is saved or typed: the button says so rather than asking scumsa.com for nothing.
+    var keyState = null;
+    function testGate() {
+      var none = keyState && !keyState.failed && keyState.credentials && !keyState.keySet && !keyIn.value.trim();
+      P().gate(ctx, test, none ? T('pl.commands-kits.gate.noKey', 'Paste the key first.') : '');
     }
     // A typed key is saved first, so "test" always tests the key the field holds.
     function saveThenTest() {
@@ -96,7 +102,7 @@
         keyIn.value = ''; showTestLabel();
         return runTest();
       }).catch(function (err) {
-        test.disabled = false;
+        test.disabled = false; testGate();
         say('ck-warn', T('pl.commands-kits.vote.saveFailed', 'The key was not saved: {why}', { why: err.reason || ctx.why(err) }));
       });
     }
@@ -104,7 +110,7 @@
     function showTestLabel() {
       test.textContent = keyIn.value.trim() ? T('pl.commands-kits.vote.saveTest', 'Save and test') : T('pl.commands-kits.vote.test', 'Test the key');
     }
-    keyIn.addEventListener('input', showTestLabel);
+    keyIn.addEventListener('input', function () { showTestLabel(); testGate(); });
     keyIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveThenTest(); } });
     var clear = h('button', { type: 'button', class: 'secondary', hidden: true, onclick: function () {
       ctx.SSA.confirm(T('pl.commands-kits.vote.clearAsk', 'Clear the vote API key? Vote kits answer "not set up" until a key is saved again.')).then(function (yes) {
@@ -124,6 +130,7 @@
       h('div', { class: 'ck-vkey-acts' }, [test, clear]),
     ]);
     function showKey(s) {
+      keyState = s; testGate();
       keyLine.className = 'ck-card-sub';
       // A saved key's standing line steps aside while the answer of a test is on screen: one fact, said once.
       keyLine.hidden = !!(s && !s.failed && s.keySet && !testOut.hidden);
@@ -216,7 +223,7 @@
       : T('pl.commands-kits.vote.noKits', 'No kit needs a vote yet. Turn "{switch}" on a command kit in the {where} tab.', { switch: T('pl.commands-kits.kit.vote', 'Needs a vote on scumsa.com'), where: ctx.navLabels().packs }));
 
     var el = h('div', { class: 'card ck-card ck-open-card ck-vcard' }, [
-      h('h3', { class: 'ck-card-t' }, T('pl.commands-kits.vote.section', 'Vote rewards')),
+      h('h3', { class: 'ck-card-t set-card-h' }, T('pl.commands-kits.vote.section', 'Vote rewards')),
       h('p', { class: 'ck-card-sub' }, T('pl.commands-kits.vote.sectionSub', 'Players vote for your server on scumsa.com, then take a kit once per vote with a command in game or a button in Discord.')),
       keyRow,
       testOut,
@@ -267,6 +274,7 @@
     }
     var refusal = function (r) {
       var c = r && r.code;
+      if (c === 'off') return T('pl.commands-kits.err.off', 'the plugin is switched off: turn it on at the top of the page first');
       if (c === 'noLink') return T('pl.commands-kits.vote.err.noLink', 'there is no vote link yet: test the key or type your own address');
       if (c === 'badLink') return T('pl.commands-kits.vote.err.badLink', 'the vote link is not a web address');
       if (c === 'noChannel') return T('pl.commands-kits.vote.err.noChannel', 'no channel is set for the vote panel');
@@ -283,9 +291,11 @@
       }).catch(function (err) { status.textContent = T('pl.commands-kits.dc.notPosted', 'Not posted — {why}', { why: ctx.why(err) }); });
     } }, [ctx.icon('discord'), T('pl.commands-kits.look.post', 'Post or update')]);
     var tok = T('pl.commands-kits.vote.panel.tokens', 'You can use {server}, {votelink}, {rewards}, {rewardcmd} and {prefix}.');
+    var pick = P().channelPick(ctx, p);
+    pick.addEventListener('change', P().postGate(ctx, post, p));
     var edit = h('div', { class: 'ck-dpanel-edit' }, [
       h('div', { class: 'ck-grid' }, [
-        ctx.inlineField(T('pl.commands-kits.dc.channel', 'Channel'), P().channelPick(ctx, p), T('pl.commands-kits.vote.panel.channel.hint', 'Where the vote panel is posted.')),
+        ctx.inlineField(T('pl.commands-kits.dc.channel', 'Channel'), pick, T('pl.commands-kits.vote.panel.channel.hint', 'Where the vote panel is posted.')),
         h('div', { class: 'ck-inl' }, [h('span', {}, T('pl.commands-kits.vote.panel.claimButton', 'Claim reward button')), ctx.toggle(p.claimButton !== false, function (x) { p.claimButton = x; redraw(); })]),
         h('div', { class: 'ck-inl' }, [h('span', {}, T('pl.commands-kits.vote.panel.showCount', 'Show this month\'s votes')), ctx.toggle(p.showCount !== false, function (x) { p.showCount = x; redraw(); })]),
       ]),
@@ -303,7 +313,7 @@
     redraw();
     P().panelsInfo(ctx).then(function (x) { info = x; redraw(); P().postedLine(ctx, x && x.vote.posted, posted); });
     var el = h('div', { class: 'card ck-card ck-open-card' }, [
-      h('h3', { class: 'ck-card-t' }, T('pl.commands-kits.vote.panel.section', 'Discord vote panel')),
+      h('h3', { class: 'ck-card-t set-card-h' }, T('pl.commands-kits.vote.panel.section', 'Discord vote panel')),
       h('p', { class: 'ck-card-sub' }, T('pl.commands-kits.vote.panel.sectionSub', 'A message with a Vote button that opens your server\'s page on scumsa.com, and a Claim reward button while a vote kit is on.')),
       h('div', { class: 'ck-dpanel' }, [edit, prev.el]),
     ]);

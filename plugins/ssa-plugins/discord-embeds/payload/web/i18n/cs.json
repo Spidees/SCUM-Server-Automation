@@ -526,5 +526,13 @@
   "pl.discord-embeds.description": "Piš a posílej zprávy na Discord z panelu s živým náhledem, měň vzhled embedů manageru a udržuj živé embedy aktuální.",
   "pl.discord-embeds.intro": "Piš a posílej zprávy na Discord, měň vzhled embedů manageru a udržuj živé embedy aktuální.",
   "pl.discord-embeds.page.label": "Zobrazení",
-  "pl.discord-embeds.partsMissing": "Část téhle obrazovky se nenačetla. Obnov stránku a zkus to znovu."
+  "pl.discord-embeds.partsMissing": "Část téhle obrazovky se nenačetla. Obnov stránku a zkus to znovu.",
+  "pl.discord-embeds.err.pluginOff": "Discord Embeds je vypnutý: nejdřív ho zapni nahoře na stránce",
+  "pl.discord-embeds.gate.off": "Discord Embeds je vypnutý nahoře na stránce.",
+  "pl.discord-embeds.stat.off": "Vypnuto",
+  "pl.discord-embeds.stat.liveAll": "Živé embedy",
+  "pl.discord-embeds.stat.offTitle": "Discord Embeds je vypnutý.",
+  "pl.discord-embeds.stat.offText": "Nic se neodesílá, naplánované zprávy a živé embedy čekají a embedy manageru odcházejí bez úprav. Tvoje zprávy a nastavení zůstanou.",
+  "pl.discord-embeds.set.enabled": "Discord Embeds",
+  "pl.discord-embeds.set.enabledHint": "Vypnuto: nic se neodesílá, naplánované zprávy a živé embedy čekají a embedy manageru odcházejí bez úprav. Tvoje zprávy a nastavení zůstanou."
 }

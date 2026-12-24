@@ -309,5 +309,14 @@
   "pl.mine-protection.act.recentClearConfirm": "Törlöd a legutóbbi műveletek listáját? A már számolt figyelmeztetések megmaradnak.",
   "pl.mine-protection.description": "Bünteti a játékos saját vagy osztaga zászlaján kívül élesített aknákat és csapdákat, és eltakarítja, amit egy elesett zászló hátrahagy.",
   "pl.mine-protection.notify.mines-removed.title": "Aknák eltávolítva",
-  "pl.mine-protection.notify.mines-removed.describe": "Minden zászlón kívül vagy elesett zászlónál hagyott, eltávolított aknák."
+  "pl.mine-protection.notify.mines-removed.describe": "Minden zászlón kívül vagy elesett zászlónál hagyott, eltávolított aknák.",
+  "pl.mine-protection.ff.why.stopped": "A szerver nem fut. Az aknákat akkor távolítja el, amikor elindul.",
+  "pl.mine-protection.ff.why.silent": "Az SSA Bridge még nem válaszol. Akkor válaszol, amikor a játék betöltött.",
+  "pl.mine-protection.ff.why.unserved": "Az SSA Bridge scumsa.com licencre vár.",
+  "pl.mine-protection.ff.why.bridgeOff": "Az SSA Bridge nem válaszolt. Újrapróbálás folyamatban.",
+  "pl.mine-protection.ff.why.db": "A játék adatbázisa még nem olvasható. Újrapróbálás folyamatban.",
+  "pl.mine-protection.ff.why.switch": "Kapcsold be a(z) „{switch}” kapcsolót itt: {where}.",
+  "pl.mine-protection.ff.why.noModule": "Ebben az SSA Bridge-ben nincs „{module}” modul. Frissítsd az SSA Bridge-et.",
+  "pl.mine-protection.ff.why.refused": "Az SSA Bridge elutasította: {reason}",
+  "pl.mine-protection.ff.why.removeFailed": "Egy aknát nem sikerült eltávolítani. {why}"
 }

@@ -199,7 +199,7 @@ module.exports = {
     // stays as it last was. A loop that is still busy with the previous round is not started again.
     let liveBusy = false;
     host.schedule.every(15000, async () => {
-      if (!S().liveEmbeds.enabled || liveBusy) return;
+      if (S().enabled === false || !S().liveEmbeds.enabled || liveBusy) return;
       liveBusy = true;
       try { for (const ce of loadCustom()) { try { await refreshCustom(ce, false); } catch (e) { /* refreshCustom answers, never throws */ } } }
       finally { liveBusy = false; }

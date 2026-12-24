@@ -309,5 +309,14 @@
   "pl.mine-protection.act.recentClearConfirm": "Εκκαθάριση της λίστας πρόσφατων ενεργειών; Οι προειδοποιήσεις που μετρήθηκαν μένουν.",
   "pl.mine-protection.description": "Τιμωρεί νάρκες και παγίδες που οπλίζονται έξω από τη σημαία του παίκτη ή της ομάδας του και καθαρίζει όσες αφήνει πίσω μια πεσμένη σημαία.",
   "pl.mine-protection.notify.mines-removed.title": "Νάρκες αφαιρέθηκαν",
-  "pl.mine-protection.notify.mines-removed.describe": "Νάρκες που αφαιρέθηκαν έξω από κάθε σημαία ή έμειναν σε πεσμένη σημαία."
+  "pl.mine-protection.notify.mines-removed.describe": "Νάρκες που αφαιρέθηκαν έξω από κάθε σημαία ή έμειναν σε πεσμένη σημαία.",
+  "pl.mine-protection.ff.why.stopped": "Ο server δεν τρέχει. Οι νάρκες αφαιρούνται μόλις ξεκινήσει.",
+  "pl.mine-protection.ff.why.silent": "Το SSA Bridge δεν απαντά ακόμη. Απαντά μόλις φορτώσει το παιχνίδι.",
+  "pl.mine-protection.ff.why.unserved": "Το SSA Bridge περιμένει άδεια από το scumsa.com.",
+  "pl.mine-protection.ff.why.bridgeOff": "Το SSA Bridge δεν απάντησε. Νέα προσπάθεια σε λίγο.",
+  "pl.mine-protection.ff.why.db": "Η βάση δεδομένων του παιχνιδιού δεν διαβάζεται ακόμη. Νέα προσπάθεια σε λίγο.",
+  "pl.mine-protection.ff.why.switch": "Ενεργοποίησε το «{switch}» στο {where}.",
+  "pl.mine-protection.ff.why.noModule": "Αυτό το SSA Bridge δεν έχει τη μονάδα «{module}». Ενημερώστε το SSA Bridge.",
+  "pl.mine-protection.ff.why.refused": "Το SSA Bridge αρνήθηκε: {reason}",
+  "pl.mine-protection.ff.why.removeFailed": "Μια νάρκη δεν μπόρεσε να αφαιρεθεί. {why}"
 }

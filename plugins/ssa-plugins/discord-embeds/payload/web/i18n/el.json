@@ -526,5 +526,13 @@
   "pl.discord-embeds.description": "Γράψε και στείλε μηνύματα Discord από το πάνελ με ζωντανή προεπισκόπηση, άλλαξε την εμφάνιση των embeds του manager και κράτα τα ζωντανά embeds ενημερωμένα.",
   "pl.discord-embeds.intro": "Γράψε και στείλε μηνύματα Discord, άλλαξε την εμφάνιση των embeds του manager και κράτα τα ζωντανά embeds ενημερωμένα.",
   "pl.discord-embeds.page.label": "Προβολή",
-  "pl.discord-embeds.partsMissing": "Ένα μέρος αυτής της οθόνης δεν φορτώθηκε. Ανανέωσε τη σελίδα και δοκίμασε ξανά."
+  "pl.discord-embeds.partsMissing": "Ένα μέρος αυτής της οθόνης δεν φορτώθηκε. Ανανέωσε τη σελίδα και δοκίμασε ξανά.",
+  "pl.discord-embeds.err.pluginOff": "Το Discord Embeds είναι απενεργοποιημένο: ενεργοποίησέ το πρώτα στο πάνω μέρος της σελίδας",
+  "pl.discord-embeds.gate.off": "Το Discord Embeds είναι απενεργοποιημένο στο πάνω μέρος της σελίδας.",
+  "pl.discord-embeds.stat.off": "Απενεργοποιημένο",
+  "pl.discord-embeds.stat.liveAll": "Ζωντανά embeds",
+  "pl.discord-embeds.stat.offTitle": "Το Discord Embeds είναι απενεργοποιημένο.",
+  "pl.discord-embeds.stat.offText": "Δεν στέλνεται τίποτα, τα προγραμματισμένα μηνύματα και τα ζωντανά embeds περιμένουν και τα embeds του manager φεύγουν χωρίς στυλ. Τα μηνύματα και οι ρυθμίσεις σου διατηρούνται.",
+  "pl.discord-embeds.set.enabled": "Discord Embeds",
+  "pl.discord-embeds.set.enabledHint": "Κλειστό: δεν στέλνεται τίποτα, τα προγραμματισμένα μηνύματα και τα ζωντανά embeds περιμένουν και τα embeds του manager φεύγουν χωρίς στυλ. Τα μηνύματα και οι ρυθμίσεις σου διατηρούνται."
 }

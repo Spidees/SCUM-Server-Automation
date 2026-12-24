@@ -526,5 +526,13 @@
   "pl.discord-embeds.description": "Escribe y envía mensajes de Discord desde el panel con vista previa en vivo, cambia el estilo de los embeds del manager y mantén al día los embeds en vivo.",
   "pl.discord-embeds.intro": "Escribe y envía mensajes de Discord, cambia el estilo de los embeds del manager y mantén al día los embeds en vivo.",
   "pl.discord-embeds.page.label": "Vista",
-  "pl.discord-embeds.partsMissing": "Una parte de esta pantalla no se cargó. Recarga la página e inténtalo de nuevo."
+  "pl.discord-embeds.partsMissing": "Una parte de esta pantalla no se cargó. Recarga la página e inténtalo de nuevo.",
+  "pl.discord-embeds.err.pluginOff": "Discord Embeds está desactivado: actívalo primero arriba en la página",
+  "pl.discord-embeds.gate.off": "Discord Embeds está desactivado arriba en la página.",
+  "pl.discord-embeds.stat.off": "Desactivado",
+  "pl.discord-embeds.stat.liveAll": "Embeds en vivo",
+  "pl.discord-embeds.stat.offTitle": "Discord Embeds está desactivado.",
+  "pl.discord-embeds.stat.offText": "No se envía nada, los mensajes programados y los embeds en vivo esperan, y los embeds del manager salen sin estilo. Tus mensajes y ajustes se conservan.",
+  "pl.discord-embeds.set.enabled": "Discord Embeds",
+  "pl.discord-embeds.set.enabledHint": "Apagado: no se envía nada, los mensajes programados y los embeds en vivo esperan, y los embeds del manager salen sin estilo. Tus mensajes y ajustes se conservan."
 }

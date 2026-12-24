@@ -309,5 +309,14 @@
   "pl.mine-protection.act.recentClearConfirm": "Wyczyścić listę ostatnich działań? Policzone już ostrzeżenia zostają.",
   "pl.mine-protection.description": "Karze za miny i pułapki uzbrojone poza flagą gracza lub jego oddziału i usuwa te, które zostawia upadła flaga.",
   "pl.mine-protection.notify.mines-removed.title": "Usunięte miny",
-  "pl.mine-protection.notify.mines-removed.describe": "Miny usunięte poza wszystkimi flagami lub pozostawione przy upadłej fladze."
+  "pl.mine-protection.notify.mines-removed.describe": "Miny usunięte poza wszystkimi flagami lub pozostawione przy upadłej fladze.",
+  "pl.mine-protection.ff.why.stopped": "Serwer nie działa. Miny zostaną usunięte, gdy wystartuje.",
+  "pl.mine-protection.ff.why.silent": "SSA Bridge jeszcze nie odpowiada. Odpowie, gdy gra się wczyta.",
+  "pl.mine-protection.ff.why.unserved": "SSA Bridge czeka na licencję scumsa.com.",
+  "pl.mine-protection.ff.why.bridgeOff": "SSA Bridge nie odpowiedział. Nastąpi ponowna próba.",
+  "pl.mine-protection.ff.why.db": "Bazy danych gry nie da się jeszcze odczytać. Nastąpi ponowna próba.",
+  "pl.mine-protection.ff.why.switch": "Włącz „{switch}” w {where}.",
+  "pl.mine-protection.ff.why.noModule": "Ten SSA Bridge nie ma modułu „{module}”. Zaktualizuj SSA Bridge.",
+  "pl.mine-protection.ff.why.refused": "SSA Bridge odmówił: {reason}",
+  "pl.mine-protection.ff.why.removeFailed": "Nie udało się usunąć miny. {why}"
 }

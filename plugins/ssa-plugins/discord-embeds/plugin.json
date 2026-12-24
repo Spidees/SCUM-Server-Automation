@@ -17,6 +17,19 @@
     "i18n": "web/i18n"
   },
   "config": "config.json",
+  "settings": {
+    "fields": [
+      {
+        "key": "enabled",
+        "type": "toggle",
+        "label": "Discord Embeds",
+        "labelKey": "pl.discord-embeds.set.enabled",
+        "help": "Off: nothing is sent, booked messages and live embeds wait, and the manager's embeds go out unstyled. Your messages and settings are kept.",
+        "helpKey": "pl.discord-embeds.set.enabledHint",
+        "default": true
+      }
+    ]
+  },
   "premium": true,
   "minManagerVersion": "6.0.0",
   "optionalDependencies": [

@@ -526,5 +526,13 @@
   "pl.discord-embeds.description": "Scrivi e invia messaggi Discord dal pannello con un'anteprima dal vivo, cambia lo stile degli embed del manager e tieni aggiornati gli embed dal vivo.",
   "pl.discord-embeds.intro": "Scrivi e invia messaggi Discord, cambia lo stile degli embed del manager e tieni aggiornati gli embed dal vivo.",
   "pl.discord-embeds.page.label": "Vista",
-  "pl.discord-embeds.partsMissing": "Una parte di questa schermata non si è caricata. Ricarica la pagina e riprova."
+  "pl.discord-embeds.partsMissing": "Una parte di questa schermata non si è caricata. Ricarica la pagina e riprova.",
+  "pl.discord-embeds.err.pluginOff": "Discord Embeds è disattivato: attivalo prima in cima alla pagina",
+  "pl.discord-embeds.gate.off": "Discord Embeds è disattivato in cima alla pagina.",
+  "pl.discord-embeds.stat.off": "Disattivato",
+  "pl.discord-embeds.stat.liveAll": "Embed live",
+  "pl.discord-embeds.stat.offTitle": "Discord Embeds è disattivato.",
+  "pl.discord-embeds.stat.offText": "Non viene inviato nulla, i messaggi programmati e gli embed live aspettano e gli embed del manager escono senza stile. I tuoi messaggi e le impostazioni restano.",
+  "pl.discord-embeds.set.enabled": "Discord Embeds",
+  "pl.discord-embeds.set.enabledHint": "Spento: non viene inviato nulla, i messaggi programmati e gli embed live aspettano e gli embed del manager escono senza stile. I tuoi messaggi e le impostazioni restano."
 }

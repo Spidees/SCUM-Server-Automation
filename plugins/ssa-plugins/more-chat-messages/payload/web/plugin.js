@@ -315,7 +315,7 @@
   /** A section: the panel's `.card`, an amber-ruled heading, and one sentence saying what it is for. */
   function section(ico, title, lead, kids) {
     return el('section', { class: 'card mcm-card' },
-      [el('h3', {}, [icon(ico), el('span', {}, title)]),
+      [el('h3', { class: 'set-card-h' }, [icon(ico), el('span', {}, title)]),
         lead ? el('p', { class: 'mcm-lead' }, lead) : null]
         .concat((kids || []).filter(Boolean)));
   }
@@ -774,7 +774,7 @@
         });
         // The tick's hit area is its label, so a phone gets the 44px target and not a 44px grey box.
         card.appendChild(el('div', { class: 'mcm-head' }, [
-          pg ? null : el('label', { class: 'mcm-pickbox' }, [tick]), icon(def.icon), el('h3', {}, def.title), pg ? null : badge,
+          pg ? null : el('label', { class: 'mcm-pickbox' }, [tick]), icon(def.icon), el('h3', { class: 'set-card-h' }, def.title), pg ? null : badge,
           def.bridge ? el('span', { class: 'mcm-tag' }, T('pl.more-chat-messages.card.needsbridge', 'Needs the bridge')) : null,
           sw,
         ].filter(Boolean)));

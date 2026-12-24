@@ -60,7 +60,7 @@
     var bad = e.ok === false || e.kind === 'refusal' || e.kind === 'refused';
     var waitK = e.kind === 'gap';
     var zoneCell = z
-      ? navLink(zoneRoute(z.id), { class: 'lz-zname' }, z.name || z.set || String(z.id), function () { openZone(z.id); })
+      ? navLink(zoneRoute(z.id), { class: 'lz-zname' }, env.zoneName(z) || String(z.id), function () { openZone(z.id); })
       : h('span', { class: 'lz-dim' }, e.name || T('pl.loot-zones.j.island', 'whole island'));
     return h('div', { class: 'lz-jrow' + (bad ? ' bad' : (waitK ? ' wait' : '')) }, [
       h('span', { class: 'lz-jt' }, [clockOf(e.at), Number(e.times) > 1
@@ -92,7 +92,7 @@
         var v = (st.variants || {})[String(a.id)];
         var bits = [];
         if (a.at) bits.push(T('pl.loot-zones.now.since', 'live since {at}', { at: clockOf(a.at) }));
-        if (v && v.label) bits.push(T('pl.loot-zones.now.variant', 'variant {label}', { label: v.label }));
+        if (v && v.label) bits.push(T('pl.loot-zones.now.variant', 'variant {label}', { label: env.variantName(v.label) }));
         if (a.drawn === false) bits.push(T('pl.loot-zones.now.notDrawn', 'rectangle not drawn yet'));
         else if (a.drawnBy === 'save') bits.push(T('pl.loot-zones.now.inSave', 'rectangle in the save'));
         var guard = null;
@@ -107,7 +107,7 @@
         var first = pat && (pat.refusals || [])[0];
         kids.push(h('div', { class: 'lz-nowrow' }, [
           h('div', { class: 'lz-nowhead' }, [icon('map'), z
-            ? navLink(zoneRoute(z.id), { class: 'lz-zname' }, z.name || z.set, function () { openZone(z.id); })
+            ? navLink(zoneRoute(z.id), { class: 'lz-zname' }, env.zoneName(z), function () { openZone(z.id); })
             : h('b', {}, a.name || a.set || String(a.id)),
             h('small', {}, bits.join(' · '))]),
           guard ? h('small', {}, guard) : null,
@@ -126,7 +126,7 @@
   /** What changes next by itself, in the rotation this server has. Read, never taken. */
   function nextCard(c, st) {
     var kids = [];
-    var nameOf = function (id) { var z = zoneById(id); return z ? (z.name || z.set || String(id)) : String(id); };
+    var nameOf = function (id) { var z = zoneById(id); return z ? (env.zoneName(z) || String(id)) : String(id); };
     if (c.enabled !== true) {
       kids.push(note('', T('pl.loot-zones.next.off', 'Nothing changes by itself while Loot Zones is switched off.')));
     } else if (c.rotation === 'time') {

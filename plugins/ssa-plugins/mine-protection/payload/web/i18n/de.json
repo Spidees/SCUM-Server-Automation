@@ -309,5 +309,14 @@
   "pl.mine-protection.act.recentClearConfirm": "Die Liste der letzten Aktionen leeren? Bereits gezählte Verwarnungen bleiben.",
   "pl.mine-protection.description": "Bestraft Minen und Fallen, die außerhalb der eigenen Flagge oder der des Squads scharf gemacht werden, und räumt auf, was eine gefallene Flagge hinterlässt.",
   "pl.mine-protection.notify.mines-removed.title": "Minen entfernt",
-  "pl.mine-protection.notify.mines-removed.describe": "Minen entfernt, die außerhalb jeder Flagge lagen oder an einer gefallenen Flagge zurückblieben."
+  "pl.mine-protection.notify.mines-removed.describe": "Minen entfernt, die außerhalb jeder Flagge lagen oder an einer gefallenen Flagge zurückblieben.",
+  "pl.mine-protection.ff.why.stopped": "Der Server läuft nicht. Die Minen werden entfernt, sobald er läuft.",
+  "pl.mine-protection.ff.why.silent": "Die SSA Bridge antwortet noch nicht. Sie antwortet, sobald das Spiel geladen ist.",
+  "pl.mine-protection.ff.why.unserved": "Die SSA Bridge wartet auf eine Lizenz von scumsa.com.",
+  "pl.mine-protection.ff.why.bridgeOff": "Die SSA Bridge hat nicht geantwortet. Neuer Versuch läuft.",
+  "pl.mine-protection.ff.why.db": "Die Spieldatenbank kann noch nicht gelesen werden. Neuer Versuch läuft.",
+  "pl.mine-protection.ff.why.switch": "Schalte „{switch}“ unter {where} ein.",
+  "pl.mine-protection.ff.why.noModule": "Diese SSA Bridge hat kein Modul „{module}“. Aktualisiere die SSA Bridge.",
+  "pl.mine-protection.ff.why.refused": "Die SSA Bridge hat abgelehnt: {reason}",
+  "pl.mine-protection.ff.why.removeFailed": "Eine Mine konnte nicht entfernt werden. {why}"
 }

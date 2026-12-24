@@ -97,7 +97,7 @@
   }
   var icon = function (id, cls) { return SSA.icon(id, cls); };
   function card(title, sub, kids, cls) {
-    var head = [h('h3', { class: 'mpr-card-t' }, title)];
+    var head = [h('h3', { class: 'mpr-card-t set-card-h' }, title)];
     if (sub) head.push(h('p', { class: 'mpr-card-sub' }, sub));
     return h('div', { class: 'card mpr-card' + (cls ? ' ' + cls : '') }, head.concat(kids || []));
   }
@@ -347,6 +347,9 @@
     }
 
     function badge(cls, label, val) { return h('div', { class: 'mpr-badge ' + (cls || '') }, [h('span', { class: 'mpr-badge-v' }, String(val)), h('span', { class: 'mpr-badge-l' }, label)]); }
+    // Whether the game runs: `isRunning` (a backend that sends it), else the older `serverRunning`, which only
+    // says the save is readable.
+    function gameRuns(st) { st = st || {}; return st.isRunning != null ? st.isRunning : st.serverRunning; }
     function dotBadge(cls, label) { return h('div', { class: 'mpr-badge ' + cls }, [h('span', { class: 'mpr-dot' }), h('span', { class: 'mpr-badge-l' }, label)]); }
     function renderStat() {
       if (!S.config) return;
@@ -357,7 +360,7 @@
       if (pg) {
         // The header switch already says on or off, so the strip does not repeat it.
         pg.status([
-          srv ? null : { label: st.serverRunning ? T('pl.mine-protection.status.serverOnline', 'Server online') : T('pl.mine-protection.status.serverOffline', 'Server offline'), tone: st.serverRunning ? 'ok' : 'warn' },
+          srv ? null : { label: gameRuns(st) ? T('pl.mine-protection.status.serverOnline', 'Server online') : T('pl.mine-protection.status.serverOffline', 'Server offline'), tone: gameRuns(st) ? 'ok' : 'warn' },
           { label: T('pl.mine-protection.badge.placed', 'Placed'), value: c ? c.placed : '–' },
           { label: T('pl.mine-protection.badge.watched', 'Watched'), value: (S.config.watchedTypes || []).length },
           { label: T('pl.mine-protection.badge.outside', 'Outside every flag'), value: c && c.outside != null ? c.outside : '–', tone: c && c.outside ? 'warn' : '' },
@@ -369,7 +372,7 @@
       }
       var nodes = [
         dotBadge(on ? 'ok' : 'off', on ? T('pl.mine-protection.status.active', 'Active') : T('pl.mine-protection.status.disabled', 'Disabled')),
-        dotBadge(st.serverRunning ? 'ok' : 'warn', st.serverRunning ? T('pl.mine-protection.status.serverOnline', 'Server online') : T('pl.mine-protection.status.serverOffline', 'Server offline')),
+        dotBadge(gameRuns(st) ? 'ok' : 'warn', gameRuns(st) ? T('pl.mine-protection.status.serverOnline', 'Server online') : T('pl.mine-protection.status.serverOffline', 'Server offline')),
         badge('', T('pl.mine-protection.badge.placed', 'Placed'), c ? c.placed : '–'),
         badge('', T('pl.mine-protection.badge.watched', 'Watched'), (S.config.watchedTypes || []).length),
         badge(c && c.outside ? 'warn' : '', T('pl.mine-protection.badge.outside', 'Outside every flag'), c && c.outside != null ? c.outside : '–'),
@@ -406,7 +409,7 @@
       }
       // The server being off is not a fault. The lists are a photograph of the running world; every
       // rule on this tab is the owner's and the best moment to write it is before the first start.
-      if (S.status && st.serverRunning === false && !srv) {
+      if (S.status && gameRuns(st) === false && !srv) {
         out.push(note('mpr-note-off', T('pl.mine-protection.live.serverOffTitle', 'The server is not running. '),
           T('pl.mine-protection.live.serverOffDetail2', 'Set everything up now. The lists, counters and removals wait for it.'), 'serverOff'));
       }
@@ -472,11 +475,11 @@
       return h('button', { type: 'button', class: 'secondary mpr-link', onclick: function () { go(screen); } }, [label || navLabels()[screen], icon('chev-right')]);
     }
     // A rule switched on is green only while the game runs: a stopped server removes nothing.
-    // The panel's status block knows whether the game runs; this plugin's own status only says the save is readable.
+    // The panel's status block knows whether the game runs, and so does this plugin's status (`isRunning`).
     function gameUp() {
       var f = srv && typeof srv.state === 'function' ? srv.state() : null;
       if (f && f.key === 'server') return false;
-      return !(S.status && S.status.serverRunning === false);
+      return !(S.status && gameRuns(S.status) === false);
     }
     function onOff(on) {
       var up = gameUp();
@@ -787,8 +790,27 @@
       // Mines nobody is near wait for their area to load; that is not a failure, so it reads as a wait.
       if (r.parked > 0) return h('span', {}, [SSA.cell.tag(T('pl.mine-protection.work.parked', 'Waiting until the area loads: {n}', { n: r.parked }), 'muted'),
         h('small', { class: 'mpr-hint' }, ' ' + T('pl.mine-protection.work.parkedHint', 'They go once a player comes near and the game loads them.'))]);
-      // The reason a pass could not act is the backend's own sentence, shown under the state.
-      return h('span', {}, [SSA.cell.tag(m[0], m[1]), r.note ? h('small', { class: 'mpr-hint' }, ' ' + r.note) : null]);
+      // The reason a pass could not act, worded here from its code; an older backend sends only its English sentence.
+      var why = r.note ? (noteWords(r.noteCode, r.noteVars) || r.note) : '';
+      return h('span', {}, [SSA.cell.tag(m[0], m[1]), why ? h('small', { class: 'mpr-hint' }, ' ' + why) : null]);
+    }
+    function noteWords(code, v) {
+      v = v || {};
+      switch (code) {
+        case 'server_stopped': return T('pl.mine-protection.ff.why.stopped', 'The server is not running. Mines are removed once it runs.');
+        case 'bridge_silent': return T('pl.mine-protection.ff.why.silent', 'The SSA Bridge is not answering yet. It answers once the game has loaded.');
+        case 'unserved': return T('pl.mine-protection.ff.why.unserved', 'The SSA Bridge waits for a scumsa.com licence.');
+        case 'bridge_off': case 'protocol': return T('pl.mine-protection.ff.why.bridgeOff', 'The SSA Bridge did not answer. Trying again.');
+        case 'db_unreadable': return T('pl.mine-protection.ff.why.db', 'The game database cannot be read yet. Trying again.');
+        case 'switch_off': return T('pl.mine-protection.ff.why.switch', 'Turn on "{switch}" in {where}.', { switch: v.switch || '', where: bridgeWhere() });
+        case 'no_module': return T('pl.mine-protection.ff.why.noModule', 'This SSA Bridge has no "{module}" module. Update the bridge.', { module: v.module || '' });
+        case 'refused': return v.reason ? T('pl.mine-protection.ff.why.refused', 'The bridge refused: {reason}', { reason: v.reason }) : null;
+        case 'remove_failed': {
+          var inner = noteWords(v.code, v.vars);
+          return inner ? T('pl.mine-protection.ff.why.removeFailed', 'A mine could not be removed. {why}', { why: inner }) : null;
+        }
+        default: return null;
+      }
     }
     function whenCell(r) {
       if (r.state === 'waiting') return document.createTextNode(T('pl.mine-protection.ff.inMinutes', 'in {n} min', { n: Math.max(0, Math.ceil(((r.deadline || 0) - Date.now()) / 60000)) }));

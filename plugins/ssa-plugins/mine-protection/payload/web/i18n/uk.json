@@ -309,5 +309,14 @@
   "pl.mine-protection.act.recentClearConfirm": "Очистити список останніх дій? Уже враховані попередження залишаться.",
   "pl.mine-protection.description": "Карає за міни й пастки, встановлені поза прапором гравця чи його загону, і прибирає ті, що лишилися після впалого прапора.",
   "pl.mine-protection.notify.mines-removed.title": "Міни прибрано",
-  "pl.mine-protection.notify.mines-removed.describe": "Міни, прибрані поза всіма прапорами або залишені біля впалого прапора."
+  "pl.mine-protection.notify.mines-removed.describe": "Міни, прибрані поза всіма прапорами або залишені біля впалого прапора.",
+  "pl.mine-protection.ff.why.stopped": "Сервер не запущено. Міни буде прибрано, щойно він запрацює.",
+  "pl.mine-protection.ff.why.silent": "SSA Bridge ще не відповідає. Він відповість, щойно гра завантажиться.",
+  "pl.mine-protection.ff.why.unserved": "SSA Bridge чекає на ліцензію scumsa.com.",
+  "pl.mine-protection.ff.why.bridgeOff": "SSA Bridge не відповів. Повторна спроба.",
+  "pl.mine-protection.ff.why.db": "Базу даних гри ще не вдається прочитати. Повторна спроба.",
+  "pl.mine-protection.ff.why.switch": "Увімкніть «{switch}» у {where}.",
+  "pl.mine-protection.ff.why.noModule": "У цьому SSA Bridge немає модуля «{module}». Оновіть SSA Bridge.",
+  "pl.mine-protection.ff.why.refused": "SSA Bridge відмовив: {reason}",
+  "pl.mine-protection.ff.why.removeFailed": "Не вдалося прибрати міну. {why}"
 }

@@ -309,5 +309,14 @@
   "pl.mine-protection.act.recentClearConfirm": "Vider la liste des actions récentes ? Les avertissements déjà comptés restent.",
   "pl.mine-protection.description": "Punit les mines et pièges armés hors du drapeau du joueur ou de son escouade, et retire ceux qu’un drapeau tombé laisse derrière lui.",
   "pl.mine-protection.notify.mines-removed.title": "Mines retirées",
-  "pl.mine-protection.notify.mines-removed.describe": "Mines retirées hors de tout drapeau ou laissées près d’un drapeau tombé."
+  "pl.mine-protection.notify.mines-removed.describe": "Mines retirées hors de tout drapeau ou laissées près d’un drapeau tombé.",
+  "pl.mine-protection.ff.why.stopped": "Le serveur ne tourne pas. Les mines seront retirées dès qu’il tournera.",
+  "pl.mine-protection.ff.why.silent": "Le SSA Bridge ne répond pas encore. Il répond dès que le jeu est chargé.",
+  "pl.mine-protection.ff.why.unserved": "Le SSA Bridge attend une licence scumsa.com.",
+  "pl.mine-protection.ff.why.bridgeOff": "Le SSA Bridge n’a pas répondu. Nouvel essai en cours.",
+  "pl.mine-protection.ff.why.db": "La base de données du jeu n’est pas encore lisible. Nouvel essai en cours.",
+  "pl.mine-protection.ff.why.switch": "Activez « {switch} » dans {where}.",
+  "pl.mine-protection.ff.why.noModule": "Ce SSA Bridge n’a pas le module « {module} ». Mettez à jour le SSA Bridge.",
+  "pl.mine-protection.ff.why.refused": "Le SSA Bridge a refusé : {reason}",
+  "pl.mine-protection.ff.why.removeFailed": "Une mine n’a pas pu être retirée. {why}"
 }

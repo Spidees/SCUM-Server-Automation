@@ -1017,7 +1017,8 @@
       // default from Settings. A value the list does not hold is simply not selected.
       var want = (editing && editing.channelId) || (carried && carried.channel) || '';
       if (want) chanSel.value = want;
-      else window.eeSettingsLoad().then(function (st) { if (!chanSel.value && st && st.defaultChannelId) chanSel.value = st.defaultChannelId; });
+      else window.eeSettingsLoad().then(function (st) { if (!chanSel.value && st && st.defaultChannelId) chanSel.value = st.defaultChannelId; gateSend(); });
+      gateSend();
     }).catch(function (err) {
       // An empty dropdown that failed to load must not read as "there are no channels" — that is a
       // sentence about the DISCORD SERVER, and the truth here is that this could not be asked at
@@ -1097,10 +1098,11 @@
         return;
       }
       loadStatus.textContent = T('pl.discord-embeds.loading', 'Loading…');
-      api('/fetch', { method: 'POST', body: { channelId: chId, messageId: msgId } }).then(function (r) {
+      api('/fetch' + '?b=' + encodeURIComponent(JSON.stringify({ channelId: chId, messageId: msgId }))).then(function (r) {
         if (!r || !r.ok) { loadStatus.textContent = r ? T('pl.discord-embeds.load.failedWhy', 'Could not load it — {why}', { why: refusal(r) }) : T('pl.discord-embeds.load.failed', 'Could not load it.'); return; }
         loadStatus.textContent = T('pl.discord-embeds.load.loaded', 'Loaded — editing it now.');
         setEditing({ messageId: r.messageId, channelId: r.channelId, channelName: '', sentAt: r.sentAt, title: r.embed.title || '' });
+        gateSend();
         var v2 = r.embed; v2.content = r.content || '';
         editor.setValue(v2);
       }).catch(function (err) { loadStatus.textContent = T('pl.discord-embeds.load.failedWhy', 'Could not load it — {why}', { why: why(err) }); });
@@ -1147,6 +1149,16 @@
       }).catch(function (err) { schedStatus.textContent = T('pl.discord-embeds.sched.notScheduled', 'NOT scheduled — {why}', { why: why(err) }); });
     });
 
+    // Send and Load are disabled with their reason while nothing can go out (switched off, no bot) or no
+    // channel is picked; the status poll and the channel box keep it current.
+    function gateSend() {
+      var block = window.eeSendBlock ? window.eeSendBlock() : '';
+      window.eeGate(sendBtn, block || (!editing && !chanSel.value ? T('pl.discord-embeds.send.needChannel', 'Pick a channel first.') : ''));
+      window.eeGate(loadBtn, block);
+    }
+    chanSel.addEventListener('change', gateSend);
+    newBtn.addEventListener('click', gateSend);
+    if (window.eeOnStatus) window.eeOnStatus(sendBtn, gateSend);
     form.appendChild(sec(T('pl.discord-embeds.sec.send', 'Send'), [
       h('label', { class: 'ee-f' }, [h('span', {}, T('pl.discord-embeds.f.channel', 'Channel')), chanSel]),
       h('div', { class: 'ee-actions' }, [sendBtn, newBtn, sendStatus]),
@@ -1418,8 +1430,11 @@
       ['tpl', T('pl.discord-embeds.page.templates', 'Templates'), tplPane],
       ['hist', T('pl.discord-embeds.page.sent', 'Sent messages'), histPane]];
     var nav = h('div', { class: 'ee-tabs' });
-    // The panel's segmented control where the manager has it: three views of one screen, not three tabs.
-    var seg = (SSA.ui && typeof SSA.ui.segmented === 'function')
+    // Three views of one screen: the panel's tab bar where the manager has it, its segmented control on 7.0.6.
+    var seg = (SSA.ui && typeof SSA.ui.tabs === 'function')
+      ? SSA.ui.tabs({ label: T('pl.discord-embeds.page.label', 'View'), active: 'edit',
+        tabs: PAGES.map(function (p) { return { id: p[0], label: p[1] }; }), onChange: function (v) { go(v); } })
+      : (SSA.ui && typeof SSA.ui.segmented === 'function')
       ? SSA.ui.segmented({ label: T('pl.discord-embeds.page.label', 'View'), value: 'edit',
         options: PAGES.map(function (p) { return { value: p[0], label: p[1] }; }), onChange: function (v) { go(v); } })
       : null;

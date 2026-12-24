@@ -237,6 +237,108 @@
   function optRestart() { return T('pl.loot-zones.rot.restart', 'One zone per server restart'); }
 
   /**
+   * ── A ZONE'S NAME AND A VARIANT'S LABEL IN THE READER'S LANGUAGE ───────────────────────────────
+   *
+   * Zones made from loot sets are named by the plugin ("A0_SmallPort" -> "A0 Small Port") and their
+   * variants carry the preset's English label. Both are stored as the owner's values and both stay
+   * as stored; while one still equals what the plugin wrote, the page shows it through the locale.
+   * A name or label the owner typed is shown as typed. Place words that are town names stay as they are.
+   */
+  var PLACE_T = {
+    SmallPort: function () { return T('pl.loot-zones.where.SmallPort', 'Small Port'); },
+    AbandonedBunker: function () { return T('pl.loot-zones.where.AbandonedBunker', 'Abandoned Bunker'); },
+    FishFactory: function () { return T('pl.loot-zones.where.FishFactory', 'Fish Factory'); },
+    CheeseFactory: function () { return T('pl.loot-zones.where.CheeseFactory', 'Cheese Factory'); },
+    Killbox: function () { return T('pl.loot-zones.where.Killbox', 'Killbox'); },
+    TisnoPort: function () { return T('pl.loot-zones.where.TisnoPort', 'Tisno Port'); },
+    StoneMine: function () { return T('pl.loot-zones.where.StoneMine', 'Stone Mine'); },
+    MilitaryHarbour: function () { return T('pl.loot-zones.where.MilitaryHarbour', 'Military Harbour'); },
+    BrickFactory: function () { return T('pl.loot-zones.where.BrickFactory', 'Brick Factory'); },
+    Hospital: function () { return T('pl.loot-zones.where.Hospital', 'Hospital'); },
+    Junkyard: function () { return T('pl.loot-zones.where.Junkyard', 'Junkyard'); },
+    Factory: function () { return T('pl.loot-zones.where.Factory', 'Factory'); },
+    Airport: function () { return T('pl.loot-zones.where.Airport', 'Airport'); },
+    CastleRuins: function () { return T('pl.loot-zones.where.CastleRuins', 'Castle Ruins'); },
+    MilitaryBase: function () { return T('pl.loot-zones.where.MilitaryBase', 'Military Base'); },
+    Refinery: function () { return T('pl.loot-zones.where.Refinery', 'Refinery'); },
+    AbandonedCity: function () { return T('pl.loot-zones.where.AbandonedCity', 'Abandoned City'); },
+    NuclearPlant: function () { return T('pl.loot-zones.where.NuclearPlant', 'Nuclear Plant'); },
+    Observatory: function () { return T('pl.loot-zones.where.Observatory', 'Observatory'); },
+    PowerPlant: function () { return T('pl.loot-zones.where.PowerPlant', 'Power Plant'); },
+    RadioStation: function () { return T('pl.loot-zones.where.RadioStation', 'Radio Station'); },
+    MilitaryPolygon: function () { return T('pl.loot-zones.where.MilitaryPolygon', 'Military Training Ground'); },
+    Sanitarium: function () { return T('pl.loot-zones.where.Sanitarium', 'Sanitarium'); },
+    MilitaryBarracks: function () { return T('pl.loot-zones.where.MilitaryBarracks', 'Military Barracks'); },
+    RadarStation: function () { return T('pl.loot-zones.where.RadarStation', 'Radar Station'); },
+    Castle: function () { return T('pl.loot-zones.where.Castle', 'Castle'); },
+    CoalMineEntrance: function () { return T('pl.loot-zones.where.CoalMineEntrance', 'Coal Mine Entrance'); },
+    SawMill: function () { return T('pl.loot-zones.where.SawMill', 'Saw Mill'); },
+    AirportZeljava: function () { return T('pl.loot-zones.where.AirportZeljava', 'Zeljava Airport'); },
+    ZeljavaMilitary: function () { return T('pl.loot-zones.where.ZeljavaMilitary', 'Zeljava Military Area'); },
+    Trainyard: function () { return T('pl.loot-zones.where.Trainyard', 'Trainyard'); },
+    WeaponsFactory: function () { return T('pl.loot-zones.where.WeaponsFactory', 'Weapons Factory'); },
+    Saltworks: function () { return T('pl.loot-zones.where.Saltworks', 'Saltworks'); },
+    MotocrossTrack: function () { return T('pl.loot-zones.where.MotocrossTrack', 'Motocross Track'); },
+    SmallShipyard: function () { return T('pl.loot-zones.where.SmallShipyard', 'Small Shipyard'); },
+  };
+  /** "A0_SmallPort" -> "A0 Small Port": the backend's own rule for the name it gives a zone. */
+  function spokenName(n) {
+    return String(n || '').replace(/_/g, ' ').replace(/([a-z])([A-Z0-9])/g, '$1 $2')
+      .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2').replace(/\s+/g, ' ').trim();
+  }
+  /** A loot set's folder name as a place: sector, then the place words through the locale. */
+  function setPlaceName(set) {
+    var s = String(set || '');
+    var m = /^([A-Z]\d)_([A-Za-z]+?)(\d*)$/.exec(s);
+    if (!m) return spokenName(s);
+    var place = PLACE_T[m[2]] ? PLACE_T[m[2]]() : spokenName(m[2]);
+    return m[1] + ' ' + place + (m[3] ? ' ' + m[3] : '');
+  }
+  /** What the page calls a zone: its own name, through the locale while it is the one the plugin gave it. */
+  function zoneName(z) {
+    if (!z) return '';
+    var name = String(z.name || '').trim();
+    if (!name) return z.set ? setPlaceName(z.set) : '';
+    var auto = spokenName(z.set);
+    if (!auto) return name;
+    if (name === auto) return setPlaceName(z.set);
+    var tail = name.slice(auto.length);
+    return name.indexOf(auto) === 0 && /^ \d+$/.test(tail) ? setPlaceName(z.set) + tail : name;
+  }
+  /** A zone named in a sentence the backend sent: the zone of that name if the page holds it. */
+  function shownName(name) {
+    var zs = (env && env.state && env.state.cfg && env.state.cfg.zones) || [];
+    var n = String(name == null ? '' : name).trim();
+    for (var i = 0; i < zs.length; i++) if (zs[i] && String(zs[i].name || '').trim() === n) return zoneName(zs[i]);
+    return n;
+  }
+  // The preset labels the plugin writes, and the ones its first generator wrote, keyed by their English.
+  var PRESET_EN = {
+    'NPC guards (level 4-5), no zombies': function () { return T('pl.loot-zones.preset.npc_nozombies', 'NPC guards (level 4-5), no zombies'); },
+    'NPC guards (level 4-5) among the zombies': function () { return T('pl.loot-zones.preset.npc', 'NPC guards (level 4-5) among the zombies'); },
+    'Razors': function () { return T('pl.loot-zones.preset.razors', 'Razors'); },
+    'A horde': function () { return T('pl.loot-zones.preset.zombies', 'A horde'); },
+    'Only the sentries, no zombies': function () { return T('pl.loot-zones.preset.sentries_nozombies', 'Only the sentries, no zombies'); },
+    'Clean PvP: no sentries, no zombies, no guards': function () { return T('pl.loot-zones.preset.pvp_clean', 'Clean PvP: no sentries, no zombies, no guards'); },
+    'NPC guards by day, Razors at night': function () { return T('pl.loot-zones.preset.day_npc_night_razors', 'NPC guards by day, Razors at night'); },
+    'Quiet by day, Razors at night': function () { return T('pl.loot-zones.preset.night_razors', 'Quiet by day, Razors at night'); },
+    // The first generator's wording of the same three presets: shown as today's preset.
+    'Guards (lvl 4-5), no zombies': function () { return T('pl.loot-zones.preset.npc_nozombies', 'NPC guards (level 4-5), no zombies'); },
+    'Guards (lvl 4-5) among the zombies': function () { return T('pl.loot-zones.preset.npc', 'NPC guards (level 4-5) among the zombies'); },
+    'Guards by day, Razors at night': function () { return T('pl.loot-zones.preset.day_npc_night_razors', 'NPC guards by day, Razors at night'); },
+  };
+  /** A variant's label: through the locale while it is a preset's own (with its "sentries" ending and number). */
+  function variantName(label) {
+    var s = String(label == null ? '' : label);
+    var m = /^(.*?)(, sentries (out|stay))?( \(\d+\))?$/.exec(s);
+    if (!m || !PRESET_EN[m[1]]) return s;
+    var base = PRESET_EN[m[1]]();
+    if (m[3] === 'out') base = T('pl.loot-zones.preset.sentriesOut', '{label}, sentries out', { label: base });
+    else if (m[3] === 'stay') base = T('pl.loot-zones.preset.sentriesStay', '{label}, sentries stay', { label: base });
+    return base + (m[4] || '');
+  }
+
+  /**
    * "(12 min ago)" is the only text on this tab that changes while nothing happens. Written into
    * the card as plain text, it made every poll that crossed a minute draw a DIFFERENT page, so
    * `render({ ifChanged })` threw the whole tab away and drew it again: open dropdowns shut and every
@@ -272,6 +374,7 @@
       env.nMinutes = nMinutes; env.nPlaces = nPlaces; env.nPlans = nPlans; env.nPlansChanged = nPlansChanged;
       env.nPoints = nPoints; env.nSeconds = nSeconds; env.optRestart = optRestart; env.refusalText = refusalText;
       env.withAgo = withAgo; env.withoutAgo = withoutAgo;
+      env.zoneName = zoneName; env.shownName = shownName; env.setPlaceName = setPlaceName; env.variantName = variantName;
     },
     take: function (e) {
       env = e; bridgeLabel = env.bridgeLabel; bridgeWhere = env.bridgeWhere; h = env.h;

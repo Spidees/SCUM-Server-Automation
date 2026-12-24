@@ -7147,6 +7147,11 @@ export interface SSA {
     tabs?(opts: { tabs: Array<{ id: string | number; label?: string; icon?: string; count?: string | number; title?: string; disabled?: boolean }>;
       active?: string | number; label?: string; href?(id: string | number): string | null; onChange?(id: string): void }):
       { el: HTMLElement; get(): string; set(id: string | number): void };
+    /** A control whose precondition is known before the press (no channel, the plugin switched off): disabled, with
+     * the reason in words beside it and as its title, the panel's own gate. An empty reason enables it again. Feature-test it.
+     * @since the release after 7.0.6
+     */
+    gate?(control: HTMLElement, reason: string): void;
     /** `SSA.statusBlock` under the kit's name: the panel's one notice saying the game server, the save, the bridge,
      * the Discord bot or your module is not there, with what to do. Feature-test it.
      * @since the release after 7.0.6

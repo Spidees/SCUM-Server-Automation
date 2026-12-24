@@ -1,4 +1,13 @@
 'use strict';
+// A read answers GET, so opening a tab writes no admin-activity row; its body rides as JSON in ?b=.
+function viaQuery(fn) {
+  return (req, res) => {
+    let b = {};
+    try { b = JSON.parse(String((req.query && req.query.b) || '{}')) || {}; } catch (_) { b = {}; }
+    req.body = b;
+    return fn(req, res);
+  };
+}
 
 // Vehicle Rental: the admin tab's endpoints and posting the rental menu.
 // State the entry owns is read and set through `shared`, so there is one copy of it:
@@ -56,14 +65,16 @@ module.exports = {
     });
     // What a window being EDITED would do (sentence, open now, errors), from the windows in the request, so
     // the browser never carries a second implementation of the wrap rule, day names and clock caption.
-    host.routes.post('/clock/preview', function (req, res) {
+    const readClockPreview = function (req, res) {
       const t = host.time;
       if (!t || typeof t.describe !== 'function') return res.json({ supported: false, text: '', errors: [] });
       const w = (req.body && Array.isArray(req.body.windows)) ? req.body.windows : [];
       const v = t.validate(w);
       const state = t.isOpen(w);
       res.json({ supported: true, text: t.describe(w), open: !!state.open, why: state.why, errors: v.errors });
-    });
+    };
+    host.routes.get('/clock/preview', viaQuery(readClockPreview));
+    host.routes.post('/clock/preview', readClockPreview);
     host.routes.post('/config', function (req, res) {
       // A window nobody can read must not reach a price. `validate()` is the same rule `isOpen()`
       // applies, asked before the save rather than after, so the panel can refuse with the reason
@@ -77,18 +88,20 @@ module.exports = {
           if (v && Array.isArray(v.windows)) v.windows = normalizeWindows(v.windows);
           ((v && v.options) || []).forEach(function (o) { if (o && Array.isArray(o.windows)) o.windows = normalizeWindows(o.windows); });
         });
-        const problems = [];
-        const collect = (w, where) => {
+        // Each problem says where it is as data (`where`), so the panel names the place in the reader's language.
+        const problems = [], where = [];
+        const collect = (w, place, label) => {
           if (!Array.isArray(w) || !w.length) return;
           const v = t.validate(w);
-          if (!v.ok) v.errors.forEach((e) => problems.push(`${where}: ${e}`));
+          if (!v.ok) v.errors.forEach((e) => { problems.push(`${label}: ${e}`); where.push(Object.assign({ error: e }, place)); });
         };
-        collect(body.windows, 'Rental hours');
+        collect(body.windows, { kind: 'hours' }, 'Rental hours');
         (body.vehicles || []).forEach((v, i) => {
-          collect(v && v.windows, `${(v && v.name) || `Vehicle ${i + 1}`} — availability`);
-          ((v && v.options) || []).forEach((o, oi) => collect(o && o.windows, `${(v && v.name) || `Vehicle ${i + 1}`} — plan ${oi + 1}`));
+          const name = (v && v.name) || '';
+          collect(v && v.windows, { kind: 'vehicle', name, n: i + 1 }, `${name || `Vehicle ${i + 1}`} — availability`);
+          ((v && v.options) || []).forEach((o, oi) => collect(o && o.windows, { kind: 'plan', name, n: i + 1, plan: oi + 1 }, `${name || `Vehicle ${i + 1}`} — plan ${oi + 1}`));
         });
-        if (problems.length) return res.json({ ok: false, error: problems.join('\n') });
+        if (problems.length) return res.json({ ok: false, code: 'bad_window', where, error: problems.join('\n') });
       }
       // The four command words, judged together because two of them can be the same: the later
       // registration takes the word and the other command silently stops answering. Only the words
@@ -177,7 +190,7 @@ module.exports = {
       const q = (req && req.query) || {};
       res.json({ rows: actRows(q.limit || 1000, q.after || 0), keep: ACT_KEEP, stored: !!shared.actIns });
     });
-    // The same with the id in the body, which is how the tab asks on its tick.
+    // The same with the id in the body: an older page asked this way on its tick.
     host.routes.post('/activity/since', function (req, res) {
       const b = (req && req.body) || {};
       res.json({ rows: actRows(b.limit || 1000, b.after || 0), keep: ACT_KEEP, stored: !!shared.actIns });
@@ -224,12 +237,12 @@ module.exports = {
       }
     });
     async function endRoute(req, res) {
-      if (!db) return res.json({ ok: false, error: 'no database' });
+      if (!db) return res.json({ ok: false, code: 'no_db', error: 'no database' });
       const id = Number((req.body || {}).id);
       const r = db.prepare('SELECT * FROM rentals WHERE id=? AND active=1').get(id);
-      if (!r) return res.json({ ok: false, error: 'that rental is not active' });
+      if (!r) return res.json({ ok: false, code: 'not_active', error: 'that rental is not active' });
       const out = await endByAdmin(r);
-      if (out.alreadyClosed) return res.json({ ok: false, error: 'that rental is not active' });
+      if (out.alreadyClosed) return res.json({ ok: false, code: 'not_active', error: 'that rental is not active' });
       res.json({ ok: true, removed: out.removed, stillThere: out.stillThere });
     }
     // End one rental for an admin: the vehicle, the player's line, the log. A row another caller already
@@ -254,16 +267,16 @@ module.exports = {
      */
     host.routes.post('/rentals/end-many', async function (req, res) {
       try {
-        if (!db) return res.json({ ok: false, error: 'no database' });
+        if (!db) return res.json({ ok: false, code: 'no_db', error: 'no database' });
         const ids = Array.isArray((req.body || {}).ids) ? req.body.ids.map(Number).filter((n) => Number.isInteger(n) && n > 0) : [];
-        if (!ids.length) return res.json({ ok: false, error: 'no rental was ticked' });
+        if (!ids.length) return res.json({ ok: false, code: 'none_ticked', error: 'no rental was ticked' });
         const results = [];
         for (const id of ids.slice(0, 500)) {
           const r = db.prepare('SELECT * FROM rentals WHERE id=? AND active=1').get(id);
-          if (!r) { results.push({ id, ok: false, error: 'that rental is not active' }); continue; }
+          if (!r) { results.push({ id, ok: false, code: 'not_active', error: 'that rental is not active' }); continue; }
           try {
             const out = await endByAdmin(r);
-            results.push(out.alreadyClosed ? { id, ok: false, error: 'that rental is not active' } : { id, ok: true, removed: out.removed, stillThere: out.stillThere });
+            results.push(out.alreadyClosed ? { id, ok: false, code: 'not_active', error: 'that rental is not active' } : { id, ok: true, removed: out.removed, stillThere: out.stillThere });
           } catch (e) { results.push({ id, ok: false, error: e.message }); }
         }
         res.json({ ok: true, results });

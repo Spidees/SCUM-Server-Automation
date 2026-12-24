@@ -583,6 +583,8 @@ async function register(host) {
       return;
     }
     waitingForPlayers = quiet;
+    // A stopped server has no bridge to ask. Not a fault: the tab already says the server is not running.
+    if (host.server && typeof host.server.isRunning === 'function' && host.server.isRunning() === false) { lastPollError = ''; lastPollDetail = ''; return; }
 
     let payload = null;
     reading = true;
