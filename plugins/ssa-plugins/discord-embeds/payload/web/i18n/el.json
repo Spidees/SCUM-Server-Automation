@@ -525,5 +525,6 @@
   "pl.discord-embeds.reply.actionsOff": "⏸ Αυτό το κουμπί είναι προς το παρόν απενεργοποιημένο.",
   "pl.discord-embeds.description": "Γράψε και στείλε μηνύματα Discord από το πάνελ με ζωντανή προεπισκόπηση, άλλαξε την εμφάνιση των embeds του manager και κράτα τα ζωντανά embeds ενημερωμένα.",
   "pl.discord-embeds.intro": "Γράψε και στείλε μηνύματα Discord, άλλαξε την εμφάνιση των embeds του manager και κράτα τα ζωντανά embeds ενημερωμένα.",
-  "pl.discord-embeds.page.label": "Προβολή"
+  "pl.discord-embeds.page.label": "Προβολή",
+  "pl.discord-embeds.partsMissing": "Ένα μέρος αυτής της οθόνης δεν φορτώθηκε. Ανανέωσε τη σελίδα και δοκίμασε ξανά."
 }

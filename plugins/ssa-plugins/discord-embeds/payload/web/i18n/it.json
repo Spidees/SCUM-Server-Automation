@@ -525,5 +525,6 @@
   "pl.discord-embeds.reply.actionsOff": "⏸ Questo pulsante per ora è disattivato.",
   "pl.discord-embeds.description": "Scrivi e invia messaggi Discord dal pannello con un'anteprima dal vivo, cambia lo stile degli embed del manager e tieni aggiornati gli embed dal vivo.",
   "pl.discord-embeds.intro": "Scrivi e invia messaggi Discord, cambia lo stile degli embed del manager e tieni aggiornati gli embed dal vivo.",
-  "pl.discord-embeds.page.label": "Vista"
+  "pl.discord-embeds.page.label": "Vista",
+  "pl.discord-embeds.partsMissing": "Una parte di questa schermata non si è caricata. Ricarica la pagina e riprova."
 }

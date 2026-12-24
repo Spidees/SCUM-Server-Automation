@@ -263,7 +263,7 @@
   "pl.better-squads.nav.label": "Better Squadsin osiot",
   "pl.better-squads.save": "Tallenna",
   "pl.better-squads.unsaved": "Tallentamattomia muutoksia",
-  "pl.better-squads.master.label": "Laajennus päällä",
+  "pl.better-squads.master.label": "Better Squads",
   "pl.better-squads.first.title": "Uusi täällä? Aloita kolmesta näkymästä.",
   "pl.better-squads.first.on": " Kohdassa ",
   "pl.better-squads.first.alerts.v2": " valitse, mitä ryhmille kerrotaan, ja muotoile jokainen rivi. Kohdassa ",
@@ -379,5 +379,6 @@
   "pl.better-squads.live.readsquads.hint": "Ratkaisee, kuka rivin kuulee. Vaatii bridgen Live squads -kortin kohdassa {where}.",
   "pl.better-squads.bulk.unmuteticked": "Poista valittujen mykistys",
   "pl.better-squads.field.roster.short": "Listan tarkistus",
-  "pl.better-squads.description": "Yksityinen chat jokaiselle squadille: ilmoitukset, kun jäsen liittyy, kuolee tai hänen tukikohtaansa ryöstetään, sekä komennot toistensa löytämiseen."
+  "pl.better-squads.description": "Yksityinen chat jokaiselle squadille: ilmoitukset, kun jäsen liittyy, kuolee tai hänen tukikohtaansa ryöstetään, sekä komennot toistensa löytämiseen.",
+  "pl.better-squads.live.rosterpluginoff": "Ei käynnissä: Better Squads on pois päältä"
 }

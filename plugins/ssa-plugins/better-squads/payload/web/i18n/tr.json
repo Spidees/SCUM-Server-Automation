@@ -263,7 +263,7 @@
   "pl.better-squads.nav.label": "Better Squads bölümleri",
   "pl.better-squads.save": "Kaydet",
   "pl.better-squads.unsaved": "Kaydedilmemiş değişiklikler",
-  "pl.better-squads.master.label": "Eklenti açık",
+  "pl.better-squads.master.label": "Better Squads",
   "pl.better-squads.first.title": "Yeni misin? Başlamak için üç ekran var.",
   "pl.better-squads.first.on": " Önce ",
   "pl.better-squads.first.alerts.v2": " ekranında ekiplere ne bildirileceğini seç ve her satırı yaz. Sonra ",
@@ -379,5 +379,6 @@
   "pl.better-squads.live.readsquads.hint": "Bir satırı kimin duyacağını belirler. {where} içinde bridge'in Live squads kartı gerekir.",
   "pl.better-squads.bulk.unmuteticked": "İşaretlilerin susturmasını kaldır",
   "pl.better-squads.field.roster.short": "Kadro denetimi",
-  "pl.better-squads.description": "Her takım için özel bir sohbet: bir arkadaş bağlandığında, öldüğünde ya da üssü basıldığında bildirim, ayrıca birbirinizi bulmak için komutlar."
+  "pl.better-squads.description": "Her takım için özel bir sohbet: bir arkadaş bağlandığında, öldüğünde ya da üssü basıldığında bildirim, ayrıca birbirinizi bulmak için komutlar.",
+  "pl.better-squads.live.rosterpluginoff": "Çalışmıyor: Better Squads kapalı"
 }

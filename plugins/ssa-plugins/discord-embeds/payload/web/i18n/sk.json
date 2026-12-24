@@ -525,5 +525,6 @@
   "pl.discord-embeds.reply.actionsOff": "⏸ Toto tlačidlo je zatiaľ vypnuté.",
   "pl.discord-embeds.description": "Píš a posielaj správy na Discord z panela so živým náhľadom, meň vzhľad embedov managera a udržuj živé embedy aktuálne.",
   "pl.discord-embeds.intro": "Píš a posielaj správy na Discord, meň vzhľad embedov managera a udržuj živé embedy aktuálne.",
-  "pl.discord-embeds.page.label": "Zobrazenie"
+  "pl.discord-embeds.page.label": "Zobrazenie",
+  "pl.discord-embeds.partsMissing": "Časť tejto obrazovky sa nenačítala. Obnov stránku a skús to znova."
 }

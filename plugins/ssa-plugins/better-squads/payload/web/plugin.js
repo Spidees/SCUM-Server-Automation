@@ -1004,7 +1004,8 @@
         r.limit && r.used >= r.limit ? 'bad' : 'ok'));
       var ro = n.roster || {};
       box.appendChild(liveRow(T('pl.better-squads.live.roster', 'Joined and left squad check'),
-        !ro.running ? T('pl.better-squads.live.rosteroff', 'Not running: both squad alerts are off')
+        !ro.running ? (n.enabled ? T('pl.better-squads.live.rosteroff', 'Not running: both squad alerts are off')
+          : T('pl.better-squads.live.rosterpluginoff', 'Not running: Better Squads is switched off'))
           : ro.via === 'events' ? (ro.last
             ? T('pl.better-squads.live.rosterevents', 'Follows squad changes as they happen, last change {ago}, {n} squads watched', { ago: agoS(ro.last), n: ro.watched || 0 })
             : T('pl.better-squads.live.rostereventswait', 'Follows squad changes as they happen, no change yet'))
@@ -1358,7 +1359,26 @@
         if (bsPollTimer) clearInterval(bsPollTimer);
         ownTimer = setInterval(function () { refreshLive(true); }, 10000);
         bsPollTimer = ownTimer;
+        watchMaster();
       }).catch(loadFailed);
+    }
+    // The panel's master row marks its workspace `is-off` when flipped: ask again at once, so no line that
+    // holds only while the plugin is on stays up until the next poll.
+    var masterWatch = null;
+    function watchMaster() {
+      if (masterWatch) { masterWatch.disconnect(); masterWatch = null; }
+      var ws = root.closest ? root.closest('[data-master="1"]') : null;
+      if (!ws || typeof MutationObserver !== 'function') return;
+      var was = ws.classList.contains('is-off');
+      masterWatch = new MutationObserver(function () {
+        if (!wrap.isConnected) { masterWatch.disconnect(); masterWatch = null; return; }
+        var now = ws.classList.contains('is-off');
+        if (now === was) return;
+        was = now;
+        refreshLive();
+        if (gameBlk && typeof gameBlk.refresh === 'function') gameBlk.refresh();
+      });
+      masterWatch.observe(ws, { attributes: true, attributeFilter: ['class'] });
     }
     load();
   }

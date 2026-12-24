@@ -263,7 +263,7 @@
   "pl.better-squads.nav.label": "Better Squads részei",
   "pl.better-squads.save": "Mentés",
   "pl.better-squads.unsaved": "Nem mentett változások",
-  "pl.better-squads.master.label": "Plugin bekapcsolva",
+  "pl.better-squads.master.label": "Better Squads",
   "pl.better-squads.first.title": "Új vagy itt? Három képernyővel kezdj.",
   "pl.better-squads.first.on": " A ",
   "pl.better-squads.first.alerts.v2": " képernyőn válaszd ki, mit kapjanak az osztagok, és fogalmazd meg a sorokat. A ",
@@ -379,5 +379,6 @@
   "pl.better-squads.live.readsquads.hint": "Ez dönti el, ki kapja meg a sort. Kell hozzá a bridge Live squads kártyája itt: {where}.",
   "pl.better-squads.bulk.unmuteticked": "Bejelöltek némításának feloldása",
   "pl.better-squads.field.roster.short": "Névsor-ellenőrzés",
-  "pl.better-squads.description": "Privát chat minden squadnak: értesítés, amikor egy tag csatlakozik, meghal vagy kifosztják a bázisát, és parancsok, hogy megtalálják egymást."
+  "pl.better-squads.description": "Privát chat minden squadnak: értesítés, amikor egy tag csatlakozik, meghal vagy kifosztják a bázisát, és parancsok, hogy megtalálják egymást.",
+  "pl.better-squads.live.rosterpluginoff": "Nem fut: a Better Squads ki van kapcsolva"
 }

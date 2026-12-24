@@ -263,7 +263,7 @@
   "pl.better-squads.nav.label": "Secciones de Better Squads",
   "pl.better-squads.save": "Guardar",
   "pl.better-squads.unsaved": "Cambios sin guardar",
-  "pl.better-squads.master.label": "Plugin activado",
+  "pl.better-squads.master.label": "Better Squads",
   "pl.better-squads.first.title": "¿Eres nuevo? Empieza por tres pantallas.",
   "pl.better-squads.first.on": " En ",
   "pl.better-squads.first.alerts.v2": " elige qué se avisa a las escuadras y redacta cada línea. En ",
@@ -379,5 +379,6 @@
   "pl.better-squads.live.readsquads.hint": "Decide quién oye una línea. Necesita la tarjeta Live squads del bridge en {where}.",
   "pl.better-squads.bulk.unmuteticked": "Quitar silencio a los marcados",
   "pl.better-squads.field.roster.short": "Comprobación de la lista",
-  "pl.better-squads.description": "Un chat privado para cada escuadra: avisos cuando un compañero se conecta, muere o le asaltan la base, y comandos para encontrarse."
+  "pl.better-squads.description": "Un chat privado para cada escuadra: avisos cuando un compañero se conecta, muere o le asaltan la base, y comandos para encontrarse.",
+  "pl.better-squads.live.rosterpluginoff": "No funciona: Better Squads está apagado"
 }

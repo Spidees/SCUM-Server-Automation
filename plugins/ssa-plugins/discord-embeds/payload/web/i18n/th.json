@@ -525,5 +525,6 @@
   "pl.discord-embeds.reply.actionsOff": "⏸ ปุ่มนี้ถูกปิดไว้ชั่วคราว",
   "pl.discord-embeds.description": "เขียนและส่งข้อความ Discord จากแผงควบคุมพร้อมตัวอย่างสด ปรับรูปแบบ embed ของ manager และทำให้ embed สดเป็นปัจจุบันเสมอ",
   "pl.discord-embeds.intro": "เขียนและส่งข้อความ Discord เปลี่ยนสไตล์ embed ของ manager และทำให้ embed แบบสดเป็นปัจจุบันเสมอ",
-  "pl.discord-embeds.page.label": "มุมมอง"
+  "pl.discord-embeds.page.label": "มุมมอง",
+  "pl.discord-embeds.partsMissing": "บางส่วนของหน้าจอนี้โหลดไม่สำเร็จ รีโหลดหน้าแล้วลองอีกครั้ง"
 }

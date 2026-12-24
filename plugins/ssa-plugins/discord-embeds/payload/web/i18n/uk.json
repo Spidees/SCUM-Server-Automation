@@ -525,5 +525,6 @@
   "pl.discord-embeds.reply.actionsOff": "⏸ Ця кнопка наразі вимкнена.",
   "pl.discord-embeds.description": "Пиши й надсилай повідомлення Discord з панелі з живим попереднім переглядом, змінюй оформлення embed-повідомлень менеджера й тримай живі embed-повідомлення актуальними.",
   "pl.discord-embeds.intro": "Пиши й надсилай повідомлення Discord, змінюй оформлення embed-повідомлень менеджера і тримай живі embed-повідомлення актуальними.",
-  "pl.discord-embeds.page.label": "Вигляд"
+  "pl.discord-embeds.page.label": "Вигляд",
+  "pl.discord-embeds.partsMissing": "Частина цього екрана не завантажилася. Онови сторінку й спробуй ще раз."
 }

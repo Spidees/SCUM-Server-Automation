@@ -263,7 +263,7 @@
   "pl.better-squads.nav.label": "Better Squads 分区",
   "pl.better-squads.save": "保存",
   "pl.better-squads.unsaved": "有未保存的更改",
-  "pl.better-squads.master.label": "启用插件",
+  "pl.better-squads.master.label": "Better Squads",
   "pl.better-squads.first.title": "第一次使用？先从这三个页面开始。",
   "pl.better-squads.first.on": " 在 ",
   "pl.better-squads.first.alerts.v2": " 页面，选择要告诉小队什么，并编写每一行。在 ",
@@ -379,5 +379,6 @@
   "pl.better-squads.live.readsquads.hint": "决定谁能收到消息。需要在 {where} 中开启 Bridge 的 Live squads 卡片。",
   "pl.better-squads.bulk.unmuteticked": "为勾选项解除静音",
   "pl.better-squads.field.roster.short": "名单检查",
-  "pl.better-squads.description": "每个小队专属的私人聊天：成员连接、死亡或基地遭突袭时发出提醒，另有互相寻找的命令。"
+  "pl.better-squads.description": "每个小队专属的私人聊天：成员连接、死亡或基地遭突袭时发出提醒，另有互相寻找的命令。",
+  "pl.better-squads.live.rosterpluginoff": "未运行：Better Squads 已关闭"
 }

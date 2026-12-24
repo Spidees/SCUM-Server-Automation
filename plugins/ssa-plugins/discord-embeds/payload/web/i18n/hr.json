@@ -525,5 +525,6 @@
   "pl.discord-embeds.reply.actionsOff": "⏸ Ovaj gumb je zasad isključen.",
   "pl.discord-embeds.description": "Piši i šalji Discord poruke iz panela uz živi pregled, promijeni izgled embedova managera i drži žive embedove ažurnima.",
   "pl.discord-embeds.intro": "Piši i šalji Discord poruke, mijenjaj izgled embedova managera i drži žive embedove ažurnima.",
-  "pl.discord-embeds.page.label": "Prikaz"
+  "pl.discord-embeds.page.label": "Prikaz",
+  "pl.discord-embeds.partsMissing": "Dio ovog zaslona nije se učitao. Ponovno učitaj stranicu i pokušaj opet."
 }

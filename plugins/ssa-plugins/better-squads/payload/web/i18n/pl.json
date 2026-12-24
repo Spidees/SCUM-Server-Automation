@@ -265,7 +265,7 @@
   "pl.better-squads.nav.label": "Sekcje Better Squads",
   "pl.better-squads.save": "Zapisz",
   "pl.better-squads.unsaved": "Niezapisane zmiany",
-  "pl.better-squads.master.label": "Wtyczka włączona",
+  "pl.better-squads.master.label": "Better Squads",
   "pl.better-squads.first.title": "Jesteś tu pierwszy raz? Na start trzy ekrany.",
   "pl.better-squads.first.on": " Na ekranie ",
   "pl.better-squads.first.alerts.v2": " wybierz, o czym informować drużyny, i ustal treść każdej linii. Na ekranie ",
@@ -381,5 +381,6 @@
   "pl.better-squads.live.readsquads.hint": "Decyduje, kto słyszy linię. Wymaga karty Live squads w bridge’u w {where}.",
   "pl.better-squads.bulk.unmuteticked": "Zdejmij wyciszenie z zaznaczonych",
   "pl.better-squads.field.roster.short": "Sprawdzanie składu",
-  "pl.better-squads.description": "Prywatny czat dla każdego oddziału: powiadomienia, gdy członek się połączy, zginie lub ktoś napada jego bazę, i komendy, by się odnaleźć."
+  "pl.better-squads.description": "Prywatny czat dla każdego oddziału: powiadomienia, gdy członek się połączy, zginie lub ktoś napada jego bazę, i komendy, by się odnaleźć.",
+  "pl.better-squads.live.rosterpluginoff": "Nie działa: Better Squads jest wyłączony"
 }

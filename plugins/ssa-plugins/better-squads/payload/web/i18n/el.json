@@ -263,7 +263,7 @@
   "pl.better-squads.nav.label": "Ενότητες του Better Squads",
   "pl.better-squads.save": "Αποθήκευση",
   "pl.better-squads.unsaved": "Μη αποθηκευμένες αλλαγές",
-  "pl.better-squads.master.label": "Πρόσθετο ενεργό",
+  "pl.better-squads.master.label": "Better Squads",
   "pl.better-squads.first.title": "Νέος εδώ; Ξεκίνα από τρεις οθόνες.",
   "pl.better-squads.first.on": " Στην οθόνη ",
   "pl.better-squads.first.alerts.v2": " διάλεξε τι λέγεται στις ομάδες και γράψε κάθε γραμμή. Στην οθόνη ",
@@ -379,5 +379,6 @@
   "pl.better-squads.live.readsquads.hint": "Αποφασίζει ποιος ακούει μια γραμμή. Χρειάζεται την κάρτα Live squads του bridge στο {where}.",
   "pl.better-squads.bulk.unmuteticked": "Άρση σίγασης επιλεγμένων",
   "pl.better-squads.field.roster.short": "Έλεγχος λίστας μελών",
-  "pl.better-squads.description": "Ιδιωτικό chat για κάθε squad: ειδοποιήσεις όταν ένα μέλος συνδέεται, πεθαίνει ή δέχεται επίθεση στη βάση του, και εντολές για να βρίσκονται μεταξύ τους."
+  "pl.better-squads.description": "Ιδιωτικό chat για κάθε squad: ειδοποιήσεις όταν ένα μέλος συνδέεται, πεθαίνει ή δέχεται επίθεση στη βάση του, και εντολές για να βρίσκονται μεταξύ τους.",
+  "pl.better-squads.live.rosterpluginoff": "Δεν τρέχει: το Better Squads είναι απενεργοποιημένο"
 }

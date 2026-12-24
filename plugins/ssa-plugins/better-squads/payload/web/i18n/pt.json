@@ -263,7 +263,7 @@
   "pl.better-squads.nav.label": "Seções do Better Squads",
   "pl.better-squads.save": "Salvar",
   "pl.better-squads.unsaved": "Alterações não salvas",
-  "pl.better-squads.master.label": "Plugin ligado",
+  "pl.better-squads.master.label": "Better Squads",
   "pl.better-squads.first.title": "Primeira vez aqui? Comece por três telas.",
   "pl.better-squads.first.on": " Em ",
   "pl.better-squads.first.alerts.v2": " escolha o que os esquadrões recebem e escreva cada linha. Em ",
@@ -379,5 +379,6 @@
   "pl.better-squads.live.readsquads.hint": "Decide quem ouve uma linha. Precisa do cartão Live squads do bridge em {where}.",
   "pl.better-squads.bulk.unmuteticked": "Remover silêncio dos marcados",
   "pl.better-squads.field.roster.short": "Verificação da lista",
-  "pl.better-squads.description": "Um chat privado para cada esquadrão: avisos quando um colega se conecta, morre ou tem a base invadida, e comandos para se encontrarem."
+  "pl.better-squads.description": "Um chat privado para cada esquadrão: avisos quando um colega se conecta, morre ou tem a base invadida, e comandos para se encontrarem.",
+  "pl.better-squads.live.rosterpluginoff": "Não está rodando: o Better Squads está desligado"
 }

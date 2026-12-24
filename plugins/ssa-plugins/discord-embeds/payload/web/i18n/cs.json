@@ -525,5 +525,6 @@
   "pl.discord-embeds.reply.actionsOff": "⏸ Tohle tlačítko je teď vypnuté.",
   "pl.discord-embeds.description": "Piš a posílej zprávy na Discord z panelu s živým náhledem, měň vzhled embedů manageru a udržuj živé embedy aktuální.",
   "pl.discord-embeds.intro": "Piš a posílej zprávy na Discord, měň vzhled embedů manageru a udržuj živé embedy aktuální.",
-  "pl.discord-embeds.page.label": "Zobrazení"
+  "pl.discord-embeds.page.label": "Zobrazení",
+  "pl.discord-embeds.partsMissing": "Část téhle obrazovky se nenačetla. Obnov stránku a zkus to znovu."
 }

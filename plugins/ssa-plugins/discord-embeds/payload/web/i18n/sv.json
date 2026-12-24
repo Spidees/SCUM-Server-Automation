@@ -525,5 +525,6 @@
   "pl.discord-embeds.reply.actionsOff": "⏸ Den här knappen är avstängd tills vidare.",
   "pl.discord-embeds.description": "Skriv och skicka Discord-meddelanden från panelen med liveförhandsvisning, ändra stil på managerns embeds och håll live-embeds uppdaterade.",
   "pl.discord-embeds.intro": "Skriv och skicka Discord-meddelanden, ändra stil på managerns embeds och håll live-embeds uppdaterade.",
-  "pl.discord-embeds.page.label": "Vy"
+  "pl.discord-embeds.page.label": "Vy",
+  "pl.discord-embeds.partsMissing": "En del av den här skärmen laddades inte. Ladda om sidan och försök igen."
 }

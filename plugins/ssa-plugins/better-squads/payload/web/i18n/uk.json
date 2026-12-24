@@ -265,7 +265,7 @@
   "pl.better-squads.nav.label": "Розділи Better Squads",
   "pl.better-squads.save": "Зберегти",
   "pl.better-squads.unsaved": "Незбережені зміни",
-  "pl.better-squads.master.label": "Плагін увімкнено",
+  "pl.better-squads.master.label": "Better Squads",
   "pl.better-squads.first.title": "Ви тут уперше? Почніть із трьох екранів.",
   "pl.better-squads.first.on": " На екрані ",
   "pl.better-squads.first.alerts.v2": " виберіть, про що повідомляти загони, і сформулюйте кожен рядок. На екрані ",
@@ -381,5 +381,6 @@
   "pl.better-squads.live.readsquads.hint": "Визначає, хто отримає рядок. Потрібна картка Live squads бриджа в {where}.",
   "pl.better-squads.bulk.unmuteticked": "Зняти заглушення з позначених",
   "pl.better-squads.field.roster.short": "Перевірка складу",
-  "pl.better-squads.description": "Закритий чат для кожного загону: сповіщення, коли товариш підключається, гине або на його базу нападають, і команди, щоб знайти одне одного."
+  "pl.better-squads.description": "Закритий чат для кожного загону: сповіщення, коли товариш підключається, гине або на його базу нападають, і команди, щоб знайти одне одного.",
+  "pl.better-squads.live.rosterpluginoff": "Не працює: Better Squads вимкнено"
 }

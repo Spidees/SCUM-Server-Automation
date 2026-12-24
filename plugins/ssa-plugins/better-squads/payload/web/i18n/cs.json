@@ -264,7 +264,7 @@
   "pl.better-squads.nav.label": "Sekce Better Squads",
   "pl.better-squads.save": "Uložit",
   "pl.better-squads.unsaved": "Neuložené změny",
-  "pl.better-squads.master.label": "Plugin zapnut",
+  "pl.better-squads.master.label": "Better Squads",
   "pl.better-squads.first.title": "Jsi tu nový? Začni třemi obrazovkami.",
   "pl.better-squads.first.on": " V záložce ",
   "pl.better-squads.first.alerts.v2": " vyber, co se squadům oznamuje, a napiš znění každého řádku. V záložce ",
@@ -380,5 +380,6 @@
   "pl.better-squads.live.readsquads.hint": "Rozhoduje, kdo řádek uslyší. Potřebuje kartu bridge Live squads v {where}.",
   "pl.better-squads.bulk.unmuteticked": "Zrušit umlčení zaškrtnutých",
   "pl.better-squads.field.roster.short": "Kontrola soupisky",
-  "pl.better-squads.description": "Soukromý chat pro každou skupinu: upozornění, když se člen připojí, zemře nebo mu vykrádají základnu, a příkazy, jak se navzájem najít."
+  "pl.better-squads.description": "Soukromý chat pro každou skupinu: upozornění, když se člen připojí, zemře nebo mu vykrádají základnu, a příkazy, jak se navzájem najít.",
+  "pl.better-squads.live.rosterpluginoff": "Neběží: Better Squads je vypnutý"
 }
