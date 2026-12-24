@@ -880,22 +880,23 @@ module.exports = {
      */
     function readRect(setName) {
       const root = setsRoot();
-      if (!root) return { ok: false, why: `${setName}: this manager gave the plugin no data folder to read loot sets from` };
+      const set = String(setName == null ? '' : setName);
+      if (!root) return { ok: false, why: coded('set_no_root', { set }, `${setName}: this manager gave the plugin no data folder to read loot sets from`) };
       const dir = setDirOf(setName);
-      if (!dir) return { ok: false, why: `${setName}: ${NOT_A_SET_NAME}` };
+      if (!dir) return { ok: false, why: coded('set_bad_name', { set }, `${setName}: ${NOT_A_SET_NAME}`) };
       const f = path.join(dir, 'Zones.json');
       let raw;
       try {
         raw = fs.readFileSync(f, 'utf8');
       } catch (e) {
-        return { ok: false, why: `${setName}: its Zones.json could not be read (${e.code || e.message}), so the set is unusable` };
+        return { ok: false, why: coded('set_unreadable', { set, detail: String(e.code || e.message) }, `${setName}: its Zones.json could not be read (${e.code || e.message}), so the set is unusable`) };
       }
       let j;
       try { j = JSON.parse(raw); } catch (e) {
-        return { ok: false, why: `${setName}: its Zones.json is not valid JSON (${e.message})` };
+        return { ok: false, why: coded('set_not_json', { set, detail: String(e.message) }, `${setName}: its Zones.json is not valid JSON (${e.message})`) };
       }
       const list = Array.isArray(j && j.Zones) ? j.Zones : [];
-      if (!list.length) return { ok: false, why: `${setName}: its Zones.json carries no rectangle` };
+      if (!list.length) return { ok: false, why: coded('set_no_rect', { set }, `${setName}: its Zones.json carries no rectangle`) };
 
       const pt = (s) => {
         const m = /X\s*=\s*(-?[\d.]+)\s+Y\s*=\s*(-?[\d.]+)/i.exec(String(s || ''));
@@ -906,7 +907,7 @@ module.exports = {
         const a = pt(r && r.TopLeft);
         const b = pt(r && r.BottomRight);
         if (!a || !b || !Number.isFinite(a.x) || !Number.isFinite(a.y) || !Number.isFinite(b.x) || !Number.isFinite(b.y)) {
-          return { ok: false, why: `${setName}: a rectangle in Zones.json has corners this cannot read` };
+          return { ok: false, why: coded('set_bad_corner', { set }, `${setName}: a rectangle in Zones.json has corners this cannot read`) };
         }
         // x,y is the CENTRE and width/height the whole span of the rectangle, which is what every
         // measurement in this plugin works in. What the GAME stores is half of that: see `halfOf`.
@@ -982,22 +983,23 @@ module.exports = {
       const shape = String(a.shape || 'rect') === 'circle' ? 'circle' : 'rect';
       const x = Number(a.x);
       const y = Number(a.y);
-      const bad = (why) => ({ ok: false, why });
+      const zone = String((entry && (entry.name || entry.set)) || '');
+      const bad = (code, vars, why) => ({ ok: false, why: coded(code, Object.assign({ zone }, vars), why), code });
       if (!Number.isFinite(x) || !Number.isFinite(y)) {
-        return bad('the zone centre needs two numbers, in centimetres, or use the loot set\'s own area.');
+        return bad('area_no_centre', {}, 'the zone centre needs two numbers, in centimetres, or use the loot set\'s own area.');
       }
       if (Math.abs(x) > AREA_MAX_COORD_CM || Math.abs(y) > AREA_MAX_COORD_CM) {
         // Over a hundred kilometres from the origin: a typo, not a place. Nothing is drawn.
-        return bad(`the zone centre ${Math.round(x)}, ${Math.round(y)} is off the map. `
+        return bad('area_off_map', { x: Math.round(x), y: Math.round(y) }, `the zone centre ${Math.round(x)}, ${Math.round(y)} is off the map. `
           + 'Stand at the middle of the zone and take your position.');
       }
       if (shape === 'circle') {
         const r = Number(a.radius);
         if (!Number.isFinite(r) || r <= 0) {
-          return bad('the circle has no radius. Fill the radius in, in centimetres.');
+          return bad('area_no_radius', {}, 'the circle has no radius. Fill the radius in, in centimetres.');
         }
         if (r > AREA_MAX_HALF_CM) {
-          return bad(`a radius of ${Math.round(r / 100)} m is wider than the island. `
+          return bad('area_radius_wide', { m: Math.round(r / 100) }, `a radius of ${Math.round(r / 100)} m is wider than the island. `
             + 'The radius is in centimetres: 1 km is 100000.');
         }
         return { ok: true, rect: { x, y, shape: 'circle', radius: r, width: r * 2, height: r * 2 } };
@@ -1006,10 +1008,10 @@ module.exports = {
       const sy = Number(a.sizeY);
       if (!Number.isFinite(sx) || !Number.isFinite(sy) || sx <= 0 || sy <= 0) {
         // A rectangle with no height is read back by the game as a circle, so nothing is drawn.
-        return bad('both rectangle sizes are needed: half the span, in centimetres (400 m across is 20000).');
+        return bad('area_no_size', {}, 'both rectangle sizes are needed: half the span, in centimetres (400 m across is 20000).');
       }
       if (sx > AREA_MAX_HALF_CM || sy > AREA_MAX_HALF_CM) {
-        return bad(`a ${Math.round(sx * 2 / 100)} m by ${Math.round(sy * 2 / 100)} m rectangle is `
+        return bad('area_too_large', { w: Math.round(sx * 2 / 100), h: Math.round(sy * 2 / 100) }, `a ${Math.round(sx * 2 / 100)} m by ${Math.round(sy * 2 / 100)} m rectangle is `
           + 'larger than the island. Each size is half the span in centimetres: 400 m is 20000.');
       }
       return { ok: true, rect: { x, y, shape: 'rect', width: sx * 2, height: sy * 2 } };
@@ -1030,7 +1032,11 @@ module.exports = {
       if (!r.ok) return Object.assign({}, r, { source: 'file' });
       const c = customRect(entry);
       if (!c) return { ok: true, rects: r.rects, count: r.rects.length, source: 'file' };
-      if (!c.ok) return { ok: false, why: `${entry.name || entry.set}: ${c.why}`, source: 'custom' };
+      if (!c.ok) {
+        const inner = codeOf(c.why);
+        const why = `${entry.name || entry.set}: ${c.why}`;
+        return { ok: false, why: inner ? coded(inner.code, inner.vars, why) : why, source: 'custom' };
+      }
       return { ok: true, rects: [c.rect], count: 1, source: 'custom', lootRects: r.rects };
     }
 
@@ -1168,7 +1174,7 @@ module.exports = {
             if (f.includes('Examine_')) examine++; else if (f.includes('World_')) world++;
           }
         } catch { /* counted as zero; the rect error below is the one that matters */ }
-        return { name: n, ok: r.ok, why: r.why || null, rects: r.ok ? r.rects : [], presets: files, examine, world };
+        return { name: n, ok: r.ok, why: r.why || null, whyCode: r.ok ? null : codeOf(r.why), rects: r.ok ? r.rects : [], presets: files, examine, world };
       });
       return { root, sets, readable: true };
     }
@@ -1892,13 +1898,13 @@ module.exports = {
     const SERVER_DOWN_WHY = 'the server is stopped, so the game cannot be asked; the save is the route until it starts';
     let downSince = null;
     const serverDown = () => downSince != null;
-
+    const playerWait = require('./lib/player-wait').make(host, log);   // no refresh while nobody is online
     async function zoneSet(opts) {
       if (serverDown()) return { known: false, why: SERVER_DOWN_WHY };
       const first = await readZones();
       if (first && first.known === true) return first;
       if (opts && opts.noAsk) return first;
-      const asked = await bx('refreshZones');
+      const asked = await playerWait.ask(() => bx('refreshZones'), NOT_KNOWN);
       // A refresh that was not even accepted sends no reply to wait for: say why at once. The
       // refresh's own refusal is the better sentence when there is one: it is the call that needs
       // a player, so it is the call that says so.
@@ -9172,7 +9178,8 @@ module.exports = {
         sentryPlacesRead = { posts: pts(j.posts), bunkers: pts(j.bunkers), why: null };
       } catch (e) {
         // Not cached: a file that could not be read this second may be readable the next.
-        return { posts: [], bunkers: [], why: `the plugin's sentry-places.json could not be read (${(e && (e.code || e.message)) || 'unknown'})` };
+        const detail = String((e && (e.code || e.message)) || 'unknown');
+        return { posts: [], bunkers: [], why: coded('places_unreadable', { detail }, `the plugin's sentry-places.json could not be read (${detail})`) };
       }
       return sentryPlacesRead;
     }
@@ -9183,7 +9190,7 @@ module.exports = {
      */
     function placeOf(entry) {
       const r = zoneRects(entry);
-      if (!r.ok) return { known: false, why: r.why || 'the zone has no area yet' };
+      if (!r.ok) return { known: false, why: r.why || saidFixed('area_none', {}, 'the zone has no area yet') };
       const sp = sentryPlaces();
       if (sp.why) return { known: false, why: sp.why };
       const inside = (p) => r.rects.some((rc) => inRect(p, rc));
@@ -9602,7 +9609,10 @@ module.exports = {
         const name = String(z.name || '').trim();
         if (!z.set) warn.push({ code: 'no_set', text: 'No loot set chosen, so this zone cannot be switched on.' });
         else if (setsKnown.readable && !setByName.has(z.set)) warn.push({ code: 'set_missing', vars: { set: z.set }, text: `The loot set "${z.set}" is not in the sets folder.` });
-        else if (setByName.has(z.set) && !setByName.get(z.set).ok) warn.push({ code: 'set_unusable', text: String(setByName.get(z.set).why || 'The loot set cannot be read.') });
+        else if (setByName.has(z.set) && !setByName.get(z.set).ok) {
+          const why = String(setByName.get(z.set).why || 'The loot set cannot be read.');
+          warn.push({ code: 'set_unusable', vars: { set: z.set }, reason: codeOf(why), text: why });
+        }
         if (!name) warn.push({ code: 'no_name', text: 'No name: players see only the prefix.' });
         else if (list.some((x) => x !== z && String(x.name || '').trim().toLowerCase() === name.toLowerCase())) {
           warn.push({ code: 'twin_name', vars: { name }, text: `Another zone is also called "${name}"; both on would clash in game.` });
@@ -9611,7 +9621,7 @@ module.exports = {
           warn.push({ code: 'twin_set', vars: { set: z.set }, text: `Another zone in rotation uses the loot set "${z.set}".` });
         }
         if (!pl.known && z.set && setByName.has(z.set) && setByName.get(z.set).ok) {
-          warn.push({ code: 'no_area', text: String(pl.why) });
+          warn.push({ code: 'no_area', reason: codeOf(pl.why), text: String(pl.why) });
         }
         // A variant that can do nothing is a zone that stands empty one session in a few.
         const vl = variantList(z);
@@ -9644,6 +9654,7 @@ module.exports = {
         out[id] = {
           place: pl.known ? { cls: pl.cls, posts: pl.posts, bunkers: pl.bunkers, source: pl.source } : null,
           placeWhy: pl.known ? null : String(pl.why || ''),
+          placeWhyCode: pl.known ? null : codeOf(pl.why),
           area: first ? (first.shape === 'circle'
             ? { shape: 'circle', x: Math.round(first.x), y: Math.round(first.y), radius: Math.round(nz(first.radius, 0)), count: pl.rects.length }
             : { shape: 'rect', x: Math.round(first.x), y: Math.round(first.y), width: Math.round(nz(first.width, 0)), height: Math.round(nz(first.height, 0)), count: pl.rects.length })
@@ -10756,12 +10767,13 @@ module.exports = {
           ok: !!(from && from.ok),
           source: 'file',
           why: from ? (from.ok ? null : from.why) : 'no loot set was named, so there are no corners to read',
+          whyCode: (from && !from.ok) ? codeOf(from.why) : null,
           rects: (from && from.ok) ? from.rects.map((r) => ({ shape: 'rectangle', x: r.x, y: r.y, sizeX: r.width / 2, sizeY: r.height / 2 })) : [],
           unit: 'cm-half-width',
           onMap: null,
         });
       }
-      if (!c.ok) return res.json({ ok: false, source: 'custom', why: c.why, rects: [], unit: 'cm-half-width', onMap: null });
+      if (!c.ok) return res.json({ ok: false, source: 'custom', why: c.why, whyCode: codeOf(c.why), rects: [], unit: 'cm-half-width', onMap: null });
       const onMap = await areaOnMap([c.rect]).catch(() => null);
       const lootArea = (from && from.ok)
         ? from.rects.reduce((n, r) => n + Math.abs(nz(r.width, 0)) * Math.abs(nz(r.height, 0)), 0) : null;

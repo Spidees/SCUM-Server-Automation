@@ -140,6 +140,35 @@
           'Nothing was saved: the zone name prefix cannot be empty. It is how this plugin tells its zones from yours.');
       case 'plugin_off':
         return T('pl.loot-zones.c.pluginOffTop', 'Loot Zones is switched off. Turn on "{control}" at the top of this page first.', { control: labMasterOn() });
+      // A loot set or a zone's area that cannot be used. The set is named; the zone is the row's own.
+      case 'set_no_root':
+        return T('pl.loot-zones.c.setNoRoot', 'This manager gives the plugin no data folder to read loot sets from.');
+      case 'set_bad_name':
+        return T('pl.loot-zones.c.setBadName', 'The loot set "{set}" is not a plain folder name. Rename the folder and pick it again.', { set: v.set || '' });
+      case 'set_unreadable':
+        return T('pl.loot-zones.c.setUnreadable', 'The Zones.json of the loot set "{set}" could not be read ({detail}), so the set cannot be used.', { set: v.set || '', detail: v.detail || '' });
+      case 'set_not_json':
+        return T('pl.loot-zones.c.setNotJson', 'The Zones.json of the loot set "{set}" is not valid JSON ({detail}).', { set: v.set || '', detail: v.detail || '' });
+      case 'set_no_rect':
+        return T('pl.loot-zones.c.setNoRect', 'The Zones.json of the loot set "{set}" holds no rectangle.', { set: v.set || '' });
+      case 'set_bad_corner':
+        return T('pl.loot-zones.c.setBadCorner', 'A rectangle in the Zones.json of the loot set "{set}" has corners that cannot be read.', { set: v.set || '' });
+      case 'area_no_centre':
+        return T('pl.loot-zones.c.areaNoCentre', 'The zone centre needs two numbers, in centimetres, or use the loot set\'s own area.');
+      case 'area_off_map':
+        return T('pl.loot-zones.c.areaOffMap', 'The zone centre {x}, {y} is off the map. Stand at the middle of the zone and take your position.', { x: v.x, y: v.y });
+      case 'area_no_radius':
+        return T('pl.loot-zones.c.areaNoRadius', 'The circle has no radius. Fill the radius in, in centimetres.');
+      case 'area_radius_wide':
+        return T('pl.loot-zones.c.areaRadiusWide', 'A radius of {m} m is wider than the island. The radius is in centimetres: 1 km is 100000.', { m: v.m });
+      case 'area_no_size':
+        return T('pl.loot-zones.c.areaNoSize', 'Both rectangle sizes are needed: half the span, in centimetres (400 m across is 20000).');
+      case 'area_too_large':
+        return T('pl.loot-zones.c.areaTooLarge', 'A {w} m by {h} m rectangle is larger than the island. Each size is half the span in centimetres: 400 m is 20000.', { w: v.w, h: v.h });
+      case 'area_none':
+        return T('pl.loot-zones.c.areaNone', 'The zone has no area yet.');
+      case 'places_unreadable':
+        return T('pl.loot-zones.c.placesUnreadable', 'The plugin\'s sentry-places.json could not be read ({detail}).', { detail: v.detail || '' });
       case 'config_unreadable':
         return T('pl.loot-zones.c.configUnreadable',
           'Nothing was saved: the plugin\'s config.json could not be read. Try again; if it repeats, check nothing holds it open.');

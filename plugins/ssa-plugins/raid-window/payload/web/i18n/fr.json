@@ -28,9 +28,6 @@
   "pl.raid-window.load.failed": "Cet onglet n'a pas pu charger ses réglages. ",
   "pl.raid-window.tryAgain": "Réessayer",
   "pl.raid-window.whatDoesThisDo": "À quoi ça sert ?",
-  "pl.raid-window.fig.on": "Activé",
-  "pl.raid-window.fig.off": "Désactivé",
-  "pl.raid-window.fig.plugin": "plugin",
   "pl.raid-window.fig.underRaidNow": "en cours de raid",
   "pl.raid-window.note.idle": "Pas de surveillance pour le moment : ",
   "pl.raid-window.note.nothingPushed": "Rien n'est repoussé : ",
@@ -316,6 +313,7 @@
   "pl.raid-window.why.switchedOff": "Le report de la protection est désactivé sur la carte {module} dans {where}.",
   "pl.raid-window.why.noManager": "Aucune protection hors ligne ne tourne dans le jeu en ce moment, donc il n’y avait rien à repousser.",
   "pl.raid-window.why.gameRefused": "Le jeu n’a pas accepté le nouveau début, donc rien n’a changé.",
+  "pl.raid-window.why.bridgeRefused": "Le SSA Bridge a refusé le report, donc rien n’a changé.",
   "pl.raid-window.why.notConfirmed": "Le nouveau début n’a pas pu être relu, il n’a donc peut-être pas été conservé.",
   "pl.raid-window.why.unsupportedBuild": "Cette version du jeu gère la protection hors ligne d’une façon que le SSA Bridge ne connaît pas encore. Mettez à jour le SSA Bridge.",
   "pl.raid-window.idle.serverStopped": "le serveur ne tourne pas, donc personne ne peut raider. Cela reprend dès que le serveur tourne."

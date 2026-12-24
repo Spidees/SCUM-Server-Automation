@@ -28,9 +28,6 @@
   "pl.raid-window.load.failed": "Táto karta nenačítala svoje nastavenia. ",
   "pl.raid-window.tryAgain": "Skúsiť znova",
   "pl.raid-window.whatDoesThisDo": "Čo to robí?",
-  "pl.raid-window.fig.on": "Zapnuté",
-  "pl.raid-window.fig.off": "Vypnuté",
-  "pl.raid-window.fig.plugin": "plugin",
   "pl.raid-window.fig.underRaidNow": "práve raidované",
   "pl.raid-window.note.idle": "Teraz sa nehľadá: ",
   "pl.raid-window.note.nothingPushed": "Nič sa neodsúva: ",
@@ -316,6 +313,7 @@
   "pl.raid-window.why.switchedOff": "Odsúvanie ochrany je vypnuté na karte {module} v {where}.",
   "pl.raid-window.why.noManager": "V hre teraz nebeží žiadna offline ochrana, takže nebolo čo odsunúť.",
   "pl.raid-window.why.gameRefused": "Hra nový začiatok neprijala, takže sa nič nezmenilo.",
+  "pl.raid-window.why.bridgeRefused": "SSA Bridge posunutie odmietol, takže sa nič nezmenilo.",
   "pl.raid-window.why.notConfirmed": "Nový začiatok nešlo spätne prečítať, takže sa možno neudržal.",
   "pl.raid-window.why.unsupportedBuild": "Táto verzia hry drží offline ochranu spôsobom, ktorý SSA Bridge ešte nepozná. Aktualizuj SSA Bridge.",
   "pl.raid-window.idle.serverStopped": "server nebeží, takže nikto nemôže raidovať. Znova sa začne, keď server pobeží."

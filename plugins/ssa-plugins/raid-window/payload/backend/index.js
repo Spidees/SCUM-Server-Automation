@@ -742,6 +742,7 @@ module.exports = {
       return {
         armed: d.armed === true ? true : (d.armed === false ? false : null),
         running: d.running === true ? true : (d.running === false ? false : null),
+        over: d.over === true ? true : (d.over === false ? false : null),
         startsInSeconds: num(d.startsInSeconds),
         durationSeconds: num(d.durationSeconds),
       };
@@ -757,14 +758,31 @@ module.exports = {
      * kept apart from other refusals: the plugin never takes protection away, and the tab says so.
      *
      * Only a start that moved counts towards the per-raid ceiling (see the header).
+     *
+     * The flag is READ first and the write is sent only when the reading says it can move a start.
+     * A postpone on a flag that is not armed, already over or already later did nothing and still
+     * cost a write the bridge logs: on a live server 270 of 305 postpones in a week were such no-ops,
+     * one flag asked every 80 s for two hours. With no reading (an older bridge), the write decides.
      */
+    function skipFromReading(live, delay, flagId) {
+      if (!live) return null;
+      if (live.armed === false) return { state: 'unchanged', text: `nothing to postpone — flag ${flagId}'s entry holds no protection right now` };
+      if (live.armed !== true) return null;
+      if (live.running === true) return { state: 'running', text: `flag ${flagId}'s offline protection is already running` };
+      if (live.over === true) return { state: 'unchanged', text: `nothing to postpone: flag ${flagId}'s protection has already ended` };
+      if (live.startsInSeconds != null && live.startsInSeconds >= delay) {
+        return { state: 'later', text: `flag ${flagId}'s offline protection already starts in ${Math.round(live.startsInSeconds)} s, not before ${delay} s; left as is` };
+      }
+      return null;
+    }
+
     async function pushOffline(record, flagId, c, delaySeconds) {
       const delay = Math.round(Number.isFinite(delaySeconds) ? delaySeconds : c.pushSeconds);
       const f = record.flags[flagId] || (record.flags[flagId] = { pushes: 0, lastPushAt: 0, lastTryAt: 0, lastVerdict: null, before: null });
       f.lastTryAt = now0();
 
+      const live = await offlineReading(flagId);
       if (!f.before) {
-        const live = await offlineReading(flagId);
         f.before = {
           at: now0(), mode: 'offline',
           armed: live ? live.armed : null,
@@ -774,12 +792,19 @@ module.exports = {
         };
       }
 
-      if (!record.snapshotAt) {
+      const skip = skipFromReading(live, delay, Number(flagId));
+      if (!skip && !record.snapshotAt) {
         const s = await ensureSnapshot();
         if (s) record.snapshotAt = s.at;
       }
 
-      const r = (await host.bridge.command('protect', `postpone:${Number(flagId)}:${delay}`)) || {};
+      // A reading that settles it stands in for the write's answer: the same three no-ops as a success
+      // (`changed: false`), protection already running as the refusal the write would have met.
+      const r = skip
+        ? (skip.state === 'running'
+          ? { ok: false, code: 'refused', reasonCode: 'already_running', reason: skip.text }
+          : { ok: true, accepted: true, changed: false, note: skip.text, fromReading: true })
+        : ((await host.bridge.command('protect', `postpone:${Number(flagId)}:${delay}`)) || {});
       const at = now0();
 
       /**

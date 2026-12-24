@@ -508,10 +508,12 @@
 
     // The first-run note names the screens worth visiting first, by their nav names. It shows only
     // while the plugin has done nothing yet: no line sent, no command run, nothing in the log.
+    // At most one notice above the content: the hint yields to a real state notice in the header.
     function renderFirstRun() {
       firstRun.innerHTML = '';
       var s = st.status.stats || {};
-      var fresh = !((s.sent || 0) + (s.commands || 0) + (s.failed || 0) > 0 || (st.status.recent || []).length);
+      var stateShown = pg ? !!st.kitStateNote : !!statBar.querySelector('.bs-note-off, .bs-live-err, .bs-warn');
+      var fresh = !stateShown && !((s.sent || 0) + (s.commands || 0) + (s.failed || 0) > 0 || (st.status.recent || []).length);
       var L = navLabels();
       if (pg) {
         pg.notice('first', 'info', fresh ? [
@@ -606,6 +608,8 @@
         { label: T('pl.better-squads.stat.commands', 'Commands run'), value: s.commands || 0 },
       ] : []);
       var gameDown = st.status.serverRunning === false || !!(gameBlk && gameBlk.state && gameBlk.state());
+      // The first-run hint yields to any state the frame says (a stopped game, a failed read).
+      st.kitStateNote = gameDown || !!st.pollErr || (!gameDown && st.status.geography === false);
       pg.notice('poll', 'err', st.pollErr ? T('pl.better-squads.live.stopped.v2', ' {err} The settings on this page are unaffected and still save.', { err: st.pollErr }).trim() : null,
         { title: T('pl.better-squads.live.stopped', 'The live figures have stopped updating.') });
       pg.notice('geo', 'warn', !gameDown && st.status.geography === false ? T('pl.better-squads.warn.nogeography', ' Map calibration unavailable — {sector} and {direction} render empty.').trim() : null);
@@ -616,6 +620,7 @@
         // A server or bridge that is not there is the status block's fact; a live read that failed under a
         // reachable bridge is this page's own.
         var note = gameDown ? '' : liveNoteText(live[row[0]]);
+        if (note) st.kitStateNote = true;
         pg.notice('live-' + row[0], 'warn', note ? row[1](note).trim() : null);
       });
       renderFirstRun();
@@ -697,8 +702,8 @@
         h('code', {}, '{player} died[ in {sector}].'),
         T('pl.better-squads.note.brackets.example', ' reads “Petr died in B3.” normally and “Petr died.” when the position is unknown.'),
       ]);
-      var eventDeaths = h('div', { class: 'bs-ev' }, [h('div', { class: 'bs-ev-head' }, [
-        switchCtl(function () { return c.eventDeaths === true; }, function (v) { c.eventDeaths = v; markDirty(); }, T('pl.better-squads.event.eventdeaths.title', 'Deaths in game events')),
+      var eventDeaths = h('div', { class: 'bs-ev is-solo' }, [h('div', { class: 'bs-ev-head' }, [
+        switchCtl(function () { return c.eventDeaths === true; }, function (v) { c.eventDeaths = v; markDirty(); }, T('pl.better-squads.event.eventdeaths.title', 'Deaths in game events'), { cls: 'bs-sw-solo' }),
         h('small', { class: 'bs-ev-sub' }, T('pl.better-squads.event.eventdeaths.when', 'Also announce deaths inside a game event, with the lines above')),
       ])]);
       return [card(T('pl.better-squads.card.events', 'Events'),
@@ -778,11 +783,11 @@
               onchange: function () { if (cb.checked) st.pickSquad[id] = true; else delete st.pickSquad[id]; paintBulk(); } });
             return h('label', { class: 'bs-pick' }, [cb]);
           } },
-          { key: 'name', label: T('pl.better-squads.col.squad', 'Squad'), title: true, sort: true, sortVal: function (s) { return String(s.name || '').toLowerCase(); },
-            render: function (s) { return h('b', {}, s.name || T('pl.better-squads.squads.noname', 'Unnamed squad')); } },
-          { key: 'online', label: T('pl.better-squads.col.online', 'Online'), sort: true, sortVal: function (s) { return s.online * 1000 + s.size; },
+          { key: 'name', label: T('pl.better-squads.col.squad', 'Squad'), title: true, thClass: 'bs-col-name', tdClass: 'bs-col-name', sort: true, sortVal: function (s) { return String(s.name || '').toLowerCase(); },
+            render: function (s) { var n = s.name || T('pl.better-squads.squads.noname', 'Unnamed squad'); return h('b', { title: n }, n); } },
+          { key: 'online', label: T('pl.better-squads.col.online', 'Online'), thClass: 'bs-num', tdClass: 'bs-num', sort: true, sortVal: function (s) { return s.online * 1000 + s.size; },
             render: function (s) { return h('span', { class: s.online > 1 ? 'bs-on' : '' }, T('pl.better-squads.squads.onlineof', '{n} of {size}', { n: s.online, size: s.size })); } },
-          { key: 'score', label: T('pl.better-squads.col.score', 'Score'), sort: true, sortVal: function (s) { return s.score == null ? -1e12 : s.score; },
+          { key: 'score', label: T('pl.better-squads.col.score', 'Score'), thClass: 'bs-num', tdClass: 'bs-num', sort: true, sortVal: function (s) { return s.score == null ? -1e12 : s.score; },
             render: function (s) { return document.createTextNode(s.score == null ? '—' : String(s.score)); } },
           { key: 'members', label: T('pl.better-squads.col.members', 'Members'), render: function (s) {
             var box = h('span', { class: 'bs-members' });
@@ -990,7 +995,6 @@
       }
       var L = navLabels();
       var pfx = st.status.prefix || '/';
-      box.appendChild(liveRow(T('pl.better-squads.live.plugin', 'Plugin'), n.enabled ? T('pl.better-squads.stat.on', 'Plugin on') : T('pl.better-squads.stat.off', 'Plugin off'), n.enabled ? 'ok' : 'off'));
       box.appendChild(liveRow(L.alerts, T('pl.better-squads.live.alertson', '{n} of {total} switched on', { n: n.alertsOn, total: n.alertsTotal }), n.alertsOn ? 'ok' : 'off'));
       box.appendChild(liveRow(L.commands, n.commandsOn ? T('pl.better-squads.live.commandson', 'Players can type {cmd}', { cmd: pfx + (st.cfg.commands.root || '') }) : T('pl.better-squads.live.commandsoff', 'Switched off'), n.commandsOn ? 'ok' : 'off'));
       var q = n.quietHours || {};
@@ -1089,7 +1093,7 @@
       } }, [icon('chat'), T('pl.better-squads.test.send', 'Send a test')]);
       if (SSA.needsGame) SSA.needsGame(testBtn);
       var resetBtn = h('button', { class: 'secondary', onclick: function () {
-        SSA.confirm(T('pl.better-squads.stats.resetconfirm', 'Set the header counters back to zero? The log is kept.')).then(function (ok) {
+        SSA.confirm(T('pl.better-squads.stats.resetconfirm', 'Set the header counters back to zero? The log is kept.'), { okLabel: T('pl.better-squads.stats.reset', 'Reset counters') }).then(function (ok) {
           if (!ok) return;
           api('/stats/reset', { method: 'POST' }).then(function (r) {
             if (r && r.ok) { st.status.stats = r.stats || {}; renderStat(); return; }
@@ -1098,7 +1102,7 @@
         });
       } }, [icon('refresh'), T('pl.better-squads.stats.reset', 'Reset counters')]);
       var clearBtn = h('button', { class: 'secondary', onclick: function () {
-        SSA.confirm(T('pl.better-squads.log.confirmclear', 'Clear the activity log?')).then(function (ok) {
+        SSA.confirm(T('pl.better-squads.log.confirmclear', 'Clear the activity log?'), { okLabel: T('pl.better-squads.log.clear', 'Clear log') }).then(function (ok) {
           if (!ok) return;
           // The list on screen is cleared only once the backend confirms: a refusal must never look
           // like a clear that happened.

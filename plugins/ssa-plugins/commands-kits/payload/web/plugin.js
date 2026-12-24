@@ -8,15 +8,15 @@
 (function () {
   'use strict';
 
-  // The Settings cards of the Discord panels and vote rewards, the label tables and the time-window
-  // editors are four more files beside this one. The tab is drawn once all four have loaded or failed.
+  // The Settings cards of the Discord panels and vote rewards, the label tables, the time-window editors
+  // and the Activity columns are five more files beside this one. The tab is drawn once all have loaded or failed.
   var partsLeft = 0, partsWaiting = [];
   function whenParts(fn) { if (partsLeft <= 0) fn(); else partsWaiting.push(fn); }
   (function () {
     var src = (document.currentScript && document.currentScript.src) || '';
     var m = /^(.*\/)[^/?#]*(\?[^#]*)?/.exec(src);
     if (!m) return;
-    ['panels.js', 'vote.js', 'words.js', 'windows.js'].forEach(function (f) {
+    ['panels.js', 'vote.js', 'words.js', 'windows.js', 'activity.js'].forEach(function (f) {
       var el = document.createElement('script'); el.src = m[1] + f + (m[2] || ''); el.async = false;
       partsLeft++;
       el.onload = el.onerror = function () {
@@ -509,9 +509,11 @@
           || (p.inventories || []).some(function (x) { return x && x.container && x.fill; })
           || (p.actions || []).some(function (a) { return String((a && (a.cmd || a.command)) || (typeof a === 'string' ? a : '')).trim(); });
       });
+      // At most one notice above the content: the hint yields to a real state notice in the header.
+      var stateShown = statusData.serverRunning === false || !!statusErr;
       var L = navLabels();
       if (pg) {
-        pg.notice('first', 'info', anyFilled ? null : [
+        pg.notice('first', 'info', anyFilled || stateShown ? null : [
           T('pl.commands-kits.first.on', ' On ').trim() + ' ', h('b', {}, L.commands),
           T('pl.commands-kits.first.commands', ', edit what /info and /rules say to your players and add your own. On '),
           h('b', {}, L.packs),
@@ -519,7 +521,7 @@
         ], { title: T('pl.commands-kits.first.title', 'New here? Two screens to start with.'), rank: 2 });
         return;
       }
-      if (anyFilled) return;
+      if (anyFilled || stateShown) return;
       firstRun.appendChild(h('div', { class: 'ck-note-off' }, [
         h('b', {}, T('pl.commands-kits.first.title', 'New here? Two screens to start with.')),
         T('pl.commands-kits.first.on', ' On '), h('b', {}, L.commands),
@@ -600,6 +602,7 @@
           T('pl.commands-kits.stat.errText', ' {why} Commands, kits and every message are unaffected.', { why: statusErr }),
         ]));
       }
+      renderFirstRun();
     }
 
     // Pull live status (queue depth + counters + recent log) and reflect it in the header + activity table.
@@ -680,12 +683,12 @@
       if (extra) groups = groups.concat([[T('pl.commands-kits.tokgrp.message', 'Message'), extra]]);
       var pal = h('div', { class: 'ck-tok-pal' });
       groups.forEach(function (g) {
-        pal.appendChild(h('div', { class: 'ck-tok-grp' }, [h('span', { class: 'ck-tok-lbl' }, g[0])].concat(
+        pal.appendChild(h('div', { class: 'ck-tok-grp' }, [h('span', { class: 'ck-tok-lbl' }, g[0]), h('div', { class: 'ck-tok-chips' },
           g[1].map(function (tk) {
             var tok = Array.isArray(tk) ? tk[0] : tk, desc = Array.isArray(tk) ? tk[1] : '';
             var btn = h('button', { type: 'button', class: 'ck-tokbtn', title: desc ? T('pl.commands-kits.tok.title', '{token} — {what}', { token: tok, what: desc }) : tok, onclick: function () { insertToken(tok); } }, tok);
             return h('span', { class: 'ck-tokwrap' }, desc ? [btn, h('span', { class: 'ck-tokdesc' }, desc)] : [btn]);
-          }))));
+          }))]));
       });
       return h('details', { class: 'ck-tok' }, [h('summary', {}, [icon('bulb'), h('span', {}, T('pl.commands-kits.tok.insert', 'Insert token')),
         h('span', { class: 'ck-tok-tip ck-tok-tip-wide' }, T('pl.commands-kits.tok.tipWide', 'click a text field first · hover a token to see what it shows')),
@@ -1167,7 +1170,10 @@
     }
 
     // ── Activity view — one complete operational dashboard: live queue + delivery log + player claims ──
+    // The two tables' columns live in activity.js, loaded beside this file.
+    function actCtx() { return { T: T, h: h, SSA: SSA, api: api, why: why, toast: toast, fmtAgo: fmtAgo, spawnLabel: spawnLabel, curLabels: curLabels, kindLabel: kindLabel, loadClaims: loadClaims }; }
     function activityView() {
+      if (!window.CKActivity) return lateCard(function () { return window.CKActivity && activityView; });
       var wrap = h('div', { class: 'ck-viewbody' });
 
       // 1) Live queue — what the throttled spawn queue is delivering right now + what's waiting.
@@ -1177,7 +1183,7 @@
       renderQueue();
 
       // 2) Delivery log — every kit/reward handed out, with clickable players + failed items.
-      var clearLog = h('button', { class: 'secondary', onclick: function () { SSA.confirm(T('pl.commands-kits.log.clearConfirm', 'Clear the delivery log?')).then(function (ok) { if (!ok) return; api('/clear-history', { method: 'POST' }).then(function () { statusData.recent = []; if (actTable) actTable.refresh(); })
+      var clearLog = h('button', { class: 'secondary', onclick: function () { SSA.confirm(T('pl.commands-kits.log.clearConfirm', 'Clear the delivery log?'), { okLabel: T('pl.commands-kits.log.clear', 'Clear log') }).then(function (ok) { if (!ok) return; api('/clear-history', { method: 'POST' }).then(function () { statusData.recent = []; if (actTable) actTable.refresh(); })
         // A refusal must never read like a success, and the log must not be cleared locally on a
         // failed request — it would come back on the next refresh with the admin already believing
         // it was gone.
@@ -1200,60 +1206,7 @@
         search: function (r) { return [r.player, r.steamId, r.reward].concat((r.failedItems || []).map(function (f) { return (f && f.name ? spawnLabel(f) + ' ' + (f.code || '') : (f && f.label)) || f; })).join(' '); },
         empty: T('pl.commands-kits.log.empty', 'No deliveries yet — kits and rewards handed out will show here.'),
         sort: { key: 'at', dir: 'desc' }, pageSize: 20, onRefresh: refreshStatus,
-        columns: [
-          { key: 'at', label: T('pl.commands-kits.col.when', 'When'), sort: true, sortVal: function (r) { return r.at || 0; }, tdClass: 'dim', render: function (r) { return document.createTextNode(fmtAgo(r.at)); } },
-          { key: 'player', label: T('pl.commands-kits.col.player', 'Player'), sort: true, sortVal: function (r) { return String(r.player || r.steamId || '').toLowerCase(); }, render: function (r) { return SSA.cell.player(r.player, r.steamId); } },
-          // The variant column is the only place a weighted roll can be seen and checked against what went out.
-          { key: 'reward', label: T('pl.commands-kits.col.reward', 'Reward'), sort: true,
-            sortVal: function (r) { return String(r.reward || '').toLowerCase(); },
-            render: function (r) {
-              var box = document.createElement('span');
-              box.appendChild(document.createTextNode(r.reward || ''));
-              if (r.variant) box.appendChild(h('span', { class: 'ck-varpill', title: T('pl.commands-kits.log.variant.title', 'Which variant of this kit was given') }, r.variant));
-              return box;
-            } },
-          // Sortable by failures so you can click the header to surface the problem deliveries first.
-          // Sorting puts UNPAID above merely-failed: a kit that partly failed to spawn is a bad
-          // evening, one that was handed over for free is money.
-          { key: 'result', label: T('pl.commands-kits.col.result', 'Result'), sort: true, sortVal: function (r) { return (r.unpaid ? 100 : 0) + (r.failed || 0); }, render: function (r) {
-            var bad = (r.failed || 0) > 0;
-            var tag = SSA.cell.tag((r.spawned || 0) + '/' + (r.total || 0), bad || r.unpaid ? 'bad' : 'ok');
-            // The charge can fail after the items have already landed — they cannot be taken back,
-            // so the only thing left is to make it visible. Without this an unpaid delivery sat in
-            // this log looking exactly like a paid one.
-            if (r.unpaid) {
-              var ub = h('div', { class: 'ck-result' }, [tag, SSA.cell.tag(T('pl.commands-kits.tag.notPaid', 'NOT PAID') + (r.priceCurrency ? ' · ' + r.priceAmount + ' ' + (curLabels()[r.priceCurrency] || r.priceCurrency) : (r.price ? ' · ' + r.price : '')), 'bad')]);
-              if (bad && (r.failedItems || []).length) {
-                (r.failedItems || []).forEach(function (fi) {
-                  var c = (fi && fi.code) || (typeof fi === 'string' ? fi : '');
-                  ub.appendChild(SSA.cell.item(c, (fi && fi.name ? spawnLabel(fi) : (fi && fi.label)) || c));
-                });
-              }
-              return ub;
-            }
-            // Another tool on the same vote key had already rewarded this vote: the player got two.
-            var twice = r.voteTwice ? SSA.cell.tag(T('pl.commands-kits.tag.voteTwice', 'vote rewarded twice'), 'warn') : null;
-            if (!bad) return twice ? h('div', { class: 'ck-result' }, [tag, twice]) : tag;
-            var box = h('div', { class: 'ck-result' }, [tag, twice]);
-            // A kit is priced as a whole, so a partial delivery is charged in full. That is a
-            // decision for the owner to make case by case — which they can only do if they can SEE
-            // it, hence its own tag rather than a number in a column.
-            if (r.partial) box.appendChild(SSA.cell.tag(T('pl.commands-kits.tag.paidInFull', 'PAID IN FULL'), 'bad'));
-            if (r.actionsRefused) box.appendChild(SSA.cell.tag(T('pl.commands-kits.tag.actionsRefused', 'actions refused — not charged'), 'warn'));
-            var items = r.failedItems || [];
-            if (items.length) {
-              items.forEach(function (fi) {
-                var code = (fi && fi.code) || (typeof fi === 'string' ? fi : '');
-                var label = (fi && fi.name ? spawnLabel(fi) : (fi && fi.label)) || code;
-                // Native clickable item preview — same popover as the mine-protection table / Log Viewer.
-                box.appendChild(SSA.cell.item(code, label));
-              });
-            } else {
-              box.appendChild(h('span', { class: 'ck-failed' }, T('pl.commands-kits.tag.failed', '{n} failed', { n: r.failed })));
-            }
-            return box;
-          } },
-        ],
+        columns: window.CKActivity.logColumns(actCtx()),
       });
       // The sentence names the Result column, so it is built from that column's own label rather
       // than written out a second time.
@@ -1269,14 +1222,7 @@
         // stay two different sentences — the first is about the request, the second about the world.
         empty: function () { return claimsErr ? T('pl.commands-kits.claims.readFailed', 'This list could not be read — {why}', { why: claimsErr }) : T('pl.commands-kits.claims.empty', 'Nobody has claimed anything yet. Players appear here after their first kit.'); },
         sort: { key: 'at', dir: 'desc' }, pageSize: 10, onRefresh: loadClaims,
-        columns: [
-          { key: 'player', label: T('pl.commands-kits.col.player', 'Player'), sort: true, sortVal: function (r) { return (r.name || r.steamId || '').toLowerCase(); }, render: function (r) { return SSA.cell.player(r.name, r.steamId); } },
-          { key: 'packId', label: T('pl.commands-kits.col.reward', 'Reward'), sort: true, sortVal: function (r) { return String(r.reward || r.packId || '').toLowerCase(); },
-            render: function (r) { return h('span', {}, [document.createTextNode(r.reward || r.packId || ''), h('span', { class: 'ck-kind' + (r.rewardKind ? '' : ' gone') }, kindLabel(r.rewardKind))]); } },
-          { key: 'count', label: T('pl.commands-kits.col.uses', 'Uses'), sort: true, sortVal: function (r) { return r.count || 1; }, tdClass: 'mono', render: function (r) { return document.createTextNode(String(r.count || 1)); } },
-          { key: 'at', label: T('pl.commands-kits.col.lastUsed', 'Last used'), sort: true, sortVal: function (r) { return r.at || 0; }, tdClass: 'dim', render: function (r) { return document.createTextNode(r.at ? new Date(r.at).toLocaleString(SSA.lang()) : '—'); } },
-          { key: 'reset', label: '', render: function (r) { return h('button', { class: 'secondary', title: T('pl.commands-kits.claims.resetTitle', 'Let this player use it again'), onclick: function () { api('/claims/reset', { method: 'POST', body: { packId: r.packId, steamId: r.steamId } }).then(function () { toast(T('pl.commands-kits.reset', 'Reset')); loadClaims(); }).catch(function (err) { toast(T('pl.commands-kits.claims.resetFailed', 'NOT reset — {why}', { why: why(err) }), 'error'); }); } }, T('pl.commands-kits.reset', 'Reset')); } },
-        ],
+        columns: window.CKActivity.claimColumns(actCtx()),
       });
       wrap.appendChild(ckSection(T('pl.commands-kits.claims.section', 'Player claims'), T('pl.commands-kits.claims.sectionSub', 'Who claimed which reward. Reset a row to allow a one-time reward again.'), [claimsTable.el], [clearAll]));
 

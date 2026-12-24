@@ -144,7 +144,7 @@
      * guard's own spot.
      */
     if (said.ok === false) {
-      out.push(note('bad', String(said.why || '')));
+      out.push(note('bad', codedText(said.whyCode, String(said.why || ''))));
     } else if (said.onMap === false) {
       out.push(note('bad', T('pl.loot-zones.area.check.off', '⚠ The game says this is off the map. {why}',
         { why: said.why ? String(said.why) : '' })));
@@ -445,7 +445,7 @@
     var meta = [];
     if (!z.set) meta.push(T('pl.loot-zones.zone.noSet', 'No loot set chosen yet, so this zone cannot be switched on.'));
     else if (!set) meta.push(T('pl.loot-zones.zone.setGone', 'The set "{name}" is not in the sets folder any more.', { name: z.set }));
-    else if (!set.ok) meta.push(set.why);
+    else if (!set.ok) meta.push(codedText(set.whyCode, String(set.why || '')));
     else if (areaCustom(z)) {
       // The loot still comes from the set; the ground does not. Saying both in one line stops an
       // owner reading the set's own rectangle as the zone's.

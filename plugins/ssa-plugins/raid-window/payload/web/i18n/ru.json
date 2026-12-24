@@ -28,9 +28,6 @@
   "pl.raid-window.load.failed": "Эта вкладка не смогла загрузить свои настройки. ",
   "pl.raid-window.tryAgain": "Повторить",
   "pl.raid-window.whatDoesThisDo": "Что это даёт?",
-  "pl.raid-window.fig.on": "Вкл",
-  "pl.raid-window.fig.off": "Выкл",
-  "pl.raid-window.fig.plugin": "плагин",
   "pl.raid-window.fig.underRaidNow": "под рейдом сейчас",
   "pl.raid-window.note.idle": "Сейчас не отслеживается: ",
   "pl.raid-window.note.nothingPushed": "Ничего не переносится: ",
@@ -316,6 +313,7 @@
   "pl.raid-window.why.switchedOff": "Перенос защиты выключен на карточке {module} в {where}.",
   "pl.raid-window.why.noManager": "Сейчас в игре не работает офлайн-защита, поэтому переносить было нечего.",
   "pl.raid-window.why.gameRefused": "Игра не приняла новое начало, поэтому ничего не изменилось.",
+  "pl.raid-window.why.bridgeRefused": "SSA Bridge отказал в переносе, поэтому ничего не изменилось.",
   "pl.raid-window.why.notConfirmed": "Новое начало не удалось прочитать обратно, поэтому оно могло не сохраниться.",
   "pl.raid-window.why.unsupportedBuild": "Эта версия игры хранит офлайн-защиту так, как SSA Bridge ещё не умеет читать. Обновите SSA Bridge.",
   "pl.raid-window.idle.serverStopped": "сервер не запущен, значит, никто не может рейдить. Слежение возобновится, как только сервер заработает."

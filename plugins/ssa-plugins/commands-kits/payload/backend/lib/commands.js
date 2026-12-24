@@ -241,6 +241,7 @@ module.exports = {
       };
     }
 
+    let saidCommands = null;   // the set last logged: a save that leaves it alone writes no line
     function reload() {
       clear();
       const c = cfg();
@@ -282,12 +283,18 @@ module.exports = {
       // clearing the last one disarms it, with no separate bookkeeping.
       const wantsGameClock = [].concat(Array.isArray(c.commands) ? c.commands : [], Array.isArray(c.packs) ? c.packs : [])
         .some((e) => e && e.enabled !== false && gameWindowOf(e).on);
+      // With nobody online nobody can type `/help`, and a claim reads a fresh clock itself, so the
+      // minute's read waits for a player.
+      const somebodyOnline = () => { try { return (host.players.online() || []).length > 0; } catch (e) { return true; } };
       if (wantsGameClock) {
-        gameClock().catch(() => {});
         // A stopped server has no bridge to ask: the reading waits for the game.
-        offs.push(host.schedule.every(60000, () => { if (host.server && typeof host.server.isRunning === 'function' && host.server.isRunning() === false) return; gameClock().catch(() => {}); }));
+        const stopped = () => !!(host.server && typeof host.server.isRunning === 'function' && host.server.isRunning() === false);
+        if (!stopped() && somebodyOnline()) gameClock().catch(() => {});
+        offs.push(host.schedule.every(60000, () => { if (stopped() || !somebodyOnline()) return; gameClock().catch(() => {}); }));
       }
-      host.logger.info('commands & packs registered');
+      const p = (typeof host.chat.prefix === 'function' && host.chat.prefix()) || c.commandPrefix || '/';
+      const said = Object.keys(seen).sort().map((n) => p + n).join(' ') || 'none';
+      if (said !== saidCommands) { saidCommands = said; host.logger.info('in-game commands: ' + said); }
     }
     reload();
     host.config.onChange(() => reload());

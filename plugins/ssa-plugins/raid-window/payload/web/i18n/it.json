@@ -28,9 +28,6 @@
   "pl.raid-window.load.failed": "Questa scheda non ha potuto caricare le sue impostazioni. ",
   "pl.raid-window.tryAgain": "Riprova",
   "pl.raid-window.whatDoesThisDo": "A cosa serve?",
-  "pl.raid-window.fig.on": "Attivo",
-  "pl.raid-window.fig.off": "Spento",
-  "pl.raid-window.fig.plugin": "plugin",
   "pl.raid-window.fig.underRaidNow": "sotto raid ora",
   "pl.raid-window.note.idle": "In questo momento non sta guardando: ",
   "pl.raid-window.note.nothingPushed": "Non viene rimandato nulla: ",
@@ -316,6 +313,7 @@
   "pl.raid-window.why.switchedOff": "Rimandare la protezione è disattivato nella scheda {module} in {where}.",
   "pl.raid-window.why.noManager": "Nel gioco non c'è al momento nessuna protezione offline attiva, quindi non c'era niente da rimandare.",
   "pl.raid-window.why.gameRefused": "Il gioco non ha accettato il nuovo inizio, quindi non è cambiato nulla.",
+  "pl.raid-window.why.bridgeRefused": "Il SSA Bridge ha rifiutato il rinvio, quindi non è cambiato nulla.",
   "pl.raid-window.why.notConfirmed": "Il nuovo inizio non si è potuto rileggere, quindi potrebbe non essere stato mantenuto.",
   "pl.raid-window.why.unsupportedBuild": "Questa versione del gioco tiene la protezione offline in un modo che l'SSA Bridge non conosce ancora. Aggiorna l'SSA Bridge.",
   "pl.raid-window.idle.serverStopped": "il server non è in esecuzione, quindi nessuno può fare raid. Riparte appena il server è attivo."

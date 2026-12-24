@@ -28,9 +28,6 @@
   "pl.raid-window.load.failed": "Ova kartica nije mogla učitati svoje postavke. ",
   "pl.raid-window.tryAgain": "Pokušaj ponovno",
   "pl.raid-window.whatDoesThisDo": "Što ovo radi?",
-  "pl.raid-window.fig.on": "Uključeno",
-  "pl.raid-window.fig.off": "Isključeno",
-  "pl.raid-window.fig.plugin": "dodatak",
   "pl.raid-window.fig.underRaidNow": "trenutno pod raidom",
   "pl.raid-window.note.idle": "Trenutno ne gleda: ",
   "pl.raid-window.note.nothingPushed": "Ništa se ne odgađa: ",
@@ -316,6 +313,7 @@
   "pl.raid-window.why.switchedOff": "Odgađanje zaštite isključeno je na kartici {module} u {where}.",
   "pl.raid-window.why.noManager": "U igri trenutno ne radi nikakva offline zaštita, pa nije bilo što odgoditi.",
   "pl.raid-window.why.gameRefused": "Igra nije prihvatila novi početak, pa se ništa nije promijenilo.",
+  "pl.raid-window.why.bridgeRefused": "SSA Bridge je odbio odgodu, pa se ništa nije promijenilo.",
   "pl.raid-window.why.notConfirmed": "Novi početak nije se mogao ponovno pročitati, pa možda nije zadržan.",
   "pl.raid-window.why.unsupportedBuild": "Ova verzija igre drži offline zaštitu na način koji SSA Bridge još ne poznaje. Ažuriraj SSA Bridge.",
   "pl.raid-window.idle.serverStopped": "server ne radi, pa nitko ne može raidati. Kreće ponovno čim server proradi."

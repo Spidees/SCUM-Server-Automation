@@ -54,6 +54,8 @@
   var T = SSA.t;
   // One sentence for a failure, the route's own words first. Used by every catch in this file.
   function why(err) { return window.eeRefusal(err); }
+  function ask(text, okLabel) { return Promise.resolve(SSA.confirm(text, okLabel ? { okLabel: okLabel } : {})); }   // the panel's own dialog; okLabel names the act
+  function askText(text, value) { return new Promise(function (done) { var inp = h('input', { type: 'text', class: 'ee-loadinp', value: value || '' }); var ok = function () { done(inp.value); }; var m = SSA.modal({ title: T('dlg.confirmTitle', 'Confirm'), body: h('div', {}, [h('p', {}, text), inp]), onClose: function () { done(null); }, actions: [{ label: T('dlg.cancel', 'Cancel'), run: function () { done(null); } }, { label: T('dlg.ok', 'OK'), primary: true, run: ok }] }); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); ok(); m.close(); } }); setTimeout(function () { inp.focus(); inp.select(); }, 0); }); }
   // A route's refusal in the reader's language. The backend sends a CODE — `code` on a 200 answer,
   // `error` on a refused request, which the SDK hands over as `err.code` — and keeps its English
   // only for a code this screen does not know yet. Shared by both halves of this file.
@@ -272,7 +274,10 @@
     if (sw.clickActions === false) paused.push(T('pl.discord-embeds.act.heading', 'Click actions'));
     if (sw.scheduler === false) paused.push(T('pl.discord-embeds.set.scheduler', 'Scheduled messages'));
     pg.notice('paused', 'info', paused.length && !off ? paused.join(', ') : null, { title: T('pl.discord-embeds.stat.pausedTitle', 'Switched off in {where}:', { where: L.settings }), rank: 3 });
-    var fresh = !!eeStat.data && !(c.history || c.scheduled || c.templates || c.custom || c.styled);
+    // The first-run hint yields to any state notice above, as the header without the page does.
+    var stateShown = !!eeStat.err || off || (!eeKitBlocks && !!eeStat.data && (!bot.ready || s.serverRunning === false))
+      || !!(s.scheduler && s.scheduler.waitingForBot) || (c.customFailing || 0) > 0 || paused.length > 0;
+    var fresh = !!eeStat.data && !stateShown && !(c.history || c.scheduled || c.templates || c.custom || c.styled);
     pg.notice('first', 'info', fresh ? [
       T('pl.discord-embeds.first.editor', 'On {screen}, write a message and send it.', { screen: L.editor }), ' ',
       T('pl.discord-embeds.first.custom', 'On {screen}, add an embed that keeps itself updated.', { screen: L.custom }), ' ',
@@ -357,7 +362,7 @@
       if (vb.textContent !== String(v)) vb.textContent = String(v);
       if (lb.textContent !== label) lb.textContent = label;
     }
-    function note(cls, title, text) { return h('div', { class: cls }, [h('b', {}, title), ' ', text]); }
+    function note(cls, title, text) { var box = notes.querySelector(':scope > .' + cls) || h('div', { class: cls }); box.appendChild(h('span', {}, [h('b', {}, title), ' ', text, ' '])); return box.parentNode ? document.createDocumentFragment() : box; }
     var lastNotes = null, lastFirst = null;
     function paint() {
       var s = eeStat.data || {};
@@ -370,12 +375,13 @@
         : T('pl.discord-embeds.stat.botOff', 'Bot offline'), bot.tag || '');
       setPill(gameP, s.serverRunning === true, s.serverRunning === true ? T('pl.discord-embeds.stat.gameOn', 'Game running')
         : (s.serverRunning === false ? T('pl.discord-embeds.stat.gameOff', 'Game stopped') : T('pl.discord-embeds.stat.gameUnknown', 'Game state unknown')));
+      // A state a note below says is not said again by its pill; the notes share one box per kind.
+      botP.style.display = eeStat.data && !bot.ready ? 'none' : ''; gameP.style.display = eeStat.data && s.serverRunning === false ? 'none' : '';
       setBadge(liveB, (c.customActive || 0) + ' / ' + (c.custom || 0), T('pl.discord-embeds.stat.live', 'Live embeds on'), (c.customFailing || 0) > 0);
       setBadge(styledB, c.styled || 0, T('pl.discord-embeds.stat.styled', 'Restyled embeds'));
       setBadge(schedB, c.scheduled || 0, T('pl.discord-embeds.stat.scheduled', 'Scheduled'), !!(s.scheduler && s.scheduler.waitingForBot));
       setBadge(failB, c.failedToday || 0, T('pl.discord-embeds.stat.failedToday', 'Failed today'), (c.failedToday || 0) > 0);
-      // The notes are rebuilt only when what they say changes.
-      var paused = [];
+      var paused = []; // the notes are rebuilt only when what they say changes
       if (sw.styling === false) paused.push(L.builtin);
       if (sw.liveEmbeds === false) paused.push(L.custom);
       if (sw.clickActions === false) paused.push(T('pl.discord-embeds.act.heading', 'Click actions'));
@@ -391,14 +397,13 @@
           T('pl.discord-embeds.stat.botOffText', 'Set everything up now. Sending, live embeds and click actions wait for the bot.')));
         if (eeStat.data && s.serverRunning === false) notes.appendChild(note('ee-note-off', T('pl.discord-embeds.stat.gameOffTitle', 'The game server is not running.'),
           T('pl.discord-embeds.stat.gameOffText', 'Live data in a message shows its last known value until it starts.')));
-        if (s.scheduler && s.scheduler.waitingForBot) notes.appendChild(note('ee-note-off', T('pl.discord-embeds.stat.schedWaitTitle', 'Scheduled messages are waiting.'),
-          T('pl.discord-embeds.stat.schedWaitText', 'They go out as soon as the bot is back.')));
+        if (s.scheduler && s.scheduler.waitingForBot) notes.appendChild(note('ee-note-off', T('pl.discord-embeds.stat.schedWaitTitle', 'Scheduled messages are waiting.'), T('pl.discord-embeds.stat.schedWaitText', 'They go out as soon as the bot is back.')));
         if ((c.customFailing || 0) > 0) notes.appendChild(note('ee-note-err', T('pl.discord-embeds.stat.liveFailTitle', 'A live embed is failing.'),
           T('pl.discord-embeds.stat.liveFailText', 'The {where} screen says which one and why.', { where: L.activity })));
         if (paused.length) notes.appendChild(note('ee-note-off', T('pl.discord-embeds.stat.pausedTitle', 'Switched off in {where}:', { where: L.settings }), paused.join(', ')));
       }
-      // First run: nothing sent, booked, saved, styled or live yet. Names the screens worth a visit.
-      var fresh = !!eeStat.data && !(c.history || c.scheduled || c.templates || c.custom || c.styled);
+      // First run: nothing sent, booked, saved, styled or live yet; it yields to a real state notice.
+      var fresh = !!eeStat.data && !notes.firstChild && !(c.history || c.scheduled || c.templates || c.custom || c.styled);
       if (fresh !== lastFirst) {
         lastFirst = fresh;
         first.innerHTML = '';
@@ -651,7 +656,7 @@
     var parts = window.EEParts || {}, names = ['editor'];
     if (names.some(function (n) { return !parts[n]; })) return false;
     var env = {};
-    env.DOMAINS = DOMAINS; env.LIMITS = LIMITS; env.api = api; env.clone = clone;
+    env.DOMAINS = DOMAINS; env.LIMITS = LIMITS; env.api = api; env.ask = ask; env.askText = askText; env.clone = clone;
     env.defaultModel = defaultModel; env.domainLabel = domainLabel; env.eeWatchTokens = eeWatchTokens; env.esc = esc;
     env.h = h; env.mdToHtml = mdToHtml; env.refusal = refusal; env.styles = styles; env.why = why;
     env.withBranding = withBranding;
@@ -667,11 +672,11 @@
   // standalone editor tab
   SSA.ready(function () {
     if (eeKit) {
-      SSA.registerTab({ id: 'embed-editor', label: T('pl.discord-embeds.name', 'Discord Embeds'), icon: '📝', premium: true, render: whenDrawn(window.eeKitRender) });
+      SSA.registerTab({ id: 'embed-editor', label: T('pl.discord-embeds.name', 'Discord Embeds'), icon: '#i-discord', premium: true, render: whenDrawn(window.eeKitRender) });
       return;
     }
     SSA.registerTab({
-      id: 'embed-editor', label: T('pl.discord-embeds.tab.editor', 'Embeds'), icon: '📝', premium: true,
+      id: 'embed-editor', label: T('pl.discord-embeds.tab.editor', 'Embeds'), icon: '#i-discord', premium: true,
       render: whenDrawn(function (el) {
         el.innerHTML = '';
         // Asked now, with the header's own status, rather than after the channel list arrives.
@@ -686,10 +691,10 @@
     // The other four screens, from screens.js. On a manager with the page they are tabs of the one
     // page registered above instead.
     var L = eeNav();
-    SSA.registerTab({ id: 'embed-styler', label: L.builtin, icon: '🎨', premium: true, render: screenTab('embed-styler') });
-    SSA.registerTab({ id: 'embed-custom', label: L.custom, icon: '📡', premium: true, render: screenTab('embed-custom') });
-    SSA.registerTab({ id: 'embed-activity', label: L.activity, icon: '📈', premium: true, render: screenTab('embed-activity') });
-    SSA.registerTab({ id: 'embed-settings', label: L.settings, icon: '⚙️', premium: true, render: screenTab('embed-settings') });
+    SSA.registerTab({ id: 'embed-styler', label: L.builtin, icon: '#i-sliders', premium: true, render: screenTab('embed-styler') });
+    SSA.registerTab({ id: 'embed-custom', label: L.custom, icon: '#i-signal', premium: true, render: screenTab('embed-custom') });
+    SSA.registerTab({ id: 'embed-activity', label: L.activity, icon: '#i-pulse', premium: true, render: screenTab('embed-activity') });
+    SSA.registerTab({ id: 'embed-settings', label: L.settings, icon: '#i-cog', premium: true, render: screenTab('embed-settings') });
   });
 }());
 

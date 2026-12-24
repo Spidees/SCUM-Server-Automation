@@ -28,9 +28,6 @@
   "pl.raid-window.load.failed": "Αυτή η καρτέλα δεν μπόρεσε να φορτώσει τις ρυθμίσεις της. ",
   "pl.raid-window.tryAgain": "Δοκιμή ξανά",
   "pl.raid-window.whatDoesThisDo": "Τι κάνει αυτό;",
-  "pl.raid-window.fig.on": "Ενεργό",
-  "pl.raid-window.fig.off": "Ανενεργό",
-  "pl.raid-window.fig.plugin": "πρόσθετο",
   "pl.raid-window.fig.underRaidNow": "υπό επιδρομή τώρα",
   "pl.raid-window.note.idle": "Δεν παρακολουθείται αυτή τη στιγμή: ",
   "pl.raid-window.note.nothingPushed": "Δεν μετατίθεται τίποτα: ",
@@ -316,6 +313,7 @@
   "pl.raid-window.why.switchedOff": "Η μετάθεση της προστασίας είναι απενεργοποιημένη στην κάρτα {module} στο {where}.",
   "pl.raid-window.why.noManager": "Στο παιχνίδι δεν τρέχει τώρα καμία προστασία εκτός σύνδεσης, οπότε δεν υπήρχε κάτι να μετατεθεί.",
   "pl.raid-window.why.gameRefused": "Το παιχνίδι δεν δέχτηκε τη νέα έναρξη, οπότε δεν άλλαξε τίποτα.",
+  "pl.raid-window.why.bridgeRefused": "Το SSA Bridge αρνήθηκε τη μετάθεση, οπότε δεν άλλαξε τίποτα.",
   "pl.raid-window.why.notConfirmed": "Η νέα έναρξη δεν διαβάστηκε ξανά, οπότε ίσως δεν κρατήθηκε.",
   "pl.raid-window.why.unsupportedBuild": "Αυτή η έκδοση του παιχνιδιού κρατά την προστασία εκτός σύνδεσης με τρόπο που το SSA Bridge δεν γνωρίζει ακόμη. Ενημερώστε το SSA Bridge.",
   "pl.raid-window.idle.serverStopped": "ο server δεν τρέχει, άρα κανείς δεν κάνει raid. Ξεκινά ξανά μόλις τρέξει ο server."

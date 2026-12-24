@@ -79,7 +79,7 @@
     if (c.enabled !== true && !env.KIT) {
       kids.push(note('bad', T('pl.loot-zones.now.offTop', 'Loot Zones is switched off: nothing is switched, guarded or announced. Turn on "{control}" at the top.', { control: labMasterOn() })));
     }
-    kids.push(rotationNote(c, null, true));
+    kids.push(rotationNote(c, null, true, c.enabled !== true && !env.KIT));
     var live = st.active || [];
     // A stopped server is the frame's status block; "nothing live" under it would be a second word on it.
     var down = !!env.KIT && st.serverRunning === false;

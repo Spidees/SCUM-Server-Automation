@@ -28,9 +28,6 @@
   "pl.raid-window.load.failed": "此分頁無法載入設定。 ",
   "pl.raid-window.tryAgain": "重試",
   "pl.raid-window.whatDoesThisDo": "這是做什麼的？",
-  "pl.raid-window.fig.on": "已開啟",
-  "pl.raid-window.fig.off": "已關閉",
-  "pl.raid-window.fig.plugin": "外掛",
   "pl.raid-window.fig.underRaidNow": "正在遭受突襲",
   "pl.raid-window.note.idle": "目前沒有在檢查： ",
   "pl.raid-window.note.nothingPushed": "沒有延後任何保護： ",
@@ -316,6 +313,7 @@
   "pl.raid-window.why.switchedOff": "{where}的 {module} 卡片上已關閉延後保護。",
   "pl.raid-window.why.noManager": "遊戲目前沒有正在執行的離線保護，所以沒有可延後的內容。",
   "pl.raid-window.why.gameRefused": "遊戲不接受新的開始時間，所以沒有任何變更。",
+  "pl.raid-window.why.bridgeRefused": "SSA Bridge 拒絕了延後，所以沒有任何變更。",
   "pl.raid-window.why.notConfirmed": "無法回讀新的開始時間，所以它可能沒有被保留。",
   "pl.raid-window.why.unsupportedBuild": "此遊戲版本保存離線保護的方式，SSA Bridge 還不認得。請更新 SSA Bridge。",
   "pl.raid-window.idle.serverStopped": "伺服器未在執行，所以不可能有人在突襲。伺服器執行後會重新開始。"

@@ -28,9 +28,6 @@
   "pl.raid-window.load.failed": "Esta aba não conseguiu carregar suas configurações. ",
   "pl.raid-window.tryAgain": "Tentar de novo",
   "pl.raid-window.whatDoesThisDo": "O que isto faz?",
-  "pl.raid-window.fig.on": "Ligado",
-  "pl.raid-window.fig.off": "Desligado",
-  "pl.raid-window.fig.plugin": "plugin",
   "pl.raid-window.fig.underRaidNow": "sob invasão agora",
   "pl.raid-window.note.idle": "Não está observando agora: ",
   "pl.raid-window.note.nothingPushed": "Nada é adiado: ",
@@ -316,6 +313,7 @@
   "pl.raid-window.why.switchedOff": "Adiar a proteção está desligado no cartão {module} em {where}.",
   "pl.raid-window.why.noManager": "O jogo não tem nenhuma proteção offline ativa agora, por isso não havia nada para adiar.",
   "pl.raid-window.why.gameRefused": "O jogo não aceitou o novo início, por isso nada mudou.",
+  "pl.raid-window.why.bridgeRefused": "O SSA Bridge recusou o adiamento, por isso nada mudou.",
   "pl.raid-window.why.notConfirmed": "O novo início não pôde ser lido de volta, por isso pode não ter sido mantido.",
   "pl.raid-window.why.unsupportedBuild": "Esta versão do jogo guarda a proteção offline de um modo que o SSA Bridge ainda não conhece. Atualize o SSA Bridge.",
   "pl.raid-window.idle.serverStopped": "o servidor não está em execução, então ninguém pode estar a invadir. Recomeça assim que o servidor iniciar."

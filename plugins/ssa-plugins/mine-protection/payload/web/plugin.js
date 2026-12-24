@@ -441,12 +441,15 @@
         }
       }
       showNotes(out);
+      S.stateNotes = out.length;
+      renderFirstRun();
     }
+    // At most one notice above the content: the first-visit hint yields to a real state notice.
     function renderFirstRun() {
       var c = S.config;
       if (!c) return;
       var st = S.status || {};
-      var fresh = !c.fallenFlagCleanup && !c.orphanCleanup && !((st.removals || []).length) && !((st.recent || []).length);
+      var fresh = !S.stateNotes && !c.fallenFlagCleanup && !c.orphanCleanup && !((st.removals || []).length) && !((st.recent || []).length);
       if (pg) {
         pg.notice('first', 'info', fresh ? T('pl.mine-protection.first.short', 'Under Settings, pick the watched mines and switch on clean-ups. Flags shows mines no flag protects any more.') : null,
           { title: T('pl.mine-protection.first.title', 'New here? Two screens to start with.') });
@@ -743,7 +746,7 @@
           { key: 'status', label: T('pl.mine-protection.col.status', 'Status'), sort: true, sortVal: mineStatusRank, render: mineStatus },
           { key: 'touched', label: T('pl.mine-protection.f.age', 'Last handled'), sort: true, sortVal: function (r) { return r.lastTouched || 0; }, tdClass: 'dim', render: function (r) { return document.createTextNode(r.lastTouched ? ago(r.lastTouched) : '–'); } },
           { key: 'work', label: T('pl.mine-protection.col.removal', 'Removal'), render: workCell },
-          { key: 'offences', label: T('pl.mine-protection.col.offences', 'Offences'), sort: true, sortVal: function (r) { return r.offences || 0; }, tdClass: 'mono', render: function (r) {
+          { key: 'offences', label: T('pl.mine-protection.col.offences', 'Offences'), sort: true, sortVal: function (r) { return r.offences || 0; }, tdClass: 'mpr-num', render: function (r) {
             var n = r.offences || 0;
             var txt = document.createTextNode(String(n));
             if (!n || !r.placerSteamId) return txt;
@@ -836,7 +839,7 @@
           { key: 'loc', label: T('pl.mine-protection.col.location', 'Location'), render: function (r) { return SSA.cell.location(r.x, r.y, r.z); } },
           { key: 'when', label: T('pl.mine-protection.col.when', 'When'), sort: true, sortVal: function (r) { return r.deadline || 0; }, tdClass: 'dim', render: whenCell },
           { key: 'state', label: T('pl.mine-protection.col.status', 'Status'), render: stateCell },
-          { key: 'mines', label: T('pl.mine-protection.col.removed', 'Removed'), tdClass: 'mono', render: function (r) { return document.createTextNode((r.removed || 0) + ' / ' + (r.total || 0)); } },
+          { key: 'mines', label: T('pl.mine-protection.col.removed', 'Removed'), tdClass: 'mpr-num', render: function (r) { return document.createTextNode((r.removed || 0) + ' / ' + (r.total || 0)); } },
           { key: 'act', label: '', render: function (r) {
             var acts = [];
             if (r.state === 'waiting' || r.state === 'removing') acts.push(h('button', { type: 'button', class: 'secondary', onclick: function () { post(api('/fallen-keep', { method: 'POST', body: { id: r.id } }), T('pl.mine-protection.toast.kept', 'The mines stay')); } }, T('pl.mine-protection.btn.keep', 'Keep mines')));
@@ -861,7 +864,7 @@
         pageSize: 10,
         columns: [
           { key: 'loc', label: T('pl.mine-protection.col.location', 'Location'), render: function (g) { return SSA.cell.location(g.x, g.y, g.z); } },
-          { key: 'n', label: T('pl.mine-protection.col.mines', 'Mines'), sort: true, sortVal: function (g) { return g.n; }, tdClass: 'mono', render: function (g) {
+          { key: 'n', label: T('pl.mine-protection.col.mines', 'Mines'), sort: true, sortVal: function (g) { return g.n; }, tdClass: 'mpr-num', render: function (g) {
             return document.createTextNode(T('pl.mine-protection.or.count', '{n} ({armed} armed)', { n: g.n, armed: g.armed || 0 }));
           } },
           { key: 'types', label: T('pl.mine-protection.col.type', 'Type'), render: function (g) {
@@ -969,7 +972,7 @@
           { key: 'what', label: T('pl.mine-protection.col.why', 'Why'), render: function (r) { return document.createTextNode(kindWord(r.kind)); } },
           { key: 'loc', label: T('pl.mine-protection.col.location', 'Location'), render: function (r) { return SSA.cell.location(r.x, r.y, r.z); } },
           { key: 'state', label: T('pl.mine-protection.col.status', 'Status'), render: stateCell },
-          { key: 'n', label: T('pl.mine-protection.col.removed', 'Removed'), tdClass: 'mono', render: function (r) { return document.createTextNode((r.removed || 0) + ' / ' + (r.total || 0)); } },
+          { key: 'n', label: T('pl.mine-protection.col.removed', 'Removed'), tdClass: 'mpr-num', render: function (r) { return document.createTextNode((r.removed || 0) + ' / ' + (r.total || 0)); } },
           { key: 'act', label: '', render: function (r) {
             if (r.kind === 'fallen' || (r.state !== 'removing' && r.state !== 'waiting')) return document.createTextNode('');
             return h('button', { type: 'button', class: 'secondary', onclick: function () { post(api('/job-stop', { method: 'POST', body: { id: r.id } }), T('pl.mine-protection.toast.stopped', 'Stopped. The mines not yet removed stay.')); } }, T('pl.mine-protection.btn.stop', 'Stop'));
@@ -1013,7 +1016,7 @@
       var d = markDirty;
       // the master switch (the shared page has it in its head)
       if (!pg) body.appendChild(card(T('pl.mine-protection.set.masterTitle', 'Mine Protection'), T('pl.mine-protection.set.masterSub', 'Off stops the punishment and every removal. Settings are kept.'), [
-        sw(T('pl.mine-protection.set.master', 'Mine Protection is on'), function () { return c.enabled; }, function (v) { c.enabled = v; d(); }),
+        sw(T('pl.mine-protection.set.master', 'Mine Protection'), function () { return c.enabled; }, function (v) { c.enabled = v; d(); }),
       ]));
 
       // watched types (picker)

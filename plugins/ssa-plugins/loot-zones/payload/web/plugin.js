@@ -361,7 +361,7 @@
    */
   function discard() {
     return Promise.resolve(SSA.confirm(T('pl.loot-zones.discard.confirm',
-      'Throw away every change since the last save?\n\nThe server is not affected.')))
+      'Throw away every change since the last save?\n\nThe server is not affected.'), { okLabel: labDiscard() }))
       .then(function (yes) {
         if (!yes) return null;
         unsaved = false;
@@ -508,7 +508,7 @@
     });
     return Promise.resolve(SSA.confirm(T('pl.loot-zones.bridge.confirm',
       'Turn these on in the SSA Bridge?\n\n{lines}\n\nSwitch any off again in {where}.',
-      { lines: lines.join('\n'), where: bridgeWhere() })))
+      { lines: lines.join('\n'), where: bridgeWhere() }), { okLabel: items.length === 1 ? T('pl.loot-zones.bridge.turnOnOne', 'Turn it on in the bridge') : T('pl.loot-zones.bridge.turnOnMany', 'Turn them on in the bridge') }))
       .then(function (yes) {
         if (!yes) return null;
         var only = items.map(function (x) { return x.module + '.' + x.key; });
@@ -940,7 +940,7 @@
     c = c || state.cfg || {};
     return c.enabled === false;
   }
-  function rotationNote(c, picked, plain) {
+  function rotationNote(c, picked, plain, offSaid) {
     var n = Math.max(1, Math.round(Number(c.maxActive) || 1));
     var inRot = (c.zones || []).filter(function (z) { return z && z.enabled !== false; }).length;
     var parts = [];
@@ -954,7 +954,7 @@
       if (picked) parts.push(T('pl.loot-zones.rot.line.bulkManual', 'Putting zones in rotation does not switch them on while rotation is by hand.'));
     }
     // The master row's flip is mirrored into the page's copy at once, so the saved switch answers here.
-    if (c.enabled === false) {
+    if (c.enabled === false && !offSaid) { // offSaid: an off notice is already drawn beside it
       parts.push(T('pl.loot-zones.rot.line.pluginOff', 'Loot Zones is switched off, so no zone can go live.'));
     }
     var tab = navLabels().settings;
@@ -1100,7 +1100,7 @@
           if (!b.withVariants.length) return;
           SSA.confirm(T('pl.loot-zones.bulk.dropVariantsConfirm',
             'Remove every variant from {n} zones?\n\n{names}\n\nEach zone then runs its own guard settings every session. Nothing changes until {save}.',
-            { n: b.withVariants.length, names: b.short, save: labSave() })).then(function (yes) {
+            { n: b.withVariants.length, names: b.short, save: labSave() }), { okLabel: T('pl.loot-zones.bulk.dropVariants', 'Remove their variants') }).then(function (yes) {
             if (!yes) return;
             b.withVariants.forEach(function (z) { delete z.variants; });
             listChanged(true);
@@ -1129,7 +1129,7 @@
             ? T('pl.loot-zones.bulk.removeConfirm.one',
               'Remove {n} zone from the list?{live}\n\n{names}\n\nNothing changes until {save}; "{discard}" undoes it.', rmVars)
             : T('pl.loot-zones.bulk.removeConfirm',
-              'Remove {n} zones from the list?{live}\n\n{names}\n\nNothing changes until {save}; "{discard}" undoes it.', rmVars)).then(function (yes) {
+              'Remove {n} zones from the list?{live}\n\n{names}\n\nNothing changes until {save}; "{discard}" undoes it.', rmVars), { okLabel: T('pl.loot-zones.bulk.removeButton', 'Remove') }).then(function (yes) {
             if (!yes) return;
             var cc = state.cfg;
             if (!cc) return;
@@ -1141,7 +1141,7 @@
       }, [icon('close'), T('pl.loot-zones.bulk.removeButton', 'Remove')]),
       h('button', { class: 'secondary', type: 'button', onclick: function () { zonePick = {}; listChanged(false); } },
         T('pl.loot-zones.bulk.untick', 'Untick all')),
-      rotationNote(c, picked),
+      rotationNote(c, picked, false, true),
     ]);
   }
 

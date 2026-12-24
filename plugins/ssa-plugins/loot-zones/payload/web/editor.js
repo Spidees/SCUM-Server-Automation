@@ -10,7 +10,7 @@
     labMaxPosts, labOwnPosts, labReconcile, labSave, labSentriesOut, labZombiesOut, liveIdsOf, markDirty, mergeKeys,
     metres, more, nMinutes, navLink, note, noteRoute, numIn, openMixDialog, openZone, optRestart, ovOf, placeText,
     presetName, prettyGuard, refreshPresets, render, rerollConfirm, row, savedHasVariants, sel, sessionOf, toggle,
-    txt, zoneById, zoneParts, zoneRectSource, zoneRoute;
+    txt, zoneById, zoneParts, zoneRectSource, zoneRoute, codedText;
 
   // ── one zone ───────────────────────────────────────────────────────────────────────────────
   /* A rule or warning in the reader's language from its key and parameters; an older backend's English otherwise. */
@@ -56,6 +56,8 @@
       return v.n === 1 ? T('pl.loot-zones.warn.overlaps.one', 'The area overlaps another zone.')
         : T('pl.loot-zones.warn.overlaps', 'The area overlaps other zones ({n}).', { n: v.n });
     }
+    // A set that cannot be used, or an area that cannot be worked out: the reason itself, in words.
+    if (w.code === 'set_unusable' || w.code === 'no_area') return codedText(w.reason, w.text);
     if (WARN_T[w.code] && (w.code === 'no_set' || w.code === 'no_name' || w.vars)) return WARN_T[w.code](v);
     return w.text;
   }
@@ -216,7 +218,7 @@
                 '\n\n⚠ This zone is live. Switch it off first, or press "{button}" under {card} afterwards.',
                 { button: labReconcile(), card: cardActions() }) : '',
               save: labSave(), discard: labDiscard(),
-            })).then(function (yes) {
+            }), { okLabel: T('pl.loot-zones.zone.removeTitle', 'Remove this zone') }).then(function (yes) {
               if (!yes) return;
               var k = c.zones.indexOf(z);
               if (k >= 0) c.zones.splice(k, 1);
@@ -258,7 +260,7 @@
     out.push(h('h4', { class: 'lz-group' }, T('pl.loot-zones.area.whereTitle', 'Where that is')));
     var lines = [];
     if (!o) lines.push(T('pl.loot-zones.area.working', 'Working out where this is…'));
-    else if (!o.area) lines.push(o.placeWhy || T('pl.loot-zones.area.short.none', 'no area yet'));
+    else if (!o.area) lines.push(o.placeWhy ? codedText(o.placeWhyCode, o.placeWhy) : T('pl.loot-zones.area.short.none', 'no area yet'));
     else {
       lines.push(o.sector ? T('pl.loot-zones.area.sector', 'Sector {s}, centre {x}, {y}.', { s: o.sector, x: o.area.x, y: o.area.y })
         : T('pl.loot-zones.area.noSector', 'Centre {x}, {y}. The sector appears once the manager has its map calibration.', { x: o.area.x, y: o.area.y }));
@@ -481,7 +483,7 @@
           } }, T('pl.loot-zones.var.copy', 'Copy')),
           h('button', { class: 'lz-del', type: 'button', title: T('pl.loot-zones.var.remove', 'Remove this variant'), 'aria-label': T('pl.loot-zones.var.remove', 'Remove this variant'),
             onclick: function () {
-              SSA.confirm(T('pl.loot-zones.var.removeConfirm', 'Remove the variant "{label}"?\n\nNothing changes until {save}.', { label: env.variantName(v.label), save: labSave() })).then(function (yes) {
+              SSA.confirm(T('pl.loot-zones.var.removeConfirm', 'Remove the variant "{label}"?\n\nNothing changes until {save}.', { label: env.variantName(v.label), save: labSave() }), { okLabel: T('pl.loot-zones.var.remove', 'Remove this variant') }).then(function (yes) {
                 if (!yes) return;
                 list.splice(i, 1);
                 if (!list.length) delete z.variants;
@@ -623,7 +625,7 @@
       refreshPresets = env.refreshPresets; render = env.render; rerollConfirm = env.rerollConfirm; row = env.row;
       savedHasVariants = env.savedHasVariants; sel = env.sel; sessionOf = env.sessionOf; toggle = env.toggle;
       txt = env.txt; zoneById = env.zoneById; zoneParts = env.zoneParts; zoneRectSource = env.zoneRectSource;
-      zoneRoute = env.zoneRoute;
+      zoneRoute = env.zoneRoute; codedText = env.codedText;
     },
   };
 })();

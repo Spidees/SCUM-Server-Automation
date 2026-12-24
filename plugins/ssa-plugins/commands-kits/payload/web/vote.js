@@ -113,7 +113,7 @@
     keyIn.addEventListener('input', function () { showTestLabel(); testGate(); });
     keyIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveThenTest(); } });
     var clear = h('button', { type: 'button', class: 'secondary', hidden: true, onclick: function () {
-      ctx.SSA.confirm(T('pl.commands-kits.vote.clearAsk', 'Clear the vote API key? Vote kits answer "not set up" until a key is saved again.')).then(function (yes) {
+      ctx.SSA.confirm(T('pl.commands-kits.vote.clearAsk', 'Clear the vote API key? Vote kits answer "not set up" until a key is saved again.'), { okLabel: T('pl.commands-kits.vote.clear', 'Clear the key') }).then(function (yes) {
         if (!yes) return;
         clear.disabled = true;
         saveKey(null).then(function () {

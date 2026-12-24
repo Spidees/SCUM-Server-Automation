@@ -285,7 +285,6 @@
   "pl.more-chat-messages.set.every": "Все объявления в один канал",
   "pl.more-chat-messages.set.every.apply": "Для всех",
   "pl.more-chat-messages.set.where.title": "Куда идёт каждое",
-  "pl.more-chat-messages.live.pausedHead": "Приостановлено: переключатель вверху этой страницы выключен. Ничего не объявляется, и каждый выбор сохраняется.",
   "pl.more-chat-messages.bulk.shownOn": "Включить все показанные",
   "pl.more-chat-messages.bulk.shownOff": "Выключить все показанные",
   "pl.more-chat-messages.trig.always": "Всегда",

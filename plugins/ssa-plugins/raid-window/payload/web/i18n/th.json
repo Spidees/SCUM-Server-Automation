@@ -28,9 +28,6 @@
   "pl.raid-window.load.failed": "แท็บนี้โหลดการตั้งค่าไม่ได้ ",
   "pl.raid-window.tryAgain": "ลองอีกครั้ง",
   "pl.raid-window.whatDoesThisDo": "สิ่งนี้ทำอะไร?",
-  "pl.raid-window.fig.on": "เปิด",
-  "pl.raid-window.fig.off": "ปิด",
-  "pl.raid-window.fig.plugin": "ปลั๊กอิน",
   "pl.raid-window.fig.underRaidNow": "กำลังโดนบุก",
   "pl.raid-window.note.idle": "ตอนนี้ไม่ได้ตรวจดู: ",
   "pl.raid-window.note.nothingPushed": "ไม่มีการเลื่อน: ",
@@ -316,6 +313,7 @@
   "pl.raid-window.why.switchedOff": "การเลื่อนการป้องกันถูกปิดไว้ที่การ์ด {module} ใน {where}",
   "pl.raid-window.why.noManager": "ตอนนี้ไม่มีการป้องกันขณะออฟไลน์ทำงานอยู่ในเกม จึงไม่มีอะไรให้เลื่อน",
   "pl.raid-window.why.gameRefused": "เกมไม่ยอมรับเวลาเริ่มใหม่ จึงไม่มีอะไรเปลี่ยน",
+  "pl.raid-window.why.bridgeRefused": "SSA Bridge ปฏิเสธการเลื่อน จึงไม่มีอะไรเปลี่ยน",
   "pl.raid-window.why.notConfirmed": "อ่านเวลาเริ่มใหม่กลับมาไม่ได้ จึงอาจไม่ได้ถูกเก็บไว้",
   "pl.raid-window.why.unsupportedBuild": "เกมเวอร์ชันนี้เก็บการป้องกันขณะออฟไลน์ในแบบที่ SSA Bridge ยังไม่รู้จัก โปรดอัปเดต SSA Bridge",
   "pl.raid-window.idle.serverStopped": "เซิร์ฟเวอร์ไม่ได้ทำงานอยู่ จึงไม่มีใครเรดได้ จะเริ่มใหม่เมื่อเซิร์ฟเวอร์ทำงาน"

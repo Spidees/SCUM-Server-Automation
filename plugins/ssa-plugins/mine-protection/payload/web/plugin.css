@@ -50,9 +50,12 @@
 .mpr-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:.84rem}
 .mpr-row-t{font-weight:600;color:var(--text,#f1f3f5)}
 .mpr-row-s{color:var(--muted,#8b9099);flex:1 1 220px;min-width:0}
-.mpr-types{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
-.mpr-type{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.82rem}
-.mpr-type-n{color:var(--muted,#8b9099)}
+.mpr-types{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:6px 14px;align-items:center;margin:0 0 10px}
+.mpr-type{display:contents;font-size:.82rem}
+.mpr-type>*{min-width:0;font-size:.82rem}
+.mpr-type-n{color:var(--muted,#8b9099);font-variant-numeric:tabular-nums}
+.mpr-types>.mpr-empty{grid-column:1/-1}
+.mpr-num{white-space:nowrap;font-variant-numeric:tabular-nums}
 .mpr-link{display:inline-flex;align-items:center;gap:6px}
 .mpr-link .ico{width:13px;height:13px}
 .mpr-sumline .mpr-card-sub{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -64,6 +67,9 @@
 .mpr-f>span{font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#8b9099)}
 .mpr-f input,.mpr-f select{width:100%;background:var(--bg,#0b0c0e);border:1px solid var(--line-2,#343943);border-radius:6px;color:var(--text,#f1f3f5);font:inherit;font-size:.86rem;padding:.45rem .6rem}
 .mpr-f input:focus,.mpr-f select:focus{outline:none;border-color:var(--accent,var(--amber,#ff6a1a))}
+/* The panel swaps a <select> for its own button: it fills the column as the boxes beside it do. */
+.mpr-f .cdd{display:flex;width:100%;min-width:0}.mpr-f .cdd-btn{width:100%;min-width:0;justify-content:space-between;white-space:nowrap}
+.mpr-f .cdd-lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mpr-hint{color:var(--muted,#8b9099);font-size:.72rem}
 .mpr-sw{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.85rem;color:var(--text,#f1f3f5);cursor:pointer;margin:6px 0}
 .mpr-sw input{width:16px;height:16px;cursor:pointer;accent-color:var(--accent,var(--amber,#ff6a1a))}
@@ -101,6 +107,8 @@
 /* ── chips / exemptions ── */
 .mpr-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;min-height:1.4rem}
 .mpr-acts .mpr-chips,td .mpr-chips{margin:0}
+/* A phone scrolls the table sideways: the mine types keep a readable width instead of one chip per line. */
+td .mpr-chips{min-width:16rem}
 .mpr-chip{display:inline-flex;align-items:center;gap:7px;background:var(--panel-2,#1c1f25);border:1px solid var(--line-2,#343943);border-radius:999px;padding:.25rem .65rem;font-size:.78rem;color:var(--text,#f1f3f5)}
 .mpr-chip code{font-size:.78rem;color:var(--text,#f1f3f5);overflow-wrap:anywhere}
 .mpr-chip-x{background:none;border:0;color:var(--muted,#8b9099);cursor:pointer;font-size:.75rem;width:18px;height:18px;border-radius:50%;line-height:1;padding:0}

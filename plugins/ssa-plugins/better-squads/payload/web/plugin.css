@@ -58,6 +58,9 @@
 .bs-f input,.bs-f select,.bs-f textarea,.bs-in,.bs-sel,.bs-rule-ctl input{width:100%;box-sizing:border-box;background:var(--bg,#0b0c0e);border:1px solid var(--line-2,#343943);border-radius:6px;color:var(--text,#f1f3f5);font:inherit;font-size:.86rem;padding:.45rem .6rem;min-height:44px}
 .bs-sel{width:auto;max-width:100%}
 .bs-f input:focus,.bs-f select:focus,.bs-f textarea:focus,.bs-in:focus,.bs-sel:focus,.bs-rule-ctl input:focus{outline:none;border-color:var(--accent,var(--amber,#ff6a1a))}
+/* The panel swaps a <select> for its own button: in a field it fills the width as the boxes around it do, on one line. */
+.bs-f .cdd{display:flex;width:100%;min-width:0}.bs-f .cdd>.cdd-btn{width:100%;min-width:0;justify-content:space-between;white-space:nowrap}
+.bs-f .cdd-lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bs-hint{color:var(--muted,#8b9099);font-size:.72rem}
 .bs-checks{display:flex;gap:18px;flex-wrap:wrap;margin-top:6px}
 
@@ -78,7 +81,7 @@
 .bs-ev:last-of-type{border-bottom:0}
 .bs-ev-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .bs-ev-sub{color:var(--muted,#8b9099);font-size:.74rem}
-.bs-ev.is-row{padding:6px 0}
+.bs-ev.is-row,.bs-ev.is-solo{padding:6px 0}.bs-ev.is-solo .bs-ev-head{gap:.6rem;min-height:44px}.bs-sw-solo{padding-left:3px;gap:calc(3px + 1.1rem + 1px)}.bs-sw-solo .bs-sw-l{font-weight:600;font-size:.88rem}.bs-ev.is-solo .bs-ev-sub{font-size:.84rem}
 .bs-plain{width:100%;box-sizing:border-box;min-height:2.4rem;resize:vertical;background:var(--bg,#0b0c0e);border:1px solid var(--line-2,#343943);border-radius:6px;color:var(--text,#f1f3f5);font:inherit;font-size:.86rem;padding:.45rem .6rem;line-height:1.4}
 
 /* ── bulk bars: what is ticked, and what can be done to it ── */
@@ -87,7 +90,7 @@
 .bs-bulk-n{font-size:.8rem;color:var(--muted,#8b9099);flex:1 1 180px;min-width:0}
 .bs-bulk-n:empty{display:none}
 .bs-search{max-width:22rem}
-.bs-col-pick{width:2.2rem;text-align:center}
+.bs-col-pick{width:2.2rem;text-align:center}.bs-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.bs-col-name b{display:inline-block;max-width:16rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 /* "Unmute" is one label: a long language widens its column instead of breaking it in two. */
 .bs-unmute{white-space:nowrap}
 /* The tick box sits in a label as big as a fingertip, so the whole cell takes the tap. */
@@ -95,7 +98,8 @@
 .bs-pick input{width:18px;height:18px;margin:0;cursor:pointer;accent-color:var(--accent,var(--amber,#ff6a1a))}
 
 /* ── the squad list ── */
-.bs-members{display:flex;flex-wrap:wrap;gap:4px 6px}
+/* On a phone the table scrolls sideways; members keep a readable width instead of one name per line. */
+.bs-members{display:flex;flex-wrap:wrap;gap:4px 6px;min-width:14rem}
 .bs-mem{display:inline-flex;align-items:center;gap:4px;font-size:.78rem;color:var(--muted,#8b9099)}
 .bs-mem.on{color:var(--text,#f1f3f5);font-weight:600}
 .bs-mem.muted{text-decoration:line-through}

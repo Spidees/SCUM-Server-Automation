@@ -28,9 +28,6 @@
   "pl.raid-window.load.failed": "Dieser Tab konnte seine Einstellungen nicht laden. ",
   "pl.raid-window.tryAgain": "Erneut versuchen",
   "pl.raid-window.whatDoesThisDo": "Was macht das?",
-  "pl.raid-window.fig.on": "An",
-  "pl.raid-window.fig.off": "Aus",
-  "pl.raid-window.fig.plugin": "Plugin",
   "pl.raid-window.fig.underRaidNow": "gerade im Raid",
   "pl.raid-window.note.idle": "Wird gerade nicht geprüft: ",
   "pl.raid-window.note.nothingPushed": "Es wird nichts verschoben: ",
@@ -316,6 +313,7 @@
   "pl.raid-window.why.switchedOff": "Das Verschieben des Schutzes ist auf der Karte {module} unter {where} ausgeschaltet.",
   "pl.raid-window.why.noManager": "Im Spiel läuft gerade kein Offline-Schutz, also gab es nichts zu verschieben.",
   "pl.raid-window.why.gameRefused": "Das Spiel hat den neuen Beginn nicht angenommen, also hat sich nichts geändert.",
+  "pl.raid-window.why.bridgeRefused": "Die SSA Bridge hat das Verschieben abgelehnt, also hat sich nichts geändert.",
   "pl.raid-window.why.notConfirmed": "Der neue Beginn ließ sich nicht zurücklesen, er wurde also vielleicht nicht übernommen.",
   "pl.raid-window.why.unsupportedBuild": "Diese Spielversion speichert den Offline-Schutz auf eine Weise, die die SSA Bridge noch nicht kennt. Aktualisiere die SSA Bridge.",
   "pl.raid-window.idle.serverStopped": "der Server läuft nicht, also kann niemand raiden. Es geht weiter, sobald der Server läuft."

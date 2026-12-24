@@ -302,7 +302,7 @@
         'Its standing guards are taken away now; the new variant\'s guards come with the next patrol. Loot and area stay.')
       + (guardsNow ? '\n\n' + T('pl.loot-zones.reroll.guardsNow', '⚠ Guards are standing in at least one of these zones, and nearby players will see them go.') : '')
       + (env.unsaved ? '\n\n' + T('pl.loot-zones.reroll.unsaved', 'This uses the saved variants; this page\'s changes are not in it yet.') : '');
-    Promise.resolve(SSA.confirm(msg)).then(function (yes) {
+    Promise.resolve(SSA.confirm(msg, { okLabel: everyZone ? T('pl.loot-zones.reroll.all', 'New variants for every zone now') : T('pl.loot-zones.bulk.reroll', 'New variant now ({n})', { n: list.length }) })).then(function (yes) {
       if (!yes) return;
       api('/reroll', { method: 'POST', body: rerollBody(list, everyZone) })
         .then(function (r) {

@@ -214,7 +214,8 @@
 /* ── the Activity table ────────────────────────────────────────────────────────────────────────
    A time is one value and a word is one word; on a phone the text wraps between words. */
 .rw-when { white-space: nowrap; }
-.data-table .rw-h-t { display: inline-block; min-width: 12rem; overflow-wrap: normal; }
+.data-table .rw-h-t { display: inline-block; min-width: 18rem; overflow-wrap: normal; }
+.rw-said { display: block; margin-top: 0.15rem; }
 
 /* A long figure label (German "Verschiebungen") fits a phone's half-width cell in lower case. */
 @media (max-width: 480px) {
@@ -233,3 +234,6 @@
 @media (max-width: 760px) {
   .rw-q { min-width: 44px; }
 }
+/* One line per base in the activity list: a wrapped "Base #101" made its row taller than its siblings. */
+.rw-col-base{white-space:nowrap}
+.rw-base-t{display:inline-block;max-width:14rem;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}

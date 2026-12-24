@@ -28,9 +28,6 @@
   "pl.raid-window.load.failed": "Bu sekme ayarlarını yükleyemedi. ",
   "pl.raid-window.tryAgain": "Yeniden dene",
   "pl.raid-window.whatDoesThisDo": "Bu ne işe yarar?",
-  "pl.raid-window.fig.on": "Açık",
-  "pl.raid-window.fig.off": "Kapalı",
-  "pl.raid-window.fig.plugin": "eklenti",
   "pl.raid-window.fig.underRaidNow": "şu anda baskında",
   "pl.raid-window.note.idle": "Şu anda bakmıyor: ",
   "pl.raid-window.note.nothingPushed": "Hiçbir şey ertelenmiyor: ",
@@ -316,6 +313,7 @@
   "pl.raid-window.why.switchedOff": "Korumayı ertelemek {where} içindeki {module} kartında kapalı.",
   "pl.raid-window.why.noManager": "Oyunda şu anda çalışan bir çevrimdışı koruma yok, bu yüzden ertelenecek bir şey yoktu.",
   "pl.raid-window.why.gameRefused": "Oyun yeni başlangıcı kabul etmedi, bu yüzden hiçbir şey değişmedi.",
+  "pl.raid-window.why.bridgeRefused": "SSA Bridge ertelemeyi reddetti, bu yüzden hiçbir şey değişmedi.",
   "pl.raid-window.why.notConfirmed": "Yeni başlangıç geri okunamadı, bu yüzden korunmamış olabilir.",
   "pl.raid-window.why.unsupportedBuild": "Bu oyun sürümü çevrimdışı korumayı SSA Bridge'in henüz bilmediği bir şekilde tutuyor. SSA Bridge'i güncelle.",
   "pl.raid-window.idle.serverStopped": "sunucu çalışmıyor, yani kimse baskın yapamaz. Sunucu çalışınca yeniden başlar."

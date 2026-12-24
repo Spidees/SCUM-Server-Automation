@@ -6,7 +6,7 @@
   "updated": "2026-12-06",
   "author": "SCUMSA",
   "website": "https://scumsa.com/plugins.php?p=vehicle-rental",
-  "description": "Players rent a vehicle from in-game chat or a Discord menu, pay with their own money or gold, and get it spawned beside them. No admin has to be online. The plugin runs the whole rental: reminders, extensions, early return, and removing the vehicle when the time is up. Every vehicle and plan has its own switch, and an Activity screen shows every rental and refusal. Discord is optional.",
+  "description": "Players rent a vehicle from in-game chat or a Discord menu and get it spawned beside them. They pay with their own money or gold, and no admin has to be online. The plugin runs the whole rental: reminders, extensions, early return, and removing the vehicle when the time is up. Every vehicle and plan has its own switch, and an Activity screen shows every rental and refusal. Discord is optional.",
   "image": "icon.png",
   "readme": "README.md",
   "apiVersion": 1,
@@ -23,7 +23,7 @@
       {
         "key": "enabled",
         "type": "toggle",
-        "label": "Rentals enabled",
+        "label": "Rentals",
         "labelKey": "pl.vehicle-rental.set.enabled",
         "help": "Off: nobody can rent or extend. Returning still works.",
         "helpKey": "pl.vehicle-rental.set.enabledHint",
@@ -31,6 +31,11 @@
       }
     ]
   },
+  "capabilities": [
+    "*",
+    "discord:raw",
+    "discord:read"
+  ],
   "dependencies": [
     {
       "id": "ssa-bridge"

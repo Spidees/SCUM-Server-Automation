@@ -629,6 +629,8 @@
         if (!r || r.ok !== true) return { ok: false, error: { reason: (r && r.error) ? errWords(r) : T('pl.vehicle-rental.save.noReason', 'the manager did not say why') } };
         // The ids the backend gave the vehicles, so this copy names each one as the stored one does.
         if (Array.isArray(r.ids)) r.ids.forEach(function (id, i) { if (id && config.vehicles[i] && !config.vehicles[i].id) config.vehicles[i].id = id; });
+        // An open vehicle that was addressed by its place (`vehicle/n1`) now has an id: say that one.
+        if (openVeh) noteRoute(true);
         savedSnapshot = JSON.stringify(config);
         drawLead();
         refreshStatus();
@@ -681,8 +683,12 @@
         var list = config.vehicles || [];
         var found = null;
         for (var i = 0; i < list.length; i++) if (vehKey(list[i], i) === key) { found = list[i]; break; }
+        // An address from before the vehicle was saved names its place; it still opens that vehicle.
+        var place = !found && /^n([1-9][0-9]*)$/.exec(key);
+        if (place && list[Number(place[1]) - 1]) found = list[Number(place[1]) - 1];
         view = 'fleet'; openVeh = found;
         if (found) jumpTo(found);
+        if (found && vehKey(found, list.indexOf(found)) !== key) noteRoute(true);
         return !!found;
       }
       view = 'fleet'; openVeh = null;
@@ -732,8 +738,8 @@
       var dash = function (n) { return n != null ? n : '—'; };
       // Green only while rentals are on AND the game runs; nothing reads as live while it is off or stopped.
       var live = on && s.serverRunning !== false;
+      // The switch above the page says on or off; this line does not say it again.
       pg.status([
-        { label: on ? T('pl.vehicle-rental.stat.on', 'Rentals on') : T('pl.vehicle-rental.stat.off', 'Rentals off'), tone: on ? (live ? 'ok' : 'warn') : 'off' },
         { value: offeredN + ' / ' + vehicles.length, label: T('pl.vehicle-rental.stat.offered', 'On offer') },
         { value: dash(s.running), label: T('pl.vehicle-rental.stat.active', 'Rented now'), tone: s.running && live ? 'ok' : null },
         { value: dash(d.rented), label: T('pl.vehicle-rental.stat.day', 'Rentals, 24 h') },
@@ -749,9 +755,12 @@
         { title: T('pl.vehicle-rental.stat.stoppedTitle', 'The server is not running.'), rank: 1 });
       pg.notice('statusErr', 'err', statusErr ? T('pl.vehicle-rental.stat.errText', '{why} Settings are unaffected; it keeps retrying.', { why: statusErr }) : '',
         { title: T('pl.vehicle-rental.stat.errTitle', 'The live counts have stopped updating.') });
+      renderFirstRun();
     }
+    // At most one notice above the content: the first-visit hint yields to a real state notice.
     function renderFirstRun() {
-      var fresh = config && !(config.vehicles || []).some(function (v) { return v && v.code && (v.options || []).length; });
+      var fresh = !(status && status.serverRunning === false) && !statusErr
+        && config && !(config.vehicles || []).some(function (v) { return v && v.code && (v.options || []).length; });
       var L = navLabels();
       pg.notice('first', 'info', fresh ? T('pl.vehicle-rental.first.fleetLine', 'On {fleet}, add a vehicle and give it a plan with a length and a price.', { fleet: L.fleet })
         + ' ' + T('pl.vehicle-rental.first.settingsLine', 'On {settings}, set the limits and the chat words players type.', { settings: L.settings }) : '',

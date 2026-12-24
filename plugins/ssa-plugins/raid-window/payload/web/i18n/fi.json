@@ -28,9 +28,6 @@
   "pl.raid-window.load.failed": "Tämä välilehti ei voinut ladata asetuksiaan. ",
   "pl.raid-window.tryAgain": "Yritä uudelleen",
   "pl.raid-window.whatDoesThisDo": "Mitä tämä tekee?",
-  "pl.raid-window.fig.on": "Päällä",
-  "pl.raid-window.fig.off": "Pois",
-  "pl.raid-window.fig.plugin": "laajennus",
   "pl.raid-window.fig.underRaidNow": "raidin kohteena nyt",
   "pl.raid-window.note.idle": "Ei tarkkailla juuri nyt: ",
   "pl.raid-window.note.nothingPushed": "Mitään ei siirretä: ",
@@ -316,6 +313,7 @@
   "pl.raid-window.why.switchedOff": "Suojauksen siirtäminen on kytketty pois kortilla {module} kohdassa {where}.",
   "pl.raid-window.why.noManager": "Pelissä ei ole juuri nyt offline-suojausta käynnissä, joten siirrettävää ei ollut.",
   "pl.raid-window.why.gameRefused": "Peli ei hyväksynyt uutta alkua, joten mikään ei muuttunut.",
+  "pl.raid-window.why.bridgeRefused": "SSA Bridge hylkäsi siirron, joten mikään ei muuttunut.",
   "pl.raid-window.why.notConfirmed": "Uutta alkua ei voitu lukea takaisin, joten se ei ehkä jäänyt voimaan.",
   "pl.raid-window.why.unsupportedBuild": "Tämä peliversio säilyttää offline-suojauksen tavalla, jota SSA Bridge ei vielä tunne. Päivitä SSA Bridge.",
   "pl.raid-window.idle.serverStopped": "palvelin ei ole käynnissä, joten kukaan ei voi raidata. Seuranta jatkuu, kun palvelin käy."

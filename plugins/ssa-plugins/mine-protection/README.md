@@ -28,7 +28,9 @@ ones that sit **outside every flag**, and lets you **remove mines by conditions*
   type, placer, inside or outside a flag, armed, sector and the time it was last handled. Tick rows and
   remove them, or remove everything that matches. The confirmation names the count.
 - **A mine counts as removed only when the game confirms it.** Each one is a line in the log and in
-  **Activity**. A refusal is logged in the bridge's own words and tried again. Timers survive a restart.
+  **Activity**. A mine that still holds something is removed with it, as the bridge asks. Any other
+  refusal is logged once in the bridge's own words and that mine is asked again later, with a longer
+  wait each time. Timers survive a restart.
 
 ## Requirements
 - The **SSA Bridge** plugin, for the teleport and the chat message.

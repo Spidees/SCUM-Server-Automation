@@ -28,9 +28,6 @@
   "pl.raid-window.load.failed": "Ta zakładka nie mogła wczytać swoich ustawień. ",
   "pl.raid-window.tryAgain": "Spróbuj ponownie",
   "pl.raid-window.whatDoesThisDo": "Co to robi?",
-  "pl.raid-window.fig.on": "Wł.",
-  "pl.raid-window.fig.off": "Wył.",
-  "pl.raid-window.fig.plugin": "wtyczka",
   "pl.raid-window.fig.underRaidNow": "obecnie pod rajdem",
   "pl.raid-window.note.idle": "Obecnie nie obserwuje: ",
   "pl.raid-window.note.nothingPushed": "Nic nie jest odsuwane: ",
@@ -316,6 +313,7 @@
   "pl.raid-window.why.switchedOff": "Odsuwanie ochrony jest wyłączone na karcie {module} w {where}.",
   "pl.raid-window.why.noManager": "W grze nie działa teraz żadna ochrona offline, więc nie było czego odsuwać.",
   "pl.raid-window.why.gameRefused": "Gra nie przyjęła nowego początku, więc nic się nie zmieniło.",
+  "pl.raid-window.why.bridgeRefused": "SSA Bridge odrzucił przesunięcie, więc nic się nie zmieniło.",
   "pl.raid-window.why.notConfirmed": "Nowego początku nie dało się odczytać z powrotem, więc mógł nie zostać zachowany.",
   "pl.raid-window.why.unsupportedBuild": "Ta wersja gry trzyma ochronę offline w sposób, którego SSA Bridge jeszcze nie zna. Zaktualizuj SSA Bridge.",
   "pl.raid-window.idle.serverStopped": "serwer nie działa, więc nikt nie może rajdować. Wznowi się, gdy serwer wystartuje."

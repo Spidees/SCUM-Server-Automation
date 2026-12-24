@@ -4,8 +4,8 @@
 (function () {
   var env;
   var T = SSA.t;
-  var DOMAINS, LIMITS, api, clone, defaultModel, domainLabel, eeWatchTokens, esc, h, mdToHtml, refusal, styles,
-    why, withBranding;
+  var DOMAINS, LIMITS, api, ask, askText, clone, defaultModel, domainLabel, eeWatchTokens, esc, h, mdToHtml, refusal,
+    styles, why, withBranding;
 
   function buildEditor(container, opts) {
     opts = opts || {};
@@ -513,19 +513,17 @@
           });
           tools.appendChild(h('button', { class: 'ee-tool', type: 'button', title: T('pl.discord-embeds.tip.timestamp', 'Timestamp — shown in each viewer’s own local time'),
             onclick: function () {
-              var when = prompt(T('pl.discord-embeds.prompt.timestamp', 'Timestamp — minutes from now (negative = past):'), '60');
-              if (when === null) return;
-              insertInto(ctl, '<t:' + Math.floor((Date.now() + (Number(when) || 0) * 60000) / 1000) + ':R>');
+              askText(T('pl.discord-embeds.prompt.timestamp', 'Timestamp — minutes from now (negative = past):'), '60').then(function (when) {
+                if (when !== null) insertInto(ctl, '<t:' + Math.floor((Date.now() + (Number(when) || 0) * 60000) / 1000) + ':R>');
+              });
             } }, '⏱'));
           tools.appendChild(h('button', { class: 'ee-tool', type: 'button', title: T('pl.discord-embeds.tip.mention', 'Mention a user, role, @everyone or @here'),
             onclick: function () {
-              var id = prompt(T('pl.discord-embeds.prompt.mention', 'Mention — paste a user/role ID, or type everyone / here:'), '');
-              if (!id) return;
-              id = String(id).trim();
-              if (/^@?everyone$/i.test(id)) return insertInto(ctl, '@everyone');
-              if (/^@?here$/i.test(id)) return insertInto(ctl, '@here');
-              if (!/^\d+$/.test(id)) return;
-              insertInto(ctl, confirm(T('pl.discord-embeds.prompt.mentionKind', 'OK = role mention, Cancel = user mention')) ? '<@&' + id + '>' : '<@' + id + '>');
+              askText(T('pl.discord-embeds.prompt.mention', 'Mention — paste a user/role ID, or type everyone / here:'), '').then(function (id) {
+                id = String(id || '').trim().replace(/^@(?=(everyone|here)$)/i, '');
+                if (/^(everyone|here)$/i.test(id)) return insertInto(ctl, '@' + id.toLowerCase());
+                if (/^\d+$/.test(id)) SSA.modal({ title: T('pl.discord-embeds.tip.mention', 'Mention a user, role, @everyone or @here'), body: h('p', {}, h('code', {}, id)), actions: [{ label: T('pl.discord-embeds.prompt.mentionRole', 'Role mention'), primary: true, run: function () { insertInto(ctl, '<@&' + id + '>'); } }, { label: T('pl.discord-embeds.prompt.mentionUser', 'User mention'), run: function () { insertInto(ctl, '<@' + id + '>'); } }] });
+              });
             } }, '@'));
         }
         var eb = h('button', { class: 'ee-tool', type: 'button', title: T('pl.discord-embeds.tip.emoji', 'Emoji') }, '😀');
@@ -1047,15 +1045,15 @@
     }
     newBtn.addEventListener('click', function () { setEditing(null); });
     if (carried && carried.editing) setEditing(carried.editing);
-    sendBtn.addEventListener('click', function () {
+    sendBtn.addEventListener('click', function onSend(ev, asked) {
       var probs = limitProblems();
       if (probs.length) { sendStatus.textContent = T('pl.discord-embeds.send.tooLong', 'Too long: {what}', { what: probs[0] }); return; }   // Discord would reject it anyway
       if (!chanSel.value && !editing) { sendStatus.textContent = T('pl.discord-embeds.send.needChannel', 'Pick a channel first.'); return; }
       // Mentions in the message TEXT really do ping everyone — unlike the same text inside the
       // embed, which never does. One confirm is cheap next to notifying a whole server by accident.
       var ping = /(^|\s)@(everyone|here)\b/.exec(model.content || '');
-      if (ping && !confirm(T('pl.discord-embeds.send.pingConfirm', 'This will ping @{who} — everyone in the channel gets a notification. Send it?', { who: ping[2] }))) {
-        sendStatus.textContent = T('pl.discord-embeds.send.cancelled', 'Cancelled.');
+      if (ping && !asked) {
+        ask(T('pl.discord-embeds.send.pingConfirm', 'This will ping @{who} — everyone in the channel gets a notification. Send it?', { who: ping[2] }), T('pl.discord-embeds.send.button', 'Send to channel')).then(function (go) { if (go) onSend(null, true); else sendStatus.textContent = T('pl.discord-embeds.send.cancelled', 'Cancelled.'); });
         return;
       }
       var body = {
@@ -1124,7 +1122,7 @@
     var whenInp = h('input', { type: 'datetime-local', class: 'ee-loadinp' });
     var schedStatus = h('span', { class: 'ee-empty' });
     var schedBtn = h('button', { class: 'ee-btn', type: 'button' }, T('pl.discord-embeds.sched.button', 'Schedule'));
-    schedBtn.addEventListener('click', function () {
+    schedBtn.addEventListener('click', function onSched(ev, asked) {
       var probs = limitProblems();
       if (probs.length) { schedStatus.textContent = T('pl.discord-embeds.send.tooLong', 'Too long: {what}', { what: probs[0] }); return; }
       if (!chanSel.value) { schedStatus.textContent = T('pl.discord-embeds.send.needChannel', 'Pick a channel first.'); return; }
@@ -1133,8 +1131,8 @@
       if (!at || isNaN(at)) { schedStatus.textContent = T('pl.discord-embeds.sched.badTime', 'That time is not valid.'); return; }
       // The same question Send asks: a booked @everyone pings the whole channel just the same.
       var ping = /(^|\s)@(everyone|here)\b/.exec(model.content || '');
-      if (ping && !confirm(T('pl.discord-embeds.send.pingConfirm', 'This will ping @{who} — everyone in the channel gets a notification. Send it?', { who: ping[2] }))) {
-        schedStatus.textContent = T('pl.discord-embeds.send.cancelled', 'Cancelled.');
+      if (ping && !asked) {
+        ask(T('pl.discord-embeds.send.pingConfirm', 'This will ping @{who} — everyone in the channel gets a notification. Send it?', { who: ping[2] }), T('pl.discord-embeds.sched.button', 'Schedule')).then(function (go) { if (go) onSched(null, true); else schedStatus.textContent = T('pl.discord-embeds.send.cancelled', 'Cancelled.'); });
         return;
       }
       schedStatus.textContent = T('pl.discord-embeds.sched.scheduling', 'Scheduling…');
@@ -1193,16 +1191,15 @@
         shown: function () { return window.eeShown(tplRows(), tplTable, tplText); },
         onChange: function () { if (tplTable) tplTable.refresh(); },
         actions: [{ label: T('pl.discord-embeds.bulk.delete', 'Delete ticked'), danger: true, run: function (names) {
-          if (!confirm(T('pl.discord-embeds.tpl.deleteManyConfirm', 'Delete {n} templates?', { n: names.length }))) return false;
+          return ask(T('pl.discord-embeds.tpl.deleteManyConfirm', 'Delete {n} templates?', { n: names.length }), T('pl.discord-embeds.bulk.delete', 'Delete ticked')).then(function (ok) { if (!ok) return false;
           return api('/templates/delete', { method: 'POST', body: { names: names } }).then(loadTpls)
-            .catch(function (err) { try { SSA.toast(T('pl.discord-embeds.notDeleted', 'NOT deleted — {why}', { why: why(err) }), 'error'); } catch (e) {} return false; });
+            .catch(function (err) { try { SSA.toast(T('pl.discord-embeds.notDeleted', 'NOT deleted — {why}', { why: why(err) }), 'error'); } catch (e) {} return false; }); });
         } }],
       });
       var saveBtn = h('button', { class: 'ee-btn primary', type: 'button', onclick: function () {
-        var n = prompt(T('pl.discord-embeds.tpl.savePrompt', 'Save the current embed as:'));
-        if (!n) return;
-        api('/templates', { method: 'POST', body: { name: n, data: clone(model) } }).then(loadTpls)
-          .catch(function (err) { try { SSA.toast(T('pl.discord-embeds.notSaved', 'NOT saved — {why}', { why: why(err) }), 'error'); } catch (e) {} });
+        askText(T('pl.discord-embeds.tpl.savePrompt', 'Save the current embed as:'), '').then(function (n) { if (!n || !n.trim()) return;
+        api('/templates', { method: 'POST', body: { name: n.trim(), data: clone(model) } }).then(loadTpls)
+          .catch(function (err) { try { SSA.toast(T('pl.discord-embeds.notSaved', 'NOT saved — {why}', { why: why(err) }), 'error'); } catch (e) {} }); });
       } }, T('pl.discord-embeds.tpl.saveCurrent', 'Save current embed'));
       tplTable = SSA.table({
         columns: [
@@ -1215,9 +1212,9 @@
               h('button', { class: 'ee-btn xs danger', type: 'button', title: T('pl.discord-embeds.tip.remove', 'Remove'), onclick: function () {
                 // The quotes are ESCAPED rather than typed: a bare `"` inside the fallback is a string
                 // the locale reader cannot see whole, and its value rules then go quiet on this key.
-                if (!confirm(T('pl.discord-embeds.tpl.deleteConfirm', 'Delete \"{name}\"?', { name: r.name }))) return;
+                ask(T('pl.discord-embeds.tpl.deleteConfirm', 'Delete \"{name}\"?', { name: r.name }), T('pl.discord-embeds.tip.remove', 'Remove')).then(function (ok) { if (!ok) return;
                 api('/templates/delete', { method: 'POST', body: { name: r.name } }).then(loadTpls)
-                  .catch(function (err) { try { SSA.toast(T('pl.discord-embeds.notDeleted', 'NOT deleted — {why}', { why: why(err) }), 'error'); } catch (e) {} });
+                  .catch(function (err) { try { SSA.toast(T('pl.discord-embeds.notDeleted', 'NOT deleted — {why}', { why: why(err) }), 'error'); } catch (e) {} }); });
               } }, '✕'),
             ]);
           } },
@@ -1268,9 +1265,9 @@
         shown: function () { return window.eeShown(schedData, schedTable, schedText); },
         onChange: function () { if (schedTable) schedTable.refresh(); },
         actions: [{ label: T('pl.discord-embeds.bulk.cancel', 'Cancel ticked'), danger: true, run: function (ids) {
-          if (!confirm(T('pl.discord-embeds.sched.cancelManyConfirm', 'Cancel {n} scheduled messages?', { n: ids.length }))) return false;
+          return ask(T('pl.discord-embeds.sched.cancelManyConfirm', 'Cancel {n} scheduled messages?', { n: ids.length }), T('pl.discord-embeds.bulk.cancel', 'Cancel ticked')).then(function (ok) { if (!ok) return false;
           return api('/scheduled/delete', { method: 'POST', body: { ids: ids } }).then(loadScheduled)
-            .catch(function (err) { try { SSA.toast(T('pl.discord-embeds.sched.notCancelled', 'NOT cancelled — {why}', { why: why(err) }), 'error'); } catch (e) {} return false; });
+            .catch(function (err) { try { SSA.toast(T('pl.discord-embeds.sched.notCancelled', 'NOT cancelled — {why}', { why: why(err) }), 'error'); } catch (e) {} return false; }); });
         } }],
       });
       schedTable = SSA.table({
@@ -1355,16 +1352,16 @@
               .catch(function (err) { try { SSA.toast(T('pl.discord-embeds.hist.notCleared', 'NOT cleared — {why}', { why: why(err) }), 'error'); } catch (e) {} return false; });
           } },
           { label: T('pl.discord-embeds.bulk.deleteDiscord', 'Delete ticked in Discord'), danger: true, run: function (ids) {
-            if (!confirm(T('pl.discord-embeds.hist.deleteManyConfirm', 'Delete {n} messages in Discord?', { n: ids.length }))) return false;
+            return ask(T('pl.discord-embeds.hist.deleteManyConfirm', 'Delete {n} messages in Discord?', { n: ids.length }), T('pl.discord-embeds.bulk.deleteDiscord', 'Delete ticked in Discord')).then(function (ok) { if (!ok) return false;
             var pick = {}; ids.forEach(function (id) { pick[id] = 1; });
-            return deleteMany(histData.filter(function (x) { return pick[x.messageId]; }));
+            return deleteMany(histData.filter(function (x) { return pick[x.messageId]; })); });
           } },
         ],
       });
       var clearBtn = h('button', { class: 'ee-btn', type: 'button', onclick: function () {
-        if (!confirm(T('pl.discord-embeds.hist.clearConfirm', 'Clear the list? Messages in Discord are not touched.'))) return;
+        ask(T('pl.discord-embeds.hist.clearConfirm', 'Clear the list? Messages in Discord are not touched.'), T('pl.discord-embeds.hist.clear', 'Clear list')).then(function (ok) { if (!ok) return;
         api('/history/clear', { method: 'POST', body: {} }).then(loadHistory)
-          .catch(function (err) { try { SSA.toast(T('pl.discord-embeds.hist.notCleared', 'NOT cleared — {why}', { why: why(err) }), 'error'); } catch (e) {} });
+          .catch(function (err) { try { SSA.toast(T('pl.discord-embeds.hist.notCleared', 'NOT cleared — {why}', { why: why(err) }), 'error'); } catch (e) {} }); });
       } }, T('pl.discord-embeds.hist.clear', 'Clear list'));
       histTable = SSA.table({
         columns: [
@@ -1382,7 +1379,7 @@
                 onclick: function () { setEditing(null); editor.setValue((r.data && r.data.embed) || {}); } }, T('pl.discord-embeds.btn.copy', 'Copy')),
               h('button', { class: 'ee-btn xs danger', type: 'button', title: T('pl.discord-embeds.tip.deleteInDiscord', 'Delete it in Discord'),
                 onclick: function () {
-                  if (!confirm(T('pl.discord-embeds.hist.deleteConfirm', 'Delete that message in Discord?'))) return;
+                  ask(T('pl.discord-embeds.hist.deleteConfirm', 'Delete that message in Discord?'), T('pl.discord-embeds.tip.deleteInDiscord', 'Delete it in Discord')).then(function (ok) { if (!ok) return;
                   api('/delete', { method: 'POST', body: { channelId: r.channelId, messageId: r.messageId } })
                     .then(function (res) {
                       // A 200 that itself refuses (`{ok:false}`) is not a deletion: Discord still has
@@ -1391,7 +1388,7 @@
                       if (editing && editing.messageId === r.messageId) setEditing(null);
                       loadHistory();
                     })
-                    .catch(function (err) { try { SSA.toast(T('pl.discord-embeds.notDeleted', 'NOT deleted — {why}', { why: why(err) }), 'error'); } catch (e) {} });
+                    .catch(function (err) { try { SSA.toast(T('pl.discord-embeds.notDeleted', 'NOT deleted — {why}', { why: why(err) }), 'error'); } catch (e) {} }); });
                 } }, '✕'),
             ]);
           } },
@@ -1470,7 +1467,7 @@
       env.buildEditor = buildEditor;
     },
     take: function (e) {
-      env = e; DOMAINS = env.DOMAINS; LIMITS = env.LIMITS; api = env.api; clone = env.clone;
+      env = e; DOMAINS = env.DOMAINS; LIMITS = env.LIMITS; api = env.api; ask = env.ask; askText = env.askText; clone = env.clone;
       defaultModel = env.defaultModel; domainLabel = env.domainLabel; eeWatchTokens = env.eeWatchTokens;
       esc = env.esc; h = env.h; mdToHtml = env.mdToHtml; refusal = env.refusal; styles = env.styles; why = env.why;
       withBranding = env.withBranding;

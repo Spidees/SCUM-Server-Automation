@@ -28,9 +28,6 @@
   "pl.raid-window.load.failed": "이 탭의 설정을 불러오지 못했습니다. ",
   "pl.raid-window.tryAgain": "다시 시도",
   "pl.raid-window.whatDoesThisDo": "이 기능은 무엇을 하나요?",
-  "pl.raid-window.fig.on": "켜짐",
-  "pl.raid-window.fig.off": "꺼짐",
-  "pl.raid-window.fig.plugin": "플러그인",
   "pl.raid-window.fig.underRaidNow": "현재 레이드 중",
   "pl.raid-window.note.idle": "현재 감시하지 않음: ",
   "pl.raid-window.note.nothingPushed": "연기되지 않음: ",
@@ -316,6 +313,7 @@
   "pl.raid-window.why.switchedOff": "{where}의 {module} 카드에서 보호 연기가 꺼져 있습니다.",
   "pl.raid-window.why.noManager": "지금 게임에서 실행 중인 오프라인 보호가 없어 연기할 것이 없었습니다.",
   "pl.raid-window.why.gameRefused": "게임이 새 시작 시각을 받아들이지 않아 아무것도 바뀌지 않았습니다.",
+  "pl.raid-window.why.bridgeRefused": "SSA Bridge가 연기를 거부해 아무것도 바뀌지 않았습니다.",
   "pl.raid-window.why.notConfirmed": "새 시작 시각을 다시 읽을 수 없어 유지되지 않았을 수 있습니다.",
   "pl.raid-window.why.unsupportedBuild": "이 게임 버전은 SSA Bridge가 아직 모르는 방식으로 오프라인 보호를 관리합니다. SSA Bridge를 업데이트하세요.",
   "pl.raid-window.idle.serverStopped": "서버가 실행 중이 아니어서 레이드가 있을 수 없습니다. 서버가 실행되면 다시 시작합니다."

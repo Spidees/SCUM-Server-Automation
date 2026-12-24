@@ -48,10 +48,9 @@
       var needK = headerNeeds(c, st);
       return needK ? h('div', { class: 'lz-stat' }, [needK]) : null;
     }
+    // On or off is said once, by the master switch above this strip; a chip here repeated it.
     var on = c.enabled === true;
     var kids = [h('div', { class: 'lz-figs' }, [
-      h('div', { class: 'lz-fig lz-fig-sw' + (on ? ' good' : ' off') }, [h('span', { class: 'lz-dot' }),
-        h('span', {}, on ? T('pl.loot-zones.stat.on', 'Loot Zones on') : T('pl.loot-zones.stat.off', 'Loot Zones off'))]),
       h('div', { class: 'lz-fig' }, [h('b', {}, String((c.zones || []).length)), h('span', {}, T('pl.loot-zones.fig.zones', 'zones'))]),
       h('div', { class: 'lz-fig' }, [h('b', {}, String(enabledZones)), h('span', {}, T('pl.loot-zones.fig.inRotation', 'in rotation'))]),
       h('div', { class: 'lz-fig' + ((st.active || []).length && on && st.serverRunning !== false ? ' good' : '') },
@@ -63,7 +62,7 @@
     // Everything on the four screens is configured with the server stopped, and that is the better
     // moment to do it; only what is drawn, guarded and announced waits for a running game. Said in
     // words, because zeroes and an empty log otherwise read as "it is not working".
-    if (st.serverRunning === false) {
+    if (st.serverRunning === false && !(zonesListBlocked() && env.editId == null && !/^(activity|messages|settings)$/.test(env.view))) {
       kids.push(h('div', { class: 'lz-note wait' }, [
         h('b', {}, T('pl.loot-zones.stat.stoppedTitle', 'The server is not running.')),
         ' ', T('pl.loot-zones.stat.stoppedText', 'Set up everything now. Zones are drawn, guarded and announced once it runs.'),
@@ -120,10 +119,18 @@
    * What a new owner meets first. Shown while there is no zone at all, and it names the screens in
    * the order they are worth visiting, by the names the tabs above carry.
    */
-  function firstRunNote(c) {
+  function zonesListBlocked() {
+    var s = state.sets || {};
+    return s.serverConfigured === false || s.readable === false;
+  }
+  function stateNoticeShown(st) {
+    return st.serverRunning === false || zonesListBlocked();
+  }
+  function firstRunNote(c, st) {
     var L = navLabels();
+    var yields = stateNoticeShown(st || {});   // at most one notice above the content
     if (env.KIT) {
-      env.KIT.notice('first', 'info', (c.zones || []).length ? null : [
+      env.KIT.notice('first', 'info', (c.zones || []).length || yields ? null : [
         T('pl.loot-zones.first.on', ' On ').trim() + ' ', h('b', {}, L.zones),
         T('pl.loot-zones.first.zones', ' you create zones from your loot sets. On '), h('b', {}, L.settings),
         T('pl.loot-zones.first.settings', ' you pick how zones change. '),
@@ -132,7 +139,7 @@
       ], { title: T('pl.loot-zones.first.title', 'New here? Three screens to start with.') });
       return null;
     }
-    if ((c.zones || []).length) return null;
+    if ((c.zones || []).length || yields) return null;
     return h('div', { class: 'lz-note lz-first' }, [
       h('b', {}, T('pl.loot-zones.first.title', 'New here? Three screens to start with.')),
       T('pl.loot-zones.first.on', ' On '), h('b', {}, L.zones),
@@ -180,7 +187,7 @@
     if (head) env.root.appendChild(head);
     // A stopped server is said once, by the frame's status block: nothing live is drawn under it.
     var down = !!env.KIT && st.serverRunning === false;
-    var first = firstRunNote(c);
+    var first = firstRunNote(c, st);
     if (first) env.root.appendChild(first);
     // A sets folder that is not there yet is where a new owner starts, not a fault: the frame's notice
     // says where the sets go. (A manager that gives the plugin no data folder is older than its minimum.)
@@ -304,7 +311,7 @@
         h('div', { class: 'lz-actions' }, [
           h('button', {
             class: 'secondary', type: 'button', onclick: function () {
-              SSA.confirm(T('pl.loot-zones.act.offConfirm', 'Switch every loot zone off and put the loot back to normal?')).then(function (yes) {
+              SSA.confirm(T('pl.loot-zones.act.offConfirm', 'Switch every loot zone off and put the loot back to normal?'), { okLabel: T('pl.loot-zones.act.off', 'Switch everything off') }).then(function (yes) {
                 if (!yes) return;
                 api('/deactivate', { method: 'POST', body: { force: true } }).then(function (r) {
                   SSA.toast(r && r.ok === false ? (r.why || T('pl.loot-zones.refused', 'Refused'))
@@ -318,7 +325,7 @@
           // refused by the backend with a sentence, never sent the command that crashed it.
           h('button', {
             class: 'secondary', type: 'button', onclick: function () {
-              SSA.confirm(T('pl.loot-zones.act.reloadConfirm', 'Reload loot now? Every searchable container on the whole map resets.')).then(function (yes) {
+              SSA.confirm(T('pl.loot-zones.act.reloadConfirm', 'Reload loot now? Every searchable container on the whole map resets.'), { okLabel: T('pl.loot-zones.act.reloadLoot', 'Reload loot now') }).then(function (yes) {
                 if (!yes) return;
                 api('/reload-loot', { method: 'POST', body: {} }).then(function (r) {
                   SSA.toast(r && r.ok ? T('pl.loot-zones.act.reloadDone', 'Loot reloaded')
@@ -403,7 +410,7 @@
           ? T('pl.loot-zones.live.onHeld', 'Loot Zones is off. These zones go live again once it is on: {list}', { list: onList })
           : notUp ? T('pl.loot-zones.live.onAtStart', 'Live once the server starts: {list}', { list: onList })
             : T('pl.loot-zones.live.on', 'Switched on: {list}', { list: onList })));
-      } else if (st.zonesKnown && !down) {
+      } else if (st.zonesKnown && !down && c.enabled !== false) {
         live.push(note('', T('pl.loot-zones.live.none', 'No loot zone is switched on.')));
       }
 
@@ -440,10 +447,6 @@
        * read them. That is the panel's own switch at the top of the page, and it is the first thing to
        * check when the answer to "why does nothing happen" is "nothing is meant to".
        */
-      if (c.enabled === false && !env.KIT) {
-        live.push(note('bad', T('pl.loot-zones.live.pluginOffTop', 'Loot Zones is off: no zone is switched on, guarded or announced. Turn on "{control}" at the top.',
-          { control: labMasterOn() })));
-      }
       if (st.nextSwitchInMs > 0 && !down) {
         live.push(note('', T('pl.loot-zones.live.held', 'Next switch waits {n} more min: each switch resets containers across the whole map.',
         { n: Math.ceil(st.nextSwitchInMs / 60000) })));
@@ -478,7 +481,7 @@
           && !br.items.some(function (x) { return x.module === 'spawn' && x.key === 'bosses'; });
         var kidsB = [];
         if (!br.items.length && !bossGap) {
-          kidsB.push(note('', T('pl.loot-zones.bridge.notNeeded', 'Nothing on this page needs the bridge yet.')));
+          kidsB = null; // nothing needs the bridge: no card at all
         } else if (!off.length && !gone.length && !unsure.length && !bossGap) {
           // Only a bridge that answered can confirm it: read from the settings it is a plan, said plainly.
           var fromSettings = down || br.source === 'settings' || (br.reach && br.reach !== 'ready')
@@ -537,11 +540,11 @@
               T('pl.loot-zones.bridge.bossGap',
                 'One guard is a boss, so turn on Precise spawning → Bosses (Brenner, Razor, Dropship, Sentry).')])]));
         }
-        env.root.appendChild(card('check-shield', cardBridge(), null, kidsB));
+        if (kidsB) env.root.appendChild(card('check-shield', cardBridge(), null, kidsB));
       }
 
       // The figures are in the header above every screen (`statHeader`), so they are not repeated here.
-      env.root.appendChild(rotationNote(c, null));
+      env.root.appendChild(rotationNote(c, null, false, true));
 
       env.root.appendChild(zonesCard(c, st, sets));
     }

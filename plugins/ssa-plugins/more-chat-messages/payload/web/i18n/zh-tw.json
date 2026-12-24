@@ -281,7 +281,6 @@
   "pl.more-chat-messages.set.every": "所有播報使用同一個頻道",
   "pl.more-chat-messages.set.every.apply": "全部套用",
   "pl.more-chat-messages.set.where.title": "各項送往何處",
-  "pl.more-chat-messages.live.pausedHead": "已暫停：本頁頂端的開關已關閉。不會播報任何內容，所有選擇都會保留。",
   "pl.more-chat-messages.bulk.shownOn": "全部開啟（目前顯示）",
   "pl.more-chat-messages.bulk.shownOff": "全部關閉（目前顯示）",
   "pl.more-chat-messages.trig.always": "始終",

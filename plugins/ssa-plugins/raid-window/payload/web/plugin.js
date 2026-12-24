@@ -287,6 +287,19 @@
         return null;
     }
   }
+  /** The plain sentence for a refusal this page has no words for; the bridge's own text goes in a detail. */
+  function plainRefused() { return T('pl.raid-window.why.bridgeRefused', 'The SSA Bridge refused the push, so nothing changed.'); }
+  /** The bridge's raw words when they are not shown as a sentence of this page, else null. */
+  function rawRefusal(v) {
+    if (!v || !v.text) return null;
+    if (v.code === 'bridge') return refusalWords((v.params || {}).reason, v.text) ? null : v.text;
+    return (!v.code && v.state === 'refused' && !refusalWords(null, v.text)) ? v.text : null;
+  }
+  /** A refusal with no code: this page's words for it, or the plain sentence. */
+  function refusedText(v) {
+    if (!v || v.state !== 'refused' || v.code) return null;
+    return refusalWords(null, v.text) || (v.text ? plainRefused() : null);
+  }
   /** A push verdict or a feed entry with a `code`, in words. Null when it carries none this tab knows. */
   function codeText(v) {
     if (!v || !v.code) return null;
@@ -311,7 +324,7 @@
           { setting: p.setting || '', limit: p.limit != null ? ' (' + p.limit + ')' : '', module: modName(p.moduleId, p.module), where: bridgeWhere(),
             screen: navLabels().protect });
       case 'bridge':
-        return refusalWords(p.reason, v.text) || (v.text ? sentence(v.text) : T('pl.raid-window.why.noReason', 'The bridge did not say why.'));
+        return refusalWords(p.reason, v.text) || (v.text ? plainRefused() : T('pl.raid-window.why.noReason', 'The bridge did not say why.'));
       case 'bridge_too_old':
         return T('pl.raid-window.why.bridgeTooOld', 'This SSA Bridge cannot postpone offline protection yet. Update the SSA Bridge.');
       case 'note':
@@ -537,9 +550,10 @@
     }
 
     // ── head: first-run note, stat header ───────────────────────────────────────────────────────
-    function renderFirstRun() {
+    // At most one notice above the content: the first-visit hint yields to a real state notice.
+    function renderFirstRun(noticeShown) {
       var kids = [];
-      var empty = status && !(status.open || []).length && !(status.recent || []).length && !(status.historyTotal || (status.history || []).length);
+      var empty = !noticeShown && status && !(status.open || []).length && !(status.recent || []).length && !(status.historyTotal || (status.history || []).length);
       var words = null;
       if (empty) {
         var L = navLabels();
@@ -557,9 +571,7 @@
         h('span', {}, String(label).replace(/(\d) (?=\S)/g, '$1 '))]);
     }
     function renderHead() {
-      renderFirstRun();
-      if (!cfg) return;
-      var on = status ? status.enabled !== false : cfg.enabled;
+      if (!cfg) { renderFirstRun(false); return; }
       var open = status ? (status.open || []).length : 0;
       var day = (status && status.day) || { pushes: 0, refusals: 0, full: false };
       var plus = day.full ? '+' : '';
@@ -567,6 +579,7 @@
         ? (status.nextPassAt <= serverNow() ? T('pl.raid-window.fig.now', 'now') : dur((status.nextPassAt - serverNow()) / 1000))
         : T('pl.raid-window.fig.never', '—');
       if (pg) {
+        renderFirstRun(!!statusErr || (!srv && gameRuns() === false));
         var nb = function (s) { return String(s).replace(/(\d) (?=\S)/g, '$1 '); };
         // The plugin's own switch sits above the page and the next look has its own line on Raids: neither repeats here.
         pg.status([
@@ -583,7 +596,6 @@
         return;
       }
       swap(figs, [
-        fig(on ? 'good' : '', on ? T('pl.raid-window.fig.on', 'On') : T('pl.raid-window.fig.off', 'Off'), T('pl.raid-window.fig.plugin', 'plugin')),
         fig(open ? 'wait' : '', open, T('pl.raid-window.fig.underRaidNow', 'under raid now')),
         fig('', day.pushes + plus, T('pl.raid-window.fig.pushesDay', 'pushes, 24 h')),
         fig(day.refusals ? 'bad' : '', day.refusals + plus, T('pl.raid-window.fig.refusedDay', 'refused, 24 h')),
@@ -605,6 +617,7 @@
         ]));
       }
       swap(figNote, notes);
+      renderFirstRun(notes.length > 0);
       dirtyTag.textContent = isDirty() ? T('pl.raid-window.save.unsaved', 'Unsaved changes') : '';
       dirtyTag.className = 'rw-dirty' + (isDirty() ? ' unsaved' : '');
     }
@@ -863,9 +876,9 @@
     function flagRow(f, base) {
       var v = f.lastVerdict || {};
       var meta = verdictOf(v.state);
-      var said = meta[2] || codeText(v) || (v.state === 'refused' && refusalWords(null, v.text)) || sentence(v.text || '');
+      var said = meta[2] || codeText(v) || refusedText(v) || sentence(v.text || '');
       var detail = [];
-      if (meta[2] && v.text) detail.push(h('p', {}, T('pl.raid-window.bridgeSaid', 'The bridge said: {text}', { text: sentence(v.text) })));
+      if (v.text && (meta[2] || rawRefusal(v))) detail.push(h('p', {}, T('pl.raid-window.bridgeSaid', 'The bridge said: {text}', { text: sentence(v.text) })));
       if (f.before && f.before.mode === 'offline') {
         var o = f.before;
         detail.push(h('p', {}, o.armed === false
@@ -1237,15 +1250,18 @@
         columns: [
           { key: 'at', label: T('pl.raid-window.col.when', 'When'), sort: true, sortVal: function (e) { return e.at || 0; }, tdClass: 'dim',
             render: function (e) { return h('span', { class: 'rw-when', title: ago(e.at) }, fmtWhen(e.at, serverNow())); } },
-          { key: 'base', label: T('pl.raid-window.col.base', 'Base'), sort: true, sortVal: function (e) { return String(e.baseName || e.base || '').toLowerCase(); },
+          { key: 'base', label: T('pl.raid-window.col.base', 'Base'), tdClass: 'rw-col-base', sort: true, sortVal: function (e) { return String(e.baseName || e.base || '').toLowerCase(); },
             render: function (e) {
               if (e.base == null) return h('span', { class: 'rw-small' }, T('pl.raid-window.hist.allRaids', 'Every raid'));
               var who = baseLabel(e.base, e.baseName);
-              return h('span', {}, [who, e.flag ? h('span', { class: 'rw-small' }, ' · ' + T('pl.raid-window.flag.plain', 'Flag {flag}', { flag: e.flag })) : null]);
+              return h('span', { class: 'rw-base-t', title: who }, [who, e.flag ? h('span', { class: 'rw-small' }, ' · ' + T('pl.raid-window.flag.plain', 'Flag {flag}', { flag: e.flag })) : null]);
             } },
           { key: 'state', label: T('pl.raid-window.col.what', 'What'), sort: true, sortVal: function (e) { return kindOf(e) + e.state; },
             render: function (e) { var m = verdictOf(e.state); return badge(m[0], m[1]); } },
-          { key: 'text', label: T('pl.raid-window.col.detail', 'Detail'), render: function (e) { return h('span', { class: 'rw-h-t' }, textOf(e)); } },
+          { key: 'text', label: T('pl.raid-window.col.detail', 'Detail'), render: function (e) {
+            var raw = rawRefusal(e), t = h('span', { class: 'rw-h-t' }, textOf(e));
+            return raw ? h('span', {}, [t, h('span', { class: 'rw-small rw-said' }, T('pl.raid-window.bridgeSaid', 'The bridge said: {text}', { text: sentence(raw) }))]) : t;
+          } },
         ],
       });
       body.appendChild(card('pulse', T('pl.raid-window.card.activity', 'Activity'), [actHead, actTable.el], 'activity',
@@ -1255,7 +1271,7 @@
     }
     function textOf(e) {
       var meta = verdictOf(e.state);
-      var text = meta[2] || codeText(e) || (e.state === 'refused' && refusalWords(null, e.text)) || sentence(e.text || '');
+      var text = meta[2] || codeText(e) || refusedText(e) || sentence(e.text || '');
       if (e.state === 'moved' && e.mode === 'offline' && e.delaySeconds) {
         text = T('pl.raid-window.hist.offlineMoved', 'Offline protection now starts {t} after this push. Its length was not changed.', { t: dur(e.delaySeconds) });
       } else if (e.state === 'moved' && e.durationSeconds) {

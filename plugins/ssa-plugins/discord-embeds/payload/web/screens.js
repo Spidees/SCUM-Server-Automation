@@ -18,6 +18,7 @@
   var T = SSA.t;
   // One sentence for a failure, the route's own words first. Used by every catch in this IIFE.
   function why(err) { return window.eeRefusal(err); }
+  function ask(text, okLabel) { return Promise.resolve(SSA.confirm(text, okLabel ? { okLabel: okLabel } : {})); }   // as in the editor's IIFE
   var refusal = window.eeRefusal;
   /* THE SWITCH THIS TAB'S PROSE SENDS AN OWNER TO, NAMED ONCE.
    *
@@ -793,7 +794,7 @@
           { label: T('pl.discord-embeds.custom.bulkOn', 'Switch on ticked'), run: function (ids) { setMany(ids, true); } },
           { label: T('pl.discord-embeds.custom.bulkOff', 'Switch off ticked'), run: function (ids) { setMany(ids, false); } },
           { label: T('pl.discord-embeds.custom.bulkRemove', 'Remove ticked'), danger: true, run: function (ids) {
-            if (!confirm(T('pl.discord-embeds.custom.removeManyConfirm', 'Remove {n} live embeds? Their messages stay in Discord.', { n: ids.length }))) return false;
+            return ask(T('pl.discord-embeds.custom.removeManyConfirm', 'Remove {n} live embeds? Their messages stay in Discord.', { n: ids.length }), T('pl.discord-embeds.custom.bulkRemove', 'Remove ticked')).then(function (ok) { if (!ok) return false;
             var drop = {}; ids.forEach(function (id) { drop[id] = 1; });
             var before = items.slice();
             items = items.filter(function (ce, i) { return !drop[ce.id || ('i' + i)]; });
@@ -801,7 +802,7 @@
             return saveAll().then(function (r) {
               if (r && r.ok === false) { items = before; refreshSel(); showOne(); table.refresh(); return false; }
               table.refresh();
-            });
+            }); });
           } },
         ],
       });
@@ -1069,9 +1070,9 @@
         filterSel(T('pl.discord-embeds.col.result', 'Result'), [['', T('pl.discord-embeds.filter.all', 'All')], ['failed', T('pl.discord-embeds.filter.failed', 'Failed')], ['ok', T('pl.discord-embeds.filter.ok', 'Worked')]],
           function (v) { fRes = v; logTable.refresh(); }),
         h('button', { type: 'button', class: 'ee-btn xs', onclick: function () {
-          if (!confirm(T('pl.discord-embeds.activity.clearConfirm', 'Clear the activity log? Nothing in Discord changes.'))) return;
+          ask(T('pl.discord-embeds.activity.clearConfirm', 'Clear the activity log? Nothing in Discord changes.'), T('pl.discord-embeds.activity.clear', 'Clear log')).then(function (ok) { if (!ok) return;
           api('/activity/clear', { method: 'POST', body: {} }).then(loadLog)
-            .catch(function (err) { try { SSA.toast(T('pl.discord-embeds.hist.notCleared', 'NOT cleared — {why}', { why: why(err) }), 'error'); } catch (e) {} });
+            .catch(function (err) { try { SSA.toast(T('pl.discord-embeds.hist.notCleared', 'NOT cleared — {why}', { why: why(err) }), 'error'); } catch (e) {} }); });
         } }, T('pl.discord-embeds.activity.clear', 'Clear log')),
       ],
     });

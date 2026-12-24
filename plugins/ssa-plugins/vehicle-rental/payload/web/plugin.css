@@ -12,6 +12,9 @@
    ~300px card, nothing above has `overflow-x`, and so the whole DOCUMENT widens: that is the
    sideways scroll people report on a phone. */
 .vr-f > input, .vr-f > select{min-width:0;max-width:100%}
+/* The panel swaps a <select> for its own button: it fills the field as the boxes around it do, on one line. */
+.vr-f .cdd{display:flex;width:100%;min-width:0}.vr-f .cdd>.cdd-btn{width:100%;min-width:0;justify-content:space-between;white-space:nowrap}
+.vr-f .cdd-lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vr-f>span{font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#8b9099);font-family:var(--ui,inherit)}
 .vr-f input,.vr-f select,.vr-f textarea{width:100%;background:var(--bg,#0b0c0e);border:1px solid var(--line-2,#343943);border-radius:6px;color:var(--text,#f1f3f5);font:inherit;font-size:.86rem;padding:.45rem .6rem}
 .vr-veh{position:relative;border:1px solid var(--line,#24272e);border-radius:8px;background:var(--bg,#0b0c0e);padding:12px;margin-bottom:12px}

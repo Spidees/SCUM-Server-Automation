@@ -50,6 +50,7 @@
   ],
   "capabilities": [
     "*",
+    "discord:raw",
     "discord:read",
     "credentials"
   ],

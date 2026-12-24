@@ -31,7 +31,12 @@
     ]
   },
   "premium": true,
-  "minManagerVersion": "6.0.0",
+  "minManagerVersion": "6.1.0",
+  "capabilities": [
+    "*",
+    "discord:raw",
+    "discord:read"
+  ],
   "optionalDependencies": [
     {
       "id": "ssa-bridge"

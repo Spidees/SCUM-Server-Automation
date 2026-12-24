@@ -1025,8 +1025,8 @@
       // its own key (`pl.loot-zones.gt.closed`).
       T('pl.loot-zones.set.gameHours.hint',
         'Game time, not server time. 21–5 crosses midnight. Closing stops refills. Per guard: "{fold}".', { fold: labPerGuard() })) : null,
-      row(T('pl.loot-zones.set.wake', 'Only while a player is within'), field(numIn(sm.wakeDistance == null ? 40000 : sm.wakeDistance, function (v) { sm.wakeDistance = v; markDirty(); }, 50, 2000, T('pl.loot-zones.unit.metres', 'm'), M),
-        T('pl.loot-zones.set.wake.cap', 'of the zone')),
+      row(T('pl.loot-zones.set.wake', 'Only while a player is within'), field(numIn(sm.wakeDistance == null ? 40000 : sm.wakeDistance, function (v) { sm.wakeDistance = v; markDirty(); }, 50, 2000,
+        T('pl.loot-zones.unit.metres', 'm') + ' ' + T('pl.loot-zones.set.wake.cap', 'of the zone'), M)),   // one phrase beside the box
       T('pl.loot-zones.set.wake.hint', 'Acts only with a player this close. Over 500 m, it acts before sentries appear.')),
     ].concat(guardsOn ? [h('h4', { class: 'lz-group' }, T('pl.loot-zones.group.life', 'How long they stay'))]
       .concat(ownLifeRows(sm)) : []).concat([
@@ -1042,7 +1042,7 @@
         T('pl.loot-zones.set.maxPosts.hint', 'Ceiling on sentry spots plus spread places. Tunnel places have their own.')) : null,
         row(T('pl.loot-zones.set.patrolEvery', 'Look every'), numIn(sm.nearbyPatrolSeconds == null ? 5 : sm.nearbyPatrolSeconds, function (v) { sm.nearbyPatrolSeconds = v; markDirty(); }, 3, 60, T('pl.loot-zones.unit.seconds', 'seconds')),
           T('pl.loot-zones.set.patrolEvery.hint', 'How often the zone is checked while a player is near.')),
-        row(T('pl.loot-zones.set.searchBox', 'Search height and reach'), h('div', { class: 'lz-routes' }, [
+        row(T('pl.loot-zones.set.searchBox', 'Search height and reach'), h('div', { class: 'lz-pairs' }, [
           h('small', { 'data-fragment': '' }, T('pl.loot-zones.set.searchBox.height', 'Height')),
           numIn(sm.centreZ, function (v) { sm.centreZ = v; markDirty(); }, null, null, T('pl.loot-zones.unit.metres', 'm'), M),
           h('small', { 'data-fragment': '' }, T('pl.loot-zones.set.searchBox.reach', 'Up and down')),

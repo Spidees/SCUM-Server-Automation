@@ -91,6 +91,11 @@
   font-size: 0.92rem; font-weight: 600; color: var(--text);
 }
 .lz-ctl { grid-area: control; display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+/* Every dropdown fills the control column on one line: a long choice wrapped to two and made its row
+   taller than its siblings, a short one sat narrower than the box under it. */
+.lz-ctl > .cdd { align-self: stretch; width: 100%; min-width: 0; }
+.lz-ctl > .cdd > .cdd-btn { width: 100%; min-width: 0; white-space: nowrap; justify-content: space-between; }
+.lz-ctl > .cdd .cdd-lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A short caption beside a control — inside `.lz-routes`, `.lz-sub` and the schedule block, which
    are flex rows, so this is about the TEXT and never about placement. (It used to name a grid area
    as well, which is inert inside the flex parent declared two lines above it.) */
@@ -106,6 +111,11 @@
   grid-area: desc;
   margin: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.45;
   overflow-wrap: anywhere; max-width: 72ch;
+}
+/* With the hint closed the row has no second line: one grid row centres the label on a tall control.
+   The empty hint row kept the label at the top and a box or dropdown sat 9 px below it. */
+@media (min-width: 641px) {
+  .lz-row:not(:has(> .lz-hint)) { grid-template-areas: "label control"; }
 }
 
 @media (max-width: 640px) {
@@ -192,6 +202,8 @@
 .lz-note.wait { background: rgba(230, 178, 58, 0.06); border-left-color: var(--standby); }
 /* A plain fact with nothing to feel about it — no wash, so the coloured ones keep their meaning. */
 .lz-note.flat { background: var(--panel-2); border-left-color: var(--faint); }
+/* A note right under a button row in a card keeps the card's gap instead of touching the buttons. */
+.lz-card > .lz-actions + .lz-note { margin-top: 0.8rem; }
 
 /* ── acting on the whole zone list at once ─────────────────────────────────────────────────────
    A strip above the list: find, filter, fold, tick.
@@ -462,6 +474,9 @@ small.lz-warn { color: var(--standby); }
 .lz-routes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; }
 .lz-routes .lz-num { width: min(100%, 5.5rem); }
 .lz-routes .lz-in { width: auto; flex: 1 1 10rem; min-width: 0; }
+/* Captioned boxes, one per line: a wrapping row left a caption at the end of one line and its box
+   at the start of the next. */
+.lz-pairs { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.5rem 0.6rem; min-width: 0; }
 
 /* The save bar rides at the bottom of the tab and says whether there is anything to save at all. */
 .lz-save {
@@ -777,6 +792,9 @@ a.lz-btnlink .ico, a.lz-btnlink svg { width: 1em; height: 1em; }
 .lz-rotline > span { min-width: 0; flex: 1 1 14rem; }
 .lz-rotline { flex-wrap: wrap; }
 .lz-rotline > a.lz-rotlink { padding: 0.35rem 0.8rem; font-size: 0.8rem; }
+/* With the button beside it the sentence sits level with the button's label, not with its top edge. */
+.lz-rotline:has(> a.lz-rotlink) { align-items: center; }
+.lz-rotline:has(> a.lz-rotlink) > .ico, .lz-rotline:has(> a.lz-rotlink) > svg { margin-top: 0; }
 .lz-bulk-sel > .lz-rotline { flex: 1 1 100%; }
 .lz-bulk[hidden] { display: none; }
 .lz-badge.bad { color: var(--alarm); border-color: rgba(229, 68, 63, 0.45); }
@@ -884,12 +902,6 @@ a.lz-btnlink .ico, a.lz-btnlink svg { width: 1em; height: 1em; }
 /* ── the header above every screen: the switch, the figures, what it needs ──────────────────── */
 .lz-stat { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.4rem; min-width: 0; }
 .lz-stat > .lz-figs { margin-top: 0.2rem; }
-.lz-fig-sw { display: flex; align-items: center; justify-content: center; gap: 0.4rem; }
-.lz-fig-sw span { display: inline; font-size: 0.74rem; font-weight: 700; }
-.lz-fig-sw .lz-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--faint); flex: 0 0 auto; }
-.lz-fig-sw.good .lz-dot { background: var(--online); }
-.lz-fig-sw.good span { color: var(--online); }
-.lz-fig-sw.off span { color: var(--muted); }
 .lz-swline { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.45rem; min-width: 0; }
 .lz-swline > small { color: var(--muted); font-size: 0.78rem; }
 .lz-swchip {

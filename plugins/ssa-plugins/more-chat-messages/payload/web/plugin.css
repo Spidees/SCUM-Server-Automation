@@ -436,3 +436,9 @@
 .mcm-chanall .mcm-chan-t { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
 .mcm-chan-every { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .mcm-chan-every > .mcm-in { flex: 1 1 8rem; width: auto; }
+/* The panel wraps the select in its own dropdown, so the rule above has to reach the wrapper too. */
+.mcm-chan-every > .cdd { flex: 1 1 8rem; min-width: 0; display: flex; }
+.mcm-chan-every > .cdd > .cdd-btn { width: 100%; min-width: 0; justify-content: space-between; }
+/* Every row's channel box is the column's width, so "Global" and "Squad" line up instead of ending where their word does. */
+.mcm-chan-c > .cdd { display: flex; width: 100%; min-width: 0; }
+.mcm-chan-c > .cdd > .cdd-btn { width: 100%; min-width: 0; justify-content: space-between; }
