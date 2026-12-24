@@ -279,6 +279,7 @@
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "Aus stoppt die Strafe und jede Entfernung. Die Einstellungen bleiben erhalten.",
   "pl.mine-protection.set.master": "Mine Protection ist eingeschaltet",
+  "pl.mine-protection.set.masterOff": "Mine Protection ist ausgeschaltet",
   "pl.mine-protection.set.punishTitle": "Strafe",
   "pl.mine-protection.set.punishSub": "Für eine überwachte Mine, die außerhalb der Flagge des Platzierenden oder seines Squads scharf gemacht wurde.",
   "pl.mine-protection.set.punish": "Minen ahnden, die außerhalb einer Flagge scharf gemacht wurden",

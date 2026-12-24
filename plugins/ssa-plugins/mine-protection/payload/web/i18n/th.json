@@ -279,6 +279,7 @@
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "ปิดจะหยุดการลงโทษและการลบทั้งหมด การตั้งค่ายังคงอยู่",
   "pl.mine-protection.set.master": "Mine Protection เปิดอยู่",
+  "pl.mine-protection.set.masterOff": "Mine Protection ปิดอยู่",
   "pl.mine-protection.set.punishTitle": "การลงโทษ",
   "pl.mine-protection.set.punishSub": "สำหรับกับระเบิดที่เฝ้าดูซึ่งติดตั้งนอกพื้นที่ธงของผู้วางหรือของหมู่รบ",
   "pl.mine-protection.set.punish": "ลงโทษกับระเบิดที่ติดตั้งนอกพื้นที่ธง",

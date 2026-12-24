@@ -279,6 +279,7 @@
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "Disattivato ferma la punizione e ogni rimozione. Le impostazioni restano.",
   "pl.mine-protection.set.master": "Mine Protection è attivo",
+  "pl.mine-protection.set.masterOff": "Mine Protection è disattivato",
   "pl.mine-protection.set.punishTitle": "Punizione",
   "pl.mine-protection.set.punishSub": "Per una mina sorvegliata armata fuori dalla bandiera di chi l'ha piazzata o della sua squadra.",
   "pl.mine-protection.set.punish": "Punisci le mine armate fuori da una bandiera",

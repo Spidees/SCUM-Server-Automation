@@ -279,6 +279,7 @@
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "Vypnutí zastaví trest i veškeré odstraňování. Nastavení zůstane.",
   "pl.mine-protection.set.master": "Mine Protection je zapnutý",
+  "pl.mine-protection.set.masterOff": "Mine Protection je vypnutý",
   "pl.mine-protection.set.punishTitle": "Trest",
   "pl.mine-protection.set.punishSub": "Pro hlídanou minu odjištěnou mimo vlajku toho, kdo ji položil, nebo mimo vlajku jeho squadu.",
   "pl.mine-protection.set.punish": "Trestat miny odjištěné mimo vlajku",

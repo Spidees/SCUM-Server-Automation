@@ -279,6 +279,7 @@
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "Η απενεργοποίηση σταματά την τιμωρία και κάθε αφαίρεση. Οι ρυθμίσεις διατηρούνται.",
   "pl.mine-protection.set.master": "Το Mine Protection είναι ενεργό",
+  "pl.mine-protection.set.masterOff": "Το Mine Protection είναι ανενεργό",
   "pl.mine-protection.set.punishTitle": "Τιμωρία",
   "pl.mine-protection.set.punishSub": "Για νάρκη υπό παρακολούθηση που οπλίστηκε έξω από τη σημαία αυτού που την τοποθέτησε ή της ομάδας του.",
   "pl.mine-protection.set.punish": "Τιμωρία ναρκών που οπλίστηκαν έξω από σημαία",

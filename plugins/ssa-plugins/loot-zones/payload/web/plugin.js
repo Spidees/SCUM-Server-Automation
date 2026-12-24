@@ -1327,21 +1327,27 @@
   // The page repaints when the master row is flipped, so no line that only holds while it is on stays up.
   var masterWatch = null;
   function watchMaster(inner, blk) {
-    if (masterWatch) { masterWatch.disconnect(); masterWatch = null; }
+    if (masterWatch) { masterWatch(); masterWatch = null; }
+    var flipped = function (on) {
+      // A save never sends `enabled`, so the switch is mirrored even into unsaved edits.
+      if (state.cfg) state.cfg.enabled = on;
+      if (blk && typeof blk.refresh === 'function') blk.refresh();
+      render();
+    };
+    // The panel says when the switch was flipped; an older one only marks its workspace, so watch that instead.
+    if (typeof SSA.onMaster === 'function') { masterWatch = SSA.onMaster(inner, flipped); return; }
     var ws = inner.closest ? inner.closest('[data-master="1"]') : null;
     if (!ws || typeof MutationObserver !== 'function') return;
     var was = ws.classList.contains('is-off');
-    masterWatch = new MutationObserver(function () {
-      if (!document.body.contains(inner)) { masterWatch.disconnect(); masterWatch = null; return; }
+    var mo = new MutationObserver(function () {
+      if (!document.body.contains(inner)) { mo.disconnect(); masterWatch = null; return; }
       var now = ws.classList.contains('is-off');
       if (now === was) return;
       was = now;
-      // A save never sends `enabled`, so the switch is mirrored even into unsaved edits.
-      if (state.cfg) state.cfg.enabled = !now;
-      if (blk && typeof blk.refresh === 'function') blk.refresh();
-      render();
+      flipped(!now);
     });
-    masterWatch.observe(ws, { attributes: true, attributeFilter: ['class'] });
+    mo.observe(ws, { attributes: true, attributeFilter: ['class'] });
+    masterWatch = function () { mo.disconnect(); };
   }
   /** The other files of this tab, linked once: every name they share, and the variables they change. */
   var linked = false;

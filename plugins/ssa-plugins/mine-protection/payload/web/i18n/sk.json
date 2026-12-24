@@ -279,6 +279,7 @@
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "Vypnutie zastaví trestanie aj každé odstraňovanie. Nastavenia sa zachovajú.",
   "pl.mine-protection.set.master": "Mine Protection je zapnutá",
+  "pl.mine-protection.set.masterOff": "Mine Protection je vypnutá",
   "pl.mine-protection.set.punishTitle": "Trest",
   "pl.mine-protection.set.punishSub": "Za stráženú mínu aktivovanú mimo vlajky toho, kto ju položil, alebo jeho squadu.",
   "pl.mine-protection.set.punish": "Trestať míny aktivované mimo vlajky",
