@@ -382,7 +382,7 @@
   "pl.discord-embeds.bulk.tick": "Označiť",
   "pl.discord-embeds.bulk.delete": "Odstrániť označené",
   "pl.discord-embeds.tpl.deleteManyConfirm": "Odstrániť šablóny ({n})?",
-  "pl.discord-embeds.bulk.cancel": "Zrušiť označené",
+  "pl.discord-embeds.bulk.cancel": "Neodoslať označené",
   "pl.discord-embeds.sched.cancelManyConfirm": "Zrušiť naplánované správy ({n})?",
   "pl.discord-embeds.col.when": "Kedy",
   "pl.discord-embeds.sched.search": "Hľadať v naplánovaných správach…",

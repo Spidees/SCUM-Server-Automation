@@ -382,7 +382,7 @@
   "pl.discord-embeds.bulk.tick": "Позначити",
   "pl.discord-embeds.bulk.delete": "Видалити позначені",
   "pl.discord-embeds.tpl.deleteManyConfirm": "Видалити шаблони ({n})?",
-  "pl.discord-embeds.bulk.cancel": "Скасувати позначені",
+  "pl.discord-embeds.bulk.cancel": "Не надсилати позначені",
   "pl.discord-embeds.sched.cancelManyConfirm": "Скасувати заплановані повідомлення ({n})?",
   "pl.discord-embeds.col.when": "Коли",
   "pl.discord-embeds.sched.search": "Пошук запланованих повідомлень…",

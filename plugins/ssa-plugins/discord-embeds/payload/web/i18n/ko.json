@@ -382,7 +382,7 @@
   "pl.discord-embeds.bulk.tick": "선택",
   "pl.discord-embeds.bulk.delete": "선택 항목 삭제",
   "pl.discord-embeds.tpl.deleteManyConfirm": "템플릿 {n}개를 삭제할까요?",
-  "pl.discord-embeds.bulk.cancel": "선택 항목 취소",
+  "pl.discord-embeds.bulk.cancel": "선택 항목 보내지 않기",
   "pl.discord-embeds.sched.cancelManyConfirm": "예약 메시지 {n}개를 취소할까요?",
   "pl.discord-embeds.col.when": "시간",
   "pl.discord-embeds.sched.search": "예약 메시지 검색…",

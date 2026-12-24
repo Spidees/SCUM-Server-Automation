@@ -382,7 +382,7 @@
   "pl.discord-embeds.bulk.tick": "勾选",
   "pl.discord-embeds.bulk.delete": "删除已勾选",
   "pl.discord-embeds.tpl.deleteManyConfirm": "要删除 {n} 个模板吗？",
-  "pl.discord-embeds.bulk.cancel": "取消已勾选",
+  "pl.discord-embeds.bulk.cancel": "不发送已勾选的",
   "pl.discord-embeds.sched.cancelManyConfirm": "要取消 {n} 条定时消息吗？",
   "pl.discord-embeds.col.when": "时间",
   "pl.discord-embeds.sched.search": "搜索定时消息…",

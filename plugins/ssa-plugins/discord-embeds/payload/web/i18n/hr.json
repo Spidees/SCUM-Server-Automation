@@ -382,7 +382,7 @@
   "pl.discord-embeds.bulk.tick": "Označi",
   "pl.discord-embeds.bulk.delete": "Obriši označeno",
   "pl.discord-embeds.tpl.deleteManyConfirm": "Obrisati predloške ({n})?",
-  "pl.discord-embeds.bulk.cancel": "Otkaži označeno",
+  "pl.discord-embeds.bulk.cancel": "Ne šalji označeno",
   "pl.discord-embeds.sched.cancelManyConfirm": "Otkazati zakazane poruke ({n})?",
   "pl.discord-embeds.col.when": "Kada",
   "pl.discord-embeds.sched.search": "Pretraži zakazane poruke…",

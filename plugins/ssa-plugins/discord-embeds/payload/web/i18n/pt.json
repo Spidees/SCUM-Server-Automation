@@ -382,7 +382,7 @@
   "pl.discord-embeds.bulk.tick": "Marcar",
   "pl.discord-embeds.bulk.delete": "Excluir marcados",
   "pl.discord-embeds.tpl.deleteManyConfirm": "Excluir {n} modelos?",
-  "pl.discord-embeds.bulk.cancel": "Cancelar marcadas",
+  "pl.discord-embeds.bulk.cancel": "Não enviar as marcadas",
   "pl.discord-embeds.sched.cancelManyConfirm": "Cancelar {n} mensagens agendadas?",
   "pl.discord-embeds.col.when": "Quando",
   "pl.discord-embeds.sched.search": "Buscar mensagens agendadas…",

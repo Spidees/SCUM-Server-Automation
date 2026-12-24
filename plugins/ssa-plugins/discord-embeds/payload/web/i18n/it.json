@@ -382,7 +382,7 @@
   "pl.discord-embeds.bulk.tick": "Seleziona",
   "pl.discord-embeds.bulk.delete": "Elimina selezionati",
   "pl.discord-embeds.tpl.deleteManyConfirm": "Eliminare {n} modelli?",
-  "pl.discord-embeds.bulk.cancel": "Annulla selezionati",
+  "pl.discord-embeds.bulk.cancel": "Non inviare i selezionati",
   "pl.discord-embeds.sched.cancelManyConfirm": "Annullare {n} messaggi programmati?",
   "pl.discord-embeds.col.when": "Quando",
   "pl.discord-embeds.sched.search": "Cerca tra i messaggi programmati…",

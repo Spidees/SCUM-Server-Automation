@@ -382,7 +382,7 @@
   "pl.discord-embeds.bulk.tick": "勾選",
   "pl.discord-embeds.bulk.delete": "刪除已勾選",
   "pl.discord-embeds.tpl.deleteManyConfirm": "要刪除 {n} 個範本嗎？",
-  "pl.discord-embeds.bulk.cancel": "取消已勾選",
+  "pl.discord-embeds.bulk.cancel": "不傳送已勾選的",
   "pl.discord-embeds.sched.cancelManyConfirm": "要取消 {n} 則排程訊息嗎？",
   "pl.discord-embeds.col.when": "時間",
   "pl.discord-embeds.sched.search": "搜尋排程訊息…",

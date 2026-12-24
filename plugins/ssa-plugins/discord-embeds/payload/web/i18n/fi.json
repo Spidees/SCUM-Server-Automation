@@ -382,7 +382,7 @@
   "pl.discord-embeds.bulk.tick": "Valitse",
   "pl.discord-embeds.bulk.delete": "Poista valitut",
   "pl.discord-embeds.tpl.deleteManyConfirm": "Poistetaanko {n} mallia?",
-  "pl.discord-embeds.bulk.cancel": "Peruuta valitut",
+  "pl.discord-embeds.bulk.cancel": "Älä lähetä valittuja",
   "pl.discord-embeds.sched.cancelManyConfirm": "Peruutetaanko {n} ajastettua viestiä?",
   "pl.discord-embeds.col.when": "Milloin",
   "pl.discord-embeds.sched.search": "Hae ajastettuja viestejä…",

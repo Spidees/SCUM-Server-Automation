@@ -382,7 +382,7 @@
   "pl.discord-embeds.bulk.tick": "Bejelölés",
   "pl.discord-embeds.bulk.delete": "Bejelöltek törlése",
   "pl.discord-embeds.tpl.deleteManyConfirm": "Törlöd ezt a(z) {n} sablont?",
-  "pl.discord-embeds.bulk.cancel": "Bejelöltek visszavonása",
+  "pl.discord-embeds.bulk.cancel": "Bejelöltek küldésének törlése",
   "pl.discord-embeds.sched.cancelManyConfirm": "Visszavonod ezt a(z) {n} ütemezett üzenetet?",
   "pl.discord-embeds.col.when": "Mikor",
   "pl.discord-embeds.sched.search": "Ütemezett üzenetek keresése…",

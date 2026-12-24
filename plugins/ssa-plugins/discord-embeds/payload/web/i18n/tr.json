@@ -382,7 +382,7 @@
   "pl.discord-embeds.bulk.tick": "İşaretle",
   "pl.discord-embeds.bulk.delete": "İşaretlileri sil",
   "pl.discord-embeds.tpl.deleteManyConfirm": "{n} şablon silinsin mi?",
-  "pl.discord-embeds.bulk.cancel": "İşaretlileri iptal et",
+  "pl.discord-embeds.bulk.cancel": "İşaretlileri gönderme",
   "pl.discord-embeds.sched.cancelManyConfirm": "{n} planlanmış mesaj iptal edilsin mi?",
   "pl.discord-embeds.col.when": "Ne zaman",
   "pl.discord-embeds.sched.search": "Planlanmış mesajlarda ara…",

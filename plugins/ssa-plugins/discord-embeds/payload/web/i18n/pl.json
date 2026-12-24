@@ -382,7 +382,7 @@
   "pl.discord-embeds.bulk.tick": "Zaznacz",
   "pl.discord-embeds.bulk.delete": "Usuń zaznaczone",
   "pl.discord-embeds.tpl.deleteManyConfirm": "Usunąć szablony ({n})?",
-  "pl.discord-embeds.bulk.cancel": "Anuluj zaznaczone",
+  "pl.discord-embeds.bulk.cancel": "Nie wysyłaj zaznaczonych",
   "pl.discord-embeds.sched.cancelManyConfirm": "Anulować zaplanowane wiadomości ({n})?",
   "pl.discord-embeds.col.when": "Kiedy",
   "pl.discord-embeds.sched.search": "Szukaj w zaplanowanych wiadomościach…",

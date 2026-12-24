@@ -382,7 +382,7 @@
   "pl.discord-embeds.bulk.tick": "Επιλογή",
   "pl.discord-embeds.bulk.delete": "Διαγραφή επιλεγμένων",
   "pl.discord-embeds.tpl.deleteManyConfirm": "Να διαγραφούν {n} πρότυπα;",
-  "pl.discord-embeds.bulk.cancel": "Ακύρωση επιλεγμένων",
+  "pl.discord-embeds.bulk.cancel": "Να μην σταλούν τα επιλεγμένα",
   "pl.discord-embeds.sched.cancelManyConfirm": "Να ακυρωθούν {n} προγραμματισμένα μηνύματα;",
   "pl.discord-embeds.col.when": "Πότε",
   "pl.discord-embeds.sched.search": "Αναζήτηση προγραμματισμένων μηνυμάτων…",

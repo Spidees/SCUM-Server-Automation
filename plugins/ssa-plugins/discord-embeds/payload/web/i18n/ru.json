@@ -382,7 +382,7 @@
   "pl.discord-embeds.bulk.tick": "Отметить",
   "pl.discord-embeds.bulk.delete": "Удалить отмеченные",
   "pl.discord-embeds.tpl.deleteManyConfirm": "Удалить шаблоны ({n})?",
-  "pl.discord-embeds.bulk.cancel": "Отменить отмеченные",
+  "pl.discord-embeds.bulk.cancel": "Не отправлять отмеченные",
   "pl.discord-embeds.sched.cancelManyConfirm": "Отменить запланированные сообщения ({n})?",
   "pl.discord-embeds.col.when": "Когда",
   "pl.discord-embeds.sched.search": "Поиск запланированных сообщений…",

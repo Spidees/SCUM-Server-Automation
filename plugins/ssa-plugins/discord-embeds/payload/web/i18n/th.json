@@ -382,7 +382,7 @@
   "pl.discord-embeds.bulk.tick": "ติ๊ก",
   "pl.discord-embeds.bulk.delete": "ลบที่ติ๊กไว้",
   "pl.discord-embeds.tpl.deleteManyConfirm": "ลบเทมเพลต {n} รายการใช่ไหม?",
-  "pl.discord-embeds.bulk.cancel": "ยกเลิกที่ติ๊กไว้",
+  "pl.discord-embeds.bulk.cancel": "ไม่ส่งรายการที่ติ๊กไว้",
   "pl.discord-embeds.sched.cancelManyConfirm": "ยกเลิกข้อความที่ตั้งเวลาไว้ {n} รายการใช่ไหม?",
   "pl.discord-embeds.col.when": "เมื่อไร",
   "pl.discord-embeds.sched.search": "ค้นหาข้อความที่ตั้งเวลาไว้…",

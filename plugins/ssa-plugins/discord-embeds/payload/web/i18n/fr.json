@@ -382,7 +382,7 @@
   "pl.discord-embeds.bulk.tick": "Cocher",
   "pl.discord-embeds.bulk.delete": "Supprimer la sélection",
   "pl.discord-embeds.tpl.deleteManyConfirm": "Supprimer {n} modèles ?",
-  "pl.discord-embeds.bulk.cancel": "Annuler la sélection",
+  "pl.discord-embeds.bulk.cancel": "Ne pas envoyer les cochés",
   "pl.discord-embeds.sched.cancelManyConfirm": "Annuler {n} messages planifiés ?",
   "pl.discord-embeds.col.when": "Quand",
   "pl.discord-embeds.sched.search": "Rechercher dans les messages planifiés…",

@@ -382,7 +382,7 @@
   "pl.discord-embeds.bulk.tick": "Markieren",
   "pl.discord-embeds.bulk.delete": "Markierte löschen",
   "pl.discord-embeds.tpl.deleteManyConfirm": "{n} Vorlagen löschen?",
-  "pl.discord-embeds.bulk.cancel": "Markierte abbrechen",
+  "pl.discord-embeds.bulk.cancel": "Markierte nicht senden",
   "pl.discord-embeds.sched.cancelManyConfirm": "{n} geplante Nachrichten abbrechen?",
   "pl.discord-embeds.col.when": "Wann",
   "pl.discord-embeds.sched.search": "Geplante Nachrichten durchsuchen…",

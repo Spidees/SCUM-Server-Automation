@@ -382,7 +382,7 @@
   "pl.discord-embeds.bulk.tick": "Markera",
   "pl.discord-embeds.bulk.delete": "Ta bort markerade",
   "pl.discord-embeds.tpl.deleteManyConfirm": "Ta bort {n} mallar?",
-  "pl.discord-embeds.bulk.cancel": "Avbryt markerade",
+  "pl.discord-embeds.bulk.cancel": "Skicka inte markerade",
   "pl.discord-embeds.sched.cancelManyConfirm": "Avbryt {n} schemalagda meddelanden?",
   "pl.discord-embeds.col.when": "När",
   "pl.discord-embeds.sched.search": "Sök bland schemalagda meddelanden…",

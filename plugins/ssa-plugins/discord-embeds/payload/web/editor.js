@@ -1236,8 +1236,8 @@
         idOf: function (r) { return r.id; },
         shown: function () { return window.eeShown(schedData, schedTable, schedText); },
         onChange: function () { if (schedTable) schedTable.refresh(); },
-        actions: [{ label: T('pl.discord-embeds.bulk.cancel', 'Cancel ticked'), danger: true, run: function (ids) {
-          return ask(T('pl.discord-embeds.sched.cancelManyConfirm', 'Cancel {n} scheduled messages?', { n: ids.length }), T('pl.discord-embeds.bulk.cancel', 'Cancel ticked')).then(function (ok) { if (!ok) return false;
+        actions: [{ label: T('pl.discord-embeds.bulk.cancel', 'Unschedule ticked'), danger: true, run: function (ids) {
+          return ask(T('pl.discord-embeds.sched.cancelManyConfirm', 'Cancel {n} scheduled messages?', { n: ids.length }), T('pl.discord-embeds.bulk.cancel', 'Unschedule ticked')).then(function (ok) { if (!ok) return false;
           return api('/scheduled/delete', { method: 'POST', body: { ids: ids } }).then(loadScheduled)
             .catch(function (err) { try { SSA.toast(T('pl.discord-embeds.sched.notCancelled', 'NOT cancelled — {why}', { why: why(err) }), 'error'); } catch (e) {} return false; }); });
         } }],
