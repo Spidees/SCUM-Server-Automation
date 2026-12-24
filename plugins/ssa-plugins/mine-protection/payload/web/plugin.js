@@ -199,6 +199,7 @@
         intro: lead,
         enabled: {
           label: T('pl.mine-protection.set.master', 'Mine Protection is on'),
+          labelOff: T('pl.mine-protection.set.masterOff', 'Mine Protection is off'),
           get: function () { return !!(S.config && S.config.enabled); },
           set: function (v) {
             if (!S.config) return false;

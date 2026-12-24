@@ -279,6 +279,7 @@
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "Av stoppar straffet och alla borttagningar. Inställningarna behålls.",
   "pl.mine-protection.set.master": "Mine Protection är på",
+  "pl.mine-protection.set.masterOff": "Mine Protection är av",
   "pl.mine-protection.set.punishTitle": "Straff",
   "pl.mine-protection.set.punishSub": "För en bevakad mina som armerats utanför placerarens egen eller squadens flagga.",
   "pl.mine-protection.set.punish": "Straffa minor som armeras utanför en flagga",

@@ -1362,23 +1362,28 @@
         watchMaster();
       }).catch(loadFailed);
     }
-    // The panel's master row marks its workspace `is-off` when flipped: ask again at once, so no line that
-    // holds only while the plugin is on stays up until the next poll.
+    // When the master row is flipped, ask again at once, so no line that holds only while the plugin is on stays
+    // up until the next poll. The panel says so; an older one only marks its workspace `is-off`, so watch that.
     var masterWatch = null;
     function watchMaster() {
-      if (masterWatch) { masterWatch.disconnect(); masterWatch = null; }
+      if (masterWatch) { masterWatch(); masterWatch = null; }
+      var flipped = function () {
+        refreshLive();
+        if (gameBlk && typeof gameBlk.refresh === 'function') gameBlk.refresh();
+      };
+      if (typeof SSA.onMaster === 'function') { masterWatch = SSA.onMaster(wrap, flipped); return; }
       var ws = root.closest ? root.closest('[data-master="1"]') : null;
       if (!ws || typeof MutationObserver !== 'function') return;
       var was = ws.classList.contains('is-off');
-      masterWatch = new MutationObserver(function () {
-        if (!wrap.isConnected) { masterWatch.disconnect(); masterWatch = null; return; }
+      var mo = new MutationObserver(function () {
+        if (!wrap.isConnected) { mo.disconnect(); masterWatch = null; return; }
         var now = ws.classList.contains('is-off');
         if (now === was) return;
         was = now;
-        refreshLive();
-        if (gameBlk && typeof gameBlk.refresh === 'function') gameBlk.refresh();
+        flipped();
       });
-      masterWatch.observe(ws, { attributes: true, attributeFilter: ['class'] });
+      mo.observe(ws, { attributes: true, attributeFilter: ['class'] });
+      masterWatch = function () { mo.disconnect(); };
     }
     load();
   }

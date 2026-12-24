@@ -279,6 +279,7 @@
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "Kikapcsolva leáll a büntetés és minden eltávolítás. A beállítások megmaradnak.",
   "pl.mine-protection.set.master": "Mine Protection bekapcsolva",
+  "pl.mine-protection.set.masterOff": "Mine Protection kikapcsolva",
   "pl.mine-protection.set.punishTitle": "Büntetés",
   "pl.mine-protection.set.punishSub": "Olyan figyelt aknára, amelyet a lerakó saját vagy squadja zászlóján kívül élesítettek.",
   "pl.mine-protection.set.punish": "Zászlón kívül élesített aknák büntetése",

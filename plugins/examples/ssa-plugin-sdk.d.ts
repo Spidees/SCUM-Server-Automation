@@ -567,12 +567,12 @@ export interface Host {
      *  retention. Never a quote: the game keeps a trader's current price nowhere readable. `price` is per unit;
      *  for `direction: 'sell'` it is what the trader PAID a player, own worth only, and it falls with condition.
      *  `code` filters by item code (one or several), `outpost` by sector (`'C2'`).
-     * @since 7.0.5
+     * @since 7.0.6
      */
     lastTraded(opts?: { code?: string | string[]; outpost?: string }): Array<{ code: string; outpost: string | null; traderType: string | null; typeSlug: string; lastTraded: { price: number; at: number; direction: 'buy' | 'sell'; usersOnline?: number } }>;
   };
   /** @since 5.0.3 */
-  stats: { server(): any; counts(): any; onlineCount(): number; gameTime(): any; weather(): any; vehicleCount(): number; baseCount(): number; squadCount(): number; /** From the manager after 7.0.4: `null` where the save could not give a count. */ /** @since 7.0.5 */ saveCounts(): { squads: number | null; players: number | null; vehicles: number | null; bases: number | null; at: string } };
+  stats: { server(): any; counts(): any; onlineCount(): number; gameTime(): any; weather(): any; vehicleCount(): number; baseCount(): number; squadCount(): number; /** From the manager after 7.0.4: `null` where the save could not give a count. */ /** @since 7.0.6 */ saveCounts(): { squads: number | null; players: number | null; vehicles: number | null; bases: number | null; at: string } };
 
   /**
    * Persistent key/value store — a JSON file in the plugin's dataDir, written atomically.
@@ -650,7 +650,7 @@ export interface Host {
      * your plugin. Never throws: `{ ok: false, code, reason }` with `not_permitted`, `switched_off`, `list_unknown`,
      * `bad_entries` (empty, malformed, or one id in both), `list_not_readable` or `write_failed`.
      * `already` lists the ids that were there before an add, `notFound` the ids a remove did not find.
-     * @since 7.0.5
+     * @since 7.0.6
      */
     changeAdmins?(opts: { list?: 'admin-users' | 'server-admin-users'; add?: string[]; remove?: string[] }): Promise<{ ok: true; list: string; added: string[]; removed: string[]; already: string[]; notFound: string[]; count: number } | { ok: false; code: string; reason: string }>;
     /**
@@ -804,7 +804,16 @@ export interface Host {
     /** `{ available, licensed, players, version }` — `players` is a COUNT. Never throws.
      * @since 5.0.3
      */
-    health(): Promise<{ available: boolean; licensed: boolean; players: number; version?: string; error?: string }>;
+    health(): Promise<{ available: boolean; licensed: boolean; players: number; version?: string; error?: string; reach?: BridgeReachCode }>;
+    /**
+     * Can this plugin use the bridge, and one module of it, right now? `{ ok, code, reason, module }`. Never throws.
+     *
+     * `code` is the one cause: `ready`, `server_stopped`, `bridge_silent`, `unserved` (no scumsa.com licence),
+     * `protocol` (a wire this manager cannot read), `module_off` or `module_missing`. `reason` is one sentence for the
+     * owner in the admin language `lang` (English by default), `''` when `ok`. Say it instead of a generic "unavailable".
+     * @since the release after 7.0.6
+     */
+    reach(moduleId?: string | null, opts?: { lang?: string }): Promise<{ ok: boolean; code: BridgeReachCode; reason: string; module: string | null }>;
     /** Every module the running bridge has. `[]` when it cannot be asked. Each row of the running bridge carries `online: true`.
      *
      * `{ configured: true }` answers the manager's own list instead, which never comes back empty: every module the owner
@@ -1389,7 +1398,7 @@ export interface Host {
     /**
      * TAKE a flag's protection away now: the undo of `grantProtection()`, a `forever` window included. It clears the
      * entry the way the game does when an owner logs in. A flag with nothing armed answers unchanged.
-     * @since 7.0.5
+     * @since 7.0.6
      */
     revokeProtection(flagId: number): Promise<BridgeCommandResult>;
     /**
@@ -4738,41 +4747,41 @@ export interface Host {
    * and the owner's templates. Read only: nothing here writes a save or reaches the game. Declare `"things"`
    * (informational: an undeclared call still works and is marked on the card). No call throws; a failure is
    * `{ ok: false, code, reason }`. Feature-detect: `typeof host.things?.capture === 'function'`.
-   * @since 7.0.5
+   * @since 7.0.6
    */
   things?: {
     /**
      * One capture as a Thing spec (version 1). `target` is `{ id }` (an entity id, from the Live Map card) or
      * `{ steamId }` (a loadout); `opts.backup` names one backup to read instead of the current save. Codes:
      * `bad_target`, `unknown_backup`, `capture_refused` (nothing there, or no character yet), `read_failed`.
-     * @since 7.0.5
+     * @since 7.0.6
      */
     capture(target: { id: number } | { steamId: string }, opts?: { backup?: string }): Promise<
       { ok: true; spec: ThingSpec; validate: ThingValidation } | { ok: false; code: string; reason: string; spec: null }>;
     /** What changed between two captures of one kind, one row per property. `bad_spec` for anything else.
-     * @since 7.0.5
+     * @since 7.0.6
      */
     diff(then: ThingSpec, now: ThingSpec): { ok: true; rows: ThingDiffRow[] } | { ok: false; code: string; reason: string; rows: [] };
     /** Whether a document is a Thing spec this manager reads, with what it could not name.
-     * @since 7.0.5
+     * @since 7.0.6
      */
     validate(doc: unknown): ThingValidation;
     /** The history index over the backups. Asking queues any backup not indexed yet.
-     * @since 7.0.5
+     * @since 7.0.6
      */
     index(): Promise<{ ok: true; indexed: number; total: number; pending: number; bytes: number } | { ok: false; code: string; reason: string }>;
     /** One thing through every indexed backup, oldest first and the current save last. `key` is its id or Steam ID.
-     * @since 7.0.5
+     * @since 7.0.6
      */
     history(kind: 'container' | 'vehicle' | 'element' | 'prisoner', key: string | number): Promise<
       { ok: true; rows: ThingHistoryRow[] } | { ok: false; code: string; reason: string; rows: [] }>;
     /** Things a backup holds that the current save does not. `limit` is 200 at most; `more` says the list was cut.
-     * @since 7.0.5
+     * @since 7.0.6
      */
     gone(filter?: { kind?: 'container' | 'vehicle' | 'element' | 'prisoner'; owner?: string; cls?: string; sector?: string; backup?: string; limit?: number }): Promise<
       { ok: true; rows: ThingHistoryRow[]; more: boolean } | { ok: false; code: string; reason: string; rows: []; more: false }>;
     /** The captures the owner kept as templates in the manager's own database.
-     * @since 7.0.5
+     * @since 7.0.6
      */
     templates: {
       /** Every template without its spec, newest first. */
@@ -4809,7 +4818,7 @@ export interface Host {
    */
   population: HostPopulation;
   /** Every world fact in one place, each answer saying where it came from in `from` (see `HostWorldState`).
-   * @since 7.0.5
+   * @since 7.0.6
    */
   worldState: HostWorldState;
   /** The owner's Field Console site: read it, hear a publish, write a draft (`"fc:layout:write"`) or publish a post
@@ -4819,9 +4828,10 @@ export interface Host {
   fieldConsole: HostFieldConsole;
 
   /** Record an action of yours in the manager's admin audit trail, as `plugin:<your id>`; `details` pass the trail's sanitiser (credential-like keys redacted, 4000 characters). Refusals: `bad_action` (not 1 to 80 printable characters), `capability_refused` (the `audit` word, enforce mode), `quota_audit`.
+   * After 7.0.5 `action` may be `{ text, key }`: the English `text` is stored, and Admin activity draws `pl.<your id>.<key>` from your `web.i18n` with `{target}` and the flat `details` filled in (an older manager answers `bad_action`).
    * @since 7.0.3
    */
-  audit(action: string, target?: string | number | null, details?: unknown): { ok: boolean; code?: string };
+  audit(action: string | { text: string; key: string }, target?: string | number | null, details?: unknown): { ok: boolean; code?: string };
 
   /** Timers cleared for you on unload. A delay that is not a number, or a `fn` that is not a function, schedules nothing and returns a no-op `off()`.
    * @since 5.0.3
@@ -5060,6 +5070,15 @@ export interface HostDiscordData {
     remove(userId: string, roleId: string, opts?: { reason?: string }): Promise<RoleResult>;
     has(userId: string, roleId: string): Promise<boolean | { ok: false; code: string; reason: string }>;
   };
+  /** Mark players with a flag of your own (stored as `"<plugin>:<name>"`); the owner's role rewards (Settings, Discord,
+   * Role rewards) can give a Discord role to every linked member a flag names. No capability needed: you never touch a role.
+   * Refused with a `code`: bad_steam_id, bad_name, store_failed, rate_limited (120 per minute).
+   * @since the release after 7.0.6
+   */
+  rewards: {
+    flag(steamId: string, name: string, on?: boolean): RewardFlagResult;
+    flagged(name: string): string[];
+  };
   /** A Discord feed of your own, listed under Settings, Discord, Plugin feeds with a channel picker; needs `"discord:feeds"`.
    * It posts nothing until the owner picks a channel. At most 10 feeds per plugin and 20 sends per feed per minute.
    * Refused with a `code`: bad_id, bad_label, too_many.
@@ -5067,6 +5086,11 @@ export interface HostDiscordData {
    */
   feed(spec: DiscordFeedSpec): DiscordFeedResult;
 }
+
+/** `host.discord.rewards.flag`: `changed: false` when the flag already was as asked. */
+export type RewardFlagResult =
+  | { ok: true; flag: string; steamId: string; on: boolean; changed: boolean }
+  | { ok: false; code: string; reason: string };
 
 /** `id`: 1-40 of letters, digits, `_ -`, kept as a config key. `label` and `describe` are what the owner reads. */
 export interface DiscordFeedSpec {
@@ -5204,22 +5228,22 @@ export type WorldStateLive =
 /** `host.worldState`: reads only, live from the bridge where it answers and from the save where it cannot. */
 export interface HostWorldState {
   /** Every category, in order (`players`, `vehicles`, `doors`, `ambient`, `economy`, `coverage` and the rest).
-   * @since 7.0.5
+   * @since 7.0.6
    */
   categories(): WorldStateCategory[];
   /** One live category; a category with a `param` (player, inventory, body, skills, container, vehicle, squad…) names one
    * thing by `id`. `unknown_category`, `not_live` (use its own method), `bad_id` or the module's refusal when it cannot answer.
-   * @since 7.0.5
+   * @since 7.0.6
    */
   list(category: string, id?: string): Promise<WorldStateLive>;
   /** Every saved vehicle, live where the bridge pairs it and from the save where it cannot; each record has `from` and `at`.
-   * @since 7.0.5
+   * @since 7.0.6
    */
   vehicles(): Promise<{ ok: boolean; from: 'live+save'; records?: Array<{ id: number; code: string | null; name: string | null; x: number; y: number; z: number; from: 'live' | 'save'; at: number | null } & Record<string, any>>; counts?: Record<string, number>; savedAt?: number | null; reason?: string }>;
   /** The bases' save-only readings: every flag's expansion kits and overtake, every base chest's acquisition timer,
    * the BCU lock registry (`bcuLocks`) and every painted part of a base element (`elementColors`; colour and pattern
    * are the save's own integers).
-   * @since 7.0.5
+   * @since 7.0.6
    */
   bases(): { ok: boolean; from: 'save'; savedAt?: number | null; reason?: string;
     bcuLocks?: Array<{ entityId: number; flagElementId: number | null; baseId: number | null; profileId: number | null; serverProfileId: number | null }>;
@@ -5227,22 +5251,22 @@ export interface HostWorldState {
   /** The save's loot spawners in keyset pages (`after` an id, `limit` 1000 by default, 5000 at most; `bad_after` or
    * `bad_limit` otherwise). Pass `next` as `after` until it is null; the first page also carries `total` and
    * `expirations`, an examined spawned item's per-player expiry.
-   * @since 7.0.5
+   * @since 7.0.6
    */
   lootSpawners(opts?: { after?: number; limit?: number }): { ok: boolean; from: 'save'; savedAt?: number | null; code?: string; reason?: string;
     spawners?: Array<{ id: number; name: string; evaluations: number; evaluatedAt: number }>; next?: number | null; total?: number;
     expirations?: Array<{ item: string; steamId: string | null; expiresAt: number }> };
   /** One character's save-only readings (body simulation, digestion, appearance, immunities, wallet, quests); `bad_steam_id` for anything but 17 digits.
-   * @since 7.0.5
+   * @since 7.0.6
    */
   prisoner(steamId: string): { ok: boolean; from: 'save'; savedAt?: number | null; code?: string; reason?: string } & Record<string, any>;
   /** One player both ways: `live` while he is on (the layer's record), `save` his saved character; each half stands alone.
-   * @since 7.0.5
+   * @since 7.0.6
    */
   player(steamId: string): Promise<{ ok: boolean; steamId?: string; live?: { ok: boolean; from: 'live'; at?: number; data?: any; code?: string; reason?: string }; save?: Record<string, any>; code?: string; reason?: string }>;
   /** Everything the layer holds within `radius` cm (1 to 100000) of `center`, nearest first: three dimensions when the
    * centre has a `z`, across the ground otherwise. `bad_center`, `bad_radius` or `unknown_category` when it cannot ask.
-   * @since 7.0.5
+   * @since 7.0.6
    */
   near(center: WorldLocation | { x: number; y: number; z?: number }, radius: number, opts?: { categories?: WorldStateNearCategory[] }): Promise<WorldStateNear>;
   /** The layer's changes as they happen, through one bridge subscription every plugin shares; closed with this
@@ -5251,7 +5275,7 @@ export interface HostWorldState {
    * never the one let go. Right after a game start the world arrives in a burst: read `list()` first for all of it.
    * Declares `wstate` read; a `detail` part also needs its lending module's read (`effects`: medical, the rest but
    * `inventory`: live), and is cut under enforce without it.
-   * @since 7.0.5
+   * @since 7.0.6
    */
   on(types: WorldStateEventType | WorldStateEventType[] | '*', fn: (e: WorldStateEvent) => void | Promise<void>,
     opts?: { categories?: string[]; maxQueue?: number }): WorldStateListener;
@@ -5259,12 +5283,12 @@ export interface HostWorldState {
    * reading of a player is the baseline and sends nothing. While it listens for skills, money or conditions it keeps
    * the bridge watching each online player (`watch: false` leaves that to somebody else). Declares `wstate` read; a
    * `detail` part also needs its lending module's read (`effects`: medical, the rest but `inventory`: live).
-   * @since 7.0.5
+   * @since 7.0.6
    */
   onPlayer(types: WorldStatePlayerEventType | WorldStatePlayerEventType[] | '*', fn: (e: WorldStatePlayerEvent) => void | Promise<void>,
     opts?: { players?: string[]; watch?: boolean; maxQueue?: number }): WorldStatePlayerListener;
   /** Every group `onField` can follow, with where it is read, which module it needs, its switch and its steps.
-   * @since 7.0.5
+   * @since 7.0.6
    */
   fields(): WorldStateFieldGroup[];
   /** Any reading of a player or of the world as a change stream: a field (`vitals.health`), a group (`vitals` or
@@ -5275,7 +5299,7 @@ export interface HostWorldState {
    * cadence. Declares `wstate` read; each group also needs its module's read: a named group without it is refused
    * (`capability_refused`, the reason names the module), `'*'` keeps the readable groups and `stats().withheld` names
    * the rest. `bad_field` for a name nothing answers.
-   * @since 7.0.5
+   * @since 7.0.6
    */
   onField(fields: string | string[], fn: (e: WorldStateFieldEvent) => void | Promise<void>,
     opts?: { players?: string[]; step?: Record<string, number | WorldStateFieldRule>; minIntervalMs?: number; initial?: boolean }): WorldStateFieldListener;
@@ -5284,13 +5308,13 @@ export interface HostWorldState {
    * immunities, bank cards and balances, garden slots, survival counters, flag expansion kits, quest progress, rain
    * collectors, bait feeders, loot spawners, encounter zones, chest owners and names, item health and power.
    * `bad_type` for an unknown type.
-   * @since 7.0.5
+   * @since 7.0.6
    */
   onSave(types: WorldStateSaveEventType | WorldStateSaveEventType[] | null, fn: (e: WorldStateSaveEvent) => void | Promise<void>):
     { ok: boolean; code?: string; reason?: string; off(): void; stats(): { types: string[]; sent: number; savedAt: number | null } | null };
   /** Raids and barricades as they happen, pushed by the bridge's `raid` and `fortifications` streams (one subscription
    * each for every plugin). Needs the `raid` or `fortifications` module read. `bad_type` for an unknown type.
-   * @since 7.0.5
+   * @since 7.0.6
    */
   onBase(types: WorldStateBaseEventType | WorldStateBaseEventType[] | '*', fn: (e: WorldStateBaseEvent) => void | Promise<void>):
     { ok: boolean; code?: string; reason?: string; off(): void; stats(): { delivered: number; closed: boolean; streams: string[] } | null };
@@ -5298,7 +5322,7 @@ export interface HostWorldState {
    * streams and no player frames; 14 days or 200 MB), oldest first and across bridge restarts, one page at a time
    * (also cut near 8 MB): pass `next` as `after`. Only the streams of modules this plugin may read, and a player's
    * detail parts only where it may read the lending module (`effects`: medical, `inventory`: wstate, the rest: live).
-   * @since 7.0.5
+   * @since 7.0.6
    */
   history(opts?: { stream?: string; instance?: string; from?: number; to?: number; after?: number; limit?: number }): {
     ok: boolean; from: 'store'; code?: string; reason?: string;
@@ -5532,7 +5556,7 @@ export interface HostChatData {
   /** Every player chat line as the bridge reads it, at once, for plugins only: the Discord relay and the history
    * are untouched and command lines stay with onCommand. `channels` keeps some ('local', 'global', 'squad'...).
    * `bad_listener` / `bad_channel` refuse. Closed at unload.
-   * @since 7.0.5
+   * @since 7.0.6
    */
   onLine(fn: (line: ChatLine) => void | Promise<void>, opts?: { channels?: string | string[] }):
     { ok: boolean; code?: string; reason?: string; off(): void; stats(): { delivered: number; closed: boolean } | null };
@@ -5567,7 +5591,7 @@ export interface Host {
    * The manager's AI. Declare `"ai"` in `capabilities`; `"*"` does not cover it. In this manager version only the
    * official AI Assistant plugin is answered, every other plugin gets `{ ok: false, code: 'not_allowed' }`.
    * Newer managers only: test `host.ai` before you use it. The key never reaches a plugin.
-   * @since the release after 7.0.5
+   * @since the release after 7.0.6
    */
   ai?: HostAi;
 }
@@ -5615,22 +5639,22 @@ export type AiAnswer =
 
 export interface HostAi {
   /** Whether the AI answers this plugin now, the model per tier and the money used and allowed.
-   * @since the release after 7.0.5
+   * @since the release after 7.0.6
    */
   status(): AiStatus;
   /** One question. Never throws: a refusal is `{ ok: false, code, reason }`. The text comes back unmasked.
-   * @since the release after 7.0.5
+   * @since the release after 7.0.6
    */
   ask(opts: AiAskOptions): Promise<AiAnswer>;
   /** Up to 1,000 questions answered within a day at half the price; no `onText` and no `readTools`.
-   * @since the release after 7.0.5
+   * @since the release after 7.0.6
    */
   batch(list: Array<Omit<AiAskOptions, 'onText' | 'readTools'>>, opts: { label: string }): Promise<{ ok: true; id: string } | { ok: false; code: AiRefusalCode; reason: string }>;
   /** A batch of this plugin's own: `answers` in the order sent, once `state` is `'done'`.
-   * @since the release after 7.0.5
+   * @since the release after 7.0.6
    */
   batchResult(id: string): Promise<{ state: 'pending' | 'done' | 'failed'; answers?: AiAnswer[]; code?: string; reason?: string }>;
-  /** @since the release after 7.0.5 */
+  /** @since the release after 7.0.6 */
   docs: {
     /** The manager's own docs pages that match `q`, best first. `[]` on a manager that ships no docs corpus. */
     search(q: string, opts?: { limit?: number; lang?: string }): Array<{ id: string; title: string; url: string; text: string }>;
@@ -5652,6 +5676,9 @@ export interface HostAi {
  *                  while the owner enforces; in the default mode nothing is refused).
  */
 export type BridgeFailureCode = 'bridge_off' | 'no_module' | 'module_off' | 'refused' | 'not_permitted';
+
+/** Why a plugin can or cannot use the bridge now (`host.bridge.reach()`, `health().reach`). */
+export type BridgeReachCode = 'ready' | 'server_stopped' | 'bridge_silent' | 'unserved' | 'protocol' | 'module_off' | 'module_missing';
 
 /**
  * The verbs `host.bridge.act()` accepts, grouped by the owner switch that gates them. Each family
@@ -6442,7 +6469,7 @@ export interface PluginManifest {
   /** One of your own `permissions` ids that every admin route and your panel tab require: an admin without it
    * does not see the tab and gets 403 `{ permission: "plugin:<id>:<perm>" }`. Absent: `plugins.use` only. An id
    * the `permissions` list does not declare is ignored. Older managers ignore it.
-   * @since the release after 7.0.5
+   * @since the release after 7.0.6
    */
   adminPermission?: string;
   /** Read rows of your admin routes opened to the management API, each behind one of your `permissions`
@@ -6910,11 +6937,11 @@ export interface SSA {
      * 7.0.7 `save`, `leave`). Give `okLabel` too: a known act wins over it, and a manager that knows no acts shows it. */
     act?: 'clearLog' | 'remove' | 'save' | 'leave' }): Promise<boolean>;
   /** The panel's save toast, "Saved", with an optional second line. Feature-test it.
-   * @since the release after 7.0.5
+   * @since the release after 7.0.6
    */
   saved?(detail?: string): void;
   /** The panel's not-saved toast, "Not saved. <why>", the panel's own `set.notSaved` text; `why` is a sentence or a rejection (read through `apiError`). Feature-test it.
-   * @since the release after 7.0.5
+   * @since the release after 7.0.6
    */
   notSaved?(why?: string | SSAApiError | Error): void;
   /**
@@ -6922,7 +6949,7 @@ export interface SSA {
    * not running, the save unreadable, the bridge not connected, the Discord bot not connected, or your own module
    * switched off (`module.off()` answers true or a sentence). The FIRST unmet need is shown, nothing while all are
    * met; it re-reads every 5 s while on screen. Feature-test it.
-   * @since the release after 7.0.5
+   * @since the release after 7.0.6
    */
   statusBlock?(opts: { needs?: Array<'server' | 'save' | 'bridge' | 'discord'>; module?: { name?: string; off(): boolean | string; action?: SSAPageAction }; el?: HTMLElement;
     /** Your own words for a reason, by its key (`server`, `save`, `bridge`, `discord`, `module`) or from a function of
@@ -6932,11 +6959,11 @@ export interface SSA {
       ((fact: SSAStatusFact) => string | { title?: string; sub?: string; action?: SSAPageAction } | null | undefined) }):
     { el: HTMLElement; refresh(): Promise<SSAStatusFact | null>; state(): SSAStatusFact | null; stop(): void };
   /** Disable a control while the running game is not there (the bridge, or with `need: 'server'` the server alone), with the panel's reason as its title, and enable it again when it comes back. Feature-test it.
-   * @since the release after 7.0.5
+   * @since the release after 7.0.6
    */
   needsGame?(control: HTMLElement, opts?: { need?: 'bridge' | 'server' }): { refresh(): void; stop(): void };
   /** A base chosen from the save's flagged bases, searched by name, owner or squad; `null` on cancel. Feature-test it.
-   * @since the release after 7.0.5
+   * @since the release after 7.0.6
    */
   pickBase?(opts?: { title?: string }): Promise<{ id: number; flagId?: number; name?: string; owner: string | null; squad: string | null; x: number; y: number; z?: number; sector: string | null } | null>;
   /** A Discord channel (or with `kind: 'role'` a role) chosen in a dialog, through the panel's own picker; `null` when
@@ -6966,6 +6993,8 @@ export interface SSA {
    *
    * `vars` replaces `{name}` for each of its own keys. Use it rather than concatenating a
    * translated fragment with a number or a name: word order is not the same in nineteen languages.
+   * The values go in as given, so the result is text: hand it to `text:` or `textContent`, and escape
+   * the whole sentence before writing it into `html:`.
    * @since 4.0.2
    */
   t(key: string, fallback?: string, vars?: Record<string, any>): string;
@@ -6992,6 +7021,8 @@ export interface SSA {
     placeholder?: string;
     maxLength?: number;
     label?: string;
+    /** Since 7.0.6: the box's spoken name when its visible label is outside the editor (with `label` it is not needed). Older managers ignore it. */
+    name?: string;
     help?: string;
     tokens?: { token: string; label?: string; title?: string; kind?: string }[];
     tokenNote?: string;
@@ -7025,8 +7056,10 @@ export interface SSA {
    */
   page?(root: HTMLElement, opts: {
     intro?: string | HTMLElement;
-    /** The plugin's master switch. `set` saves it at once; a `false` or `{ ok: false, error }` answer puts it back. */
-    enabled?: { get(): boolean; set(on: boolean): any; label?: string };
+    /** The plugin's master switch. `set` saves it at once; a `false` or `{ ok: false, error }` answer puts it back.
+     * `label` is read while it is on and `labelOff` while it is off. Since the release after 7.0.6 a label with no
+     * `labelOff` is not shown: the row reads the plugin's name with On or Off, so "X is on" never stands beside Off. */
+    enabled?: { get(): boolean; set(on: boolean): any; label?: string; labelOff?: string; hint?: string };
     tabs?: Array<{ id: string; label: string; icon?: string; count?: number | string; readOnly?: boolean }>;
     active?: string;
     /** Since 7.0.7 `info` says why: `again` when the reader pressed the tab already open (the page is back at its
@@ -7044,6 +7077,12 @@ export interface SSA {
     /** Give every tab its own address (`#plugins/p/<id>/<tab>`) through `SSA.route`: tabs are links, Back and Forward walk them, a reload opens the same one. */
     route?: boolean;
   }): SSAPage;
+  /** `fn(on)` once this plugin's master switch (the panel's row above your page, or `SSA.page`'s own) is flipped and
+   * saved, so a status block repaints without watching the page's classes. `node` is any node of your page; the
+   * listener stops once it has left the page. Answers a function that stops it. Feature-test it.
+   * @since the release after 7.0.6
+   */
+  onMaster?(node: HTMLElement, fn: (on: boolean) => void): () => void;
   /** The pieces a plugin tab is built from, in the panel's own look. Newer managers only: test `if (SSA.ui)`.
    * @since 7.0.3
    */
@@ -7053,32 +7092,34 @@ export interface SSA {
       /** Draw the Settings card around it. */ card?: boolean;
       /** Lay the body on the Settings form grid (3, 2, 1 tracks by width); every row stands label over control. */ grid?: boolean }): HTMLElement;
     /** `section({ card: true, … })`: the panel's Settings card with its amber capital head. Feature-test it.
-     * @since the release after 7.0.5
+     * @since the release after 7.0.6
      */
     card?(opts: { title?: string; hint?: string; actions?: Array<HTMLElement | SSAPageAction>; body?: any; grid?: boolean }): HTMLElement;
     /** The master switch row, one anatomy everywhere: the label, one line of what off means, the switch at the end. Feature-test it.
-     * @since the release after 7.0.5
+     * @since the release after 7.0.6
      */
-    master?(opts: { on?: boolean; label?: string; hint?: string; disabled?: boolean; onChange?(on: boolean, input: HTMLInputElement): void }): HTMLElement;
+    master?(opts: { on?: boolean; label?: string; labelOff?: string; hint?: string; disabled?: boolean;
+      /** The name the row reads with On or Off when there is no `labelOff`; your plugin's name by default. */ name?: string;
+      onChange?(on: boolean, input: HTMLInputElement): void }): HTMLElement;
     /** A date and time as the panel writes one, with the year; the dash for none. Feature-test it.
-     * @since the release after 7.0.5
+     * @since the release after 7.0.6
      */
     dateTime?(ts: number | string | Date | null): string;
     /** A time-zone choice: this browser's zone and UTC first, then every zone the browser knows. Feature-test it.
-     * @since the release after 7.0.5
+     * @since the release after 7.0.6
      */
     timeZone?(opts?: { value?: string; label?: string; onChange?(zone: string): void }): { el: HTMLSelectElement; value(): string; set(zone: string): void };
     /** Days (Monday is 1; none means every day), a clock time and, unless `zone: false`, a zone, with a line saying it in words. Feature-test it.
-     * @since the release after 7.0.5
+     * @since the release after 7.0.6
      */
     schedule?(opts?: { value?: { days?: number[]; time?: string; tz?: string }; zone?: boolean; onChange?(v: { days: number[]; time: string; tz: string }): void }):
       { el: HTMLElement; value(): { days: number[]; time: string; tz: string }; set(v: { days?: number[]; time?: string; tz?: string }): void };
     /** The Live Map's 5×5 sector grid (D4 top left to Z0 bottom right); `multi: false` keeps one. Feature-test it.
-     * @since the release after 7.0.5
+     * @since the release after 7.0.6
      */
     sectors?(opts?: { value?: string[] | string; multi?: boolean; label?: string; onChange?(list: string[]): void }): { el: HTMLElement; value(): string[]; set(list: string[]): void };
     /** The Settings Discord picker for a channel (or `kind: 'role'`), the id behind its ID toggle; with the bot not connected it says so once and opens the id box. Feature-test it.
-     * @since the release after 7.0.5
+     * @since the release after 7.0.6
      */
     channel?(opts?: { value?: string | string[]; multi?: boolean; kind?: 'channel' | 'role'; onChange?(v: string | string[]): void }):
       { el: HTMLElement; input: HTMLInputElement; value(): string | string[]; set(v: string | string[]): void };
@@ -7092,6 +7133,25 @@ export interface SSA {
     list?<T = any>(opts: { items?: T[]; render?(item: T, i: number): string | Node; edit?(item: T, change: (patch: Partial<T> | T) => void, i: number): Node | null | void;
       add?(): T | null | undefined | Promise<T | null | undefined>; onChange?(items: T[]): void; addLabel?: string; empty?: string; reorder?: boolean; confirmRemove?: boolean | string }):
       { el: HTMLElement; items(): T[]; set(items: T[]): void; open(i: number | null): void };
+    /** A choice of a few options in the panel's segmented pill, a radiogroup the arrow keys, Home and End move
+     * through (a disabled option is skipped). `onChange` runs on the owner's pick, never on `set()`. Feature-test it.
+     * @since the release after 7.0.6
+     */
+    segmented?(opts: { options: Array<string | { value: any; label?: string; disabled?: boolean; title?: string }>; value?: any; label?: string;
+      onChange?(value: any): void }): { el: HTMLElement; get(): any; set(value: any): void };
+    /** The panel's one page-level tab bar (an underline under the open tab), for the views of a screen; a choice
+     * inside a card is `segmented`. A tablist the arrow keys, Home and End move along; with `href` every tab is a link.
+     * `onChange` runs on the owner's pick, never on `set()`. `SSA.page({ tabs })` draws the same bar. Feature-test it.
+     * @since the release after 7.0.6
+     */
+    tabs?(opts: { tabs: Array<{ id: string | number; label?: string; icon?: string; count?: string | number; title?: string; disabled?: boolean }>;
+      active?: string | number; label?: string; href?(id: string | number): string | null; onChange?(id: string): void }):
+      { el: HTMLElement; get(): string; set(id: string | number): void };
+    /** `SSA.statusBlock` under the kit's name: the panel's one notice saying the game server, the save, the bridge,
+     * the Discord bot or your module is not there, with what to do. Feature-test it.
+     * @since the release after 7.0.6
+     */
+    status?(opts: Parameters<NonNullable<SSA['statusBlock']>>[0]): ReturnType<NonNullable<SSA['statusBlock']>>;
     /** @since 7.0.3 */
     row(opts: { label: string; hint?: string; control?: any; unit?: string; above?: boolean; /** Inside a `grid` section, take the whole line. */ wide?: boolean }): HTMLElement;
     /** The panel's one switch, with an optional label and no On/Off word.
@@ -7118,15 +7178,15 @@ export interface SSA {
     /** @since 7.0.3 */
     dateText(ts: number | string | Date | null, opts?: { absolute?: boolean }): string;
     /** A length of time in seconds as the panel writes it, the two largest units ("2 h 5 min"). Feature-test it.
-     * @since the release after 7.0.5
+     * @since the release after 7.0.6
      */
     duration?(sec: number): string;
     /** How long ago a time was, as the panel writes it ("5 min ago"); the dash for none. Feature-test it.
-     * @since the release after 7.0.5
+     * @since the release after 7.0.6
      */
     age?(ts: number | string | Date | null, now?: number): string;
     /** The panel's one mark for a value that is not there, as a node. Feature-test it.
-     * @since the release after 7.0.5
+     * @since the release after 7.0.6
      */
     dash?(): HTMLElement;
   };
@@ -7262,12 +7322,15 @@ export interface SSA {
    */
   table(opts: {
     columns: Array<{ key: string; label: string; sort?: boolean; sortVal?: (row: any) => any; render: (row: any) => Node; tdClass?: string; thClass?: string;
-      /** Number column: right-aligned and as wide as its values. Automatic when every value is a number;
+      /** Number column: right-aligned and as wide as its values. Automatic when every `row[key]` is a number (never judged by `sortVal`);
        * `true` forces it, `false` refuses it, and a column with tdClass/thClass keeps its own classes. */
       numeric?: boolean;
       /** The panel's column kind, stated outright: identity, short fact, date, number, THE flexible column, row
        * actions. Without it a numeric column of epoch milliseconds is drawn as a date. Manager 7.0.7+. */
-      kind?: 'id' | 'fact' | 'date' | 'num' | 'flex' | 'act' }>;
+      kind?: 'id' | 'fact' | 'date' | 'num' | 'flex' | 'act';
+      /** The phone card's title: drawn first, full width, without a label. Defaults to the first `kind: 'id'`
+       * column; `false` opts a column out. The release after 7.0.6. */
+      title?: boolean }>;
     rows: (() => any[]) | any[];
     search?: (row: any) => string;
     searchPlaceholder?: string;
@@ -7278,7 +7341,7 @@ export interface SSA {
     empty?: string | (() => string);
     onRefresh?: () => void;   // adds a native refresh icon-button to the toolbar
     toolbar?: Node[];         // extra toolbar buttons/nodes (placed before the count)
-    /** Below 760 px the rows become the panel's cards, each value under its column's name; `'scroll'` keeps a wide table scrolling sideways. */
+    /** Up to 640 px the rows become the panel's cards, each value under its column's name; `'scroll'` keeps the table a table (no card, no column name before a value): a wide table scrolls sideways, and a table your own CSS lays out on a phone keeps your layout alone. */
     phone?: 'cards' | 'scroll';
     /** Row selection, manager 7.0.7+ (an older one ignores it): a tick column with a select-page box in its head,
      * keyboard reachable, kept by key across pages and searches. `key` (a field name or a function) names a row, default `row.id`; with `actions` the panel's bulk bar shows the count
@@ -7366,7 +7429,7 @@ export interface SSA {
   /** The manager's form for the settings your manifest declares, drawn into `el`: fields, credentials and the save bar,
    * saved through the settings route. For a manifest whose `settings` says `"placement": "tab"`, which keeps the form off
    * your page's other tabs and your card. Resolves whether it was drawn (false on a manager without it: `canSettingsForm`).
-   * @since 7.0.5
+   * @since 7.0.6
    */
   settingsForm(el: HTMLElement): Promise<boolean>;
 
@@ -7390,7 +7453,7 @@ export interface SSA {
   /** @since 6.2.0 */
   canMap(): boolean;
   /** Can this panel draw your declared settings form on your own tab (`settingsForm`)?
-   * @since 7.0.5
+   * @since 7.0.6
    */
   canSettingsForm(): boolean;
 }
@@ -7434,7 +7497,9 @@ export interface FC {
    * @since 4.0.2
    */
   i18n: { add(lang: string, dict: Record<string, string>): void; override(lang: string, dict: Record<string, string>): void };
-  /** @since 4.0.2 */
+  /** Fills `{name}` from `vars` as given, so the result is text: escape it before writing it into markup.
+   * @since 4.0.2
+   */
   t(key: string, fallback?: string, vars?: Record<string, any>): string;
   /** @since 4.0.2 */
   lang(): string;
@@ -7522,6 +7587,7 @@ export interface FC {
 /** What a site block's `render` gets beside its settings. */
 export interface FCBlockContext {
   lang: string;
+  /** Fills `{name}` from `vars` as given, so the result is text: escape it before writing it into markup. */
   t(key: string, fallback?: string, vars?: Record<string, any>): string;
   /** The visitor's language out of a language map. */
   text(map: Record<string, string> | undefined): string;

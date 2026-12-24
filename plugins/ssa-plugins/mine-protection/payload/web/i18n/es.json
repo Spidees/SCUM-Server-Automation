@@ -279,6 +279,7 @@
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "Desactivarlo detiene el castigo y toda retirada. Los ajustes se conservan.",
   "pl.mine-protection.set.master": "Mine Protection está activado",
+  "pl.mine-protection.set.masterOff": "Mine Protection está desactivado",
   "pl.mine-protection.set.punishTitle": "Castigo",
   "pl.mine-protection.set.punishSub": "Para una mina vigilada armada fuera de la bandera de quien la colocó o de su escuadrón.",
   "pl.mine-protection.set.punish": "Castigar las minas armadas fuera de una bandera",

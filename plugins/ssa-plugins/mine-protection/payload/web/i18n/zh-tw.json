@@ -279,6 +279,7 @@
   "pl.mine-protection.set.masterTitle": "Mine Protection",
   "pl.mine-protection.set.masterSub": "關閉會停止懲罰與所有移除。設定會保留。",
   "pl.mine-protection.set.master": "Mine Protection 已開啟",
+  "pl.mine-protection.set.masterOff": "Mine Protection 已關閉",
   "pl.mine-protection.set.punishTitle": "懲罰",
   "pl.mine-protection.set.punishSub": "針對在放置者自己或小隊旗幟範圍外佈設的受監看地雷。",
   "pl.mine-protection.set.punish": "懲罰在旗幟範圍外佈設的地雷",
