@@ -234,6 +234,7 @@
   "pl.commands-kits.msglabel.notAllowed": "Hráč nemá povolené",
   "pl.commands-kits.msglabel.insufficient": "Nemá na to",
   "pl.commands-kits.msglabel.notInGame": "Nie je úplne v hre",
+  "pl.commands-kits.msglabel.inflight": "Už je na ceste",
   "pl.commands-kits.msglabel.spawnFailed": "Doručenie / spawn zlyhal",
   "pl.commands-kits.msglabel.notLinked": "Účet nie je prepojený s Discordom",
   "pl.commands-kits.msglabel.emptyKit": "V sade zatiaľ nič nie je",

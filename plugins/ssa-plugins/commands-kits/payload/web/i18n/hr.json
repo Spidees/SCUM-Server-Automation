@@ -234,6 +234,7 @@
   "pl.commands-kits.msglabel.notAllowed": "Igrač nema dopuštenje",
   "pl.commands-kits.msglabel.insufficient": "Ne može si to priuštiti",
   "pl.commands-kits.msglabel.notInGame": "Nije do kraja ušao u svijet",
+  "pl.commands-kits.msglabel.inflight": "Već na putu",
   "pl.commands-kits.msglabel.spawnFailed": "Isporuka / spawn nije uspio",
   "pl.commands-kits.msglabel.notLinked": "Račun nije povezan s Discordom",
   "pl.commands-kits.msglabel.emptyKit": "U kompletu još nema ničega",

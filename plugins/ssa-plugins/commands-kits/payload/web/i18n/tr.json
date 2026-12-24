@@ -234,6 +234,7 @@
   "pl.commands-kits.msglabel.notAllowed": "Oyuncunun izni yok",
   "pl.commands-kits.msglabel.insufficient": "Parası yetmiyor",
   "pl.commands-kits.msglabel.notInGame": "Dünyaya tam olarak girmemiş",
+  "pl.commands-kits.msglabel.inflight": "Zaten yolda",
   "pl.commands-kits.msglabel.spawnFailed": "Teslimat / spawn başarısız",
   "pl.commands-kits.msglabel.notLinked": "Hesap Discord'a bağlı değil",
   "pl.commands-kits.msglabel.emptyKit": "Kitin içinde henüz hiçbir şey yok",

@@ -15,6 +15,7 @@
       notAllowed: T('pl.commands-kits.msglabel.notAllowed', 'Player not allowed'),
       insufficient: T('pl.commands-kits.msglabel.insufficient', "Can't afford it"),
       notInGame: T('pl.commands-kits.msglabel.notInGame', 'Not fully spawned in'),
+      inflight: T('pl.commands-kits.msglabel.inflight', 'Already on its way'),
       spawnFailed: T('pl.commands-kits.msglabel.spawnFailed', 'Delivery / spawn failed'),
       notLinked: T('pl.commands-kits.msglabel.notLinked', 'Account not linked to Discord'),
       emptyKit: T('pl.commands-kits.msglabel.emptyKit', 'Kit has nothing in it yet'),

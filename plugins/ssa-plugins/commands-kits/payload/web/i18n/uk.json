@@ -234,6 +234,7 @@
   "pl.commands-kits.msglabel.notAllowed": "Гравцеві не дозволено",
   "pl.commands-kits.msglabel.insufficient": "Йому не вистачає",
   "pl.commands-kits.msglabel.notInGame": "Не до кінця увійшов у світ",
+  "pl.commands-kits.msglabel.inflight": "Уже в дорозі",
   "pl.commands-kits.msglabel.spawnFailed": "Доставка / спавн не вдалися",
   "pl.commands-kits.msglabel.notLinked": "Обліковий запис не прив'язаний до Discord",
   "pl.commands-kits.msglabel.emptyKit": "У наборі поки нічого немає",

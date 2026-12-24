@@ -234,6 +234,7 @@
   "pl.commands-kits.msglabel.notAllowed": "ผู้เล่นไม่ได้รับอนุญาต",
   "pl.commands-kits.msglabel.insufficient": "ไม่มีเงินพอจ่าย",
   "pl.commands-kits.msglabel.notInGame": "ยังเกิดในเกมไม่เสร็จ",
+  "pl.commands-kits.msglabel.inflight": "กำลังส่งอยู่แล้ว",
   "pl.commands-kits.msglabel.spawnFailed": "ส่งของ / เสกไม่สำเร็จ",
   "pl.commands-kits.msglabel.notLinked": "บัญชียังไม่ได้เชื่อมกับ Discord",
   "pl.commands-kits.msglabel.emptyKit": "ชุดนี้ยังไม่มีอะไรข้างใน",

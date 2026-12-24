@@ -234,6 +234,7 @@
   "pl.commands-kits.msglabel.notAllowed": "Gracz nie ma uprawnień",
   "pl.commands-kits.msglabel.insufficient": "Nie stać go",
   "pl.commands-kits.msglabel.notInGame": "Nie jest w pełni w grze",
+  "pl.commands-kits.msglabel.inflight": "Już w drodze",
   "pl.commands-kits.msglabel.spawnFailed": "Dostarczenie / spawn nie powiodło się",
   "pl.commands-kits.msglabel.notLinked": "Konto niepołączone z Discordem",
   "pl.commands-kits.msglabel.emptyKit": "W zestawie jeszcze nic nie ma",

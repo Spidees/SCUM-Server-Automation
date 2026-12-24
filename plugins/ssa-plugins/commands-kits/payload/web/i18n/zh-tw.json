@@ -234,6 +234,7 @@
   "pl.commands-kits.msglabel.notAllowed": "玩家沒有權限",
   "pl.commands-kits.msglabel.insufficient": "他付不起",
   "pl.commands-kits.msglabel.notInGame": "還沒有完全進入世界",
+  "pl.commands-kits.msglabel.inflight": "已在路上",
   "pl.commands-kits.msglabel.spawnFailed": "發放／生成失敗",
   "pl.commands-kits.msglabel.notLinked": "帳號沒有綁定到 Discord",
   "pl.commands-kits.msglabel.emptyKit": "禮包裡還什麼都沒有",

@@ -234,6 +234,7 @@
   "pl.commands-kits.msglabel.notAllowed": "허용되지 않은 플레이어",
   "pl.commands-kits.msglabel.insufficient": "비용 부족",
   "pl.commands-kits.msglabel.notInGame": "아직 완전히 스폰되지 않음",
+  "pl.commands-kits.msglabel.inflight": "이미 배송 중",
   "pl.commands-kits.msglabel.spawnFailed": "지급 / 스폰 실패",
   "pl.commands-kits.msglabel.notLinked": "계정이 Discord에 연결되지 않음",
   "pl.commands-kits.msglabel.emptyKit": "키트가 아직 비어 있음",

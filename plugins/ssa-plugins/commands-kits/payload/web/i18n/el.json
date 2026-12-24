@@ -234,6 +234,7 @@
   "pl.commands-kits.msglabel.notAllowed": "Ο παίκτης δεν έχει άδεια",
   "pl.commands-kits.msglabel.insufficient": "Δεν του φτάνουν",
   "pl.commands-kits.msglabel.notInGame": "Δεν έχει μπει πλήρως στον κόσμο",
+  "pl.commands-kits.msglabel.inflight": "Ήδη καθ’ οδόν",
   "pl.commands-kits.msglabel.spawnFailed": "Η παράδοση / το spawn απέτυχε",
   "pl.commands-kits.msglabel.notLinked": "Ο λογαριασμός δεν είναι συνδεδεμένος με το Discord",
   "pl.commands-kits.msglabel.emptyKit": "Το κιτ δεν έχει ακόμη τίποτα μέσα",

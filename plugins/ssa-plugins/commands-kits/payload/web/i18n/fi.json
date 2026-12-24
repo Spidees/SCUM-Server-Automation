@@ -234,6 +234,7 @@
   "pl.commands-kits.msglabel.notAllowed": "Pelaajalla ei ole lupaa",
   "pl.commands-kits.msglabel.insufficient": "Hänellä ei ole varaa",
   "pl.commands-kits.msglabel.notInGame": "Ei ole vielä kunnolla maailmassa",
+  "pl.commands-kits.msglabel.inflight": "Jo matkalla",
   "pl.commands-kits.msglabel.spawnFailed": "Toimitus / spawn epäonnistui",
   "pl.commands-kits.msglabel.notLinked": "Tiliä ei ole linkitetty Discordiin",
   "pl.commands-kits.msglabel.emptyKit": "Varustepaketissa ei ole vielä mitään",

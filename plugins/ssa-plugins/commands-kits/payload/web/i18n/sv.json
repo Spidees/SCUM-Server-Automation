@@ -234,6 +234,7 @@
   "pl.commands-kits.msglabel.notAllowed": "Spelaren har inte behörighet",
   "pl.commands-kits.msglabel.insufficient": "Har inte råd",
   "pl.commands-kits.msglabel.notInGame": "Inte helt inne i världen",
+  "pl.commands-kits.msglabel.inflight": "Redan på väg",
   "pl.commands-kits.msglabel.spawnFailed": "Leverans / spawn misslyckades",
   "pl.commands-kits.msglabel.notLinked": "Kontot är inte länkat till Discord",
   "pl.commands-kits.msglabel.emptyKit": "Kitet innehåller ingenting än",

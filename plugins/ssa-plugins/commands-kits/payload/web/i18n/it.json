@@ -234,6 +234,7 @@
   "pl.commands-kits.msglabel.notAllowed": "Giocatore non autorizzato",
   "pl.commands-kits.msglabel.insufficient": "Non se lo può permettere",
   "pl.commands-kits.msglabel.notInGame": "Non è entrato del tutto nel mondo",
+  "pl.commands-kits.msglabel.inflight": "Già in arrivo",
   "pl.commands-kits.msglabel.spawnFailed": "Consegna / spawn fallito",
   "pl.commands-kits.msglabel.notLinked": "Account non collegato a Discord",
   "pl.commands-kits.msglabel.emptyKit": "Il kit non contiene ancora niente",

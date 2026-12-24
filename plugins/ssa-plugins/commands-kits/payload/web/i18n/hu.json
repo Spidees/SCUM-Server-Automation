@@ -234,6 +234,7 @@
   "pl.commands-kits.msglabel.notAllowed": "A játékosnak nincs engedélye",
   "pl.commands-kits.msglabel.insufficient": "Nem telik rá neki",
   "pl.commands-kits.msglabel.notInGame": "Még nem lépett be teljesen a világba",
+  "pl.commands-kits.msglabel.inflight": "Már úton van",
   "pl.commands-kits.msglabel.spawnFailed": "A kézbesítés / spawn nem sikerült",
   "pl.commands-kits.msglabel.notLinked": "A fiók nincs összekapcsolva a Discorddal",
   "pl.commands-kits.msglabel.emptyKit": "A készletben még nincs semmi",
