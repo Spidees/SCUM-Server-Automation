@@ -305,5 +305,8 @@
   "pl.mine-protection.f.filters": "Filtreler",
   "pl.mine-protection.confirm.removeTitle": "Mayınları kaldır",
   "pl.mine-protection.act.resetConfirm": "Tüm oyuncuların uyarı sayısı sıfırlansın mı? Bir sonraki ihlalleri ilk sayılır.",
-  "pl.mine-protection.act.recentClearConfirm": "Son işlemler listesi temizlensin mi? Zaten sayılmış uyarılar kalır."
+  "pl.mine-protection.act.recentClearConfirm": "Son işlemler listesi temizlensin mi? Zaten sayılmış uyarılar kalır.",
+  "pl.mine-protection.description": "Oyuncunun kendi bayrağı ya da ekibinin bayrağı dışında kurulan mayın ve tuzakları cezalandırır, düşen bir bayrağın geride bıraktıklarını temizler.",
+  "pl.mine-protection.notify.mines-removed.title": "Mayınlar kaldırıldı",
+  "pl.mine-protection.notify.mines-removed.describe": "Hiçbir bayrağın içinde olmayan ya da düşen bir bayrakta kalan mayınlar kaldırıldı."
 }

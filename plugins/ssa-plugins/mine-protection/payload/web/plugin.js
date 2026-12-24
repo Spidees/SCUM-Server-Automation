@@ -193,7 +193,7 @@
     var lead = T('pl.mine-protection.lead', 'Punishes mines armed outside their flag, and clears the mines no flag protects any more.');
     // The manager's shared page (header switch, tabs, status strip, notices, one save bar) when it
     // has one; an older manager keeps the plugin's own frame below.
-    var pg = null, firstRun, nav, saveMsg, saveBtn, statBar, liveBar, body;
+    var pg = null, srv = null, firstRun, nav, saveMsg, saveBtn, statBar, liveBar, body;
     if (SSA.page && SSA.ui) {
       pg = SSA.page(root, {
         intro: lead,
@@ -216,6 +216,10 @@
         save: { run: saveRun, discard: function () { S.dirty = false; pg.dirty(false); load(); } },
       });
       body = pg.body;
+      // The panel's own line for a stopped server, said once above the tabs (a newer manager only).
+      var mk = SSA.ui && typeof SSA.ui.status === 'function' ? SSA.ui.status : (typeof SSA.statusBlock === 'function' ? SSA.statusBlock : null);
+      var sb = typeof mk === 'function' ? mk({ needs: ['server'], text: { server: T('pl.mine-protection.live.serverOffDetail2', 'Set everything up now. The lists, counters and removals wait for it.') } }) : null;
+      if (sb && sb.el) { body.appendChild(sb.el); srv = sb; body = h('div', { class: 'mpr-body' }); pg.body.appendChild(body); }
       body.appendChild(h('p', { class: 'mpr-loading' }, T('pl.mine-protection.loading', 'Loading…')));
     } else {
       var wrap = h('div', { class: 'mpr-wrap' });
@@ -352,14 +356,14 @@
       if (pg) {
         // The header switch already says on or off, so the strip does not repeat it.
         pg.status([
-          { label: st.serverRunning ? T('pl.mine-protection.status.serverOnline', 'Server online') : T('pl.mine-protection.status.serverOffline', 'Server offline'), tone: st.serverRunning ? 'ok' : 'warn' },
+          srv ? null : { label: st.serverRunning ? T('pl.mine-protection.status.serverOnline', 'Server online') : T('pl.mine-protection.status.serverOffline', 'Server offline'), tone: st.serverRunning ? 'ok' : 'warn' },
           { label: T('pl.mine-protection.badge.placed', 'Placed'), value: c ? c.placed : '–' },
           { label: T('pl.mine-protection.badge.watched', 'Watched'), value: (S.config.watchedTypes || []).length },
           { label: T('pl.mine-protection.badge.outside', 'Outside every flag'), value: c && c.outside != null ? c.outside : '–', tone: c && c.outside ? 'warn' : '' },
           { label: T('pl.mine-protection.badge.fallen', 'Fallen flags waiting'), value: waiting, tone: waiting ? 'warn' : '' },
           { label: T('pl.mine-protection.badge.removed24', 'Removed today'), value: st.removed24h != null ? st.removed24h : '–' },
           { label: T('pl.mine-protection.badge.flaggedPlayers', 'Flagged players'), value: st.warnedPlayers != null ? st.warnedPlayers : '–' },
-        ]);
+        ].filter(Boolean));
         return;
       }
       var nodes = [
@@ -401,7 +405,7 @@
       }
       // The server being off is not a fault. The lists are a photograph of the running world; every
       // rule on this tab is the owner's and the best moment to write it is before the first start.
-      if (S.status && st.serverRunning === false) {
+      if (S.status && st.serverRunning === false && !srv) {
         out.push(note('mpr-note-off', T('pl.mine-protection.live.serverOffTitle', 'The server is not running. '),
           T('pl.mine-protection.live.serverOffDetail2', 'Set everything up now. The lists, counters and removals wait for it.'), 'serverOff'));
       }

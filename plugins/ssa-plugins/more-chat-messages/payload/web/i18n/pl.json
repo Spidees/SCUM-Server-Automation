@@ -290,5 +290,7 @@
   "pl.more-chat-messages.bulk.shownOff": "Wyłącz wszystkie widoczne",
   "pl.more-chat-messages.trig.always": "Zawsze",
   "pl.more-chat-messages.trig.summary": "Włączone wiersze: {n} z {total}",
-  "pl.more-chat-messages.set.every.short": "Ustaw wszystkie na"
+  "pl.more-chat-messages.set.every.short": "Ustaw wszystkie na",
+  "pl.more-chat-messages.description": "Ogłasza na czacie gry zabójstwa, wejścia, wyjścia, zrzuty cargo, wydarzenia, bunkry i rajdy, każde z własnym przełącznikiem.",
+  "pl.more-chat-messages.live.stoppedSub": "Ustaw wszystko teraz; zadziała po starcie."
 }

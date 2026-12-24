@@ -305,5 +305,8 @@
   "pl.mine-protection.f.filters": "Filtros",
   "pl.mine-protection.confirm.removeTitle": "Remover minas",
   "pl.mine-protection.act.resetConfirm": "Repor a contagem de avisos de todos os jogadores? A próxima infração conta como a primeira.",
-  "pl.mine-protection.act.recentClearConfirm": "Limpar a lista de ações recentes? Os avisos já contados ficam."
+  "pl.mine-protection.act.recentClearConfirm": "Limpar a lista de ações recentes? Os avisos já contados ficam.",
+  "pl.mine-protection.description": "Castiga minas e armadilhas armadas fora da bandeira do jogador ou do seu esquadrão e remove as que uma bandeira caída deixa para trás.",
+  "pl.mine-protection.notify.mines-removed.title": "Minas removidas",
+  "pl.mine-protection.notify.mines-removed.describe": "Minas removidas fora de qualquer bandeira ou deixadas numa bandeira caída."
 }

@@ -305,5 +305,8 @@
   "pl.mine-protection.f.filters": "Filtry",
   "pl.mine-protection.confirm.removeTitle": "Odstranit miny",
   "pl.mine-protection.act.resetConfirm": "Vynulovat počet varování všem hráčům? Jejich další přestupek se počítá jako první.",
-  "pl.mine-protection.act.recentClearConfirm": "Vymazat seznam posledních akcí? Už započítaná varování zůstanou."
+  "pl.mine-protection.act.recentClearConfirm": "Vymazat seznam posledních akcí? Už započítaná varování zůstanou.",
+  "pl.mine-protection.description": "Trestá miny a pasti odjištěné mimo vlajku hráče nebo jeho squadu a uklízí ty, které zůstaly po padlé vlajce.",
+  "pl.mine-protection.notify.mines-removed.title": "Odstraněné miny",
+  "pl.mine-protection.notify.mines-removed.describe": "Miny odstraněné mimo všechny vlajky nebo ponechané u padlé vlajky."
 }

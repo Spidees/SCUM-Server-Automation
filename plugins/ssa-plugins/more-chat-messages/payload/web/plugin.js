@@ -593,7 +593,7 @@
             { value: st.skipped || 0, label: T('pl.more-chat-messages.result.skipped', 'Not said'), tone: st.skipped ? 'warn' : '' });
         }
         pg.status(items);
-        say('stopped', 'warn', status && status.serverRunning === false
+        say('stopped', 'warn', !srv && status && status.serverRunning === false
           ? T('pl.more-chat-messages.live.stopped', 'The server is stopped. Set everything up now; it goes live when it starts.') : null);
         // The page head's switch is the master switch, so the note points at it rather than at Settings.
         say('paused', 'warn', paused ? T('pl.more-chat-messages.live.pausedHead', 'Paused: the switch at the top of this page is off. Nothing is said, and every choice is kept.') : null);
@@ -627,6 +627,12 @@
 
     const body = pg ? pg.body : el('div', { class: 'mcm-view' });
     if (!pg) page.appendChild(body);
+    // The panel's own line for a stopped server, said once above the tabs (a newer manager only).
+    const mkStatus = !pg ? null : SSA.ui && typeof SSA.ui.status === 'function' ? SSA.ui.status
+      : (typeof SSA.statusBlock === 'function' ? SSA.statusBlock : null);
+    const srv = typeof mkStatus === 'function'
+      ? mkStatus({ needs: ['server'], text: { server: T('pl.more-chat-messages.live.stoppedSub', 'Set everything up now; it goes live when it starts.') } }) : null;
+    if (srv && srv.el) body.appendChild(srv.el);
 
     function show(id) {
       if (!views[id]) id = 'announcements';

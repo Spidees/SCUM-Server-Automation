@@ -288,5 +288,7 @@
   "pl.more-chat-messages.bulk.shownOff": "Isključi sve prikazane",
   "pl.more-chat-messages.trig.always": "Uvijek",
   "pl.more-chat-messages.trig.summary": "Uključeno redaka: {n} od {total}",
-  "pl.more-chat-messages.set.every.short": "Postavi sve na"
+  "pl.more-chat-messages.set.every.short": "Postavi sve na",
+  "pl.more-chat-messages.description": "Najavljuje u chatu igre ubojstva, dolaske, odlaske, cargo dropove, događaje u igri, bunkere i raidove, svako sa svojim prekidačem.",
+  "pl.more-chat-messages.live.stoppedSub": "Postavi sve sada; radi čim se pokrene."
 }

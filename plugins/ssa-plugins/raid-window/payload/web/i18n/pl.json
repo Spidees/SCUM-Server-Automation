@@ -307,5 +307,6 @@
   "pl.raid-window.card.players": "Gracze i czas",
   "pl.raid-window.players.none": "Ta wtyczka nie wysyła graczom żadnych wiadomości. Zmienia tylko start ochrony offline bazy pod rajdem.",
   "pl.raid-window.time.zone": "Czas na tej zakładce jest w twojej strefie czasowej: {zone}.",
-  "pl.raid-window.time.lengths": "Wtyczka liczy tylko długości czasu, więc północ ani zmiana czasu nigdy nie skracają rajdu."
+  "pl.raid-window.time.lengths": "Wtyczka liczy tylko długości czasu, więc północ ani zmiana czasu nigdy nie skracają rajdu.",
+  "pl.raid-window.description": "Obrońcy nie zakończą rajdu wylogowaniem: póki baza dostaje prawdziwe obrażenia z rajdu, jej ochrona offline pozostaje wyłączona."
 }

@@ -305,5 +305,8 @@
   "pl.mine-protection.f.filters": "Filter",
   "pl.mine-protection.confirm.removeTitle": "Minen entfernen",
   "pl.mine-protection.act.resetConfirm": "Die Verwarnungen aller Spieler zurücksetzen? Ihr nächster Verstoß zählt als erster.",
-  "pl.mine-protection.act.recentClearConfirm": "Die Liste der letzten Aktionen leeren? Bereits gezählte Verwarnungen bleiben."
+  "pl.mine-protection.act.recentClearConfirm": "Die Liste der letzten Aktionen leeren? Bereits gezählte Verwarnungen bleiben.",
+  "pl.mine-protection.description": "Bestraft Minen und Fallen, die außerhalb der eigenen Flagge oder der des Squads scharf gemacht werden, und räumt auf, was eine gefallene Flagge hinterlässt.",
+  "pl.mine-protection.notify.mines-removed.title": "Minen entfernt",
+  "pl.mine-protection.notify.mines-removed.describe": "Minen entfernt, die außerhalb jeder Flagge lagen oder an einer gefallenen Flagge zurückblieben."
 }

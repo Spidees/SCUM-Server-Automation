@@ -286,5 +286,7 @@
   "pl.more-chat-messages.bulk.shownOff": "ปิดทั้งหมดที่แสดง",
   "pl.more-chat-messages.trig.always": "เสมอ",
   "pl.more-chat-messages.trig.summary": "เปิดอยู่ {n} จาก {total} บรรทัด",
-  "pl.more-chat-messages.set.every.short": "ตั้งค่าทั้งหมดเป็น"
+  "pl.more-chat-messages.set.every.short": "ตั้งค่าทั้งหมดเป็น",
+  "pl.more-chat-messages.description": "ประกาศการสังหาร การเข้า การออก cargo drop อีเวนต์ในเกม บังเกอร์ และการบุกในแชทของเกม แต่ละอย่างมีสวิตช์ของตัวเอง",
+  "pl.more-chat-messages.live.stoppedSub": "ตั้งค่าทุกอย่างได้เลยตอนนี้ จะเริ่มทำงานเมื่อเซิร์ฟเวอร์เริ่ม"
 }

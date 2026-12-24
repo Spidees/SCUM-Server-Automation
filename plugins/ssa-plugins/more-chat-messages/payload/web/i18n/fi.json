@@ -286,5 +286,7 @@
   "pl.more-chat-messages.bulk.shownOff": "Kytke kaikki näytetyt pois",
   "pl.more-chat-messages.trig.always": "Aina",
   "pl.more-chat-messages.trig.summary": "{n}/{total} riviä päällä",
-  "pl.more-chat-messages.set.every.short": "Aseta kaikki"
+  "pl.more-chat-messages.set.every.short": "Aseta kaikki",
+  "pl.more-chat-messages.description": "Ilmoittaa pelin chatissa tapot, liittymiset, poistumiset, cargo dropit, pelitapahtumat, bunkkerit ja raidit, kukin omalla kytkimellään.",
+  "pl.more-chat-messages.live.stoppedSub": "Aseta kaikki nyt; se tulee voimaan käynnistyessä."
 }

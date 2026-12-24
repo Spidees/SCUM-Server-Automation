@@ -286,5 +286,7 @@
   "pl.more-chat-messages.bulk.shownOff": "Alle angezeigten ausschalten",
   "pl.more-chat-messages.trig.always": "Immer",
   "pl.more-chat-messages.trig.summary": "{n} von {total} Zeilen an",
-  "pl.more-chat-messages.set.every.short": "Alle setzen auf"
+  "pl.more-chat-messages.set.every.short": "Alle setzen auf",
+  "pl.more-chat-messages.description": "Kündigt Kills, Beitritte, Abgänge, Cargo Drops, Spielereignisse, Bunker und Raids im Spielchat an, jedes mit eigenem Schalter.",
+  "pl.more-chat-messages.live.stoppedSub": "Richte jetzt alles ein; es geht beim Start live."
 }

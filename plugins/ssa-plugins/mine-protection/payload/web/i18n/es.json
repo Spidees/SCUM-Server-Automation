@@ -305,5 +305,8 @@
   "pl.mine-protection.f.filters": "Filtros",
   "pl.mine-protection.confirm.removeTitle": "Quitar minas",
   "pl.mine-protection.act.resetConfirm": "¿Reiniciar el recuento de avisos de todos los jugadores? Su próxima infracción cuenta como la primera.",
-  "pl.mine-protection.act.recentClearConfirm": "¿Vaciar la lista de acciones recientes? Los avisos ya contados se mantienen."
+  "pl.mine-protection.act.recentClearConfirm": "¿Vaciar la lista de acciones recientes? Los avisos ya contados se mantienen.",
+  "pl.mine-protection.description": "Castiga las minas y trampas armadas fuera de la bandera propia o del escuadrón, y retira las que deja una bandera caída.",
+  "pl.mine-protection.notify.mines-removed.title": "Minas retiradas",
+  "pl.mine-protection.notify.mines-removed.describe": "Minas retiradas fuera de toda bandera o abandonadas en una bandera caída."
 }

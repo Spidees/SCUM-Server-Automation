@@ -305,5 +305,8 @@
   "pl.mine-protection.f.filters": "Suodattimet",
   "pl.mine-protection.confirm.removeTitle": "Poista miinat",
   "pl.mine-protection.act.resetConfirm": "Nollataanko jokaisen pelaajan varoitukset? Seuraava rike lasketaan ensimmäiseksi.",
-  "pl.mine-protection.act.recentClearConfirm": "Tyhjennetäänkö viimeisten toimien luettelo? Jo lasketut varoitukset säilyvät."
+  "pl.mine-protection.act.recentClearConfirm": "Tyhjennetäänkö viimeisten toimien luettelo? Jo lasketut varoitukset säilyvät.",
+  "pl.mine-protection.description": "Rankaisee miinoista ja ansoista, jotka viritetään pelaajan oman tai ryhmän lipun ulkopuolelle, ja siivoaa kaatuneen lipun jättämät.",
+  "pl.mine-protection.notify.mines-removed.title": "Miinoja poistettu",
+  "pl.mine-protection.notify.mines-removed.describe": "Kaikkien lippujen ulkopuolelta tai kaatuneen lipun luota poistetut miinat."
 }

@@ -305,5 +305,8 @@
   "pl.mine-protection.f.filters": "Фільтри",
   "pl.mine-protection.confirm.removeTitle": "Видалити міни",
   "pl.mine-protection.act.resetConfirm": "Скинути лічильник попереджень усіх гравців? Наступне порушення рахуватиметься першим.",
-  "pl.mine-protection.act.recentClearConfirm": "Очистити список останніх дій? Уже враховані попередження залишаться."
+  "pl.mine-protection.act.recentClearConfirm": "Очистити список останніх дій? Уже враховані попередження залишаться.",
+  "pl.mine-protection.description": "Карає за міни й пастки, встановлені поза прапором гравця чи його загону, і прибирає ті, що лишилися після впалого прапора.",
+  "pl.mine-protection.notify.mines-removed.title": "Міни прибрано",
+  "pl.mine-protection.notify.mines-removed.describe": "Міни, прибрані поза всіма прапорами або залишені біля впалого прапора."
 }

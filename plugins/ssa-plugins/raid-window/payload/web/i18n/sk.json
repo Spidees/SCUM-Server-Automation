@@ -307,5 +307,6 @@
   "pl.raid-window.card.players": "Hráči a čas",
   "pl.raid-window.players.none": "Tento plugin hráčom neposiela žiadne správy. Mení iba začiatok offline ochrany základne pod raidom.",
   "pl.raid-window.time.zone": "Časy na tejto karte sú v tvojom časovom pásme: {zone}.",
-  "pl.raid-window.time.lengths": "Plugin počíta iba dĺžky času, takže polnoc ani zmena času nikdy neskráti raid."
+  "pl.raid-window.time.lengths": "Plugin počíta iba dĺžky času, takže polnoc ani zmena času nikdy neskráti raid.",
+  "pl.raid-window.description": "Obrancovia neukončia raid odhlásením: kým základňa dostáva skutočné poškodenie z raidu, jej offline ochrana sa nezapne."
 }

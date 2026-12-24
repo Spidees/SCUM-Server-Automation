@@ -290,5 +290,7 @@
   "pl.more-chat-messages.bulk.shownOff": "Выключить все показанные",
   "pl.more-chat-messages.trig.always": "Всегда",
   "pl.more-chat-messages.trig.summary": "Включено строк: {n} из {total}",
-  "pl.more-chat-messages.set.every.short": "Установить для всех"
+  "pl.more-chat-messages.set.every.short": "Установить для всех",
+  "pl.more-chat-messages.description": "Объявляет в игровом чате убийства, входы, выходы, сброс грузов, игровые события, бункеры и рейды, каждое со своим переключателем.",
+  "pl.more-chat-messages.live.stoppedSub": "Настрой всё сейчас; заработает при запуске."
 }

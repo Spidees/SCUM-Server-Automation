@@ -286,5 +286,7 @@
   "pl.more-chat-messages.bulk.shownOff": "Gösterilenlerin hepsini kapat",
   "pl.more-chat-messages.trig.always": "Her zaman",
   "pl.more-chat-messages.trig.summary": "{total} satırdan {n} tanesi açık",
-  "pl.more-chat-messages.set.every.short": "Hepsini şuna ayarla"
+  "pl.more-chat-messages.set.every.short": "Hepsini şuna ayarla",
+  "pl.more-chat-messages.description": "Öldürmeleri, girişleri, çıkışları, kargo düşüşlerini, oyun olaylarını, sığınakları ve baskınları oyunun sohbetinde duyurur; her biri kendi anahtarıyla.",
+  "pl.more-chat-messages.live.stoppedSub": "Her şeyi şimdi ayarla; başlayınca devreye girer."
 }

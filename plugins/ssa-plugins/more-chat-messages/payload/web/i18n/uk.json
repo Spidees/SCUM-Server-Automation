@@ -290,5 +290,7 @@
   "pl.more-chat-messages.bulk.shownOff": "Вимкнути всі показані",
   "pl.more-chat-messages.trig.always": "Завжди",
   "pl.more-chat-messages.trig.summary": "Увімкнено рядків: {n} з {total}",
-  "pl.more-chat-messages.set.every.short": "Встановити для всіх"
+  "pl.more-chat-messages.set.every.short": "Встановити для всіх",
+  "pl.more-chat-messages.description": "Оголошує в ігровому чаті вбивства, входи, виходи, скидання вантажів, ігрові події, бункери та рейди, кожне зі своїм перемикачем.",
+  "pl.more-chat-messages.live.stoppedSub": "Налаштуй усе зараз; запрацює після запуску."
 }

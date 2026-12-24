@@ -307,5 +307,6 @@
   "pl.raid-window.card.players": "Igrači i vrijeme",
   "pl.raid-window.players.none": "Ovaj dodatak igračima ne šalje poruke. Samo pomiče početak offline zaštite napadnute baze.",
   "pl.raid-window.time.zone": "Vremena na ovoj kartici su u tvojoj vremenskoj zoni: {zone}.",
-  "pl.raid-window.time.lengths": "Dodatak broji samo trajanja, pa ponoć ili promjena sata nikad ne skraćuje raid."
+  "pl.raid-window.time.lengths": "Dodatak broji samo trajanja, pa ponoć ili promjena sata nikad ne skraćuje raid.",
+  "pl.raid-window.description": "Branitelji ne mogu prekinuti raid odjavom: dok baza prima stvarnu štetu od raida, njezina offline zaštita ostaje isključena."
 }

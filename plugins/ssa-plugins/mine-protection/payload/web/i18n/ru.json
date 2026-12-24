@@ -305,5 +305,8 @@
   "pl.mine-protection.f.filters": "Фильтры",
   "pl.mine-protection.confirm.removeTitle": "Удалить мины",
   "pl.mine-protection.act.resetConfirm": "Сбросить счётчик предупреждений всех игроков? Следующее нарушение будет считаться первым.",
-  "pl.mine-protection.act.recentClearConfirm": "Очистить список последних действий? Уже учтённые предупреждения останутся."
+  "pl.mine-protection.act.recentClearConfirm": "Очистить список последних действий? Уже учтённые предупреждения останутся.",
+  "pl.mine-protection.description": "Наказывает за мины и ловушки, установленные вне флага игрока или его отряда, и убирает те, что остались после павшего флага.",
+  "pl.mine-protection.notify.mines-removed.title": "Мины убраны",
+  "pl.mine-protection.notify.mines-removed.describe": "Мины, убранные вне всех флагов или оставшиеся у павшего флага."
 }

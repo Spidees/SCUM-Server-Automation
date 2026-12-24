@@ -305,5 +305,8 @@
   "pl.mine-protection.f.filters": "篩選",
   "pl.mine-protection.confirm.removeTitle": "移除地雷",
   "pl.mine-protection.act.resetConfirm": "重設所有玩家的警告次數？他們的下一次違規將算作第一次。",
-  "pl.mine-protection.act.recentClearConfirm": "清除最近操作清單？已計入的警告會保留。"
+  "pl.mine-protection.act.recentClearConfirm": "清除最近操作清單？已計入的警告會保留。",
+  "pl.mine-protection.description": "懲罰在玩家自己或小隊旗幟範圍外布設的地雷和陷阱，並清除倒下的旗幟留下的那些。",
+  "pl.mine-protection.notify.mines-removed.title": "地雷已移除",
+  "pl.mine-protection.notify.mines-removed.describe": "已移除位於所有旗幟範圍外或留在倒下旗幟處的地雷。"
 }

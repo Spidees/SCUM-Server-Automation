@@ -286,5 +286,7 @@
   "pl.more-chat-messages.bulk.shownOff": "Az összes látható kikapcsolása",
   "pl.more-chat-messages.trig.always": "Mindig",
   "pl.more-chat-messages.trig.summary": "{total} sorból {n} bekapcsolva",
-  "pl.more-chat-messages.set.every.short": "Mindet erre"
+  "pl.more-chat-messages.set.every.short": "Mindet erre",
+  "pl.more-chat-messages.description": "Bejelenti a játék chatjében az öléseket, belépéseket, kilépéseket, cargo dropokat, játékeseményeket, bunkereket és raideket, mindet saját kapcsolóval.",
+  "pl.more-chat-messages.live.stoppedSub": "Állíts be mindent most; induláskor élesedik."
 }

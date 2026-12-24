@@ -307,5 +307,6 @@
   "pl.raid-window.card.players": "玩家與時間",
   "pl.raid-window.players.none": "本外掛不會向玩家傳送任何訊息。它只會改變遭受突襲的基地的離線保護開始時間。",
   "pl.raid-window.time.zone": "此分頁上的時間以你的時區顯示：{zone}。",
-  "pl.raid-window.time.lengths": "外掛只計算時間長度，因此午夜或時鐘調整都不會縮短突襲。"
+  "pl.raid-window.time.lengths": "外掛只計算時間長度，因此午夜或時鐘調整都不會縮短突襲。",
+  "pl.raid-window.description": "防守方無法靠登出結束突襲：基地受到真正的突襲傷害時，離線保護會保持關閉。"
 }

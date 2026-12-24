@@ -307,5 +307,6 @@
   "pl.raid-window.card.players": "Oyuncular ve zaman",
   "pl.raid-window.players.none": "Bu eklenti oyunculara mesaj göndermez. Yalnızca baskın altındaki bir üste çevrimdışı korumanın ne zaman başlayacağını değiştirir.",
   "pl.raid-window.time.zone": "Bu sekmedeki saatler senin saat dilimine göre: {zone}.",
-  "pl.raid-window.time.lengths": "Eklenti yalnızca süre uzunluklarını sayar, bu yüzden gece yarısı ya da saat değişikliği bir baskını asla kısaltmaz."
+  "pl.raid-window.time.lengths": "Eklenti yalnızca süre uzunluklarını sayar, bu yüzden gece yarısı ya da saat değişikliği bir baskını asla kısaltmaz.",
+  "pl.raid-window.description": "Savunanlar oturumu kapatarak baskını bitiremez: üs gerçek baskın hasarı aldığı sürece çevrimdışı koruması kapalı kalır."
 }

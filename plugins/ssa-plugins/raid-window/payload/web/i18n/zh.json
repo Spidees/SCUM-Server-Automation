@@ -307,5 +307,6 @@
   "pl.raid-window.card.players": "玩家与时间",
   "pl.raid-window.players.none": "本插件不会向玩家发送任何消息。它只会改变遭受突袭的基地的离线保护开始时间。",
   "pl.raid-window.time.zone": "此标签页上的时间以你的时区显示：{zone}。",
-  "pl.raid-window.time.lengths": "插件只计算时间长度，因此午夜或时钟调整都不会缩短突袭。"
+  "pl.raid-window.time.lengths": "插件只计算时间长度，因此午夜或时钟调整都不会缩短突袭。",
+  "pl.raid-window.description": "防守方无法靠登出结束突袭：基地受到真正的突袭伤害时，离线保护会保持关闭。"
 }
