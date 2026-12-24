@@ -462,7 +462,7 @@
   "pl.loot-zones.card.rectangle.lead": "Ad, renk ve görünürlük. Hemen görünür; ganimet yeniden yüklemede veya sonraki başlatmada etkinleşir.",
   "pl.loot-zones.set.namePrefix": "Bölge adı ön eki",
   "pl.loot-zones.set.namePrefix.hint": "Bu eklentinin bölgelerini işaretler: asla boş değil, iki nokta yok. Değiştirmeden önce hepsini kapatın.",
-  "pl.loot-zones.cfgmode.existing": "Var olan bölge yapılandırmalarımdan birini kullan",
+  "pl.loot-zones.cfgmode.existing": "Yapılandırmalarımdan birini kullan",
   "pl.loot-zones.cfgmode.own": "Kendine ait bir yapılandırma tut",
   "pl.loot-zones.set.configMode.hint": "Renk, görünürlük ve giriş bildirimi bir yapılandırmaya aittir; bu hangisi olduğunu seçer.",
   "pl.loot-zones.set.configIndex": "Yapılandırma numarası",

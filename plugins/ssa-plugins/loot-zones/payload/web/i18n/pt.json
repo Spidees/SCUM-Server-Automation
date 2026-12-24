@@ -462,7 +462,7 @@
   "pl.loot-zones.card.rectangle.lead": "Nome, cor e visibilidade. Aparece na hora; o loot entra ao recarregar ou no próximo início.",
   "pl.loot-zones.set.namePrefix": "Prefixo do nome da zona",
   "pl.loot-zones.set.namePrefix.hint": "Marca as zonas deste plugin: nunca vazio, sem dois-pontos. Desligue tudo antes de mudar.",
-  "pl.loot-zones.cfgmode.existing": "Usar uma das minhas configurações de zona já existentes",
+  "pl.loot-zones.cfgmode.existing": "Usar uma das minhas configurações",
   "pl.loot-zones.cfgmode.own": "Manter uma configuração própria",
   "pl.loot-zones.set.configMode.hint": "Cor, visibilidade e aviso de entrada pertencem a uma configuração; aqui escolhe qual.",
   "pl.loot-zones.set.configIndex": "Número da configuração",

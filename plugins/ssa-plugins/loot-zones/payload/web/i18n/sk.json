@@ -473,7 +473,7 @@
   "pl.loot-zones.card.rectangle.lead": "Názov, farba a viditeľnosť. Ukáže sa hneď; loot naskočí pri načítaní alebo ďalšom štarte.",
   "pl.loot-zones.set.namePrefix": "Prefix názvu zóny",
   "pl.loot-zones.set.namePrefix.hint": "Označuje zóny tohto pluginu: nikdy prázdny, bez dvojbodky. Pred zmenou všetko vypni.",
-  "pl.loot-zones.cfgmode.existing": "Použiť jednu z mojich existujúcich konfigurácií zón",
+  "pl.loot-zones.cfgmode.existing": "Použiť jednu z mojich konfigurácií",
   "pl.loot-zones.cfgmode.own": "Držať vlastnú konfiguráciu",
   "pl.loot-zones.set.configMode.hint": "Farba, viditeľnosť a oznámenie pri vstupe patria konfigurácii; toto vyberá ktorej.",
   "pl.loot-zones.set.configIndex": "Číslo konfigurácie",

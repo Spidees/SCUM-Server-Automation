@@ -462,7 +462,7 @@
   "pl.loot-zones.card.rectangle.lead": "Name, Farbe und Sichtbarkeit. Erscheint sofort; der Loot gilt ab Neuladen oder nächstem Start.",
   "pl.loot-zones.set.namePrefix": "Präfix für Zonennamen",
   "pl.loot-zones.set.namePrefix.hint": "Markiert die Zonen dieses Plugins: nie leer, kein Doppelpunkt. Vor dem Ändern alles ausschalten.",
-  "pl.loot-zones.cfgmode.existing": "Eine meiner vorhandenen Zonenkonfigurationen verwenden",
+  "pl.loot-zones.cfgmode.existing": "Eine meiner Konfigurationen nutzen",
   "pl.loot-zones.cfgmode.own": "Eine eigene Konfiguration behalten",
   "pl.loot-zones.set.configMode.hint": "Farbe, Sichtbarkeit und Betretenshinweis gehören zu einer Konfiguration; hier wählst du welche.",
   "pl.loot-zones.set.configIndex": "Konfigurationsnummer",

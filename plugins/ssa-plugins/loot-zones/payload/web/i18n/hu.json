@@ -462,7 +462,7 @@
   "pl.loot-zones.card.rectangle.lead": "Név, szín és láthatóság. Azonnal megjelenik; a loot újratöltéskor vagy a következő indításkor él.",
   "pl.loot-zones.set.namePrefix": "Zónanév előtagja",
   "pl.loot-zones.set.namePrefix.hint": "Ennek a bővítménynek a zónáit jelöli: soha nem üres, nincs benne kettőspont. Módosítás előtt kapcsolj ki mindent.",
-  "pl.loot-zones.cfgmode.existing": "Használja az egyik meglévő zónakonfigurációmat",
+  "pl.loot-zones.cfgmode.existing": "Használja az egyik konfigurációmat",
   "pl.loot-zones.cfgmode.own": "Tartson saját konfigurációt",
   "pl.loot-zones.set.configMode.hint": "A szín, a láthatóság és a belépési értesítés egy konfigurációhoz tartozik; itt választod ki, melyikhez.",
   "pl.loot-zones.set.configIndex": "Konfiguráció száma",

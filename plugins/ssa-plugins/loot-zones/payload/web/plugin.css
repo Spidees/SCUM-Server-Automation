@@ -124,6 +124,10 @@
     grid-template-areas: "label" "desc" "control";
     row-gap: 0.4rem;
   }
+  /* Stacked, the dropdown has the whole row and no neighbour to line up with: a long choice wraps
+     to a second line rather than ending in "…" on a phone. */
+  .lz-ctl > .cdd > .cdd-btn { white-space: normal; height: auto; text-align: start; }
+  .lz-ctl > .cdd .cdd-lbl { white-space: normal; overflow: visible; text-overflow: clip; }
 }
 /* A row whose control is TEXT somebody writes — the language editor, or any text box — is stacked at
    every width: label, explanation, then the editor across the whole row. In the value column it was a

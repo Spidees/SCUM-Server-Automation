@@ -473,7 +473,7 @@
   "pl.loot-zones.card.rectangle.lead": "Naziv, boja i vidljivost. Pojavi se odmah; plijen stupa na snagu pri učitavanju ili sljedećem pokretanju.",
   "pl.loot-zones.set.namePrefix": "Prefiks imena zone",
   "pl.loot-zones.set.namePrefix.hint": "Označava zone ovog dodatka: nikad prazno, bez dvotočke. Prije promjene sve isključi.",
-  "pl.loot-zones.cfgmode.existing": "Koristi jednu od mojih postojećih konfiguracija zone",
+  "pl.loot-zones.cfgmode.existing": "Koristi jednu od mojih konfiguracija",
   "pl.loot-zones.cfgmode.own": "Drži vlastitu konfiguraciju",
   "pl.loot-zones.set.configMode.hint": "Boja, vidljivost i obavijest pri ulasku pripadaju konfiguraciji; ovdje biraš koju.",
   "pl.loot-zones.set.configIndex": "Broj konfiguracije",

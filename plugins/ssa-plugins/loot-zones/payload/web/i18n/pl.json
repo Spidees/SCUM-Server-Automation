@@ -484,7 +484,7 @@
   "pl.loot-zones.card.rectangle.lead": "Nazwa, kolor i widoczność. Pojawia się od razu; loot działa po przeładowaniu lub następnym starcie.",
   "pl.loot-zones.set.namePrefix": "Prefiks nazwy strefy",
   "pl.loot-zones.set.namePrefix.hint": "Oznacza strefy tej wtyczki: nigdy puste, bez dwukropka. Przed zmianą wyłącz wszystko.",
-  "pl.loot-zones.cfgmode.existing": "Użyj jednej z moich istniejących konfiguracji stref",
+  "pl.loot-zones.cfgmode.existing": "Użyj jednej z moich konfiguracji",
   "pl.loot-zones.cfgmode.own": "Trzymaj własną konfigurację",
   "pl.loot-zones.set.configMode.hint": "Kolor, widoczność i powiadomienie o wejściu należą do konfiguracji; tu wybierasz którą.",
   "pl.loot-zones.set.configIndex": "Numer konfiguracji",

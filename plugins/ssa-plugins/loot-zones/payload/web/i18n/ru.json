@@ -484,7 +484,7 @@
   "pl.loot-zones.card.rectangle.lead": "Название, цвет и видимость. Появляется сразу; лут — после перезагрузки или следующего запуска.",
   "pl.loot-zones.set.namePrefix": "Префикс названия зоны",
   "pl.loot-zones.set.namePrefix.hint": "Помечает зоны этого плагина: не пустой, без двоеточия. Перед изменением всё выключите.",
-  "pl.loot-zones.cfgmode.existing": "Использовать одну из моих существующих конфигураций зон",
+  "pl.loot-zones.cfgmode.existing": "Взять одну из моих конфигураций",
   "pl.loot-zones.cfgmode.own": "Держать собственную конфигурацию",
   "pl.loot-zones.set.configMode.hint": "Цвет, видимость и уведомление о входе принадлежат конфигурации; здесь выбирается какой.",
   "pl.loot-zones.set.configIndex": "Номер конфигурации",

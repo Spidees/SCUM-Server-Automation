@@ -462,7 +462,7 @@
   "pl.loot-zones.card.rectangle.lead": "Namn, färg och synlighet. Syns direkt; looten gäller vid omladdning eller nästa start.",
   "pl.loot-zones.set.namePrefix": "Prefix för zonnamnet",
   "pl.loot-zones.set.namePrefix.hint": "Märker detta plugins zoner: aldrig tomt, inget kolon. Slå av allt innan du ändrar.",
-  "pl.loot-zones.cfgmode.existing": "Använd en av mina befintliga zonkonfigurationer",
+  "pl.loot-zones.cfgmode.existing": "Använd en av mina zonkonfigurationer",
   "pl.loot-zones.cfgmode.own": "Håll en egen konfiguration",
   "pl.loot-zones.set.configMode.hint": "Färg, synlighet och inträdesmeddelande hör till en konfiguration; här väljer du vilken.",
   "pl.loot-zones.set.configIndex": "Konfigurationsnummer",
