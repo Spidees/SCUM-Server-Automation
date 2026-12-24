@@ -533,7 +533,7 @@
   "pl.discord-embeds.stat.off": "Wyłączone",
   "pl.discord-embeds.stat.liveAll": "Embedy na żywo",
   "pl.discord-embeds.stat.offTitle": "Discord Embeds jest wyłączony.",
-  "pl.discord-embeds.stat.offText": "Nic nie jest wysyłane, zaplanowane wiadomości i embedy na żywo czekają, a embedy managera wychodzą bez stylu. Twoje wiadomości i ustawienia zostają.",
+  "pl.discord-embeds.stat.offText": "Nic nie jest wysyłane: zaplanowane wiadomości i embedy na żywo czekają, embedy managera wychodzą bez stylu. Wiadomości i ustawienia zostają.",
   "pl.discord-embeds.set.enabled": "Discord Embeds",
   "pl.discord-embeds.set.enabledHint": "Wyłączone: nic nie jest wysyłane, zaplanowane wiadomości i embedy na żywo czekają, a embedy managera wychodzą bez stylu. Twoje wiadomości i ustawienia zostają."
 }

@@ -307,7 +307,7 @@
   "pl.raid-window.time.zone": "Gli orari in questa scheda sono nel tuo fuso orario: {zone}.",
   "pl.raid-window.time.lengths": "Il plugin conta solo durate, quindi la mezzanotte o un cambio d'ora non accorciano mai un raid.",
   "pl.raid-window.description": "I difensori non chiudono un raid disconnettendosi: finché una base subisce danni reali da raid, la sua protezione offline resta spenta.",
-  "pl.raid-window.why.clock": "L'orologio della protezione offline del gioco non era leggibile o non coincideva con quello del server, quindi non è stato scritto nulla. Il prossimo colpo riprova.",
+  "pl.raid-window.why.clock": "Non è stato scritto nulla: l'orologio della protezione offline era illeggibile o diverso da quello del server. Il prossimo colpo riprova.",
   "pl.raid-window.why.unread": "La protezione offline del gioco non era leggibile, quindi non è stato scritto nulla. Il prossimo colpo riprova.",
   "pl.raid-window.why.busy": "Il gioco era occupato, quindi non è stato scritto nulla. Il prossimo colpo riprova.",
   "pl.raid-window.why.switchedOff": "Rimandare la protezione è disattivato nella scheda {module} in {where}.",

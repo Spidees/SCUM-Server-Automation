@@ -533,7 +533,7 @@
   "pl.discord-embeds.stat.off": "Desactivado",
   "pl.discord-embeds.stat.liveAll": "Embeds en vivo",
   "pl.discord-embeds.stat.offTitle": "Discord Embeds está desactivado.",
-  "pl.discord-embeds.stat.offText": "No se envía nada, los mensajes programados y los embeds en vivo esperan, y los embeds del manager salen sin estilo. Tus mensajes y ajustes se conservan.",
+  "pl.discord-embeds.stat.offText": "No se envía nada: los mensajes programados y los embeds en vivo esperan; los del manager salen sin estilo. Mensajes y ajustes se conservan.",
   "pl.discord-embeds.set.enabled": "Discord Embeds",
   "pl.discord-embeds.set.enabledHint": "Apagado: no se envía nada, los mensajes programados y los embeds en vivo esperan, y los embeds del manager salen sin estilo. Tus mensajes y ajustes se conservan."
 }

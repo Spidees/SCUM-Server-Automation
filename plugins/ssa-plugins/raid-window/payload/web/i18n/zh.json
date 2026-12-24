@@ -307,7 +307,7 @@
   "pl.raid-window.time.zone": "此标签页上的时间以你的时区显示：{zone}。",
   "pl.raid-window.time.lengths": "插件只计算时间长度，因此午夜或时钟调整都不会缩短突袭。",
   "pl.raid-window.description": "防守方无法靠登出结束突袭：基地受到真正的突袭伤害时，离线保护会保持关闭。",
-  "pl.raid-window.why.clock": "无法读取游戏的离线保护时钟，或它与服务器的时钟不符，所以没有写入任何内容。下一次攻击时会再试一次。",
+  "pl.raid-window.why.clock": "没有写入任何内容：无法读取离线保护时钟，或它与服务器不符。下一次攻击时会再试一次。",
   "pl.raid-window.why.unread": "无法读取游戏的离线保护，所以没有写入任何内容。下一次攻击时会再试一次。",
   "pl.raid-window.why.busy": "游戏当时繁忙，所以没有写入任何内容。下一次攻击时会再试一次。",
   "pl.raid-window.why.switchedOff": "{where}的 {module} 卡片上已关闭推迟保护。",

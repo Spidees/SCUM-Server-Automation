@@ -307,7 +307,7 @@
   "pl.raid-window.time.zone": "Las horas de esta pestaña están en tu zona horaria: {zone}.",
   "pl.raid-window.time.lengths": "El plugin solo cuenta duraciones, así que la medianoche o un cambio de hora nunca acortan un asalto.",
   "pl.raid-window.description": "Los defensores no terminan una incursión desconectándose: mientras una base recibe daño real de incursión, su protección offline sigue apagada.",
-  "pl.raid-window.why.clock": "El reloj de la protección sin conexión del juego no se pudo leer o no coincidía con el del servidor, así que no se escribió nada. El próximo golpe lo vuelve a intentar.",
+  "pl.raid-window.why.clock": "No se escribió nada: el reloj de la protección sin conexión no se pudo leer o no coincidía con el del servidor. El próximo golpe reintenta.",
   "pl.raid-window.why.unread": "La protección sin conexión del juego no se pudo leer, así que no se escribió nada. El próximo golpe lo vuelve a intentar.",
   "pl.raid-window.why.busy": "El juego estaba ocupado, así que no se escribió nada. El próximo golpe lo vuelve a intentar.",
   "pl.raid-window.why.switchedOff": "Aplazar la protección está desactivado en la tarjeta {module} de {where}.",

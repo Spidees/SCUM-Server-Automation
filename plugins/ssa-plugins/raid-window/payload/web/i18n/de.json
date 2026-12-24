@@ -307,7 +307,7 @@
   "pl.raid-window.time.zone": "Die Zeiten auf diesem Tab stehen in deiner Zeitzone: {zone}.",
   "pl.raid-window.time.lengths": "Das Plugin zählt nur Zeitspannen, also verkürzen Mitternacht oder eine Zeitumstellung nie einen Raid.",
   "pl.raid-window.description": "Verteidiger beenden einen Raid nicht durch Ausloggen: Solange eine Basis echten Raid-Schaden nimmt, bleibt ihr Offline-Schutz aus.",
-  "pl.raid-window.why.clock": "Die Uhr des Offline-Schutzes im Spiel war nicht lesbar oder passte nicht zur Uhr des Servers, also wurde nichts geschrieben. Der nächste Treffer versucht es erneut.",
+  "pl.raid-window.why.clock": "Nichts geschrieben: Die Uhr des Offline-Schutzes war nicht lesbar oder wich von der des Servers ab. Der nächste Treffer versucht es erneut.",
   "pl.raid-window.why.unread": "Der Offline-Schutz im Spiel war nicht lesbar, also wurde nichts geschrieben. Der nächste Treffer versucht es erneut.",
   "pl.raid-window.why.busy": "Das Spiel war beschäftigt, also wurde nichts geschrieben. Der nächste Treffer versucht es erneut.",
   "pl.raid-window.why.switchedOff": "Das Verschieben des Schutzes ist auf der Karte {module} unter {where} ausgeschaltet.",

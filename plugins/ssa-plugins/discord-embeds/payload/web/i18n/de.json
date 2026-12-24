@@ -533,7 +533,7 @@
   "pl.discord-embeds.stat.off": "Ausgeschaltet",
   "pl.discord-embeds.stat.liveAll": "Live-Embeds",
   "pl.discord-embeds.stat.offTitle": "Discord Embeds ist ausgeschaltet.",
-  "pl.discord-embeds.stat.offText": "Nichts wird gesendet, geplante Nachrichten und Live-Embeds warten, und die Embeds des Managers gehen ungestylt hinaus. Deine Nachrichten und Einstellungen bleiben erhalten.",
+  "pl.discord-embeds.stat.offText": "Nichts wird gesendet: geplante Nachrichten und Live-Embeds warten, die Embeds des Managers gehen ungestylt hinaus. Nachrichten und Einstellungen bleiben.",
   "pl.discord-embeds.set.enabled": "Discord Embeds",
   "pl.discord-embeds.set.enabledHint": "Aus: Nichts wird gesendet, geplante Nachrichten und Live-Embeds warten, und die Embeds des Managers gehen ungestylt hinaus. Deine Nachrichten und Einstellungen bleiben erhalten."
 }

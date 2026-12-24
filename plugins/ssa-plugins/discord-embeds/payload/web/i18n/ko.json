@@ -533,7 +533,7 @@
   "pl.discord-embeds.stat.off": "꺼짐",
   "pl.discord-embeds.stat.liveAll": "실시간 임베드",
   "pl.discord-embeds.stat.offTitle": "Discord Embeds가 꺼져 있습니다.",
-  "pl.discord-embeds.stat.offText": "아무것도 보내지 않으며, 예약된 메시지와 실시간 임베드는 대기하고, 매니저의 임베드는 스타일 없이 나갑니다. 메시지와 설정은 그대로 남습니다.",
+  "pl.discord-embeds.stat.offText": "아무것도 보내지 않습니다. 예약된 메시지와 실시간 임베드는 대기하고, 매니저의 임베드는 스타일 없이 나갑니다. 메시지와 설정은 남습니다.",
   "pl.discord-embeds.set.enabled": "Discord Embeds",
   "pl.discord-embeds.set.enabledHint": "끄면: 아무것도 보내지 않으며, 예약된 메시지와 실시간 임베드는 대기하고, 매니저의 임베드는 스타일 없이 나갑니다. 메시지와 설정은 그대로 남습니다."
 }

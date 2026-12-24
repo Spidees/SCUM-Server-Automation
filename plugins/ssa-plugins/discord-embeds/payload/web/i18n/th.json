@@ -533,7 +533,7 @@
   "pl.discord-embeds.stat.off": "ปิดอยู่",
   "pl.discord-embeds.stat.liveAll": "Embed สด",
   "pl.discord-embeds.stat.offTitle": "Discord Embeds ถูกปิดอยู่",
-  "pl.discord-embeds.stat.offText": "ไม่มีการส่งอะไร ข้อความที่ตั้งเวลาไว้และ embed สดจะรอ และ embed ของ manager จะส่งออกไปแบบไม่มีสไตล์ ข้อความและการตั้งค่าของคุณยังอยู่",
+  "pl.discord-embeds.stat.offText": "ไม่มีการส่งอะไร ข้อความที่ตั้งเวลาไว้และ embed สดจะรอ embed ของ manager ส่งออกแบบไม่มีสไตล์ ข้อความและการตั้งค่ายังอยู่",
   "pl.discord-embeds.set.enabled": "Discord Embeds",
   "pl.discord-embeds.set.enabledHint": "ปิด: ไม่มีการส่งอะไร ข้อความที่ตั้งเวลาไว้และ embed สดจะรอ และ embed ของ manager จะส่งออกไปแบบไม่มีสไตล์ ข้อความและการตั้งค่าของคุณยังอยู่"
 }

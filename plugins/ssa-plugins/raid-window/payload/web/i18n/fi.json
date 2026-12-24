@@ -307,7 +307,7 @@
   "pl.raid-window.time.zone": "Tämän välilehden ajat ovat omalla aikavyöhykkeelläsi: {zone}.",
   "pl.raid-window.time.lengths": "Laajennus laskee vain aikojen pituuksia, joten keskiyö tai kellonsiirto ei koskaan lyhennä raidia.",
   "pl.raid-window.description": "Puolustajat eivät lopeta raidia kirjautumalla ulos: kun tukikohta ottaa oikeaa raidivahinkoa, sen offline-suojaus pysyy pois päältä.",
-  "pl.raid-window.why.clock": "Pelin offline-suojauksen kelloa ei voitu lukea tai se ei täsmännyt palvelimen kelloon, joten mitään ei kirjoitettu. Seuraava osuma yrittää uudelleen.",
+  "pl.raid-window.why.clock": "Mitään ei kirjoitettu: offline-suojauksen kelloa ei voitu lukea tai se ei täsmännyt palvelimeen. Seuraava osuma yrittää uudelleen.",
   "pl.raid-window.why.unread": "Pelin offline-suojausta ei voitu lukea, joten mitään ei kirjoitettu. Seuraava osuma yrittää uudelleen.",
   "pl.raid-window.why.busy": "Peli oli varattu, joten mitään ei kirjoitettu. Seuraava osuma yrittää uudelleen.",
   "pl.raid-window.why.switchedOff": "Suojauksen siirtäminen on kytketty pois kortilla {module} kohdassa {where}.",

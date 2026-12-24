@@ -533,7 +533,7 @@
   "pl.discord-embeds.stat.off": "Avstängt",
   "pl.discord-embeds.stat.liveAll": "Live-embeds",
   "pl.discord-embeds.stat.offTitle": "Discord Embeds är avstängt.",
-  "pl.discord-embeds.stat.offText": "Inget skickas, schemalagda meddelanden och live-embeds väntar, och managerns embeds går ut utan stil. Dina meddelanden och inställningar sparas.",
+  "pl.discord-embeds.stat.offText": "Inget skickas: schemalagda meddelanden och live-embeds väntar, managerns embeds går ut utan stil. Meddelanden och inställningar sparas.",
   "pl.discord-embeds.set.enabled": "Discord Embeds",
   "pl.discord-embeds.set.enabledHint": "Av: inget skickas, schemalagda meddelanden och live-embeds väntar, och managerns embeds går ut utan stil. Dina meddelanden och inställningar sparas."
 }

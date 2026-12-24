@@ -307,7 +307,7 @@
   "pl.raid-window.time.zone": "Os horários nesta aba estão no seu fuso: {zone}.",
   "pl.raid-window.time.lengths": "O plugin conta só durações, então a meia-noite ou uma mudança de horário nunca encurta um raid.",
   "pl.raid-window.description": "Os defensores não terminam um raid saindo do jogo: enquanto uma base sofre dano real de raid, a sua proteção offline fica desligada.",
-  "pl.raid-window.why.clock": "O relógio da proteção offline do jogo não pôde ser lido ou não batia com o do servidor, por isso nada foi gravado. O próximo golpe tenta de novo.",
+  "pl.raid-window.why.clock": "Nada foi gravado: o relógio da proteção offline estava ilegível ou não batia com o do servidor. O próximo golpe tenta de novo.",
   "pl.raid-window.why.unread": "A proteção offline do jogo não pôde ser lida, por isso nada foi gravado. O próximo golpe tenta de novo.",
   "pl.raid-window.why.busy": "O jogo estava ocupado, por isso nada foi gravado. O próximo golpe tenta de novo.",
   "pl.raid-window.why.switchedOff": "Adiar a proteção está desligado no cartão {module} em {where}.",

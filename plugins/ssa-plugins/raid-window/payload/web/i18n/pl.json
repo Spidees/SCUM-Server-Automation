@@ -307,7 +307,7 @@
   "pl.raid-window.time.zone": "Czas na tej zakładce jest w twojej strefie czasowej: {zone}.",
   "pl.raid-window.time.lengths": "Wtyczka liczy tylko długości czasu, więc północ ani zmiana czasu nigdy nie skracają rajdu.",
   "pl.raid-window.description": "Obrońcy nie zakończą rajdu wylogowaniem: póki baza dostaje prawdziwe obrażenia z rajdu, jej ochrona offline pozostaje wyłączona.",
-  "pl.raid-window.why.clock": "Zegara ochrony offline w grze nie dało się odczytać albo nie zgadzał się z zegarem serwera, więc nic nie zapisano. Następne trafienie spróbuje ponownie.",
+  "pl.raid-window.why.clock": "Nic nie zapisano: zegar ochrony offline był nieczytelny albo nie zgadzał się z serwerem. Następne trafienie spróbuje ponownie.",
   "pl.raid-window.why.unread": "Ochrony offline w grze nie dało się odczytać, więc nic nie zapisano. Następne trafienie spróbuje ponownie.",
   "pl.raid-window.why.busy": "Gra była zajęta, więc nic nie zapisano. Następne trafienie spróbuje ponownie.",
   "pl.raid-window.why.switchedOff": "Odsuwanie ochrony jest wyłączone na karcie {module} w {where}.",

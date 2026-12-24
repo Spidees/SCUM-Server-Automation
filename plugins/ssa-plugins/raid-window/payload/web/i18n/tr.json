@@ -307,7 +307,7 @@
   "pl.raid-window.time.zone": "Bu sekmedeki saatler senin saat dilimine göre: {zone}.",
   "pl.raid-window.time.lengths": "Eklenti yalnızca süre uzunluklarını sayar, bu yüzden gece yarısı ya da saat değişikliği bir baskını asla kısaltmaz.",
   "pl.raid-window.description": "Savunanlar oturumu kapatarak baskını bitiremez: üs gerçek baskın hasarı aldığı sürece çevrimdışı koruması kapalı kalır.",
-  "pl.raid-window.why.clock": "Oyunun çevrimdışı koruma saati okunamadı ya da sunucunun saatiyle uyuşmadı, bu yüzden hiçbir şey yazılmadı. Sonraki vuruş yeniden dener.",
+  "pl.raid-window.why.clock": "Hiçbir şey yazılmadı: çevrimdışı koruma saati okunamadı ya da sunucuyla uyuşmadı. Sonraki vuruş yeniden dener.",
   "pl.raid-window.why.unread": "Oyunun çevrimdışı koruması okunamadı, bu yüzden hiçbir şey yazılmadı. Sonraki vuruş yeniden dener.",
   "pl.raid-window.why.busy": "Oyun meşguldü, bu yüzden hiçbir şey yazılmadı. Sonraki vuruş yeniden dener.",
   "pl.raid-window.why.switchedOff": "Korumayı ertelemek {where} içindeki {module} kartında kapalı.",

@@ -307,7 +307,7 @@
   "pl.raid-window.time.zone": "Tiderna på den här fliken visas i din tidszon: {zone}.",
   "pl.raid-window.time.lengths": "Pluginet räknar bara tidslängder, så midnatt eller ett tidsbyte förkortar aldrig en raid.",
   "pl.raid-window.description": "Försvarare kan inte avsluta en räd genom att logga ut: medan en bas tar verklig rädskada förblir dess offlineskydd avstängt.",
-  "pl.raid-window.why.clock": "Spelets klocka för offlineskyddet kunde inte läsas eller stämde inte med serverns, så inget skrevs. Nästa träff försöker igen.",
+  "pl.raid-window.why.clock": "Inget skrevs: offlineskyddets klocka gick inte att läsa eller stämde inte med serverns. Nästa träff försöker igen.",
   "pl.raid-window.why.unread": "Spelets offlineskydd kunde inte läsas, så inget skrevs. Nästa träff försöker igen.",
   "pl.raid-window.why.busy": "Spelet var upptaget, så inget skrevs. Nästa träff försöker igen.",
   "pl.raid-window.why.switchedOff": "Att skjuta upp skyddet är avstängt på kortet {module} under {where}.",

@@ -307,7 +307,7 @@
   "pl.raid-window.time.zone": "此分頁上的時間以你的時區顯示：{zone}。",
   "pl.raid-window.time.lengths": "外掛只計算時間長度，因此午夜或時鐘調整都不會縮短突襲。",
   "pl.raid-window.description": "防守方無法靠登出結束突襲：基地受到真正的突襲傷害時，離線保護會保持關閉。",
-  "pl.raid-window.why.clock": "無法讀取遊戲的離線保護時鐘，或它與伺服器的時鐘不符，所以沒有寫入任何內容。下一次攻擊時會再試一次。",
+  "pl.raid-window.why.clock": "沒有寫入任何內容：無法讀取離線保護時鐘，或它與伺服器不符。下一次攻擊時會再試一次。",
   "pl.raid-window.why.unread": "無法讀取遊戲的離線保護，所以沒有寫入任何內容。下一次攻擊時會再試一次。",
   "pl.raid-window.why.busy": "遊戲當時忙碌，所以沒有寫入任何內容。下一次攻擊時會再試一次。",
   "pl.raid-window.why.switchedOff": "{where}的 {module} 卡片上已關閉延後保護。",
