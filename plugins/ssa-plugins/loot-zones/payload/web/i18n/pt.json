@@ -778,7 +778,7 @@
   "pl.loot-zones.c.areaNoRadius": "O círculo não tem raio. Preencha o raio, em centímetros.",
   "pl.loot-zones.c.areaRadiusWide": "Um raio de {m} m é mais largo que a ilha. O raio é em centímetros: 1 km é 100000.",
   "pl.loot-zones.c.areaNoSize": "Os dois tamanhos do retângulo são necessários: metade da extensão, em centímetros (400 m de largura são 20000).",
-  "pl.loot-zones.c.areaTooLarge": "Um retângulo de {w} m por {h} m é maior que a ilha. Cada tamanho é metade da extensão em centímetros: 400 m são 20000.",
+  "pl.loot-zones.c.areaTooLarge": "{w} por {h} m é maior que a ilha. Cada tamanho é metade da extensão em centímetros: 400 m são 20000.",
   "pl.loot-zones.c.areaNone": "A zona ainda não tem área.",
   "pl.loot-zones.c.placesUnreadable": "Não foi possível ler o {file} do plugin ({detail}).",
   "pl.loot-zones.default.activate": "{zone} está com um loot diferente agora. Vai ficar assim por um tempo.",

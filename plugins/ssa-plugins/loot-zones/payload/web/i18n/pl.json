@@ -806,7 +806,7 @@
   "pl.loot-zones.c.areaNoRadius": "Okrąg nie ma promienia. Wpisz promień w centymetrach.",
   "pl.loot-zones.c.areaRadiusWide": "Promień {m} m jest szerszy niż wyspa. Promień podaje się w centymetrach: 1 km to 100000.",
   "pl.loot-zones.c.areaNoSize": "Potrzebne są oba rozmiary prostokąta: połowa rozpiętości w centymetrach (400 m szerokości to 20000).",
-  "pl.loot-zones.c.areaTooLarge": "Prostokąt {w} m na {h} m jest większy niż wyspa. Każdy rozmiar to połowa rozpiętości w centymetrach: 400 m to 20000.",
+  "pl.loot-zones.c.areaTooLarge": "{w} na {h} m to więcej niż wyspa. Każdy rozmiar to połowa rozpiętości w centymetrach: 400 m to 20000.",
   "pl.loot-zones.c.areaNone": "Strefa nie ma jeszcze obszaru.",
   "pl.loot-zones.c.placesUnreadable": "Nie udało się odczytać pliku {file} wtyczki ({detail}).",
   "pl.loot-zones.default.activate": "{zone} ma teraz inny loot. Zostanie tak przez jakiś czas.",

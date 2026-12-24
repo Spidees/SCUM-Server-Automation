@@ -778,7 +778,7 @@
   "pl.loot-zones.c.areaNoRadius": "圓形沒有半徑。請以公分填入半徑。",
   "pl.loot-zones.c.areaRadiusWide": "{m} 公尺的半徑比整座島還寬。半徑以公分為單位：1 公里是 100000。",
   "pl.loot-zones.c.areaNoSize": "矩形需要兩個尺寸：跨度的一半，以公分為單位（寬 400 公尺是 20000）。",
-  "pl.loot-zones.c.areaTooLarge": "{w} 公尺 × {h} 公尺的矩形比整座島還大。每個尺寸都是跨度的一半，以公分為單位：400 公尺是 20000。",
+  "pl.loot-zones.c.areaTooLarge": "{w} × {h} 公尺比整座島還大。每個尺寸都是跨度的一半，以公分為單位：400 公尺是 20000。",
   "pl.loot-zones.c.areaNone": "此區塊還沒有範圍。",
   "pl.loot-zones.c.placesUnreadable": "無法讀取外掛的 {file}（{detail}）。",
   "pl.loot-zones.default.activate": "{zone} 的戰利品現在不一樣了，會維持一段時間。",

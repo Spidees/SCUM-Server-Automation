@@ -792,7 +792,7 @@
   "pl.loot-zones.c.areaNoRadius": "Kruh nemá poloměr. Vyplň poloměr v centimetrech.",
   "pl.loot-zones.c.areaRadiusWide": "Poloměr {m} m je širší než ostrov. Poloměr je v centimetrech: 1 km je 100000.",
   "pl.loot-zones.c.areaNoSize": "Jsou potřeba obě velikosti obdélníku: polovina rozpětí v centimetrech (400 m napříč je 20000).",
-  "pl.loot-zones.c.areaTooLarge": "Obdélník {w} m × {h} m je větší než ostrov. Každá velikost je polovina rozpětí v centimetrech: 400 m je 20000.",
+  "pl.loot-zones.c.areaTooLarge": "Plocha {w} × {h} m je větší než ostrov. Každá velikost je polovina rozpětí v centimetrech: 400 m je 20000.",
   "pl.loot-zones.c.areaNone": "Zóna zatím nemá žádnou oblast.",
   "pl.loot-zones.c.placesUnreadable": "Soubor {file} pluginu nešel přečíst ({detail}).",
   "pl.loot-zones.default.activate": "{zone} má teď jiný loot. Chvíli to tak zůstane.",

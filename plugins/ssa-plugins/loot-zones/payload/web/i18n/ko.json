@@ -778,7 +778,7 @@
   "pl.loot-zones.c.areaNoRadius": "원에 반지름이 없습니다. 반지름을 센티미터로 입력하세요.",
   "pl.loot-zones.c.areaRadiusWide": "반지름 {m} m는 섬보다 넓습니다. 반지름은 센티미터 단위입니다: 1 km는 100000입니다.",
   "pl.loot-zones.c.areaNoSize": "사각형 크기 두 개가 모두 필요합니다: 폭의 절반, 센티미터 단위(가로 400 m는 20000).",
-  "pl.loot-zones.c.areaTooLarge": "{w} m × {h} m 사각형은 섬보다 큽니다. 각 크기는 폭의 절반을 센티미터로 적습니다: 400 m는 20000입니다.",
+  "pl.loot-zones.c.areaTooLarge": "{w} m × {h} m는 섬보다 큽니다. 각 크기는 폭의 절반을 센티미터로 적습니다: 400 m는 20000입니다.",
   "pl.loot-zones.c.areaNone": "존에 아직 영역이 없습니다.",
   "pl.loot-zones.c.placesUnreadable": "플러그인의 {file}을 읽을 수 없습니다({detail}).",
   "pl.loot-zones.default.activate": "{zone}의 전리품이 바뀌었습니다. 한동안 이대로 유지됩니다.",

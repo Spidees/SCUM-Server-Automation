@@ -778,7 +778,7 @@
   "pl.loot-zones.c.areaNoRadius": "Le cercle n’a pas de rayon. Indiquez le rayon, en centimètres.",
   "pl.loot-zones.c.areaRadiusWide": "Un rayon de {m} m est plus large que l’île. Le rayon est en centimètres : 1 km vaut 100000.",
   "pl.loot-zones.c.areaNoSize": "Les deux tailles du rectangle sont nécessaires : la moitié de l’étendue, en centimètres (400 m de large font 20000).",
-  "pl.loot-zones.c.areaTooLarge": "Un rectangle de {w} m sur {h} m est plus grand que l’île. Chaque taille est la moitié de l’étendue en centimètres : 400 m font 20000.",
+  "pl.loot-zones.c.areaTooLarge": "{w} m sur {h} m, c’est plus grand que l’île. Chaque taille est la moitié de l’étendue en centimètres : 400 m font 20000.",
   "pl.loot-zones.c.areaNone": "La zone n’a pas encore de surface.",
   "pl.loot-zones.c.placesUnreadable": "Le {file} du plugin n’a pas pu être lu ({detail}).",
   "pl.loot-zones.default.activate": "{zone} a maintenant un butin différent. Ça va durer un moment.",

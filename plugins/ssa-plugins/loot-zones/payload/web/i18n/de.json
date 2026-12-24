@@ -778,7 +778,7 @@
   "pl.loot-zones.c.areaNoRadius": "Der Kreis hat keinen Radius. Trag den Radius in Zentimetern ein.",
   "pl.loot-zones.c.areaRadiusWide": "Ein Radius von {m} m ist breiter als die Insel. Der Radius ist in Zentimetern: 1 km ist 100000.",
   "pl.loot-zones.c.areaNoSize": "Beide Rechteckgrößen werden gebraucht: die halbe Spanne in Zentimetern (400 m quer sind 20000).",
-  "pl.loot-zones.c.areaTooLarge": "Ein Rechteck von {w} m × {h} m ist größer als die Insel. Jede Größe ist die halbe Spanne in Zentimetern: 400 m sind 20000.",
+  "pl.loot-zones.c.areaTooLarge": "{w} m × {h} m ist größer als die Insel. Jede Größe ist die halbe Spanne in Zentimetern: 400 m sind 20000.",
   "pl.loot-zones.c.areaNone": "Die Zone hat noch keinen Bereich.",
   "pl.loot-zones.c.placesUnreadable": "Die {file} des Plugins konnte nicht gelesen werden ({detail}).",
   "pl.loot-zones.default.activate": "{zone} hat jetzt anderen Loot. Das bleibt eine Weile so.",

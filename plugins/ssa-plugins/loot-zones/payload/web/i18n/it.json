@@ -778,7 +778,7 @@
   "pl.loot-zones.c.areaNoRadius": "Il cerchio non ha raggio. Inserisci il raggio, in centimetri.",
   "pl.loot-zones.c.areaRadiusWide": "Un raggio di {m} m è più largo dell’isola. Il raggio è in centimetri: 1 km è 100000.",
   "pl.loot-zones.c.areaNoSize": "Servono entrambe le misure del rettangolo: metà dell’ampiezza, in centimetri (400 m di larghezza sono 20000).",
-  "pl.loot-zones.c.areaTooLarge": "Un rettangolo di {w} m per {h} m è più grande dell’isola. Ogni misura è metà dell’ampiezza in centimetri: 400 m sono 20000.",
+  "pl.loot-zones.c.areaTooLarge": "{w} per {h} m è più grande dell’isola. Ogni misura è metà dell’ampiezza in centimetri: 400 m sono 20000.",
   "pl.loot-zones.c.areaNone": "La zona non ha ancora un’area.",
   "pl.loot-zones.c.placesUnreadable": "Non è stato possibile leggere il {file} del plugin ({detail}).",
   "pl.loot-zones.default.activate": "{zone} ora ha un bottino diverso. Resterà così per un po'.",

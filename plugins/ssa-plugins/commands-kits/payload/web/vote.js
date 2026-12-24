@@ -25,7 +25,7 @@
     if (e === 'key') return { warn: true, text: T('pl.commands-kits.vote.err.key', 'scumsa.com refused this key. Copy it again from your server\'s page.') };
     if (e === 'rate') return { warn: true, text: T('pl.commands-kits.vote.err.rate', 'Too many requests. Try again in a minute.') };
     if (e === 'net') return { warn: true, text: T('pl.commands-kits.vote.err.net', 'scumsa.com could not be reached.') };
-    return { warn: true, text: T('pl.commands-kits.vote.err.site', 'scumsa.com could not test the key. Try again later.') };
+    return { warn: true, text: T('pl.commands-kits.vote.err.site', 'scumsa.com answered with error {http} and did not test the key. If it lasts, report that number to scumsa.com.', { http: (r && r.http) || '?' }) };
   }
 
   /** Where the link came from, in the owner's words. */
