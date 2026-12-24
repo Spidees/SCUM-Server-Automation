@@ -231,6 +231,7 @@
   "pl.raid-window.never.button": "Non toccare mai",
   "pl.raid-window.live.exemptNote": "Questa base è nell'elenco da non toccare, quindi non viene rimandato nulla. Resta qui finché non torna la calma.",
   "pl.raid-window.due.off": "Il plugin è spento, quindi non cerca danni da raid.",
+  "pl.raid-window.due.stopped": "Cerca i danni da raid non appena il server di gioco è in funzione.",
   "pl.raid-window.due.idle": "Nessuno è online. Cerca di nuovo appena qualcuno si connette.",
   "pl.raid-window.due.lookNow": "Prossima ricerca di danni da raid: ora.",
   "pl.raid-window.due.lookIn": "Prossima ricerca di danni da raid: {when}.",

@@ -231,6 +231,7 @@
   "pl.raid-window.never.button": "Nie anfassen",
   "pl.raid-window.live.exemptNote": "Diese Basis steht auf der Nie-anfassen-Liste, also wird nichts verschoben. Sie bleibt hier, bis es ruhig ist.",
   "pl.raid-window.due.off": "Das Plugin ist aus, also sucht es nicht nach Raid-Schaden.",
+  "pl.raid-window.due.stopped": "Es sucht nach Raid-Schaden, sobald der Spielserver läuft.",
   "pl.raid-window.due.idle": "Niemand ist online. Es sucht wieder, sobald sich jemand verbindet.",
   "pl.raid-window.due.lookNow": "Nächste Suche nach Raid-Schaden: jetzt.",
   "pl.raid-window.due.lookIn": "Nächste Suche nach Raid-Schaden: {when}.",

@@ -304,7 +304,8 @@
         'No times set, so this zone is on whenever rotation runs.'));
     } else if (v) {
       var detail = v.text ? T('pl.loot-zones.sched.detail', ' — {text}', { text: v.text }) : '';
-      verdict = note(v.open ? 'good' : 'wait', v.open
+      var idle = (env.state && env.state.cfg && env.state.cfg.enabled === false) || st.serverRunning === false;
+      verdict = note(v.open ? (idle ? '' : 'good') : 'wait', v.open
         ? (v.closesInMinutes != null
           ? T('pl.loot-zones.sched.open.closes', 'Open now{detail}. It closes in {t}.',
             { detail: detail, t: humanMins(v.closesInMinutes) })

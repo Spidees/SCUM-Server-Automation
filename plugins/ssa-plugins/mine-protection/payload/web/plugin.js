@@ -471,7 +471,17 @@
     function linkTo(screen, label) {
       return h('button', { type: 'button', class: 'secondary mpr-link', onclick: function () { go(screen); } }, [label || navLabels()[screen], icon('chev-right')]);
     }
-    function onOff(on) { return SSA.cell.tag(on ? T('pl.mine-protection.state.on', 'On') : T('pl.mine-protection.state.off', 'Off'), on ? 'ok' : 'muted'); }
+    // A rule switched on is green only while the game runs: a stopped server removes nothing.
+    // The panel's status block knows whether the game runs; this plugin's own status only says the save is readable.
+    function gameUp() {
+      var f = srv && typeof srv.state === 'function' ? srv.state() : null;
+      if (f && f.key === 'server') return false;
+      return !(S.status && S.status.serverRunning === false);
+    }
+    function onOff(on) {
+      var up = gameUp();
+      return SSA.cell.tag(on ? T('pl.mine-protection.state.on', 'On') : T('pl.mine-protection.state.off', 'Off'), on && up ? 'ok' : 'muted');
+    }
 
     // ── Overview ──
     function renderOverview() {
@@ -723,9 +733,9 @@
           } },
           { key: 'type', label: T('pl.mine-protection.col.type', 'Type'), sort: true, sortVal: function (r) { return (r.name || r.type || '').toLowerCase(); }, render: function (r) { return SSA.cell.item(mineCode(r), r.name || r.type); } },
           { key: 'placer', label: T('pl.mine-protection.col.placer', 'Placer'), sort: true, sortVal: function (r) { return (r.placerName || r.placerSteamId || '').toLowerCase(); }, render: placerCell },
-          { key: 'loc', label: T('pl.mine-protection.col.location', 'Location'), render: function (r) { return SSA.cell.location(r.x, r.y, r.z); } },
-          { key: 'sector', label: T('pl.mine-protection.f.sector', 'Sector'), sort: true, sortVal: function (r) { return r.sector || ''; }, render: function (r) { return document.createTextNode(r.sector || '–'); } },
-          { key: 'flag', label: T('pl.mine-protection.col.flag', 'Flag'), sort: true, sortVal: function (r) { return r.insideFlag === false ? 0 : r.insideFlag == null ? 1 : 2; }, render: function (r) { return flagCell(r.insideFlag); } },
+          // The location cell names the sector, so it sorts by sector; a separate Sector column only repeated it.
+          { key: 'loc', label: T('pl.mine-protection.col.location', 'Location'), sort: true, sortVal: function (r) { return (r.sector || '~') + ' ' + (5e7 + (Number(r.x) || 0)).toFixed(0) + ' ' + (5e7 + (Number(r.y) || 0)).toFixed(0); }, render: function (r) { return SSA.cell.location(r.x, r.y, r.z); } },
+          { key: 'flag', label: T('pl.mine-protection.col.flag', 'Flag'), sort: true, sortVal: function (r) { return r.insideFlag === false ? 0 : r.insideFlag == null ? 1 : 2; }, render: function (r) { var t = flagCell(r.insideFlag); if (t && t.classList) t.classList.add('mpr-wrap'); return t; } },
           pg ? null : { key: 'armed', label: T('pl.mine-protection.f.armed', 'Armed'), render: function (r) { return armedCell(r.armed); } },
           { key: 'status', label: T('pl.mine-protection.col.status', 'Status'), sort: true, sortVal: mineStatusRank, render: mineStatus },
           { key: 'touched', label: T('pl.mine-protection.f.age', 'Last handled'), sort: true, sortVal: function (r) { return r.lastTouched || 0; }, tdClass: 'dim', render: function (r) { return document.createTextNode(r.lastTouched ? ago(r.lastTouched) : '–'); } },

@@ -155,8 +155,7 @@
         h('h3', {}, [icon('box'), title]),
         h('div', { class: 'lz-oncell' }, [
           toggle(z.enabled !== false, function (v) { z.enabled = v; markDirty(); }, T('pl.loot-zones.col.on', 'In rotation')),
-          parts.live ? h('span', { class: 'lz-badge on' }, parts.live.drawn === false
-            ? T('pl.loot-zones.badge.liveNotDrawn', 'live, not drawn') : T('pl.loot-zones.badge.live', 'live')) : null,
+          parts.live ? env.liveBadge(parts.live) : null,
         ]),
       ]),
       factChips(z, o),

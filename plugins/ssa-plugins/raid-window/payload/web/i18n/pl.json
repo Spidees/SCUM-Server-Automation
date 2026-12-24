@@ -231,6 +231,7 @@
   "pl.raid-window.never.button": "Nigdy nie ruszaj",
   "pl.raid-window.live.exemptNote": "Ta baza jest na liście „nigdy nie ruszaj”, więc nic nie jest odsuwane. Zostaje tu, dopóki nie ucichnie.",
   "pl.raid-window.due.off": "Wtyczka jest wyłączona, więc nie szuka obrażeń z rajdu.",
+  "pl.raid-window.due.stopped": "Szuka obrażeń od rajdu, gdy serwer gry działa.",
   "pl.raid-window.due.idle": "Nikt nie jest online. Sprawdzi znowu, gdy ktoś się połączy.",
   "pl.raid-window.due.lookNow": "Następne szukanie obrażeń z rajdu: teraz.",
   "pl.raid-window.due.lookIn": "Następne szukanie obrażeń z rajdu: {when}.",

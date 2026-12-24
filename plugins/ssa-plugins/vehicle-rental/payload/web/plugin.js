@@ -708,9 +708,9 @@
       return a;
     }
     function go(next) { view = next; openVeh = null; render(); noteRoute(); }
-    function paintNav() {
-      nav.innerHTML = '';
-      var L = navLabels();
+    var LK = navLabels(), kitTabs = SSA.ui && typeof SSA.ui.tabs === 'function' ? SSA.ui.tabs({ label: T('pl.vehicle-rental.nav.label', 'Vehicle Rental sections'), active: view, href: function (id) { return routeHref(id === 'fleet' ? '' : id); }, onChange: function (id) { go(id); },
+      tabs: [{ id: 'fleet', label: LK.fleet, icon: 'i-car' }, { id: 'rentals', label: LK.rentals, icon: 'i-clock' }, { id: 'activity', label: LK.activity, icon: 'i-pulse' }, { id: 'messages', label: LK.messages, icon: 'i-chat' }, { id: 'settings', label: LK.settings, icon: 'i-sliders' }] }) : null; if (kitTabs) { nav.classList.add('vr-nav-kit'); nav.appendChild(kitTabs.el); } // the panel's own tab bar; the buttons below are a 7.0.6 manager's
+    function paintNav() { if (kitTabs) { kitTabs.set(view); return; } nav.innerHTML = ''; var L = navLabels();
       [['fleet', 'car'], ['rentals', 'clock'], ['activity', 'pulse'], ['messages', 'chat'], ['settings', 'sliders']].forEach(function (t) {
         var on = view === t[0];
         nav.appendChild(navLink(t[0] === 'fleet' ? '' : t[0], { class: 'vr-tab' + (on ? ' active' : ''), 'aria-current': on ? 'page' : null },
@@ -732,7 +732,7 @@
       var d = s.day || {};
       var next = h('div', {}, []);
       var on = s.enabled != null ? s.enabled !== false : c.enabled !== false; // the panel's switch moves it between saves
-      next.appendChild(h('div', { class: 'vr-stat ' + (on ? 'ok' : 'off') }, [h('span', { class: 'vr-stat-dot' }),
+      next.appendChild(h('div', { class: 'vr-stat ' + (on ? (s.serverRunning === false ? 'held' : 'ok') : 'off') }, [h('span', { class: 'vr-stat-dot' }), // green only while the game runs
         h('span', { class: 'vr-stat-l' }, on ? T('pl.vehicle-rental.stat.on', 'Rentals on') : T('pl.vehicle-rental.stat.off', 'Rentals off'))]));
       var vehicles = (c.vehicles || []);
       var offeredN = vehicles.filter(function (v) { return v && v.enabled !== false && (v.options || []).some(function (o) { return o && o.enabled !== false; }); }).length;
@@ -944,7 +944,7 @@
       } }, T('pl.vehicle-rental.veh.add', '+ Add vehicle'));
 
       function drawBulk() {
-        bulkBox.innerHTML = '';
+        bulkBox.innerHTML = ''; bulkBox.hidden = !config.vehicles.length; // nothing to tick in an empty fleet
         var n = tickedNow(fleetPick, function () { return config.vehicles; }).length;
         var shown = fleetShown();
         var pageRows = shown.slice(fleetSt.page * 10, fleetSt.page * 10 + 10);
@@ -1002,7 +1002,7 @@
       tick.addEventListener('change', function () { if (tick.checked) fleetPick.add(v); else fleetPick.delete(v); redraw(); });
       var probs = vehProblems(v);
       var head = h('div', { class: 'vr-vrow' + (v.enabled === false ? ' off' : '') + (open ? ' open' : '') }, [
-        tick,
+        h('label', { class: 'vr-pick-hit' }, [tick]),
         switchEl(v.enabled !== false, function (on) { if (on) delete v.enabled; else v.enabled = false; redraw(); }, T('pl.vehicle-rental.veh.offer', 'Offer this vehicle')),
         h('div', { class: 'vr-vrow-t' }, [
           h('b', {}, v.name || unnamed()),
@@ -1138,7 +1138,7 @@
       var live = ((status && status.rentals) || []).map(function (r) { return r.id; });
       rentPick.forEach(function (id) { if (live.indexOf(id) < 0) rentPick.delete(id); });
       var n = rentPick.size;
-      rentBulk.innerHTML = '';
+      rentBulk.innerHTML = ''; rentBulk.hidden = !live.length; // nothing to tick with no rental out
       rentBulk.appendChild(h('span', { class: 'vr-bulk-n' }, n ? T('pl.vehicle-rental.bulk.rentTicked', 'Rentals ticked: {n}', { n: n }) : T('pl.vehicle-rental.bulk.rentNone', 'Tick rentals to end several at once')));
       rentBulk.appendChild(h('button', { type: 'button', class: 'vr-btn danger', disabled: n ? null : true, onclick: function () {
         // The ids ticked at the press, of rentals still running.
@@ -1172,11 +1172,11 @@
       rentBulk = h('div', { class: 'vr-bulk' });
       activeTbl = SSA.table({
         columns: [
-          { key: 'tick', label: '', render: function (r) {
+          { key: 'tick', label: '', tdClass: 'ssa-tsel-c', render: function (r) {
             var b = h('input', { type: 'checkbox', class: 'vr-pick', 'aria-label': T('pl.vehicle-rental.bulk.tickRental', 'Tick this rental') });
             b.checked = rentPick.has(r.id);
             b.addEventListener('change', function () { if (b.checked) rentPick.add(r.id); else rentPick.delete(r.id); paintRentBulk(); });
-            return b;
+            return h('label', { class: 'vr-pick-hit' }, [b]);
           } },
           { key: 'player', label: T('pl.vehicle-rental.col.player', 'Player'), sort: true, sortVal: function (r) { return (r.playerName || r.steamId || '').toLowerCase(); }, render: function (r) { return playerCell(r.playerName, r.steamId); } },
           { key: 'vehicle', label: T('pl.vehicle-rental.col.vehicle', 'Vehicle'), sort: true, sortVal: function (r) { return (r.vehName || '').toLowerCase(); }, render: function (r) { return document.createTextNode(r.vehName || '—'); } },

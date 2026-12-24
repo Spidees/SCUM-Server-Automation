@@ -446,7 +446,7 @@
       has: function (id) { return !!ticks[String(id)]; },
       prune: function (rows) { var keep = {}; (rows || []).forEach(function (r) { keep[String(o.idOf(r))] = 1; }); Object.keys(ticks).forEach(function (k) { if (!keep[k]) delete ticks[k]; }); paint(); },
       column: function () {
-        return { key: '_tick', label: '', thClass: 'ee-tickcol', tdClass: 'ee-tickcol', render: function (r) {
+        return { key: '_tick', label: '', thClass: 'ee-tickcol', tdClass: 'ee-tickcol ssa-tsel-c', render: function (r) {
           var id = String(o.idOf(r));
           var c = h('input', { type: 'checkbox', 'aria-label': T('pl.discord-embeds.bulk.tick', 'Tick'), checked: ticks[id] ? true : null });
           c.addEventListener('change', function () { if (c.checked) ticks[id] = true; else delete ticks[id]; paint(); });

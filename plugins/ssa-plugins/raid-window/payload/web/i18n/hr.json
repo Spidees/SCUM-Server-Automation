@@ -231,6 +231,7 @@
   "pl.raid-window.never.button": "Nikad ne diraj",
   "pl.raid-window.live.exemptNote": "Ova je baza na popisu za nediranje, pa se ništa ne odgađa. Ostaje ovdje dok se ne smiri.",
   "pl.raid-window.due.off": "Dodatak je isključen, pa ne traži raid štetu.",
+  "pl.raid-window.due.stopped": "Raid štetu počinje tražiti kad se poslužitelj igre pokrene.",
   "pl.raid-window.due.idle": "Nitko nije online. Ponovno provjerava čim se netko spoji.",
   "pl.raid-window.due.lookNow": "Sljedeća provjera raid štete: sada.",
   "pl.raid-window.due.lookIn": "Sljedeća provjera raid štete: {when}.",

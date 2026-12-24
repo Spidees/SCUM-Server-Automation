@@ -172,6 +172,7 @@
 .vr-note-warn{margin:8px 0 0;font-size:.8rem;color:var(--warn,#e0a63a)}
 .vr-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .vr-nav{display:flex;gap:10px;flex-wrap:wrap}
+.vr-nav.vr-nav-kit{display:block;flex:1 1 auto;min-width:0}
 .vr-tab{display:inline-flex;align-items:center;gap:8px;font:inherit;cursor:pointer;font-size:.82rem;padding:.5rem 1rem;border-radius:8px;border:1px solid var(--line,#24272e);background:var(--panel-2,#1c1f25);color:var(--muted,#8b9099);text-decoration:none}
 .vr-tab .ico{width:15px;height:15px}
 /* Amber text on the amber hover fill is unreadable, so the hover pair is retuned together. */
@@ -274,16 +275,17 @@
   .vr-top-r{margin-left:0;width:100%}
   .vr-vrow{flex-wrap:wrap}
 }
-/* A tick decides what a bulk action acts on: a plain native box, and a 44px square on a phone,
-   where the panel's own floor leaves checkboxes alone. */
+/* A tick decides what a bulk action acts on: a plain native box in a label that is a 44px target on a phone,
+   as the panel's own ticks are; the box itself never grows. */
 .vr-pick{width:16px;height:16px;margin:0;flex:none;cursor:pointer;accent-color:var(--accent,#ff6a1a)}
+.vr-pick-hit{display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
 /* Edit is a link styled as a button, which the panel's button hover does not reach: its pair is set here. */
 .vr-edit{--hov-bg:transparent;--hov-fg:var(--amber-hi,#ff9a2e);--hov-line:var(--amber,#f0820c)}
 .vr-edit:hover{background:var(--hov-bg);color:var(--hov-fg);border-color:var(--hov-line)}
 /* A disabled bulk button stays readable: muted words, not a faded red. */
 .vr-bulk .vr-btn:disabled,.vr-bulk .vr-btn.danger:disabled{opacity:1;color:var(--muted,#8b9099);border-color:var(--line-2,#343943);background:var(--panel-2,#1c1f25)}
 @media (max-width: 760px){
-  .vr-pick{min-width:44px;min-height:44px;width:44px;height:44px}
+  .vr-pick-hit,.vr-bulk-all{min-width:44px;min-height:44px}
   .vr-tab,.vr-edit,.vr-btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
   .vr-opt,.vr-opt.vr-opt-free{display:flex;flex-wrap:wrap;align-items:flex-end}
   .vr-opt > .vr-f{flex:1 1 8rem}

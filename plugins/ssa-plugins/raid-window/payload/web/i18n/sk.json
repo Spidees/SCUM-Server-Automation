@@ -231,6 +231,7 @@
   "pl.raid-window.never.button": "Nikdy sa nedotýkať",
   "pl.raid-window.live.exemptNote": "Táto základňa je v zozname, ktorého sa nikdy nedotýkame, takže sa nič neodsúva. Zostane tu, kým nebude pokoj.",
   "pl.raid-window.due.off": "Plugin je vypnutý, takže nehľadá raid poškodenie.",
+  "pl.raid-window.due.stopped": "Raid poškodenie začne hľadať, keď herný server pobeží.",
   "pl.raid-window.due.idle": "Nikto nie je online. Znova sa pozrie, keď sa niekto pripojí.",
   "pl.raid-window.due.lookNow": "Ďalšie hľadanie raid poškodenia: teraz.",
   "pl.raid-window.due.lookIn": "Ďalšie hľadanie raid poškodenia: {when}.",

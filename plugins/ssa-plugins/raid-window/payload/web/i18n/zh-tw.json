@@ -231,6 +231,7 @@
   "pl.raid-window.never.button": "絕不處理",
   "pl.raid-window.live.exemptNote": "這個基地在絕不處理名單上，因此不會延後。它會留在這裡，直到平靜下來。",
   "pl.raid-window.due.off": "外掛已關閉，因此不會檢查突襲傷害。",
+  "pl.raid-window.due.stopped": "遊戲伺服器運行後才會開始尋找突襲傷害。",
   "pl.raid-window.due.idle": "沒有人在線。有人連線後會再次檢查。",
   "pl.raid-window.due.lookNow": "下次檢查突襲傷害：現在。",
   "pl.raid-window.due.lookIn": "下次檢查突襲傷害：{when}。",

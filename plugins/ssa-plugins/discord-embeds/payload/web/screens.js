@@ -403,7 +403,7 @@
       table = SSA.table({
         columns: [
           bulk.column(),
-          { key: 'label', label: T('pl.discord-embeds.f.embed', 'Embed'), sort: true, sortVal: function (k) { return String(k.label || '').toLowerCase(); }, render: function (k) {
+          { key: 'label', label: T('pl.discord-embeds.f.embed', 'Embed'), title: true, sort: true, sortVal: function (k) { return String(k.label || '').toLowerCase(); }, render: function (k) {
             return h('button', { type: 'button', class: 'ee-linkbtn', onclick: function () { sel.value = k.key; showKind(k.key); edCard.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, k.label || k.key);
           } },
           { key: 'group', label: T('pl.discord-embeds.col.group', 'Group'), render: function (k) { return h('span', { class: 'ee-hmeta' }, groupLabels[k.group] || k.group || ''); } },
@@ -814,7 +814,7 @@
       table = SSA.table({
         columns: [
           bulk.column(),
-          { key: 'name', label: T('pl.discord-embeds.f.name', 'Name'), sort: true, sortVal: function (r) { return String(r.ce.name || '').toLowerCase(); }, render: function (r) {
+          { key: 'name', label: T('pl.discord-embeds.f.name', 'Name'), title: true, sort: true, sortVal: function (r) { return String(r.ce.name || '').toLowerCase(); }, render: function (r) {
             return h('button', { type: 'button', class: 'ee-linkbtn', onclick: function () { cur = r.i; search.value = ''; refreshSel(); showOne(); edHead.scrollIntoView({ block: 'start', behavior: 'smooth' }); } },
               r.ce.name || T('pl.discord-embeds.item.embed', 'Embed {i}', { i: r.i + 1 }));
           } },

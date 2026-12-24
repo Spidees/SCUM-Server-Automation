@@ -550,8 +550,9 @@
     function renderKitStat() {
       var w = !!(state.welcome && state.welcome.enabled);
       var L = navLabels(), st = statusData.stats || {};
+      var up = statusData.serverRunning !== false;
       pg.status([
-        { label: w ? T('pl.commands-kits.stat.welcomeOn', 'Welcome on') : T('pl.commands-kits.stat.welcomeOff', 'Welcome off'), tone: w ? 'ok' : 'off' },
+        { label: w ? T('pl.commands-kits.stat.welcomeOn', 'Welcome on') : T('pl.commands-kits.stat.welcomeOff', 'Welcome off'), tone: w ? (up ? 'ok' : null) : 'off' },
         { label: L.commands, value: (state.commands || []).length },
         { label: L.packs, value: (state.packs || []).length },
         { label: T('pl.commands-kits.stat.deliveries', 'Deliveries'), value: st.deliveries || 0 },
@@ -744,7 +745,7 @@
           cmd.requireLinked ? badge(T('pl.commands-kits.badge.linkedOnly', 'linked only'), 'mut') : null,
           gameWindowSet(cmd) ? badge(T('pl.commands-kits.badge.gameHours', 'game hours'), 'mut') : null,
           Number(cmd.cooldownHours) > 0 ? badge(T('pl.commands-kits.badge.cooldown', '{n}h CD', { n: cmd.cooldownHours }), 'mut') : null,
-          (cmd.cost && cmd.cost.currency && cmd.cost.currency !== 'free' && Number(cmd.cost.amount) > 0) ? badge(cmd.cost.amount + ' ' + cmd.cost.currency, 'cost') : null,
+          (cmd.cost && cmd.cost.currency && cmd.cost.currency !== 'free' && Number(cmd.cost.amount) > 0) ? badge(cmd.cost.amount + ' ' + (curLabels()[cmd.cost.currency] || cmd.cost.currency), 'cost') : null,
           (cmd.actions && cmd.actions.length) ? badge(cmd.actions.length > 1
             ? T('pl.commands-kits.badge.actionsMany', '{n} actions', { n: cmd.actions.length })
             : T('pl.commands-kits.badge.actionsOne', '{n} action', { n: cmd.actions.length }), 'mut') : null,
@@ -754,7 +755,7 @@
             class: 'ck-link', type: 'button',
             title: T('pl.commands-kits.cmd.copy.title', 'Add a copy of this command, with all its settings, right below'),
             onclick: function () { duplicateCommand(cmd, i); },
-          }, T('pl.commands-kits.copy', 'copy')),
+          }, T('pl.commands-kits.copy', 'Copy')),
           h('button', { class: 'ck-del', title: T('pl.commands-kits.cmd.delete', 'Delete command'), onclick: function () { state.commands.splice(i, 1); markDirty(); render(); } }, [icon('close')]),
         ]),
       });
@@ -926,7 +927,7 @@
           class: 'ck-link', type: 'button',
           title: T('pl.commands-kits.var.copy.title', 'Add a copy of this variant, with everything in it, right below'),
           onclick: function () { duplicateVariant(pack, v, i); },
-        }, T('pl.commands-kits.var.copy', 'copy')),
+        }, T('pl.commands-kits.var.copy', 'Copy')),
         h('button', {
           class: 'ck-del', type: 'button', title: T('pl.commands-kits.var.delete', 'Remove this variant'),
           onclick: function () { pack.variants.splice(i, 1); expanded.delete(v); markDirty(); render(); },
@@ -1033,7 +1034,7 @@
           hasReward ? null : badge(T('pl.commands-kits.badge.empty', 'nothing in it'), 'is-empty'),
           pack.requireLinked ? badge(T('pl.commands-kits.badge.linkedOnly', 'linked only'), 'mut') : null,
           (pack.requireVote === true && pack.trigger === 'command') ? badge(T('pl.commands-kits.badge.vote', 'vote reward'), 'trig') : null,
-          (pack.cost && pack.cost.currency !== 'free' && Number(pack.cost.amount) > 0) ? badge(pack.cost.amount + ' ' + pack.cost.currency, 'cost') : null,
+          (pack.cost && pack.cost.currency !== 'free' && Number(pack.cost.amount) > 0) ? badge(pack.cost.amount + ' ' + (curLabels()[pack.cost.currency] || pack.cost.currency), 'cost') : null,
           Number(pack.cooldownHours) > 0 ? badge(T('pl.commands-kits.badge.cooldown', '{n}h CD', { n: pack.cooldownHours }), 'mut') : null,
           // On the ROW, because a kit that hands out something different every time is the one fact
           // about it that changes what every other badge means — "3 rewards" on a kit with variants
@@ -1050,7 +1051,7 @@
             class: 'ck-link', type: 'button',
             title: T('pl.commands-kits.kit.copy.title', 'Add a copy of this kit, with everything in it, right below'),
             onclick: function () { duplicatePack(pack, idx); },
-          }, T('pl.commands-kits.copy', 'copy')),
+          }, T('pl.commands-kits.copy', 'Copy')),
           h('button', { class: 'ck-del', title: T('pl.commands-kits.kit.delete', 'Delete pack'), onclick: function () { state.packs.splice(idx, 1); markDirty(); render(); } }, [icon('close')]),
         ]),
       });

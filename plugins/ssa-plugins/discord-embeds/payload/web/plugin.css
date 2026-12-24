@@ -367,6 +367,8 @@
 .ee-rowbtns { display: inline-flex; gap: 4px; }
 .ee-linkbtn, .ee-linkbtn:active { white-space: nowrap; background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--text, #f1f3f5); cursor: pointer; text-align: left; transform: none; --hov-bg: transparent; --hov-fg: var(--amber-hi, #ff9a2e); --hov-line: transparent; }
 .ee-linkbtn:hover { background: var(--hov-bg); color: var(--hov-fg); text-decoration: underline; }
+/* On a phone card the name is the card's heading and wraps rather than pushing the page sideways. */
+.ssa-table.tbl-cards .ee-linkbtn { white-space: normal; }
 .ee-filter { background: var(--bg, #0b0c0e); border: 1px solid var(--line-2, #343943); border-radius: 6px; color: var(--text, #f1f3f5); font: inherit; font-size: .82rem; padding: .35rem .5rem; max-width: 100%; }
 .ee-bad { color: #ff8b80; }
 .ee-good { color: var(--ok, #3fb950); }

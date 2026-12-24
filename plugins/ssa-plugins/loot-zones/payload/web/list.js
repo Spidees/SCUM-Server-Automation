@@ -152,7 +152,7 @@
               // switch written into that orphan changed nothing anybody would ever save.
               return h('div', { class: 'lz-oncell' }, [
                 toggle(z.enabled !== false, function (v) { var now = zoneById(zid); if (now) now.enabled = v; listChanged(true); }),
-                live ? h('span', { class: 'lz-badge on' }, T('pl.loot-zones.badge.live', 'live')) : null,
+                live ? env.liveBadge(null) : null,
               ]);
             },
           },

@@ -231,6 +231,7 @@
   "pl.raid-window.never.button": "Nunca mexer",
   "pl.raid-window.live.exemptNote": "Esta base está na lista de nunca mexer, então nada é adiado. Fica aqui até ficar quieta.",
   "pl.raid-window.due.off": "O plugin está desligado, então não procura dano de raid.",
+  "pl.raid-window.due.stopped": "Procura dano de raid assim que o servidor do jogo estiver a correr.",
   "pl.raid-window.due.idle": "Ninguém está online. Volta a procurar quando alguém se conectar.",
   "pl.raid-window.due.lookNow": "Próxima procura de dano de raid: agora.",
   "pl.raid-window.due.lookIn": "Próxima procura de dano de raid: {when}.",
