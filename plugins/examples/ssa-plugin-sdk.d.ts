@@ -7139,6 +7139,14 @@ export interface SSA {
      */
     segmented?(opts: { options: Array<string | { value: any; label?: string; disabled?: boolean; title?: string }>; value?: any; label?: string;
       onChange?(value: any): void }): { el: HTMLElement; get(): any; set(value: any): void };
+    /** The panel's one page-level tab bar (an underline under the open tab), for the views of a screen; a choice
+     * inside a card is `segmented`. A tablist the arrow keys, Home and End move along; with `href` every tab is a link.
+     * `onChange` runs on the owner's pick, never on `set()`. `SSA.page({ tabs })` draws the same bar. Feature-test it.
+     * @since the release after 7.0.6
+     */
+    tabs?(opts: { tabs: Array<{ id: string | number; label?: string; icon?: string; count?: string | number; title?: string; disabled?: boolean }>;
+      active?: string | number; label?: string; href?(id: string | number): string | null; onChange?(id: string): void }):
+      { el: HTMLElement; get(): string; set(id: string | number): void };
     /** `SSA.statusBlock` under the kit's name: the panel's one notice saying the game server, the save, the bridge,
      * the Discord bot or your module is not there, with what to do. Feature-test it.
      * @since the release after 7.0.6
