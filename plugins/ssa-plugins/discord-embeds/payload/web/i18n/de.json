@@ -526,5 +526,13 @@
   "pl.discord-embeds.description": "Schreibe und sende Discord-Nachrichten im Panel mit Live-Vorschau, gestalte die Embeds des Managers um und halte Live-Embeds aktuell.",
   "pl.discord-embeds.intro": "Discord-Nachrichten schreiben und senden, die Embeds des Managers umgestalten und Live-Embeds aktuell halten.",
   "pl.discord-embeds.page.label": "Ansicht",
-  "pl.discord-embeds.partsMissing": "Ein Teil dieser Seite wurde nicht geladen. Lade die Seite neu und versuche es noch einmal."
+  "pl.discord-embeds.partsMissing": "Ein Teil dieser Seite wurde nicht geladen. Lade die Seite neu und versuche es noch einmal.",
+  "pl.discord-embeds.err.pluginOff": "Discord Embeds ist ausgeschaltet: schalte es zuerst oben auf der Seite ein",
+  "pl.discord-embeds.gate.off": "Discord Embeds ist oben auf der Seite ausgeschaltet.",
+  "pl.discord-embeds.stat.off": "Ausgeschaltet",
+  "pl.discord-embeds.stat.liveAll": "Live-Embeds",
+  "pl.discord-embeds.stat.offTitle": "Discord Embeds ist ausgeschaltet.",
+  "pl.discord-embeds.stat.offText": "Nichts wird gesendet, geplante Nachrichten und Live-Embeds warten, und die Embeds des Managers gehen ungestylt hinaus. Deine Nachrichten und Einstellungen bleiben erhalten.",
+  "pl.discord-embeds.set.enabled": "Discord Embeds",
+  "pl.discord-embeds.set.enabledHint": "Aus: Nichts wird gesendet, geplante Nachrichten und Live-Embeds warten, und die Embeds des Managers gehen ungestylt hinaus. Deine Nachrichten und Einstellungen bleiben erhalten."
 }

@@ -526,5 +526,13 @@
   "pl.discord-embeds.description": "Écris et envoie des messages Discord depuis le panneau avec un aperçu en direct, change le style des embeds du manager et garde les embeds en direct à jour.",
   "pl.discord-embeds.intro": "Écris et envoie des messages Discord, restyle les embeds du manager et garde les embeds en direct à jour.",
   "pl.discord-embeds.page.label": "Affichage",
-  "pl.discord-embeds.partsMissing": "Une partie de cet écran ne s'est pas chargée. Recharge la page et réessaie."
+  "pl.discord-embeds.partsMissing": "Une partie de cet écran ne s'est pas chargée. Recharge la page et réessaie.",
+  "pl.discord-embeds.err.pluginOff": "Discord Embeds est désactivé : activez-le d’abord en haut de la page",
+  "pl.discord-embeds.gate.off": "Discord Embeds est désactivé en haut de la page.",
+  "pl.discord-embeds.stat.off": "Désactivé",
+  "pl.discord-embeds.stat.liveAll": "Embeds en direct",
+  "pl.discord-embeds.stat.offTitle": "Discord Embeds est désactivé.",
+  "pl.discord-embeds.stat.offText": "Rien n’est envoyé, les messages programmés et les embeds en direct attendent, et les embeds du manager partent sans style. Vos messages et réglages sont conservés.",
+  "pl.discord-embeds.set.enabled": "Discord Embeds",
+  "pl.discord-embeds.set.enabledHint": "Désactivé : rien n’est envoyé, les messages programmés et les embeds en direct attendent, et les embeds du manager partent sans style. Vos messages et réglages sont conservés."
 }

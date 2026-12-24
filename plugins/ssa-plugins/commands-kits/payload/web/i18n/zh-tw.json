@@ -628,5 +628,12 @@
   "pl.commands-kits.notify.charge-failed.title": "收費失敗",
   "pl.commands-kits.notify.charge-failed.describe": "玩家拿到了一個收費失敗或未確認的禮包或指令。",
   "pl.commands-kits.notify.vote-key.title": "投票 API 金鑰被拒絕",
-  "pl.commands-kits.notify.vote-key.describe": "scumsa.com 拒絕了投票 API 金鑰，因此在你更換之前不會發放投票禮包。"
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com 拒絕了投票 API 金鑰，因此在你更換之前不會發放投票禮包。",
+  "pl.commands-kits.err.off": "外掛已關閉：請先在頁面頂端開啟",
+  "pl.commands-kits.set.enabled": "聊天指令與套組",
+  "pl.commands-kits.set.enabledHint": "關閉：不回應任何聊天指令、不發放套組，也不歡迎任何人。你的設定會保留。",
+  "pl.commands-kits.gate.off": "指令與禮包已在頁面頂端關閉。",
+  "pl.commands-kits.gate.noBot": "Discord 機器人未連線，所以沒有可發布的頻道。",
+  "pl.commands-kits.gate.noChannel": "請先選擇頻道。",
+  "pl.commands-kits.gate.noKey": "請先貼上金鑰。"
 }

@@ -126,7 +126,7 @@
   }
   function card(title, kids, sub, tools) {
     return h('div', { class: 'card vr-card' }, [
-      h('div', { class: 'vr-card-hd' }, [h('h3', { class: 'vr-card-t' }, title), tools ? h('div', { class: 'vr-card-tools' }, tools) : null]),
+      h('div', { class: 'vr-card-hd' }, [h('h3', { class: 'vr-card-t set-card-h' }, title), tools ? h('div', { class: 'vr-card-tools' }, tools) : null]),
       sub ? h('p', { class: 'vr-card-sub' }, sub) : null,
     ].concat(kids));
   }
@@ -175,7 +175,7 @@
       if (!list.length) { note.className = 'tw-note'; note.textContent = T('pl.vehicle-rental.tw.always', 'Always available — no time window is set.'); return; }
       // Only the LAST answer may paint, or an earlier reply describes a window already changed.
       var mine = ++seq;
-      api('/clock/preview', { method: 'POST', body: { windows: list } }).then(function (r) {
+      api('/clock/preview' + '?b=' + encodeURIComponent(JSON.stringify({ windows: list }))).then(function (r) {
         if (mine !== seq) return;
         if (!r || r.supported === false) {
           note.className = 'tw-note bad';
@@ -577,8 +577,8 @@
     var activeTbl = null, histTbl = null, actTbl = null, liveBox = null, rentBulk = null;
 
     root.innerHTML = '';
-    var wrap = h('div', { class: 'vr-wrap' });
-    root.appendChild(wrap);
+    // The panel's own page: its save bar (Unsaved, Discard, Save, Saved, the leave guard), pills and notices.
+    var pg = SSA.page(root, { save: { run: function () { return saveRun(); }, discard: function () { discardEdits(); } } });
     // The lead names the commands the way a player types them: the OWNER's words and prefix.
     var leadEl = h('p', { class: 'muted vr-lead' });
     function drawLead() {
@@ -591,68 +591,63 @@
     drawLead();
     api('/chat-state').then(function (r) { if (r && typeof r.prefix === 'string' && r.prefix) { chatPrefix = r.prefix; drawLead(); } })
       .catch(function () { /* the shipped prefix stays */ });
-    var firstRun = h('div', { class: 'vr-firstrun' });
     var nav = h('nav', { class: 'vr-nav', 'aria-label': T('pl.vehicle-rental.nav.label', 'Vehicle Rental sections') });
-    var saveStatus = h('span', { class: 'vr-save-st' });
-    var saveBtn = h('button', { type: 'button', class: 'vr-btn primary', onclick: function () { save(); } }, T('pl.vehicle-rental.save.button', 'Save configuration'));
-    var statBar = h('div', { class: 'vr-statbar' });
     var body = h('div', { id: 'vr-body', class: 'muted' }, T('pl.vehicle-rental.loading', 'Loading…'));
-    wrap.appendChild(h('div', { class: 'vr-head' }, [leadEl]));
-    wrap.appendChild(firstRun);
-    wrap.appendChild(h('div', { class: 'vr-top' }, [nav, h('div', { class: 'vr-top-r' }, [saveStatus, saveBtn])]));
-    wrap.appendChild(statBar);
-    wrap.appendChild(body);
+    pg.head.appendChild(leadEl);
+    pg.el.insertBefore(nav, pg.head.nextSibling); // the tab row under the lead, where the kit puts its own
+    pg.body.appendChild(body);
 
     // ── saving ──────────────────────────────────────────────────────────────────────────────────
-    var busy = false, statusHold = false;
-    function dirty() { return config && JSON.stringify(config) !== savedSnapshot; }
-    markDirty = function () { if (!busy && !statusHold) paintSave(); };
-    function paintSave() {
-      var d = dirty();
-      saveBtn.classList.toggle('vr-unsaved', !!d);
-      if (!statusHold && !busy) saveStatus.textContent = d ? T('pl.vehicle-rental.save.unsaved', '● Unsaved changes') : '';
+    function dirty() { return !!config && JSON.stringify(config) !== savedSnapshot; }
+    // A refusal's words: the backend's code in the reader's language, its own sentence only for a code this page does not know.
+    var ERR_WORDS = {
+      no_db: function () { return T('pl.vehicle-rental.err.noDb', 'The rental records cannot be opened yet. Try again in a moment.'); },
+      not_active: function () { return T('pl.vehicle-rental.err.notActive', 'That rental has already ended.'); },
+      none_ticked: function () { return T('pl.vehicle-rental.err.noneTicked', 'No rental was ticked.'); },
+    };
+    function whereWords(p) {
+      var veh = p.name || T('pl.vehicle-rental.err.vehicleN', 'Vehicle {n}', { n: p.n });
+      return p.kind === 'hours' ? T('pl.vehicle-rental.err.hours', 'Rental hours') : p.kind === 'plan' ? T('pl.vehicle-rental.err.plan', '{vehicle}, plan {n}', { vehicle: veh, n: p.plan })
+        : T('pl.vehicle-rental.err.avail', '{vehicle}, availability', { vehicle: veh });
     }
+    function errWords(out) {
+      if (out && Array.isArray(out.where) && out.where.length) return out.where.map(function (p) { return whereWords(p) + ': ' + p.error; }).join(' · ');
+      var k = out && out.code && ERR_WORDS[out.code];
+      return k ? k() :((out && out.error) || T('pl.vehicle-rental.rent.unknownReason', 'unknown'));
+    }
+    markDirty = function () { pg.dirty(dirty()); };
     /**
-     * Save, and say plainly what happened. ⚠ A refused save used to read as a saved one: the route
-     * answers `200 { ok: false, error }` for a time window it cannot read, the client resolves on
-     * any 200, and the tab painted "Saved ✓" over edits that had not been stored.
+     * What the kit's Save runs. ⚠ A refused save must not read as a saved one: the route answers
+     * `200 { ok: false, error }` for a time window it cannot read, so only `ok: true` counts.
      */
-    function save(then, failed) {
-      if (!config) return;
-      var fail = function () { if (typeof failed === 'function') failed(); };
+    function saveRun() {
+      if (!config) return Promise.resolve({ ok: false, error: { reason: T('pl.vehicle-rental.loading', 'Loading…') } });
       var problem = commandWordProblem();
-      if (problem) { statusHold = true; saveStatus.textContent = T('pl.vehicle-rental.save.notSaved', '⚠ Not saved — {why}', { why: problem }); fail(); return; }
-      busy = true; statusHold = false;
-      saveStatus.textContent = T('pl.vehicle-rental.save.saving', 'Saving…');
+      if (problem) return Promise.resolve({ ok: false, error: { reason: problem } });
       var sent = Object.assign({}, config); delete sent.enabled; // the panel's own switch above the tab owns it
-      api('/config', { method: 'POST', body: sent }).then(function (r) {
-        busy = false;
-        if (!r || r.ok !== true) {
-          statusHold = true;
-          var w = (r && r.error) || T('pl.vehicle-rental.save.noReason', 'the manager did not say why');
-          saveStatus.textContent = T('pl.vehicle-rental.save.notSaved', '⚠ Not saved — {why}', { why: w });
-          try { SSA.toast(T('pl.vehicle-rental.save.notSavedToast', 'Not saved — {why}', { why: w }), 'error'); } catch (e) { /* toast optional */ }
-          fail();
-          return;
-        }
+      return api('/config', { method: 'POST', body: sent }).then(function (r) {
+        if (!r || r.ok !== true) return { ok: false, error: { reason: (r && r.error) ? errWords(r) : T('pl.vehicle-rental.save.noReason', 'the manager did not say why') } };
         // The ids the backend gave the vehicles, so this copy names each one as the stored one does.
         if (Array.isArray(r.ids)) r.ids.forEach(function (id, i) { if (id && config.vehicles[i] && !config.vehicles[i].id) config.vehicles[i].id = id; });
         savedSnapshot = JSON.stringify(config);
-        saveStatus.textContent = T('pl.vehicle-rental.save.saved', 'Saved ✓');
-        saveBtn.classList.remove('vr-unsaved');
         drawLead();
         refreshStatus();
-        if (typeof then === 'function') then();
-      }).catch(function (err) {
-        busy = false; statusHold = true;
-        saveStatus.textContent = T('pl.vehicle-rental.save.notSaved', '⚠ Not saved — {why}', { why: why(err) });
-        try { SSA.toast(T('pl.vehicle-rental.save.notSavedToast', 'Not saved — {why}', { why: why(err) }), 'error'); } catch (e) { /* toast optional */ }
-        fail();
-      });
+        return { ok: true };
+      }, function (err) { return { ok: false, error: { reason: why(err) } }; });
     }
-    if (window.vrBeforeUnload) window.removeEventListener('beforeunload', window.vrBeforeUnload);
-    window.vrBeforeUnload = function (e) { if (dirty()) { e.preventDefault(); e.returnValue = ''; } };
-    window.addEventListener('beforeunload', window.vrBeforeUnload);
+    /** Save through the page's own bar, then `then` or `failed`; the bar says what happened. */
+    function save(then, failed) {
+      return pg.save().then(function (ok) { var f = ok ? then : failed; if (typeof f === 'function') f(); });
+    }
+    /** Discard: the stored settings back, the open vehicle kept when it still exists. */
+    function discardEdits() {
+      var at = openVeh && config ? 'vehicle/' + vehKey(openVeh, config.vehicles.indexOf(openVeh)) : routeNow();
+      config = JSON.parse(savedSnapshot);
+      fleetPick.clear(); openVeh = null;
+      applyRoute(at);
+      drawLead();
+      render();
+    }
 
     /** The four chat words, judged the way the backend judges them: one word each, all different. */
     function cmdWordOf(raw, fallback) { var w = String(raw == null ? '' : raw).trim().replace(/^[/!.#\\]+/, '').split(/\s+/)[0].toLowerCase(); return w || fallback; }
@@ -724,59 +719,43 @@
     };
 
     // ── the stat header ─────────────────────────────────────────────────────────────────────────
-    function statBadge(val, label, cls) { return h('div', { class: 'vr-stat' + (cls ? ' ' + cls : '') }, [h('span', { class: 'vr-stat-v' }, String(val)), h('span', { class: 'vr-stat-l' }, label)]); }
-    var lastStat = '';
     function renderStat() {
       var c = config || {};
       var s = status || {};
       var d = s.day || {};
-      var next = h('div', {}, []);
       var on = s.enabled != null ? s.enabled !== false : c.enabled !== false; // the panel's switch moves it between saves
-      next.appendChild(h('div', { class: 'vr-stat ' + (on ? (s.serverRunning === false ? 'held' : 'ok') : 'off') }, [h('span', { class: 'vr-stat-dot' }), // green only while the game runs
-        h('span', { class: 'vr-stat-l' }, on ? T('pl.vehicle-rental.stat.on', 'Rentals on') : T('pl.vehicle-rental.stat.off', 'Rentals off'))]));
       var vehicles = (c.vehicles || []);
       var offeredN = vehicles.filter(function (v) { return v && v.enabled !== false && (v.options || []).some(function (o) { return o && o.enabled !== false; }); }).length;
-      next.appendChild(statBadge(offeredN + ' / ' + vehicles.length, T('pl.vehicle-rental.stat.offered', 'On offer')));
-      next.appendChild(statBadge(s.running != null ? s.running : '—', T('pl.vehicle-rental.stat.active', 'Rented now'), s.running ? 'ok' : null));
-      next.appendChild(statBadge(d.rented != null ? d.rented : '—', T('pl.vehicle-rental.stat.day', 'Rentals, 24 h')));
-      next.appendChild(statBadge(d.refused != null ? d.refused : '—', T('pl.vehicle-rental.stat.refused', 'Refused, 24 h')));
       var earned = [];
       if (d.money) earned.push(d.money + ' ' + unitText('money'));
       if (d.gold) earned.push(d.gold + ' ' + unitText('gold'));
-      next.appendChild(statBadge(earned.length ? earned.join(' · ') : (status ? '0' : '—'), T('pl.vehicle-rental.stat.earned', 'Taken in, 24 h')));
-      if (s.notCaptured) next.appendChild(statBadge(s.notCaptured, T('pl.vehicle-rental.stat.notCaptured', 'Not identified'), 'warn'));
-      if (s.awaitingRemoval) next.appendChild(statBadge(s.awaitingRemoval, T('pl.vehicle-rental.stat.waiting', 'Waiting for the game'), 'warn'));
-      if (d.problems) next.appendChild(statBadge(d.problems, T('pl.vehicle-rental.stat.problems', 'Problems, 24 h'), 'warn'));
+      var dash = function (n) { return n != null ? n : '—'; };
+      // Green only while rentals are on AND the game runs; nothing reads as live while it is off or stopped.
+      var live = on && s.serverRunning !== false;
+      pg.status([
+        { label: on ? T('pl.vehicle-rental.stat.on', 'Rentals on') : T('pl.vehicle-rental.stat.off', 'Rentals off'), tone: on ? (live ? 'ok' : 'warn') : 'off' },
+        { value: offeredN + ' / ' + vehicles.length, label: T('pl.vehicle-rental.stat.offered', 'On offer') },
+        { value: dash(s.running), label: T('pl.vehicle-rental.stat.active', 'Rented now'), tone: s.running && live ? 'ok' : null },
+        { value: dash(d.rented), label: T('pl.vehicle-rental.stat.day', 'Rentals, 24 h') },
+        { value: dash(d.refused), label: T('pl.vehicle-rental.stat.refused', 'Refused, 24 h') },
+        { value: earned.length ? earned.join(' · ') : (status ? '0' : '—'), label: T('pl.vehicle-rental.stat.earned', 'Taken in, 24 h') },
+        s.notCaptured ? { value: s.notCaptured, label: T('pl.vehicle-rental.stat.notCaptured', 'Not identified'), tone: 'warn' } : null,
+        s.awaitingRemoval ? { value: s.awaitingRemoval, label: T('pl.vehicle-rental.stat.waiting', 'Waiting for the game'), tone: 'warn' } : null,
+        d.problems ? { value: d.problems, label: T('pl.vehicle-rental.stat.problems', 'Problems, 24 h'), tone: 'warn' } : null,
+      ]);
       // Everything on the screens below is editable with the server stopped, and that is the better
       // moment to write it. Only the counts, the rentals and the log wait for a running game.
-      if (s.serverRunning === false) {
-        next.appendChild(h('div', { class: 'vr-note-off' }, [
-          h('b', {}, T('pl.vehicle-rental.stat.stoppedTitle', 'The server is not running.')),
-          ' ', T('pl.vehicle-rental.stat.stoppedText', 'Set everything up now. Renting and the live counts need a running game.'),
-        ]));
-      }
-      if (statusErr) {
-        next.appendChild(h('div', { class: 'vr-note-err' }, [
-          h('b', {}, T('pl.vehicle-rental.stat.errTitle', 'The live counts have stopped updating.')),
-          ' ', T('pl.vehicle-rental.stat.errText', '{why} Settings are unaffected; it keeps retrying.', { why: statusErr }),
-        ]));
-      }
-      // A tick redraws the header only when something in it changed.
-      var html = next.innerHTML;
-      if (html === lastStat) return;
-      lastStat = html;
-      statBar.innerHTML = '';
-      while (next.firstChild) statBar.appendChild(next.firstChild);
+      pg.notice('stopped', 'info', s.serverRunning === false ? T('pl.vehicle-rental.stat.stoppedText', 'Set everything up now. Renting and the live counts need a running game.') : '',
+        { title: T('pl.vehicle-rental.stat.stoppedTitle', 'The server is not running.'), rank: 1 });
+      pg.notice('statusErr', 'err', statusErr ? T('pl.vehicle-rental.stat.errText', '{why} Settings are unaffected; it keeps retrying.', { why: statusErr }) : '',
+        { title: T('pl.vehicle-rental.stat.errTitle', 'The live counts have stopped updating.') });
     }
     function renderFirstRun() {
-      firstRun.innerHTML = '';
-      if (!config || (config.vehicles || []).some(function (v) { return v && v.code && (v.options || []).length; })) return;
+      var fresh = config && !(config.vehicles || []).some(function (v) { return v && v.code && (v.options || []).length; });
       var L = navLabels();
-      firstRun.appendChild(h('div', { class: 'vr-note-off' }, [
-        h('b', {}, T('pl.vehicle-rental.first.title', 'New here? Two screens to start with.')),
-        ' ', T('pl.vehicle-rental.first.fleetLine', 'On {fleet}, add a vehicle and give it a plan with a length and a price.', { fleet: L.fleet }),
-        ' ', T('pl.vehicle-rental.first.settingsLine', 'On {settings}, set the limits and the chat words players type.', { settings: L.settings }),
-      ]));
+      pg.notice('first', 'info', fresh ? T('pl.vehicle-rental.first.fleetLine', 'On {fleet}, add a vehicle and give it a plan with a length and a price.', { fleet: L.fleet })
+        + ' ' + T('pl.vehicle-rental.first.settingsLine', 'On {settings}, set the limits and the chat words players type.', { settings: L.settings }) : '',
+        { title: T('pl.vehicle-rental.first.title', 'New here? Two screens to start with.'), rank: 2 });
     }
 
     // ── live data ───────────────────────────────────────────────────────────────────────────────
@@ -792,7 +771,7 @@
       }).catch(function (err) { statusErr = why(err); renderStat(); if (view === 'activity') paintLive(); });
     }
     function loadActivity(newer) {
-      var ask = (newer && actMax) ? api('/activity/since', { method: 'POST', body: { after: actMax } }) : api('/activity');
+      var ask = (newer && actMax) ? api('/activity?after=' + encodeURIComponent(actMax)) : api('/activity');
       return ask.then(function (r) {
         var rows = (r && Array.isArray(r.rows)) ? r.rows : [];
         act = newer && actMax ? rows.concat(act).slice(0, 5000) : rows;
@@ -807,7 +786,6 @@
     }
     // One timer for the tab, cleared when the tab is rebuilt or left, and idle while it is hidden.
     if (window.vrTick) clearInterval(window.vrTick);
-    if (window.vrDirtyTick) { clearInterval(window.vrDirtyTick); window.vrDirtyTick = null; }
     var myTick = window.vrTick = setInterval(function () {
       if (!root.isConnected) { clearInterval(myTick); if (window.vrTick === myTick) window.vrTick = null; return; }
       if (document.hidden || !root.getClientRects().length) return;
@@ -847,7 +825,7 @@
       paintNav();
       renderFirstRun();
       renderStat();
-      paintSave();
+      markDirty();
       activeTbl = null; histTbl = null; actTbl = null; liveBox = null; rentBulk = null;
       body.className = '';
       body.innerHTML = '';
@@ -1124,7 +1102,7 @@
                 : T('pl.vehicle-rental.rent.endedGone', 'Rental ended (the vehicle was already gone).')),
             out.removed || !out.stillThere ? undefined : 'error');
           } else {
-            SSA.toast(T('pl.vehicle-rental.rent.endFailed', 'Could not end it: {why}', { why: (out && out.error) || T('pl.vehicle-rental.rent.unknownReason', 'unknown') }), 'error');
+            SSA.toast(T('pl.vehicle-rental.rent.endFailed', 'Could not end it: {why}', { why: errWords(out) }), 'error');
           }
           rentPick.delete(r.id);
           refreshStatus(); loadHistory();
@@ -1151,7 +1129,7 @@
             var res = (out && out.results) || [];
             var done = res.filter(function (x) { return x.ok; }).length;
             var stuck = res.filter(function (x) { return x.ok && !x.removed && x.stillThere; }).length;
-            if (!out || !out.ok) SSA.toast(T('pl.vehicle-rental.rent.endFailed', 'Could not end it: {why}', { why: (out && out.error) || T('pl.vehicle-rental.rent.unknownReason', 'unknown') }), 'error');
+            if (!out || !out.ok) SSA.toast(T('pl.vehicle-rental.rent.endFailed', 'Could not end it: {why}', { why: errWords(out) }), 'error');
             else SSA.toast(T('pl.vehicle-rental.bulk.ended', '{done} of {n} ended. Vehicles that could not be removed: {stuck}.', { done: done, n: ids.length, stuck: stuck }), stuck || done < ids.length ? 'error' : undefined);
             ids.forEach(function (id) { rentPick.delete(id); });
             refreshStatus(); loadHistory();
@@ -1546,14 +1524,14 @@
         if (!(d && d.enabled)) {
           chanSel.innerHTML = '';
           chanSel.appendChild(h('option', { value: '' }, T('pl.vehicle-rental.chan.noBot', 'No Discord bot configured')));
-          chanSel.disabled = true;
+          chanSel.disabled = true; postGate();
           chanNote.textContent = T('pl.vehicle-rental.chan.noBotNote', 'No Discord bot: the menu, DM reminders and Extend button are off. Renting in game still works.');
           return;
         }
         api('/channels').then(function (list) {
           chanSel.innerHTML = ''; chanSel.appendChild(h('option', { value: '' }, T('pl.vehicle-rental.chan.pick', '— pick a channel —')));
           (list || []).forEach(function (ch) { chanSel.appendChild(h('option', { value: ch.id, selected: ch.id === config.channelId ? true : null }, '#' + ch.name)); });
-          chanSel.value = config.channelId || '';
+          chanSel.value = config.channelId || ''; postGate();
           if (!(list || []).length) chanNote.textContent = T('pl.vehicle-rental.chan.noChannels', 'The bot is connected but sees no text channels. Check its permissions.');
         }).catch(function (err) {
           chanNote.textContent = T('pl.vehicle-rental.chan.listFailed', 'Could not load the channel list — {why}', { why: why(err) });
@@ -1561,7 +1539,7 @@
       }).catch(function (err) {
         chanNote.textContent = T('pl.vehicle-rental.chan.stateFailed', 'Could not check whether a Discord bot is set up — {why}', { why: why(err) });
       });
-      chanSel.addEventListener('change', function () { config.channelId = chanSel.value; markDirty(); });
+      chanSel.addEventListener('change', function () { config.channelId = chanSel.value; markDirty(); postGate(); });
       var embDiv = h('div', {});
       var ed = SSA.consume('embed-editor');
       if (ed) ed.mount(embDiv, { value: config.menuEmbed || {}, onChange: function (json) { config.menuEmbed = json; markDirty(); } });
@@ -1583,6 +1561,13 @@
           postSt.textContent = T('pl.vehicle-rental.post.notPosted', '⚠ Not posted, because the settings were not saved.');
         });
       } }, T('pl.vehicle-rental.post.button', 'Save & post menu'));
+      // Posting needs a bot and a channel: without either the button is off, with its reason.
+      function postGate() {
+        var w = chanSel.disabled ? T('pl.vehicle-rental.chan.noBot', 'No Discord bot configured')
+          : !chanSel.value ? T('pl.vehicle-rental.gate.pickChannel', 'Pick a channel first.') : '';
+        if (SSA.ui && SSA.ui.gate) SSA.ui.gate(postBtn, w); else { postBtn.disabled = !!w; postBtn.title = w; }
+      }
+      postGate();
       out.appendChild(card(T('pl.vehicle-rental.set.discord', 'Discord'), [
         h('div', { class: 'vr-grid' }, [
           h('label', { class: 'vr-f' }, [h('span', {}, T('pl.vehicle-rental.set.channel', 'Rental menu channel (Discord — optional)')), chanSel, chanNote]),

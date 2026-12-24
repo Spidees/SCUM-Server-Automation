@@ -1,4 +1,13 @@
 'use strict';
+// A read answers GET, so opening a tab writes no admin-activity row; its body rides as JSON in ?b=.
+function viaQuery(fn) {
+  return (req, res) => {
+    let b = {};
+    try { b = JSON.parse(String((req.query && req.query.b) || '{}')) || {}; } catch (_) { b = {}; }
+    req.body = b;
+    return fn(req, res);
+  };
+}
 
 // Discord Embed Editor — backend. Turns the editor's JSON into a discord.js embed + button rows,
 // lists channels for the picker, sends embeds, and stores named templates. Also exposes a reusable
@@ -108,6 +117,8 @@ function fitModel(r) {
  * built-in one, in every language the plugin ships.
  */
 const DEFAULTS = {
+  // The main switch (the frame's master row).
+  enabled: true,
   styling: { enabled: true },
   liveEmbeds: { enabled: true, defaultIntervalSec: 60, reverifyMinutes: 10 },
   clickActions: { enabled: true },
@@ -162,6 +173,7 @@ function normalizeSettings(raw) {
   }
   const ch = typeof r.defaultChannelId === 'string' || typeof r.defaultChannelId === 'number' ? String(r.defaultChannelId).trim() : '';
   return {
+    enabled: r.enabled !== false,
     styling: { enabled: on('styling') },
     liveEmbeds: { enabled: on('liveEmbeds'), defaultIntervalSec: num('liveEmbeds', 'defaultIntervalSec'), reverifyMinutes: num('liveEmbeds', 'reverifyMinutes') },
     clickActions: { enabled: on('clickActions') },
@@ -521,6 +533,7 @@ module.exports = {
     const bareName = (n) => String(n || '').replace(/^#/, '');
     host.routes.post('/send', async (req, res) => {
       const b = req.body || {};
+      if (settings().enabled === false) return res.json({ ok: false, code: 'plugin_off', error: 'Discord Embeds is switched off' });
       if (!b.channelId) return res.status(400).json({ error: 'no_channel', reason: 'no channel was picked' });
       const title = (b.embed && b.embed.title) || '';
       const where = { channelId: String(b.channelId), channelName: bareName(b.channelName) };
@@ -551,6 +564,7 @@ module.exports = {
     // Rewrite a message the editor sent earlier, in place.
     host.routes.post('/edit', async (req, res) => {
       const b = req.body || {};
+      if (settings().enabled === false) return res.json({ ok: false, code: 'plugin_off', error: 'Discord Embeds is switched off' });
       if (!b.channelId || !b.messageId) return res.status(400).json({ error: 'no_message', reason: 'no message was given' });
       const title = (b.embed && b.embed.title) || '';
       const where = { channelId: String(b.channelId), channelName: bareName(b.channelName), messageId: String(b.messageId) };
@@ -645,7 +659,7 @@ module.exports = {
     // Load ANY message this bot posted, by id — not just the ones this editor sent. Covers a
     // message from before this plugin existed, one posted by another feature, or one whose history
     // entry was cleared. Read-only: it returns the message, the admin decides what to do with it.
-    host.routes.post('/fetch', async (req, res) => {
+    const readMessage = async (req, res) => {
       const b = req.body || {};
       if (!b.channelId || !b.messageId) return res.status(400).json({ error: 'no_message', reason: 'no message was given' });
       try {
@@ -700,7 +714,9 @@ module.exports = {
         }));
         res.json({ ok: true, embed, content: msg.content || '', channelId: String(b.channelId), channelName: ch.name ? String(ch.name) : '', messageId: String(b.messageId), sentAt: msg.createdTimestamp || Date.now() });
       } catch (e) { res.status(500).json({ error: e.message }); }
-    });
+    };
+    host.routes.get('/fetch', viaQuery(readMessage));
+    host.routes.post('/fetch', readMessage);
 
     // ── scheduled sending ───────────────────────────────────────────────────────
     // The queue lives in the store, so a manager restart does not lose a post that was booked for
@@ -766,9 +782,10 @@ module.exports = {
       const s = settings();
       const list = scheduled();
       const due = list.filter((x) => x.at <= now);
-      schedState.paused = !s.scheduler.enabled;
+      // Switched off (the plugin or its Scheduler): a booked message waits for the first pass back on.
+      schedState.paused = !s.scheduler.enabled || s.enabled === false;
       if (!due.length) { schedState.waitingForBot = false; return; }
-      if (!s.scheduler.enabled) return;
+      if (schedState.paused) return;
       if (!botUp()) { schedState.waitingForBot = true; return; }
       schedState.waitingForBot = false;
       const late = s.scheduler.lateLimitMinutes > 0 ? s.scheduler.lateLimitMinutes * 60000 : 0;
@@ -932,6 +949,7 @@ module.exports = {
       try { templates = Object.keys(host.store.get('templates', {}) || {}).length; } catch (e) { templates = 0; }
       res.json({
         ok: true,
+        enabled: s.enabled !== false,
         serverRunning,
         bot,
         stylerUp,
@@ -945,7 +963,7 @@ module.exports = {
         },
         scheduler: {
           next: sch.length ? sch.reduce((m, x) => Math.min(m, x.at), Infinity) : null,
-          waitingForBot: schedState.waitingForBot, paused: !s.scheduler.enabled, lastPassAt: schedState.lastPassAt || null,
+          waitingForBot: schedState.waitingForBot, paused: !s.scheduler.enabled || s.enabled === false, lastPassAt: schedState.lastPassAt || null,
         },
         live,
         styling,

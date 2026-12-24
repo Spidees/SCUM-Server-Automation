@@ -309,5 +309,14 @@
   "pl.raid-window.players.none": "Det här pluginet skickar inga meddelanden till spelare. Det flyttar bara när offlineskyddet börjar, på en bas under raid.",
   "pl.raid-window.time.zone": "Tiderna på den här fliken visas i din tidszon: {zone}.",
   "pl.raid-window.time.lengths": "Pluginet räknar bara tidslängder, så midnatt eller ett tidsbyte förkortar aldrig en raid.",
-  "pl.raid-window.description": "Försvarare kan inte avsluta en räd genom att logga ut: medan en bas tar verklig rädskada förblir dess offlineskydd avstängt."
+  "pl.raid-window.description": "Försvarare kan inte avsluta en räd genom att logga ut: medan en bas tar verklig rädskada förblir dess offlineskydd avstängt.",
+  "pl.raid-window.why.clock": "Spelets klocka för offlineskyddet kunde inte läsas eller stämde inte med serverns, så inget skrevs. Nästa träff försöker igen.",
+  "pl.raid-window.why.unread": "Spelets offlineskydd kunde inte läsas, så inget skrevs. Nästa träff försöker igen.",
+  "pl.raid-window.why.busy": "Spelet var upptaget, så inget skrevs. Nästa träff försöker igen.",
+  "pl.raid-window.why.switchedOff": "Att skjuta upp skyddet är avstängt på kortet {module} under {where}.",
+  "pl.raid-window.why.noManager": "Inget offlineskydd körs i spelet just nu, så det fanns inget att skjuta upp.",
+  "pl.raid-window.why.gameRefused": "Spelet godtog inte den nya starten, så inget ändrades.",
+  "pl.raid-window.why.notConfirmed": "Den nya starten kunde inte läsas tillbaka, så den kanske inte behölls.",
+  "pl.raid-window.why.unsupportedBuild": "Den här spelversionen håller offlineskyddet på ett sätt som SSA Bridge inte känner till än. Uppdatera SSA Bridge.",
+  "pl.raid-window.idle.serverStopped": "servern körs inte, så ingen kan raida. Det startar igen när servern körs."
 }

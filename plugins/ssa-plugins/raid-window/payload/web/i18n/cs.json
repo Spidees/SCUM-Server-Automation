@@ -309,5 +309,14 @@
   "pl.raid-window.players.none": "Tenhle plugin hráčům neposílá žádné zprávy. Jen posouvá začátek offline ochrany u základny pod raidem.",
   "pl.raid-window.time.zone": "Časy na této záložce jsou ve tvém časovém pásmu: {zone}.",
   "pl.raid-window.time.lengths": "Plugin počítá jen délky času, takže půlnoc ani změna času raid nikdy nezkrátí.",
-  "pl.raid-window.description": "Obránci neukončí raid odhlášením: dokud základna dostává skutečné poškození z raidu, její offline ochrana se nezapne."
+  "pl.raid-window.description": "Obránci neukončí raid odhlášením: dokud základna dostává skutečné poškození z raidu, její offline ochrana se nezapne.",
+  "pl.raid-window.why.clock": "Hodiny offline ochrany ve hře nešly přečíst nebo nesouhlasily s hodinami serveru, takže se nic nezapsalo. Další zásah to zkusí znovu.",
+  "pl.raid-window.why.unread": "Offline ochranu ve hře nešlo přečíst, takže se nic nezapsalo. Další zásah to zkusí znovu.",
+  "pl.raid-window.why.busy": "Hra byla zaneprázdněná, takže se nic nezapsalo. Další zásah to zkusí znovu.",
+  "pl.raid-window.why.switchedOff": "Odsouvání ochrany je vypnuté na kartě {module} v {where}.",
+  "pl.raid-window.why.noManager": "Ve hře teď žádná offline ochrana neběží, takže nebylo co odsunout.",
+  "pl.raid-window.why.gameRefused": "Hra nový začátek nepřijala, takže se nic nezměnilo.",
+  "pl.raid-window.why.notConfirmed": "Nový začátek nešel zpětně přečíst, takže se možná neudržel.",
+  "pl.raid-window.why.unsupportedBuild": "Tahle verze hry drží offline ochranu způsobem, který SSA Bridge ještě nezná. Aktualizuj SSA Bridge.",
+  "pl.raid-window.idle.serverStopped": "server neběží, takže nikdo nemůže raidovat. Znovu se začne, až server poběží."
 }

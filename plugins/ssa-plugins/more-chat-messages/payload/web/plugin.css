@@ -43,16 +43,8 @@
    radius step off the real one (`--radius` where `.card` uses `--radius-md`). */
 .mcm-card { display: flex; flex-direction: column; min-width: 0; }
 
-.mcm-card > h3 {
-  margin: 0 0 0.75rem;
-  padding-bottom: 0.55rem;
-  border-bottom: 1px solid var(--line-amber);
-  display: flex; align-items: center; gap: 0.5rem;
-  font-size: 1.15rem; font-weight: 700;
-  color: var(--amber-hi);
-  line-height: 1.25;
-}
-.mcm-card > h3 .ico, .mcm-card > h3 svg { width: 1.15em; height: 1.15em; flex: 0 0 auto; }
+/* The card's title is the panel's card head (`.set-card-h`); only the spacing is ours. */
+.mcm-card > h3 { margin: 0 0 0.6rem; }
 
 /* What the section is FOR, in one sentence. Sits with the heading rather than with the first row,
    so a section reads as a thing with an introduction rather than as more rows. */
@@ -65,22 +57,16 @@
 }
 
 /* ── an announcement card ───────────────────────────────────────────────────────────────────────
-   Its own head, because the switch, the state pill and the title belong on one line above the
-   amber rule rather than inside an `<h3>`. The title is still an `<h3>`, nested inside the head, so
-   the rules above (`.mcm-card > h3`) deliberately do not reach it. */
+   Its own head, because the switch, the state pill and the title belong on one line rather than inside
+   an `<h3>`. The title is the panel's card head (`.set-card-h`), nested inside the head, so the rules
+   above (`.mcm-card > h3`) deliberately do not reach it. */
 .mcm-head {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem;
-  margin: 0 0 0.7rem;
-  padding-bottom: 0.55rem;
-  border-bottom: 1px solid var(--line-amber);
+  margin: 0 0 0.6rem;
   min-width: 0;
 }
-.mcm-head > .ico, .mcm-head > svg { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; color: var(--amber-hi); }
-.mcm-head h3 {
-  margin: 0; flex: 1 1 8rem; min-width: 0;
-  font-size: 1.15rem; font-weight: 700; line-height: 1.25;
-  color: var(--amber-hi);
-}
+.mcm-head > .ico, .mcm-head > svg { width: 15px; height: 15px; flex: 0 0 auto; color: var(--amber); }
+.mcm-head h3 { margin: 0; flex: 1 1 8rem; min-width: 0; }
 /* The switch sits at the end of the head and carries its own word, so the state is legible whether
    a reader looks at the toggle, the pill or the card's edge. */
 .mcm-sw { flex: 0 0 auto; font-family: var(--ui); font-size: 0.8rem; color: var(--muted); }

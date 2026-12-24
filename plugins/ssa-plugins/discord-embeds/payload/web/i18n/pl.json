@@ -526,5 +526,13 @@
   "pl.discord-embeds.description": "Pisz i wysyłaj wiadomości na Discordzie z panelu z podglądem na żywo, zmieniaj wygląd embedów managera i utrzymuj aktualne embedy na żywo.",
   "pl.discord-embeds.intro": "Pisz i wysyłaj wiadomości na Discordzie, zmieniaj wygląd embedów managera i utrzymuj embedy na żywo aktualne.",
   "pl.discord-embeds.page.label": "Widok",
-  "pl.discord-embeds.partsMissing": "Część tego ekranu się nie wczytała. Odśwież stronę i spróbuj ponownie."
+  "pl.discord-embeds.partsMissing": "Część tego ekranu się nie wczytała. Odśwież stronę i spróbuj ponownie.",
+  "pl.discord-embeds.err.pluginOff": "Discord Embeds jest wyłączony: najpierw włącz go na górze strony",
+  "pl.discord-embeds.gate.off": "Discord Embeds jest wyłączony na górze strony.",
+  "pl.discord-embeds.stat.off": "Wyłączone",
+  "pl.discord-embeds.stat.liveAll": "Embedy na żywo",
+  "pl.discord-embeds.stat.offTitle": "Discord Embeds jest wyłączony.",
+  "pl.discord-embeds.stat.offText": "Nic nie jest wysyłane, zaplanowane wiadomości i embedy na żywo czekają, a embedy managera wychodzą bez stylu. Twoje wiadomości i ustawienia zostają.",
+  "pl.discord-embeds.set.enabled": "Discord Embeds",
+  "pl.discord-embeds.set.enabledHint": "Wyłączone: nic nie jest wysyłane, zaplanowane wiadomości i embedy na żywo czekają, a embedy managera wychodzą bez stylu. Twoje wiadomości i ustawienia zostają."
 }

@@ -628,5 +628,12 @@
   "pl.commands-kits.notify.charge-failed.title": "Abbuchung fehlgeschlagen",
   "pl.commands-kits.notify.charge-failed.describe": "Ein Spieler hat ein Kit oder einen Befehl bekommen, dessen Abbuchung fehlschlug oder nicht bestätigt wurde.",
   "pl.commands-kits.notify.vote-key.title": "Vote-API-Schlüssel abgelehnt",
-  "pl.commands-kits.notify.vote-key.describe": "scumsa.com hat den Vote-API-Schlüssel abgelehnt, daher werden Vote-Kits erst wieder vergeben, wenn er ersetzt ist."
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com hat den Vote-API-Schlüssel abgelehnt, daher werden Vote-Kits erst wieder vergeben, wenn er ersetzt ist.",
+  "pl.commands-kits.err.off": "das Plugin ist ausgeschaltet: schalte es zuerst oben auf der Seite ein",
+  "pl.commands-kits.set.enabled": "Chatbefehle und Pakete",
+  "pl.commands-kits.set.enabledHint": "Aus: Kein Chatbefehl wird beantwortet, kein Paket ausgegeben und niemand begrüßt. Deine Einrichtung bleibt erhalten.",
+  "pl.commands-kits.gate.off": "Befehle & Kits ist oben auf der Seite ausgeschaltet.",
+  "pl.commands-kits.gate.noBot": "Der Discord-Bot ist nicht verbunden, also gibt es keinen Kanal zum Posten.",
+  "pl.commands-kits.gate.noChannel": "Wähle zuerst einen Kanal.",
+  "pl.commands-kits.gate.noKey": "Füge zuerst den Schlüssel ein."
 }

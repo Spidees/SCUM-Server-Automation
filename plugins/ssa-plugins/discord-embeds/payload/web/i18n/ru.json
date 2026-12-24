@@ -526,5 +526,13 @@
   "pl.discord-embeds.description": "Пиши и отправляй сообщения Discord из панели с живым предпросмотром, меняй оформление embed-сообщений менеджера и держи живые embed-сообщения актуальными.",
   "pl.discord-embeds.intro": "Пиши и отправляй сообщения Discord, меняй оформление embed-сообщений менеджера и держи живые embed-сообщения актуальными.",
   "pl.discord-embeds.page.label": "Вид",
-  "pl.discord-embeds.partsMissing": "Часть этого экрана не загрузилась. Обнови страницу и попробуй ещё раз."
+  "pl.discord-embeds.partsMissing": "Часть этого экрана не загрузилась. Обнови страницу и попробуй ещё раз.",
+  "pl.discord-embeds.err.pluginOff": "Discord Embeds выключен: сначала включите его вверху страницы",
+  "pl.discord-embeds.gate.off": "Discord Embeds выключен вверху страницы.",
+  "pl.discord-embeds.stat.off": "Выключено",
+  "pl.discord-embeds.stat.liveAll": "Живые эмбеды",
+  "pl.discord-embeds.stat.offTitle": "Discord Embeds выключен.",
+  "pl.discord-embeds.stat.offText": "Ничего не отправляется, запланированные сообщения и живые эмбеды ждут, а эмбеды менеджера уходят без оформления. Ваши сообщения и настройки сохраняются.",
+  "pl.discord-embeds.set.enabled": "Discord Embeds",
+  "pl.discord-embeds.set.enabledHint": "Выкл.: ничего не отправляется, запланированные сообщения и живые эмбеды ждут, а эмбеды менеджера уходят без оформления. Ваши сообщения и настройки сохраняются."
 }

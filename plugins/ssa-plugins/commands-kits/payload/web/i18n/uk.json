@@ -630,5 +630,12 @@
   "pl.commands-kits.notify.charge-failed.title": "Списання не вдалося",
   "pl.commands-kits.notify.charge-failed.describe": "Гравець отримав набір або команду, списання за які не вдалося або не підтвердилося.",
   "pl.commands-kits.notify.vote-key.title": "Ключ API голосування відхилено",
-  "pl.commands-kits.notify.vote-key.describe": "scumsa.com відхилив ключ API голосування, тому набори за голос не видаються, доки ти його не заміниш."
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com відхилив ключ API голосування, тому набори за голос не видаються, доки ти його не заміниш.",
+  "pl.commands-kits.err.off": "плагін вимкнено: спершу увімкніть його вгорі сторінки",
+  "pl.commands-kits.set.enabled": "Команди чату й пакунки",
+  "pl.commands-kits.set.enabledHint": "Вимкнено: жодна команда чату не отримує відповіді, пакунки не видаються й нікого не вітають. Ваші налаштування зберігаються.",
+  "pl.commands-kits.gate.off": "«Команди та набори» вимкнено вгорі сторінки.",
+  "pl.commands-kits.gate.noBot": "Бот Discord не підключено, тому публікувати нікуди.",
+  "pl.commands-kits.gate.noChannel": "Спочатку виберіть канал.",
+  "pl.commands-kits.gate.noKey": "Спочатку вставте ключ."
 }

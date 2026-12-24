@@ -309,5 +309,14 @@
   "pl.mine-protection.act.recentClearConfirm": "Son işlemler listesi temizlensin mi? Zaten sayılmış uyarılar kalır.",
   "pl.mine-protection.description": "Oyuncunun kendi bayrağı ya da ekibinin bayrağı dışında kurulan mayın ve tuzakları cezalandırır, düşen bir bayrağın geride bıraktıklarını temizler.",
   "pl.mine-protection.notify.mines-removed.title": "Mayınlar kaldırıldı",
-  "pl.mine-protection.notify.mines-removed.describe": "Hiçbir bayrağın içinde olmayan ya da düşen bir bayrakta kalan mayınlar kaldırıldı."
+  "pl.mine-protection.notify.mines-removed.describe": "Hiçbir bayrağın içinde olmayan ya da düşen bir bayrakta kalan mayınlar kaldırıldı.",
+  "pl.mine-protection.ff.why.stopped": "Sunucu çalışmıyor. Mayınlar, sunucu çalışınca kaldırılır.",
+  "pl.mine-protection.ff.why.silent": "SSA Bridge henüz yanıt vermiyor. Oyun yüklenince yanıt verir.",
+  "pl.mine-protection.ff.why.unserved": "SSA Bridge bir scumsa.com lisansı bekliyor.",
+  "pl.mine-protection.ff.why.bridgeOff": "SSA Bridge yanıt vermedi. Yeniden deneniyor.",
+  "pl.mine-protection.ff.why.db": "Oyun veritabanı henüz okunamıyor. Yeniden deneniyor.",
+  "pl.mine-protection.ff.why.switch": "{where} içinde “{switch}” seçeneğini aç.",
+  "pl.mine-protection.ff.why.noModule": "Bu SSA Bridge'de “{module}” modülü yok. SSA Bridge'i güncelle.",
+  "pl.mine-protection.ff.why.refused": "SSA Bridge reddetti: {reason}",
+  "pl.mine-protection.ff.why.removeFailed": "Bir mayın kaldırılamadı. {why}"
 }

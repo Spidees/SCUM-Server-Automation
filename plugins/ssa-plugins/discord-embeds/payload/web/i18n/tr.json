@@ -526,5 +526,13 @@
   "pl.discord-embeds.description": "Discord mesajlarını canlı önizlemeyle panelden yaz ve gönder, manager'ın embed'lerinin stilini değiştir ve canlı embed'leri güncel tut.",
   "pl.discord-embeds.intro": "Discord mesajları yaz ve gönder, manager'ın embed'lerinin stilini değiştir ve canlı embed'leri güncel tut.",
   "pl.discord-embeds.page.label": "Görünüm",
-  "pl.discord-embeds.partsMissing": "Bu ekranın bir kısmı yüklenmedi. Sayfayı yenile ve tekrar dene."
+  "pl.discord-embeds.partsMissing": "Bu ekranın bir kısmı yüklenmedi. Sayfayı yenile ve tekrar dene.",
+  "pl.discord-embeds.err.pluginOff": "Discord Embeds kapalı: önce sayfanın üstünden aç",
+  "pl.discord-embeds.gate.off": "Discord Embeds sayfanın üstünde kapalı.",
+  "pl.discord-embeds.stat.off": "Kapalı",
+  "pl.discord-embeds.stat.liveAll": "Canlı embed'ler",
+  "pl.discord-embeds.stat.offTitle": "Discord Embeds kapalı.",
+  "pl.discord-embeds.stat.offText": "Hiçbir şey gönderilmez, zamanlanmış mesajlar ve canlı embed'ler bekler, manager'ın embed'leri ise biçimsiz gider. Mesajların ve ayarların korunur.",
+  "pl.discord-embeds.set.enabled": "Discord Embeds",
+  "pl.discord-embeds.set.enabledHint": "Kapalı: hiçbir şey gönderilmez, zamanlanmış mesajlar ve canlı embed'ler bekler, manager'ın embed'leri ise biçimsiz gider. Mesajların ve ayarların korunur."
 }

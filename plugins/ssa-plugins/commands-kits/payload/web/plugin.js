@@ -257,7 +257,7 @@
   // A titled section card — identical structure to the mine-protection plugin (native .card + title +
   // muted subtitle), so every section reads the same across plugins. `head` = extra nodes on the title row.
   function ckSection(title, sub, kids, head) {
-    var titleRow = h('div', { class: 'ck-sect-h' }, [h('h3', { class: 'ck-card-t' }, title)].concat(head ? [h('span', { class: 'ck-spacer' })].concat(head) : []));
+    var titleRow = h('div', { class: 'ck-sect-h' }, [h('h3', { class: 'ck-card-t set-card-h' }, title)].concat(head ? [h('span', { class: 'ck-spacer' })].concat(head) : []));
     var top = [titleRow];
     if (sub) top.push(h('p', { class: 'ck-card-sub' }, sub));
     return h('div', { class: 'card ck-sect' }, top.concat(kids || []));
@@ -550,14 +550,15 @@
     function renderKitStat() {
       var w = !!(state.welcome && state.welcome.enabled);
       var L = navLabels(), st = statusData.stats || {};
-      var up = statusData.serverRunning !== false;
+      // Live only while the server runs and the main switch is on: off, nobody is greeted and nothing is queued.
+      var on = statusData.enabled !== false, up = statusData.serverRunning !== false && on;
       pg.status([
-        { label: w ? T('pl.commands-kits.stat.welcomeOn', 'Welcome on') : T('pl.commands-kits.stat.welcomeOff', 'Welcome off'), tone: w ? (up ? 'ok' : null) : 'off' },
+        { label: w ? T('pl.commands-kits.stat.welcomeOn', 'Welcome on') : T('pl.commands-kits.stat.welcomeOff', 'Welcome off'), tone: w && on ? (up ? 'ok' : null) : 'off' },
         { label: L.commands, value: (state.commands || []).length },
         { label: L.packs, value: (state.packs || []).length },
         { label: T('pl.commands-kits.stat.deliveries', 'Deliveries'), value: st.deliveries || 0 },
         { label: T('pl.commands-kits.stat.failed', 'Failed'), value: st.failed || 0, tone: (st.failed || 0) > 0 ? 'bad' : null },
-        { label: T('pl.commands-kits.stat.inQueue', 'In queue'), value: statusData.queue || 0, tone: (statusData.queue || 0) > 0 ? 'ok' : null },
+        { label: T('pl.commands-kits.stat.inQueue', 'In queue'), value: statusData.queue || 0, tone: (statusData.queue || 0) > 0 && on ? 'ok' : null },
       ]);
       // A manager with the page but no status block says the stopped server here, once.
       if (!gameBlk) pg.notice('server', 'info', statusData.serverRunning === false
@@ -609,6 +610,7 @@
       // replacing `statusData`, so a key it does not name never reaches the header — which is how a
       // note that is rendered on this flag would silently never draw.
       if (s.serverRunning !== undefined) statusData.serverRunning = s.serverRunning;
+      if (s.enabled !== undefined) statusData.enabled = s.enabled;
       if (s.queue != null) statusData.queue = s.queue;
       if (s.current !== undefined) statusData.current = s.current;
       if (Array.isArray(s.queueItems)) statusData.queueItems = s.queueItems;
@@ -660,6 +662,8 @@
       if (document.hidden || !root.getClientRects().length) return;
       refreshStatus();
     }, 4000);
+    // The frame's main switch flipped: read the status at once rather than at the next poll.
+    if (typeof SSA.onMaster === 'function') SSA.onMaster(root, function () { refreshStatus(); });
 
     // "3h ago" style from a Unix-epoch (ms) timestamp.
     function fmtAgo(ms) {
@@ -1286,7 +1290,7 @@
       var wrap = h('div', { class: 'ck-viewbody' });
       var w = state.welcome;
       wrap.appendChild(h('div', { class: 'card ck-card ck-open-card' }, [
-        h('h3', { class: 'ck-card-t' }, T('pl.commands-kits.set.general', 'General')),
+        h('h3', { class: 'ck-card-t set-card-h' }, T('pl.commands-kits.set.general', 'General')),
         h('div', { class: 'ck-grid' }, [
           inlineField(T('pl.commands-kits.set.prefix', 'Command prefix'), txt(state.commandPrefix || '/', '/', function (v) { state.commandPrefix = (v || '/').trim().slice(0, 3) || '/'; }), T('pl.commands-kits.set.prefix.hint', 'What players type before a command. Set here — overrides the bridge.')),
           inlineField(T('pl.commands-kits.set.replyChannel', 'Default reply channel'), replyPick(state.replyChannel || 'local', function (v) { state.replyChannel = v; }), T('pl.commands-kits.set.replyChannel.hint', 'Used when a command/pack has no channel of its own.')),
@@ -1294,7 +1298,7 @@
         ]),
       ]));
       wrap.appendChild(h('div', { class: 'card ck-card ck-open-card' }, [
-        h('h3', { class: 'ck-card-t' }, T('pl.commands-kits.set.delivery', 'Delivery reliability')),
+        h('h3', { class: 'ck-card-t set-card-h' }, T('pl.commands-kits.set.delivery', 'Delivery reliability')),
         // "…on the Activity tab" names one of this tab's own five screens, so the name comes from
         // the button's own key rather than being written out here a second time.
         h('p', { class: 'ck-card-sub' }, T('pl.commands-kits.set.delivery.sub', 'Spawns are queued and retried so every item arrives. Watch it on the {where} tab.', { where: navLabels().activity })),
@@ -1305,13 +1309,13 @@
       ]));
       // The two Discord panels and the vote rewards live in panels.js and vote.js, loaded beside this file.
       var ctx = { api: api, state: state, META: META, SSA: SSA, T: T, h: h, icon: icon, why: why, field: field, inlineField: inlineField,
-        growArea: growArea, toggle: toggle, txt: txt, offersVars: offersVars, navLabels: navLabels, cache: {},
+        growArea: growArea, toggle: toggle, txt: txt, offersVars: offersVars, navLabels: navLabels, cache: {}, isOff: function () { return statusData.enabled === false; },
         markDirty: function () { markDirty(); }, render: function () { render(); } };
       wrap.appendChild(lateCard(function () { return window.CKPanels && window.CKPanels.claimCard; }, ctx));
       wrap.appendChild(lateCard(function () { return window.CKVote && window.CKVote.card; }, ctx));
 
       wrap.appendChild(h('div', { class: 'card ck-card ck-open-card' }, [
-        h('h3', { class: 'ck-card-t' }, T('pl.commands-kits.welcome.section', 'Welcome message')),
+        h('h3', { class: 'ck-card-t set-card-h' }, T('pl.commands-kits.welcome.section', 'Welcome message')),
         h('div', { class: 'ck-grid' }, [
           h('div', { class: 'ck-inl' }, [h('span', {}, T('pl.commands-kits.enabled', 'Enabled')), toggle(w.enabled, function (v) { w.enabled = v; })]),
           inlineField(T('pl.commands-kits.dc.channel', 'Channel'), chSel(w.channel, function (v) { w.channel = v; })),

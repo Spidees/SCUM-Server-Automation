@@ -309,5 +309,14 @@
   "pl.mine-protection.act.recentClearConfirm": "최근 작업 목록을 지울까요? 이미 집계된 경고는 남습니다.",
   "pl.mine-protection.description": "플레이어 자신이나 스쿼드의 깃발 밖에서 설치한 지뢰와 함정을 처벌하고, 무너진 깃발이 남긴 것을 치웁니다.",
   "pl.mine-protection.notify.mines-removed.title": "지뢰 제거됨",
-  "pl.mine-protection.notify.mines-removed.describe": "모든 깃발 밖에 있거나 무너진 깃발에 남은 지뢰를 제거했습니다."
+  "pl.mine-protection.notify.mines-removed.describe": "모든 깃발 밖에 있거나 무너진 깃발에 남은 지뢰를 제거했습니다.",
+  "pl.mine-protection.ff.why.stopped": "서버가 실행 중이 아닙니다. 서버가 실행되면 지뢰를 제거합니다.",
+  "pl.mine-protection.ff.why.silent": "SSA Bridge가 아직 응답하지 않습니다. 게임이 로드되면 응답합니다.",
+  "pl.mine-protection.ff.why.unserved": "SSA Bridge가 scumsa.com 라이선스를 기다리고 있습니다.",
+  "pl.mine-protection.ff.why.bridgeOff": "SSA Bridge가 응답하지 않았습니다. 다시 시도합니다.",
+  "pl.mine-protection.ff.why.db": "아직 게임 데이터베이스를 읽을 수 없습니다. 다시 시도합니다.",
+  "pl.mine-protection.ff.why.switch": "{where}에서 “{switch}”을(를) 켜세요.",
+  "pl.mine-protection.ff.why.noModule": "이 SSA Bridge에는 “{module}” 모듈이 없습니다. SSA Bridge를 업데이트하세요.",
+  "pl.mine-protection.ff.why.refused": "SSA Bridge가 거부했습니다: {reason}",
+  "pl.mine-protection.ff.why.removeFailed": "지뢰 하나를 제거하지 못했습니다. {why}"
 }

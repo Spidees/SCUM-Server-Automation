@@ -39,8 +39,8 @@
   function ruleText(b) {
     if (!b || !RULE_T[b.key] || b.name == null) return b ? b.text : '';
     var where = b.label != null
-      ? T('pl.loot-zones.rule.whereVariant', '"{name}", variant "{label}"', { name: b.name, label: b.label })
-      : T('pl.loot-zones.rule.where', '"{name}"', { name: b.name });
+      ? T('pl.loot-zones.rule.whereVariant', '"{name}", variant "{label}"', { name: env.shownName(b.name), label: env.variantName(b.label) })
+      : T('pl.loot-zones.rule.where', '"{name}"', { name: env.shownName(b.name) });
     return where + ': ' + RULE_T[b.key](Object.assign({ sentriesOut: labSentriesOut(), zombiesOut: labZombiesOut() }, b.vars || {}));
   }
   function warnText(w) {
@@ -49,7 +49,7 @@
     if (TROUBLE_T[w.key]) {
       var why = TROUBLE_T[w.key]({ ownPosts: labOwnPosts() });
       return /^variant_/.test(w.code)
-        ? T('pl.loot-zones.warn.variantTrouble', 'Variant "{label}": {why}.', { label: v.label, why: why })
+        ? T('pl.loot-zones.warn.variantTrouble', 'Variant "{label}": {why}.', { label: env.variantName(v.label), why: why })
         : T('pl.loot-zones.warn.guardsTrouble', 'Guards: {why}.', { why: why });
     }
     if (w.code === 'overlaps' && v.n) {
@@ -85,7 +85,7 @@
     if (o) chip(o.place && o.place.cls !== 'N' ? 'wait' : '', placeText(o.place));
     var run = sessionOf(z);
     var n = Array.isArray(z.variants) ? z.variants.length : 0;
-    if (n) chip('good', run ? T('pl.loot-zones.fact.session', 'This session: {label}', { label: String(run.label || '') })
+    if (n) chip('good', run ? T('pl.loot-zones.fact.session', 'This session: {label}', { label: env.variantName(run.label) })
       : (n === 1 ? T('pl.loot-zones.list.variants.one', '{n} variant', { n: n }) : T('pl.loot-zones.list.variants', '{n} variants', { n: n })));
     return h('div', { class: 'lz-routes lz-facts' }, chips);
   }
@@ -123,14 +123,22 @@
       if (key === 'guards') return (o.rules || []).filter(function (b) { return b.variant == null; }).length;
       return 0;
     };
-    // The panel's segmented control where the manager has one; a section with refusals carries their count.
-    var seg = (SSA.ui && typeof SSA.ui.segmented === 'function') ? SSA.ui.segmented({
+    // The panel's own tab bar where the manager has one (the same underline as the plugin's page tabs), each
+    // section a link; then the segmented control of a 7.0.6 manager. A section with refusals carries their count.
+    var pick = function (v) { env.editTab = v; env.editVariant = null; render(); noteRoute(true); };
+    var seg = (SSA.ui && typeof SSA.ui.tabs === 'function') ? SSA.ui.tabs({
+      label: T('pl.loot-zones.ed.sections', 'Sections of this zone'),
+      active: env.editTab,
+      href: function (k) { return env.routeHref(zoneRoute(z.id, k)); },
+      tabs: pills.map(function (p) { var bad = ruleCount(p[0]); return { id: p[0], label: bad ? p[1] + ' ⚠ ' + bad : p[1] }; }),
+      onChange: pick,
+    }) : (SSA.ui && typeof SSA.ui.segmented === 'function') ? SSA.ui.segmented({
       label: T('pl.loot-zones.ed.sections', 'Sections of this zone'),
       value: env.editTab,
       options: pills.map(function (p) { var bad = ruleCount(p[0]); return { value: p[0], label: bad ? p[1] + ' ⚠ ' + bad : p[1] }; }),
-      onChange: function (v) { env.editTab = v; env.editVariant = null; render(); noteRoute(true); },
+      onChange: pick,
     }) : null;
-    if (seg) seg.el.classList.add('lz-seg');
+    if (seg) seg.el.classList.add(typeof SSA.ui.tabs === 'function' ? 'lz-edtabs' : 'lz-seg');
     var pillRow = seg ? seg.el : h('div', { class: 'lz-pills', role: 'tablist' }, pills.map(function (p) {
       var on = env.editTab === p[0];
       var bad = ruleCount(p[0]);
@@ -142,7 +150,7 @@
         env.editTab = p[0]; env.editVariant = null; render(); noteRoute(true);
       });
     }));
-    var title = String(z.name || '').trim() || T('pl.loot-zones.list.unnamed', '(no name)');
+    var title = String(z.name || '').trim() ? env.zoneName(z) : T('pl.loot-zones.list.unnamed', '(no name)');
     var body;
     if (env.editTab === 'area') body = [parts.where];
     else if (env.editTab === 'guards') body = [parts.guards];
@@ -172,9 +180,12 @@
         function (v) { z.name = v; markDirty(); }, 'lz-in lz-name'),
       T('pl.loot-zones.ed.name.hint', 'Shown on the map and in the messages, after the name prefix. Must be unique.')),
       row(T('pl.loot-zones.zone.setLabel', 'Loot set'), sel(z.set, [['', T('pl.loot-zones.zone.pickSet', '— pick a loot set —')]].concat(sets.map(function (s) {
-        return [s.name, s.ok ? s.name : T('pl.loot-zones.zone.setUnusable', '{name}  (unusable)', { name: s.name })];
+        // Each set by its place; the folder's own name is said once, in the line under the picker.
+        var named = env.setPlaceName(s.name);
+        return [s.name, s.ok ? named : T('pl.loot-zones.zone.setUnusable', '{name}  (unusable)', { name: named })];
       })), function (v) { z.set = v; markDirty(); }),
-      T('pl.loot-zones.ed.set.hint', 'A folder in the sets folder: the loot files this zone brings, and its Zones.json.')),
+      z.set ? T('pl.loot-zones.ed.set.hintFolder', 'The folder "{set}" in the sets folder: the loot files this zone brings, and its Zones.json.', { set: z.set })
+        : T('pl.loot-zones.ed.set.hint', 'A folder in the sets folder: the loot files this zone brings, and its Zones.json.')),
       bits.meta ? h('div', { class: 'lz-zmeta' }, bits.meta) : null,
       bits.notes,
       bits.life,
@@ -200,7 +211,7 @@
           onclick: function () {
             var live = liveIdsOf(st)[String(z.id)];
             SSA.confirm(T('pl.loot-zones.zone.removeConfirm', 'Remove "{name}" from the list?{live}\n\nNothing changes until {save}; "{discard}" beside {save} undoes it.', {
-              name: z.name || z.set || T('pl.loot-zones.zone.thisZone', 'this zone'),
+              name: env.zoneName(z) || T('pl.loot-zones.zone.thisZone', 'this zone'),
               live: live ? T('pl.loot-zones.zone.removeLive',
                 '\n\n⚠ This zone is live. Switch it off first, or press "{button}" under {card} afterwards.',
                 { button: labReconcile(), card: cardActions() }) : '',
@@ -233,7 +244,7 @@
       h('button', {
         class: 'secondary', type: 'button', disabled: (set && set.ok) ? null : '',
         onclick: function () {
-          api('/area-from-set', { method: 'POST', body: { set: z.set, marginM: env.areaMargin, shape: env.areaShape } }).then(function (r) {
+          api('/area-from-set' + '?b=' + encodeURIComponent(JSON.stringify({ set: z.set, marginM: env.areaMargin, shape: env.areaShape }))).then(function (r) {
             if (!r || !r.ok) { SSA.toast((r && r.why) || T('pl.loot-zones.refused', 'Refused')); return; }
             var now = zoneById(z.id);
             if (!now) return;
@@ -411,14 +422,14 @@
           var running = run && Number(run.index) === x.i;
           return h('span', {
             class: 'lz-share-seg' + (running ? ' run' : ''), style: 'flex-grow:' + weightOf(x.v),
-            title: String(x.v.label || '') + ' · ' + shareText(weightOf(x.v), total),
+            title: env.variantName(x.v.label) + ' · ' + shareText(weightOf(x.v), total),
           }, h('span', {}, shareText(weightOf(x.v), total)));
         })));
     }
     // This session.
     var sess = [];
     if (run) {
-      sess.push(h('span', {}, T('pl.loot-zones.var.running', 'This session runs "{label}", variant {i} of {n}.', { label: String(run.label || ''), i: Number(run.index) + 1, n: list.length })));
+      sess.push(h('span', {}, T('pl.loot-zones.var.running', 'This session runs "{label}", variant {i} of {n}.', { label: env.variantName(run.label), i: Number(run.index) + 1, n: list.length })));
     } else if (list.length) {
       sess.push(h('span', {}, env.unsaved || !savedHasVariants(z)
         ? T('pl.loot-zones.var.notSaved', 'One is picked as soon as these variants are saved.')
@@ -436,7 +447,8 @@
       var eff = { sentries: mergeKeys(v.sentries || {}, base.sentries), activity: mergeKeys(v.activity || {}, base.activity) };
       var bad = o ? (o.rules || []).filter(function (b) { return b.variant === i; }).length : 0;
       var running = run && Number(run.index) === i;
-      var label = txt(v.label, T('pl.loot-zones.var.labelPh', 'a name only you see'), function (val) { v.label = val; markDirty(); }, 'lz-in lz-vlabel');
+      // A preset's own label reads in the page's language; the stored label changes only when the owner types.
+      var label = txt(env.variantName(v.label), T('pl.loot-zones.var.labelPh', 'a name only you see'), function (val) { v.label = val; markDirty(); }, 'lz-in lz-vlabel');
       label.setAttribute('aria-label', T('pl.loot-zones.var.label', 'Variant name'));
       var weight = numIn(v.weight == null ? 1 : v.weight, function (val) { v.weight = Math.max(1, Math.min(100, Math.round(val))); markDirty(); }, 1, 100, '');
       weight.querySelector('input').setAttribute('aria-label', T('pl.loot-zones.var.weight', 'Share'));
@@ -469,7 +481,7 @@
           } }, T('pl.loot-zones.var.copy', 'Copy')),
           h('button', { class: 'lz-del', type: 'button', title: T('pl.loot-zones.var.remove', 'Remove this variant'), 'aria-label': T('pl.loot-zones.var.remove', 'Remove this variant'),
             onclick: function () {
-              SSA.confirm(T('pl.loot-zones.var.removeConfirm', 'Remove the variant "{label}"?\n\nNothing changes until {save}.', { label: v.label || '', save: labSave() })).then(function (yes) {
+              SSA.confirm(T('pl.loot-zones.var.removeConfirm', 'Remove the variant "{label}"?\n\nNothing changes until {save}.', { label: env.variantName(v.label), save: labSave() })).then(function (yes) {
                 if (!yes) return;
                 list.splice(i, 1);
                 if (!list.length) delete z.variants;

@@ -628,5 +628,12 @@
   "pl.commands-kits.notify.charge-failed.title": "Ücret alınamadı",
   "pl.commands-kits.notify.charge-failed.describe": "Bir oyuncu, ücreti alınamayan ya da onaylanmayan bir kit veya komut aldı.",
   "pl.commands-kits.notify.vote-key.title": "Oy API anahtarı reddedildi",
-  "pl.commands-kits.notify.vote-key.describe": "scumsa.com oy API anahtarını reddetti, bu yüzden sen değiştirene kadar oy kitleri verilmez."
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com oy API anahtarını reddetti, bu yüzden sen değiştirene kadar oy kitleri verilmez.",
+  "pl.commands-kits.err.off": "eklenti kapalı: önce sayfanın üstünden aç",
+  "pl.commands-kits.set.enabled": "Sohbet komutları ve paketler",
+  "pl.commands-kits.set.enabledHint": "Kapalı: hiçbir sohbet komutuna yanıt verilmez, paket dağıtılmaz ve kimse karşılanmaz. Kurulumun korunur.",
+  "pl.commands-kits.gate.off": "Komutlar ve kitler sayfanın üstünde kapalı.",
+  "pl.commands-kits.gate.noBot": "Discord botu bağlı değil, bu yüzden paylaşılacak kanal yok.",
+  "pl.commands-kits.gate.noChannel": "Önce bir kanal seç.",
+  "pl.commands-kits.gate.noKey": "Önce anahtarı yapıştır."
 }

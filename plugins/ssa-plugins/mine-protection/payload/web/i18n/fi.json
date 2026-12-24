@@ -309,5 +309,14 @@
   "pl.mine-protection.act.recentClearConfirm": "Tyhjennetäänkö viimeisten toimien luettelo? Jo lasketut varoitukset säilyvät.",
   "pl.mine-protection.description": "Rankaisee miinoista ja ansoista, jotka viritetään pelaajan oman tai ryhmän lipun ulkopuolelle, ja siivoaa kaatuneen lipun jättämät.",
   "pl.mine-protection.notify.mines-removed.title": "Miinoja poistettu",
-  "pl.mine-protection.notify.mines-removed.describe": "Kaikkien lippujen ulkopuolelta tai kaatuneen lipun luota poistetut miinat."
+  "pl.mine-protection.notify.mines-removed.describe": "Kaikkien lippujen ulkopuolelta tai kaatuneen lipun luota poistetut miinat.",
+  "pl.mine-protection.ff.why.stopped": "Palvelin ei ole käynnissä. Miinat poistetaan, kun se käynnistyy.",
+  "pl.mine-protection.ff.why.silent": "SSA Bridge ei vielä vastaa. Se vastaa, kun peli on latautunut.",
+  "pl.mine-protection.ff.why.unserved": "SSA Bridge odottaa scumsa.com-lisenssiä.",
+  "pl.mine-protection.ff.why.bridgeOff": "SSA Bridge ei vastannut. Yritetään uudelleen.",
+  "pl.mine-protection.ff.why.db": "Pelin tietokantaa ei voi vielä lukea. Yritetään uudelleen.",
+  "pl.mine-protection.ff.why.switch": "Kytke ”{switch}” päälle kohdassa {where}.",
+  "pl.mine-protection.ff.why.noModule": "Tässä SSA Bridgessä ei ole moduulia ”{module}”. Päivitä SSA Bridge.",
+  "pl.mine-protection.ff.why.refused": "SSA Bridge kieltäytyi: {reason}",
+  "pl.mine-protection.ff.why.removeFailed": "Miinaa ei voitu poistaa. {why}"
 }

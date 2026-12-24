@@ -260,7 +260,7 @@
   /** A route that answered without `ok` is a refusal too, and it may have said why. */
   function refusal(r) { return (r && (r.reason || (r.error && humanKey(r.error).toLowerCase()))) || nowhy(); }
   function card(title, sub, kids, extra) {
-    var head = [h('div', { class: 'bs-card-h' }, [h('h3', { class: 'bs-card-t' }, title)].concat(extra || []))];
+    var head = [h('div', { class: 'bs-card-h' }, [h('h3', { class: 'bs-card-t set-card-h' }, title)].concat(extra || []))];
     if (sub) head.push(h('p', { class: 'bs-card-sub' }, sub));
     return h('div', { class: 'card bs-card' }, head.concat(kids || []));
   }
@@ -821,6 +821,7 @@
             refreshLive(true);
           });
       } }, T('pl.better-squads.bulk.test', 'Send a test'));
+      if (SSA.needsGame) SSA.needsGame(bulkTest);
       function bulkMute(on) {
         var ids = [];
         tickedSquads().forEach(function (s) { s.members.forEach(function (m) { ids.push(m.steamId); }); });
@@ -1086,6 +1087,7 @@
             .catch(function (err) { toast(T('pl.better-squads.test.failedwhy', 'Test failed — {why}', { why: why(err) }), 'err'); });
         });
       } }, [icon('chat'), T('pl.better-squads.test.send', 'Send a test')]);
+      if (SSA.needsGame) SSA.needsGame(testBtn);
       var resetBtn = h('button', { class: 'secondary', onclick: function () {
         SSA.confirm(T('pl.better-squads.stats.resetconfirm', 'Set the header counters back to zero? The log is kept.')).then(function (ok) {
           if (!ok) return;

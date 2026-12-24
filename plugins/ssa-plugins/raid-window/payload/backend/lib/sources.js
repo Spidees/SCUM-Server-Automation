@@ -66,6 +66,11 @@ module.exports = {
      * "I do not know" does the work.
      */
     function idleReason() {
+      try {
+        if (host.server && typeof host.server.isRunning === 'function' && host.server.isRunning() === false) {
+          return { code: 'server_stopped', text: 'the server is not running, so nobody can be raiding. The plugin starts looking again once it runs', at: now0() };
+        }
+      } catch (e) { /* unknown: look */ }
       if (!(host.players && typeof host.players.online === 'function')) return null;
       if (liveHere.size) return null;
       if (!dbReadable()) return null;

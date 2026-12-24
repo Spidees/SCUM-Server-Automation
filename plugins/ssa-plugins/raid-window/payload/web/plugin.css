@@ -53,13 +53,8 @@
 
 /* ── cards ─────────────────────────────────────────────────────────────────────────────────────── */
 .rw-card { display: flex; flex-direction: column; }
-.rw-card > h3 {
-  margin: 0 0 0.75rem; padding-bottom: 0.55rem;
-  border-bottom: 1px solid var(--line-amber);
-  display: flex; align-items: center; gap: 0.5rem;
-  font-size: 1.15rem; font-weight: 700; color: var(--amber-hi); line-height: 1.25;
-}
-.rw-card > h3 .ico, .rw-card > h3 svg { width: 1.15em; height: 1.15em; flex: 0 0 auto; }
+/* The card's title is the panel's card head (`.set-card-h`); only the spacing is ours. */
+.rw-card > h3 { margin: 0 0 0.6rem; }
 .rw-card-sub { margin: -0.35rem 0 0.6rem; color: var(--muted); font-size: 0.82rem; line-height: 1.45; overflow-wrap: anywhere; }
 .rw-sub { margin: 0.9rem 0 0.4rem; font-size: 0.95rem; font-weight: 600; color: var(--text); }
 .rw-card > .rw-sub:first-of-type { margin-top: 0.2rem; }

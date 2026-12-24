@@ -166,7 +166,7 @@
             var key = spotKey(p);
             spotSaid[key] = 'asking';
             render();
-            api('/check-spot', { method: 'POST', body: { id: zoneId, x: p.x, y: p.y, z: p.z } })
+            api('/check-spot' + '?b=' + encodeURIComponent(JSON.stringify({ id: zoneId, x: p.x, y: p.y, z: p.z })))
               .then(function (r) {
                 // ⚠ An answer with no verdict in it at all is the route being absent or the fetch
                 // having been turned into {} — which is silence, and silence is "unknown" rather

@@ -39,7 +39,7 @@
   }
   function zoneHay(z) {
     var o = ovOf(z);
-    return [z.name, z.set, o && o.sector].filter(Boolean).join(' ');
+    return [z.name, env.zoneName(z), z.set, o && o.sector].filter(Boolean).join(' ');
   }
   function sessionOf(z) {
     var st = state.status || {};
@@ -78,22 +78,19 @@
           },
           {
             key: 'name', label: T('pl.loot-zones.col.zone', 'Zone'), sort: true,
-            sortVal: function (z) { return String(z.name || z.set || '').toLowerCase(); },
+            sortVal: function (z) { return String(env.zoneName(z)).toLowerCase(); },
             render: function (z) {
               return h('div', { class: 'lz-zcell' }, [
-                navLink(zoneRoute(z.id), { class: 'lz-zname' },
-                  String(z.name || '').trim() || T('pl.loot-zones.list.unnamed', '(no name)'), function () { openZone(z.id); }),
-                // The set only where it adds something: "Airfield / Airfield" says one fact twice.
-                // The search still matches the set either way (see `zoneHay`).
-                !z.set ? h('small', {}, T('pl.loot-zones.list.noSet', 'no loot set'))
-                  : (String(z.set).trim().toLowerCase() !== String(z.name || '').trim().toLowerCase()
-                    ? h('small', {}, String(z.set)) : null),
+                // The zone by its name; its loot set's folder name only in the tooltip (the search still finds it).
+                navLink(zoneRoute(z.id), { class: 'lz-zname', title: z.set ? T('pl.loot-zones.list.setTip', 'Loot set: {set}', { set: z.set }) : '' },
+                  String(z.name || '').trim() ? env.zoneName(z) : T('pl.loot-zones.list.unnamed', '(no name)'), function () { openZone(z.id); }),
+                !z.set ? h('small', {}, T('pl.loot-zones.list.noSet', 'no loot set')) : null,
               ]);
             },
           },
           {
             key: 'where', label: T('pl.loot-zones.col.where', 'Where'), sort: true,
-            sortVal: function (z) { var o = ovOf(z); return ((o && o.sector) || '~') + String(z.name || '').toLowerCase(); },
+            sortVal: function (z) { var o = ovOf(z); return ((o && o.sector) || '~') + String(env.zoneName(z)).toLowerCase(); },
             render: function (z) {
               var o = ovOf(z);
               return h('div', { class: 'lz-zcell' }, [
@@ -113,7 +110,7 @@
               if (!n) return h('small', { class: 'lz-dim' }, T('pl.loot-zones.list.noVariants', 'no variants'));
               var run = sessionOf(z);
               return h('div', { class: 'lz-zcell' }, [
-                h('span', {}, run ? String(run.label || '') : T('pl.loot-zones.list.notPicked', 'not picked yet')),
+                h('span', {}, run ? env.variantName(run.label) : T('pl.loot-zones.list.notPicked', 'not picked yet')),
                 h('small', {}, run
                   ? T('pl.loot-zones.list.variantOf', 'variant {i} of {n}', { i: Number(run.index) + 1, n: n })
                   : (n === 1 ? T('pl.loot-zones.list.variants.one', '{n} variant', { n: n })
@@ -313,7 +310,7 @@
           var done = r.rerolled || [];
           var removed = done.reduce(function (n, x) { return n + (Number(x.removed) || 0); }, 0);
           SSA.toast(done.length === 1
-            ? T('pl.loot-zones.reroll.doneOne', '"{name}" now runs "{label}". {n} guards taken away.', { name: done[0].name, label: (done[0].to || {}).label || '', n: removed })
+            ? T('pl.loot-zones.reroll.doneOne', '"{name}" now runs "{label}". {n} guards taken away.', { name: env.shownName(done[0].name), label: env.variantName((done[0].to || {}).label), n: removed })
             : T('pl.loot-zones.reroll.done', '{z} zones picked a new variant. {n} guards taken away.', { z: done.length, n: removed }));
           refresh();
         }).catch(failed(T('pl.loot-zones.fail.reroll', 'No new variant')));
@@ -523,6 +520,11 @@
   var overviewKey = null;
   var overviewAsking = null;
   var overviewTimer = null;
+  // The saved zones are read with GET (no admin-activity row); an unsaved draft is sent in the body.
+  function askOverview(c) {
+    if (!env.unsaved) return api('/overview');
+    return api('/overview', { method: 'POST', body: { zones: c.zones || [], sentries: c.sentries || {} } });
+  }
   function wantOverview() {
     var c = state.cfg;
     if (!c || env.drawingProbe) return;
@@ -535,7 +537,7 @@
       if (!now) return;
       var k2 = JSON.stringify([now.zones || [], now.sentries || {}]);
       overviewAsking = k2;
-      api('/overview', { method: 'POST', body: { zones: now.zones || [], sentries: now.sentries || {} } }).then(function (r) {
+      askOverview(now).then(function (r) {
         if (overviewAsking !== k2) return;
         overviewAsking = null;
         overviewKey = k2;
@@ -552,7 +554,7 @@
     if (key === overviewKey) return Promise.resolve(env.overview);
     if (overviewTimer) { clearTimeout(overviewTimer); overviewTimer = null; }
     overviewAsking = key;
-    return Promise.resolve(api('/overview', { method: 'POST', body: { zones: c.zones || [], sentries: c.sentries || {} } }))
+    return Promise.resolve(askOverview(c))
       .then(function (r) {
         if (overviewAsking !== key) return env.overview;
         overviewAsking = null;

@@ -309,5 +309,14 @@
   "pl.raid-window.players.none": "이 플러그인은 플레이어에게 메시지를 보내지 않습니다. 레이드 중인 기지의 오프라인 보호 시작만 바꿉니다.",
   "pl.raid-window.time.zone": "이 탭의 시간은 내 시간대 기준입니다: {zone}.",
   "pl.raid-window.time.lengths": "플러그인은 시간 길이만 계산하므로 자정이나 시간 변경으로 레이드가 짧아지지 않습니다.",
-  "pl.raid-window.description": "방어자가 로그아웃으로 레이드를 끝낼 수 없습니다. 기지가 실제 레이드 피해를 받는 동안 오프라인 보호가 꺼진 상태로 유지됩니다."
+  "pl.raid-window.description": "방어자가 로그아웃으로 레이드를 끝낼 수 없습니다. 기지가 실제 레이드 피해를 받는 동안 오프라인 보호가 꺼진 상태로 유지됩니다.",
+  "pl.raid-window.why.clock": "게임의 오프라인 보호 시계를 읽을 수 없거나 서버 시계와 맞지 않아 아무것도 기록하지 않았습니다. 다음 타격 때 다시 시도합니다.",
+  "pl.raid-window.why.unread": "게임의 오프라인 보호를 읽을 수 없어 아무것도 기록하지 않았습니다. 다음 타격 때 다시 시도합니다.",
+  "pl.raid-window.why.busy": "게임이 바빠서 아무것도 기록하지 않았습니다. 다음 타격 때 다시 시도합니다.",
+  "pl.raid-window.why.switchedOff": "{where}의 {module} 카드에서 보호 연기가 꺼져 있습니다.",
+  "pl.raid-window.why.noManager": "지금 게임에서 실행 중인 오프라인 보호가 없어 연기할 것이 없었습니다.",
+  "pl.raid-window.why.gameRefused": "게임이 새 시작 시각을 받아들이지 않아 아무것도 바뀌지 않았습니다.",
+  "pl.raid-window.why.notConfirmed": "새 시작 시각을 다시 읽을 수 없어 유지되지 않았을 수 있습니다.",
+  "pl.raid-window.why.unsupportedBuild": "이 게임 버전은 SSA Bridge가 아직 모르는 방식으로 오프라인 보호를 관리합니다. SSA Bridge를 업데이트하세요.",
+  "pl.raid-window.idle.serverStopped": "서버가 실행 중이 아니어서 레이드가 있을 수 없습니다. 서버가 실행되면 다시 시작합니다."
 }

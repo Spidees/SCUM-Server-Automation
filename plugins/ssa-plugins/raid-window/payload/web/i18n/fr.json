@@ -309,5 +309,14 @@
   "pl.raid-window.players.none": "Ce plugin n'envoie aucun message aux joueurs. Il change seulement le début de la protection hors ligne d'une base attaquée.",
   "pl.raid-window.time.zone": "Les heures de cet onglet sont dans votre fuseau horaire : {zone}.",
   "pl.raid-window.time.lengths": "Le plugin ne compte que des durées : minuit ou un changement d'heure ne raccourcit jamais un raid.",
-  "pl.raid-window.description": "Les défenseurs ne mettent pas fin à un raid en se déconnectant : tant qu’une base subit de vrais dégâts de raid, sa protection hors ligne reste coupée."
+  "pl.raid-window.description": "Les défenseurs ne mettent pas fin à un raid en se déconnectant : tant qu’une base subit de vrais dégâts de raid, sa protection hors ligne reste coupée.",
+  "pl.raid-window.why.clock": "L’horloge de la protection hors ligne du jeu n’a pas pu être lue ou ne correspondait pas à celle du serveur, donc rien n’a été écrit. Le prochain coup réessaie.",
+  "pl.raid-window.why.unread": "La protection hors ligne du jeu n’a pas pu être lue, donc rien n’a été écrit. Le prochain coup réessaie.",
+  "pl.raid-window.why.busy": "Le jeu était occupé, donc rien n’a été écrit. Le prochain coup réessaie.",
+  "pl.raid-window.why.switchedOff": "Le report de la protection est désactivé sur la carte {module} dans {where}.",
+  "pl.raid-window.why.noManager": "Aucune protection hors ligne ne tourne dans le jeu en ce moment, donc il n’y avait rien à repousser.",
+  "pl.raid-window.why.gameRefused": "Le jeu n’a pas accepté le nouveau début, donc rien n’a changé.",
+  "pl.raid-window.why.notConfirmed": "Le nouveau début n’a pas pu être relu, il n’a donc peut-être pas été conservé.",
+  "pl.raid-window.why.unsupportedBuild": "Cette version du jeu gère la protection hors ligne d’une façon que le SSA Bridge ne connaît pas encore. Mettez à jour le SSA Bridge.",
+  "pl.raid-window.idle.serverStopped": "le serveur ne tourne pas, donc personne ne peut raider. Cela reprend dès que le serveur tourne."
 }

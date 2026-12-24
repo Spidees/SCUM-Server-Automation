@@ -526,5 +526,13 @@
   "pl.discord-embeds.description": "Kirjoita ja lähetä Discord-viestejä paneelista live-esikatselulla, muotoile managerin embedit uudelleen ja pidä live-embedit ajan tasalla.",
   "pl.discord-embeds.intro": "Kirjoita ja lähetä Discord-viestejä, muotoile managerin embedit uudelleen ja pidä live-embedit ajan tasalla.",
   "pl.discord-embeds.page.label": "Näkymä",
-  "pl.discord-embeds.partsMissing": "Osa tästä näkymästä ei latautunut. Lataa sivu uudelleen ja yritä uudestaan."
+  "pl.discord-embeds.partsMissing": "Osa tästä näkymästä ei latautunut. Lataa sivu uudelleen ja yritä uudestaan.",
+  "pl.discord-embeds.err.pluginOff": "Discord Embeds on pois päältä: kytke se ensin päälle sivun yläosasta",
+  "pl.discord-embeds.gate.off": "Discord Embeds on kytketty pois sivun yläosasta.",
+  "pl.discord-embeds.stat.off": "Pois päältä",
+  "pl.discord-embeds.stat.liveAll": "Live-embedit",
+  "pl.discord-embeds.stat.offTitle": "Discord Embeds on pois päältä.",
+  "pl.discord-embeds.stat.offText": "Mitään ei lähetetä, ajastetut viestit ja live-embedit odottavat, ja managerin embedit lähtevät ilman tyylejä. Viestisi ja asetuksesi säilyvät.",
+  "pl.discord-embeds.set.enabled": "Discord Embeds",
+  "pl.discord-embeds.set.enabledHint": "Pois: mitään ei lähetetä, ajastetut viestit ja live-embedit odottavat, ja managerin embedit lähtevät ilman tyylejä. Viestisi ja asetuksesi säilyvät."
 }

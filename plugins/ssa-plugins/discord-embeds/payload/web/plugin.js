@@ -77,6 +77,7 @@
       case 'embed_not_found': return T('pl.discord-embeds.err.embedNotFound', 'that embed no longer exists');
       case 'embed_empty': return T('pl.discord-embeds.err.embedEmpty', 'that embed has nothing in it yet');
       case 'embed_off': return T('pl.discord-embeds.err.embedOff', 'this embed is switched off');
+      case 'plugin_off': return T('pl.discord-embeds.err.pluginOff', 'Discord Embeds is switched off: turn it on at the top of the page first');
       case 'no_editor': return T('pl.discord-embeds.err.noEditor', 'the editor half of the plugin is not loaded');
       case 'not_built': return T('pl.discord-embeds.err.notBuilt', 'the embed could not be built from what is in it');
       case 'post_failed': return body.detail
@@ -171,6 +172,25 @@
     eeStatusLoad();
   }
   window.eeStatus = function () { return eeStat.data; };
+  // A button whose precondition is known before the press: disabled with the reason beside it. The
+  // panel's own gate where the manager has it, the same words in a span of our own before.
+  window.eeGate = function (ctrl, why) {
+    if (!ctrl) return;
+    if (SSA.ui && typeof SSA.ui.gate === 'function') { SSA.ui.gate(ctrl, why || ''); return; }
+    ctrl.disabled = !!why; ctrl.title = why || '';
+    var w = ctrl.nextElementSibling && ctrl.nextElementSibling.classList.contains('ee-gate-why') ? ctrl.nextElementSibling : null;
+    if (!why) { if (w) w.remove(); return; }
+    if (!w) { w = document.createElement('span'); w.className = 'ee-gate-why'; ctrl.insertAdjacentElement('afterend', w); }
+    w.textContent = why;
+  };
+  // Why nothing can go out now, or '': the plugin's own switch first, then the bot.
+  window.eeSendBlock = function () {
+    var s = eeStat.data;
+    if (!s) return '';
+    if (s.enabled === false) return T('pl.discord-embeds.gate.off', 'Discord Embeds is switched off at the top of the page.');
+    if (s.bot && s.bot.ready === false) return T('pl.discord-embeds.stat.botOffTitle', 'The Discord bot is not connected.');
+    return '';
+  };
   window.eeStatusRefresh = eeStatusLoad;
   window.eeOnStatus = function (el, paint) {
     eeStat.fns.push({ el: el, paint: paint });
@@ -217,19 +237,25 @@
     var pg = eePg;
     if (!pg) return;
     var s = eeStat.data || {}, bot = s.bot || {}, c = s.counts || {}, sw = s.switches || {}, L = eeNav();
-    var items = [];
+    var items = [], off = !!eeStat.data && s.enabled === false;
+    // Switched off, nothing reads as live: one pill says so and the counts lose their colour.
+    if (off) items.push({ tone: 'off', label: T('pl.discord-embeds.stat.off', 'Switched off') });
     // Only a working bot and a running game are pills: when either is down, its status block says so once.
-    if (bot.ready) items.push({ tone: 'ok', title: bot.tag || '', label: bot.guild && bot.guild.name
+    if (bot.ready && !off) items.push({ tone: 'ok', title: bot.tag || '', label: bot.guild && bot.guild.name
       ? T('pl.discord-embeds.stat.botOnIn', 'Bot online in {guild}', { guild: bot.guild.name }) : T('pl.discord-embeds.stat.botOn', 'Bot online') });
     if (s.serverRunning === true) items.push({ tone: 'ok', label: T('pl.discord-embeds.stat.gameOn', 'Game running') });
     if (eeStat.data) {
-      items.push({ value: (c.customActive || 0) + ' / ' + (c.custom || 0), label: T('pl.discord-embeds.stat.live', 'Live embeds on'), tone: (c.customFailing || 0) > 0 ? 'bad' : null });
+      items.push(off ? { value: c.custom || 0, label: T('pl.discord-embeds.stat.liveAll', 'Live embeds'), tone: 'off' }
+        : { value: (c.customActive || 0) + ' / ' + (c.custom || 0), label: T('pl.discord-embeds.stat.live', 'Live embeds on'), tone: (c.customFailing || 0) > 0 ? 'bad' : null });
       items.push({ value: c.styled || 0, label: T('pl.discord-embeds.stat.styled', 'Restyled embeds') });
       items.push({ value: c.scheduled || 0, label: T('pl.discord-embeds.stat.scheduled', 'Scheduled'), tone: s.scheduler && s.scheduler.waitingForBot ? 'warn' : null });
       items.push({ value: c.failedToday || 0, label: T('pl.discord-embeds.stat.failedToday', 'Failed today'), tone: (c.failedToday || 0) > 0 ? 'bad' : null });
     }
     pg.status(items);
     pg.notice('err', 'err', eeStat.err || null, { title: T('pl.discord-embeds.stat.errTitle', 'The status above has stopped updating.'), rank: 0 });
+    // The frame's main switch says the same sentence right above: the notice is for a manager without one.
+    pg.notice('off', 'warn', off && typeof SSA.onMaster !== 'function' ? T('pl.discord-embeds.stat.offText', 'Nothing is sent, booked messages and live embeds wait, and the manager’s embeds go out unstyled. Your messages and settings are kept.') : null,
+      { title: T('pl.discord-embeds.stat.offTitle', 'Discord Embeds is switched off.'), rank: 0 });
     if (!eeKitBlocks) {
       pg.notice('bot', 'warn', eeStat.data && !bot.ready ? T('pl.discord-embeds.stat.botOffText', 'Set everything up now. Sending, live embeds and click actions wait for the bot.') : null,
         { title: T('pl.discord-embeds.stat.botOffTitle', 'The Discord bot is not connected.'), rank: 1 });
@@ -245,7 +271,7 @@
     if (sw.liveEmbeds === false) paused.push(L.custom);
     if (sw.clickActions === false) paused.push(T('pl.discord-embeds.act.heading', 'Click actions'));
     if (sw.scheduler === false) paused.push(T('pl.discord-embeds.set.scheduler', 'Scheduled messages'));
-    pg.notice('paused', 'info', paused.length ? paused.join(', ') : null, { title: T('pl.discord-embeds.stat.pausedTitle', 'Switched off in {where}:', { where: L.settings }), rank: 3 });
+    pg.notice('paused', 'info', paused.length && !off ? paused.join(', ') : null, { title: T('pl.discord-embeds.stat.pausedTitle', 'Switched off in {where}:', { where: L.settings }), rank: 3 });
     var fresh = !!eeStat.data && !(c.history || c.scheduled || c.templates || c.custom || c.styled);
     pg.notice('first', 'info', fresh ? [
       T('pl.discord-embeds.first.editor', 'On {screen}, write a message and send it.', { screen: L.editor }), ' ',
@@ -275,6 +301,8 @@
       save: { run: eeSaveDirty, discard: eeDiscardDirty },
     });
     eePg = pg;
+    // The frame's main switch: read the status again at once, so the page and its buttons follow it.
+    if (typeof SSA.onMaster === 'function') SSA.onMaster(el, function () { eeStatusLoad(); });
     // The bot and the game, each said once by the panel's own status block.
     var statusFn = (SSA.ui && typeof SSA.ui.status === 'function') ? SSA.ui.status
       : (typeof SSA.statusBlock === 'function' ? SSA.statusBlock : null);
@@ -352,11 +380,13 @@
       if (sw.liveEmbeds === false) paused.push(L.custom);
       if (sw.clickActions === false) paused.push(T('pl.discord-embeds.act.heading', 'Click actions'));
       if (sw.scheduler === false) paused.push(T('pl.discord-embeds.set.scheduler', 'Scheduled messages'));
-      var key = JSON.stringify([eeStat.err, !!eeStat.data, bot.ready, s.serverRunning, paused, !!(s.scheduler && s.scheduler.waitingForBot), c.customFailing || 0]);
+      var key = JSON.stringify([eeStat.err, !!eeStat.data, s.enabled === false, bot.ready, s.serverRunning, paused, !!(s.scheduler && s.scheduler.waitingForBot), c.customFailing || 0]);
       if (key !== lastNotes) {
         lastNotes = key;
         notes.innerHTML = '';
         if (eeStat.err) notes.appendChild(note('ee-note-err', T('pl.discord-embeds.stat.errTitle', 'The status above has stopped updating.'), eeStat.err));
+        if (eeStat.data && s.enabled === false) notes.appendChild(note('ee-note-err', T('pl.discord-embeds.stat.offTitle', 'Discord Embeds is switched off.'),
+          T('pl.discord-embeds.stat.offText', 'Nothing is sent, booked messages and live embeds wait, and the manager’s embeds go out unstyled. Your messages and settings are kept.')));
         if (eeStat.data && !bot.ready) notes.appendChild(note('ee-note-off', T('pl.discord-embeds.stat.botOffTitle', 'The Discord bot is not connected.'),
           T('pl.discord-embeds.stat.botOffText', 'Set everything up now. Sending, live embeds and click actions wait for the bot.')));
         if (eeStat.data && s.serverRunning === false) notes.appendChild(note('ee-note-off', T('pl.discord-embeds.stat.gameOffTitle', 'The game server is not running.'),

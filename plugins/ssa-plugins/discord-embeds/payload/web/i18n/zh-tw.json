@@ -526,5 +526,13 @@
   "pl.discord-embeds.description": "在面板中以即時預覽撰寫並傳送 Discord 訊息，重新設計 manager 的嵌入訊息，並讓即時嵌入訊息保持最新。",
   "pl.discord-embeds.intro": "撰寫並傳送 Discord 訊息，重新設計 manager 的嵌入訊息，並讓即時嵌入訊息保持最新。",
   "pl.discord-embeds.page.label": "檢視",
-  "pl.discord-embeds.partsMissing": "這個畫面有一部分沒有載入。請重新整理頁面再試一次。"
+  "pl.discord-embeds.partsMissing": "這個畫面有一部分沒有載入。請重新整理頁面再試一次。",
+  "pl.discord-embeds.err.pluginOff": "Discord Embeds 已關閉：請先在頁面頂端開啟",
+  "pl.discord-embeds.gate.off": "Discord Embeds 已在頁面頂端關閉。",
+  "pl.discord-embeds.stat.off": "已關閉",
+  "pl.discord-embeds.stat.liveAll": "即時嵌入訊息",
+  "pl.discord-embeds.stat.offTitle": "Discord Embeds 已關閉。",
+  "pl.discord-embeds.stat.offText": "不會傳送任何內容，排程訊息與即時嵌入訊息會等待，manager 的嵌入訊息則不套用樣式送出。你的訊息與設定都會保留。",
+  "pl.discord-embeds.set.enabled": "Discord Embeds",
+  "pl.discord-embeds.set.enabledHint": "關閉：不會傳送任何內容，排程訊息與即時嵌入訊息會等待，manager 的嵌入訊息則不套用樣式送出。你的訊息與設定都會保留。"
 }

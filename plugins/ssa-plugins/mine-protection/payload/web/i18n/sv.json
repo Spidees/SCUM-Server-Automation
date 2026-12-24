@@ -309,5 +309,14 @@
   "pl.mine-protection.act.recentClearConfirm": "Rensa listan över senaste åtgärder? Redan räknade varningar ligger kvar.",
   "pl.mine-protection.description": "Bestraffar minor och fällor som gillras utanför spelarens egen eller truppens flagga, och röjer dem en fallen flagga lämnar efter sig.",
   "pl.mine-protection.notify.mines-removed.title": "Minor borttagna",
-  "pl.mine-protection.notify.mines-removed.describe": "Minor borttagna utanför alla flaggor eller kvar vid en fallen flagga."
+  "pl.mine-protection.notify.mines-removed.describe": "Minor borttagna utanför alla flaggor eller kvar vid en fallen flagga.",
+  "pl.mine-protection.ff.why.stopped": "Servern körs inte. Minorna tas bort när den körs.",
+  "pl.mine-protection.ff.why.silent": "SSA Bridge svarar inte än. Den svarar när spelet har laddats.",
+  "pl.mine-protection.ff.why.unserved": "SSA Bridge väntar på en licens från scumsa.com.",
+  "pl.mine-protection.ff.why.bridgeOff": "SSA Bridge svarade inte. Försöker igen.",
+  "pl.mine-protection.ff.why.db": "Spelets databas kan inte läsas än. Försöker igen.",
+  "pl.mine-protection.ff.why.switch": "Slå på ”{switch}” under {where}.",
+  "pl.mine-protection.ff.why.noModule": "Den här SSA Bridge saknar modulen ”{module}”. Uppdatera SSA Bridge.",
+  "pl.mine-protection.ff.why.refused": "SSA Bridge vägrade: {reason}",
+  "pl.mine-protection.ff.why.removeFailed": "En mina kunde inte tas bort. {why}"
 }

@@ -628,5 +628,12 @@
   "pl.commands-kits.notify.charge-failed.title": "Debiteringen misslyckades",
   "pl.commands-kits.notify.charge-failed.describe": "En spelare fick ett kit eller kommando vars debitering misslyckades eller inte bekräftades.",
   "pl.commands-kits.notify.vote-key.title": "Nyckeln till röst-API:t nekades",
-  "pl.commands-kits.notify.vote-key.describe": "scumsa.com nekade nyckeln till röst-API:t, så röstkit delas inte ut förrän du byter den."
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com nekade nyckeln till röst-API:t, så röstkit delas inte ut förrän du byter den.",
+  "pl.commands-kits.err.off": "pluginet är avstängt: slå på det högst upp på sidan först",
+  "pl.commands-kits.set.enabled": "Chattkommandon och paket",
+  "pl.commands-kits.set.enabledHint": "Av: inga chattkommandon besvaras, inga paket delas ut och ingen hälsas välkommen. Dina inställningar sparas.",
+  "pl.commands-kits.gate.off": "Kommandon och kit är avstängt högst upp på sidan.",
+  "pl.commands-kits.gate.noBot": "Discord-boten är inte ansluten, så det finns ingen kanal att posta i.",
+  "pl.commands-kits.gate.noChannel": "Välj en kanal först.",
+  "pl.commands-kits.gate.noKey": "Klistra in nyckeln först."
 }

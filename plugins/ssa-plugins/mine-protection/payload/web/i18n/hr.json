@@ -309,5 +309,14 @@
   "pl.mine-protection.act.recentClearConfirm": "Očistiti popis nedavnih radnji? Već ubrojena upozorenja ostaju.",
   "pl.mine-protection.description": "Kažnjava mine i zamke postavljene izvan vlastite zastave igrača ili njegova odreda i uklanja one koje ostavi pala zastava.",
   "pl.mine-protection.notify.mines-removed.title": "Mine uklonjene",
-  "pl.mine-protection.notify.mines-removed.describe": "Mine uklonjene izvan svake zastave ili ostavljene kod pale zastave."
+  "pl.mine-protection.notify.mines-removed.describe": "Mine uklonjene izvan svake zastave ili ostavljene kod pale zastave.",
+  "pl.mine-protection.ff.why.stopped": "Server ne radi. Mine se uklanjaju čim se pokrene.",
+  "pl.mine-protection.ff.why.silent": "SSA Bridge još ne odgovara. Odgovorit će čim se igra učita.",
+  "pl.mine-protection.ff.why.unserved": "SSA Bridge čeka licencu sa scumsa.com.",
+  "pl.mine-protection.ff.why.bridgeOff": "SSA Bridge nije odgovorio. Pokušava se ponovno.",
+  "pl.mine-protection.ff.why.db": "Bazu podataka igre još nije moguće pročitati. Pokušava se ponovno.",
+  "pl.mine-protection.ff.why.switch": "Uključi „{switch}” u {where}.",
+  "pl.mine-protection.ff.why.noModule": "Ovaj SSA Bridge nema modul „{module}”. Ažuriraj SSA Bridge.",
+  "pl.mine-protection.ff.why.refused": "SSA Bridge je odbio: {reason}",
+  "pl.mine-protection.ff.why.removeFailed": "Minu nije bilo moguće ukloniti. {why}"
 }

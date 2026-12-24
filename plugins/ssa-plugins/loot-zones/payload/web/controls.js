@@ -251,7 +251,7 @@
    */
   function card(ico, title, lead, kids) {
     return h('section', { class: 'card lz-card' },
-      [h('h3', {}, [icon(ico), title]), lead ? h('p', { class: 'lz-lead' }, lead) : null]
+      [h('h3', { class: 'set-card-h' }, [icon(ico), title]), lead ? h('p', { class: 'lz-lead' }, lead) : null]
         .concat(kids.filter(Boolean)));
   }
   var metres = function (cm) { return Math.round((cm || 0) / 100); };

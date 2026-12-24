@@ -309,5 +309,14 @@
   "pl.raid-window.players.none": "Ovaj dodatak igračima ne šalje poruke. Samo pomiče početak offline zaštite napadnute baze.",
   "pl.raid-window.time.zone": "Vremena na ovoj kartici su u tvojoj vremenskoj zoni: {zone}.",
   "pl.raid-window.time.lengths": "Dodatak broji samo trajanja, pa ponoć ili promjena sata nikad ne skraćuje raid.",
-  "pl.raid-window.description": "Branitelji ne mogu prekinuti raid odjavom: dok baza prima stvarnu štetu od raida, njezina offline zaštita ostaje isključena."
+  "pl.raid-window.description": "Branitelji ne mogu prekinuti raid odjavom: dok baza prima stvarnu štetu od raida, njezina offline zaštita ostaje isključena.",
+  "pl.raid-window.why.clock": "Sat offline zaštite u igri nije se mogao pročitati ili se nije slagao sa satom servera, pa ništa nije upisano. Sljedeći pogodak pokušava ponovno.",
+  "pl.raid-window.why.unread": "Offline zaštita u igri nije se mogla pročitati, pa ništa nije upisano. Sljedeći pogodak pokušava ponovno.",
+  "pl.raid-window.why.busy": "Igra je bila zauzeta, pa ništa nije upisano. Sljedeći pogodak pokušava ponovno.",
+  "pl.raid-window.why.switchedOff": "Odgađanje zaštite isključeno je na kartici {module} u {where}.",
+  "pl.raid-window.why.noManager": "U igri trenutno ne radi nikakva offline zaštita, pa nije bilo što odgoditi.",
+  "pl.raid-window.why.gameRefused": "Igra nije prihvatila novi početak, pa se ništa nije promijenilo.",
+  "pl.raid-window.why.notConfirmed": "Novi početak nije se mogao ponovno pročitati, pa možda nije zadržan.",
+  "pl.raid-window.why.unsupportedBuild": "Ova verzija igre drži offline zaštitu na način koji SSA Bridge još ne poznaje. Ažuriraj SSA Bridge.",
+  "pl.raid-window.idle.serverStopped": "server ne radi, pa nitko ne može raidati. Kreće ponovno čim server proradi."
 }

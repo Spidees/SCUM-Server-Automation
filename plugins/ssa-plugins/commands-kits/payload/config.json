@@ -1,4 +1,5 @@
 {
+  "enabled": true,
   "joinDelaySeconds": 0,
   "commandPrefix": "/",
   "replyChannel": "local",

@@ -232,7 +232,8 @@ module.exports = {
         if (over.length) ledger.drop((k) => over.includes(k));
       } catch (err) { host.logger.debug(`vote retry: ${err && err.message}`); } finally { retrying = false; }
     }
-    host.schedule.every(RETRY_MS, () => { retryPending().catch(() => {}); });
+    // Switched off: a pending reward waits in the ledger and is delivered once the plugin is on again.
+    host.schedule.every(RETRY_MS, () => { if (cfg().enabled === false) return; retryPending().catch(() => {}); });
 
     // ── for the tab and the vote panel ────────────────────────────────────────
     let monthWas = null;   // { at, v: { key, votes, rank } }

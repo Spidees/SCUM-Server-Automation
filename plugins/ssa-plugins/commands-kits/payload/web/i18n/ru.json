@@ -630,5 +630,12 @@
   "pl.commands-kits.notify.charge-failed.title": "Списание не удалось",
   "pl.commands-kits.notify.charge-failed.describe": "Игрок получил набор или команду, списание за которые не удалось или не подтвердилось.",
   "pl.commands-kits.notify.vote-key.title": "Ключ API голосования отклонён",
-  "pl.commands-kits.notify.vote-key.describe": "scumsa.com отклонил ключ API голосования, поэтому наборы за голос не выдаются, пока ты его не заменишь."
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com отклонил ключ API голосования, поэтому наборы за голос не выдаются, пока ты его не заменишь.",
+  "pl.commands-kits.err.off": "плагин выключен: сначала включите его вверху страницы",
+  "pl.commands-kits.set.enabled": "Команды чата и пакеты",
+  "pl.commands-kits.set.enabledHint": "Выкл.: ни одна команда чата не получает ответа, пакеты не выдаются и никого не приветствуют. Ваши настройки сохраняются.",
+  "pl.commands-kits.gate.off": "«Команды и наборы» выключены вверху страницы.",
+  "pl.commands-kits.gate.noBot": "Бот Discord не подключён, поэтому публиковать некуда.",
+  "pl.commands-kits.gate.noChannel": "Сначала выберите канал.",
+  "pl.commands-kits.gate.noKey": "Сначала вставьте ключ."
 }

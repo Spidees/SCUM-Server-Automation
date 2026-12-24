@@ -309,5 +309,14 @@
   "pl.raid-window.players.none": "本插件不会向玩家发送任何消息。它只会改变遭受突袭的基地的离线保护开始时间。",
   "pl.raid-window.time.zone": "此标签页上的时间以你的时区显示：{zone}。",
   "pl.raid-window.time.lengths": "插件只计算时间长度，因此午夜或时钟调整都不会缩短突袭。",
-  "pl.raid-window.description": "防守方无法靠登出结束突袭：基地受到真正的突袭伤害时，离线保护会保持关闭。"
+  "pl.raid-window.description": "防守方无法靠登出结束突袭：基地受到真正的突袭伤害时，离线保护会保持关闭。",
+  "pl.raid-window.why.clock": "无法读取游戏的离线保护时钟，或它与服务器的时钟不符，所以没有写入任何内容。下一次攻击时会再试一次。",
+  "pl.raid-window.why.unread": "无法读取游戏的离线保护，所以没有写入任何内容。下一次攻击时会再试一次。",
+  "pl.raid-window.why.busy": "游戏当时繁忙，所以没有写入任何内容。下一次攻击时会再试一次。",
+  "pl.raid-window.why.switchedOff": "{where}的 {module} 卡片上已关闭推迟保护。",
+  "pl.raid-window.why.noManager": "游戏目前没有正在运行的离线保护，所以没有可推迟的内容。",
+  "pl.raid-window.why.gameRefused": "游戏不接受新的开始时间，所以没有任何变化。",
+  "pl.raid-window.why.notConfirmed": "无法回读新的开始时间，所以它可能没有被保留。",
+  "pl.raid-window.why.unsupportedBuild": "此游戏版本保存离线保护的方式，SSA Bridge 还不认识。请更新 SSA Bridge。",
+  "pl.raid-window.idle.serverStopped": "服务器未运行，所以不可能有人在突袭。服务器运行后会重新开始。"
 }

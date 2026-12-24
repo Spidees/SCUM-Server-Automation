@@ -37,6 +37,8 @@
     if (k === 'join') return T('pl.loot-zones.msg.join.hint', 'Reaches that player alone, and only while something is really live.');
     return T('pl.loot-zones.msg.reminder.hint', 'For anyone who was not on when it opened.');
   }
+  // A try in game needs the game: the panel disables the button with its reason while it is not there.
+  function gameGated(btn) { if (SSA.needsGame) SSA.needsGame(btn); return btn; }
 
   /** What each token stands in for, in the reader's words rather than as a bare brace. */
   function tokenMeans(tok) {
@@ -195,7 +197,7 @@
         numIn(m.everyMinutes, function (v) { m.everyMinutes = v; markDirty(); }, 1, 1440, T('pl.loot-zones.unit.minutes', 'minutes')),
         T('pl.loot-zones.msg.every.hint', 'Counted from the moment a zone went live, and never less than one.')) : null,
       h('div', { class: 'lz-actions' }, [
-        h('button', {
+        gameGated(h('button', {
           class: 'secondary', type: 'button', onclick: function () {
             // The backend sends what is SAVED, so an edit not saved yet is not what goes out.
             var saved = env.unsaved ? T('pl.loot-zones.test.saved', ' This is the saved text: save to try your changes.') : '';
@@ -218,7 +220,7 @@
               })
               .catch(failed(T('pl.loot-zones.fail.send', 'Not sent')));
           },
-        }, [icon('play'), T('pl.loot-zones.test.button', 'Try it in game')]),
+        }, [icon('play'), T('pl.loot-zones.test.button', 'Try it in game')])),
         h('small', {}, messageHint(def.key)),
       ]),
     ]);

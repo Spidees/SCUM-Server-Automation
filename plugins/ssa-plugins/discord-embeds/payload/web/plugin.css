@@ -403,3 +403,5 @@
 .ee-kitlead { margin: 0 0 10px; }
 .ee-pane { margin-top: 12px; }
 .ee-seg { margin: 0 0 12px; max-width: 100%; overflow-x: auto; }
+/* The reason beside a disabled button, on a manager without the panel's own gate. */
+.ee-gate-why { display: inline-block; margin-left: .6rem; color: var(--muted); font-size: .78rem; }

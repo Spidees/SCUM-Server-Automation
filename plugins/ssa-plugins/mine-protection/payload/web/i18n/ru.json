@@ -309,5 +309,14 @@
   "pl.mine-protection.act.recentClearConfirm": "Очистить список последних действий? Уже учтённые предупреждения останутся.",
   "pl.mine-protection.description": "Наказывает за мины и ловушки, установленные вне флага игрока или его отряда, и убирает те, что остались после павшего флага.",
   "pl.mine-protection.notify.mines-removed.title": "Мины убраны",
-  "pl.mine-protection.notify.mines-removed.describe": "Мины, убранные вне всех флагов или оставшиеся у павшего флага."
+  "pl.mine-protection.notify.mines-removed.describe": "Мины, убранные вне всех флагов или оставшиеся у павшего флага.",
+  "pl.mine-protection.ff.why.stopped": "Сервер не запущен. Мины будут убраны, как только он заработает.",
+  "pl.mine-protection.ff.why.silent": "SSA Bridge пока не отвечает. Он ответит, когда игра загрузится.",
+  "pl.mine-protection.ff.why.unserved": "SSA Bridge ждёт лицензию scumsa.com.",
+  "pl.mine-protection.ff.why.bridgeOff": "SSA Bridge не ответил. Повторная попытка.",
+  "pl.mine-protection.ff.why.db": "Базу данных игры пока не удаётся прочитать. Повторная попытка.",
+  "pl.mine-protection.ff.why.switch": "Включите «{switch}» в {where}.",
+  "pl.mine-protection.ff.why.noModule": "В этом SSA Bridge нет модуля «{module}». Обновите SSA Bridge.",
+  "pl.mine-protection.ff.why.refused": "SSA Bridge отказал: {reason}",
+  "pl.mine-protection.ff.why.removeFailed": "Не удалось убрать мину. {why}"
 }

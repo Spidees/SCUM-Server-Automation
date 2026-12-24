@@ -309,5 +309,14 @@
   "pl.mine-protection.act.recentClearConfirm": "清除最近操作清單？已計入的警告會保留。",
   "pl.mine-protection.description": "懲罰在玩家自己或小隊旗幟範圍外布設的地雷和陷阱，並清除倒下的旗幟留下的那些。",
   "pl.mine-protection.notify.mines-removed.title": "地雷已移除",
-  "pl.mine-protection.notify.mines-removed.describe": "已移除位於所有旗幟範圍外或留在倒下旗幟處的地雷。"
+  "pl.mine-protection.notify.mines-removed.describe": "已移除位於所有旗幟範圍外或留在倒下旗幟處的地雷。",
+  "pl.mine-protection.ff.why.stopped": "伺服器未在執行。伺服器執行後就會移除地雷。",
+  "pl.mine-protection.ff.why.silent": "SSA Bridge 尚未回應。遊戲載入後就會回應。",
+  "pl.mine-protection.ff.why.unserved": "SSA Bridge 正在等待 scumsa.com 授權。",
+  "pl.mine-protection.ff.why.bridgeOff": "SSA Bridge 沒有回應。正在重試。",
+  "pl.mine-protection.ff.why.db": "還無法讀取遊戲資料庫。正在重試。",
+  "pl.mine-protection.ff.why.switch": "請在{where}中開啟「{switch}」。",
+  "pl.mine-protection.ff.why.noModule": "此 SSA Bridge 沒有「{module}」模組。請更新 SSA Bridge。",
+  "pl.mine-protection.ff.why.refused": "SSA Bridge 拒絕了：{reason}",
+  "pl.mine-protection.ff.why.removeFailed": "有一顆地雷無法移除。{why}"
 }

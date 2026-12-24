@@ -309,5 +309,14 @@
   "pl.raid-window.players.none": "本外掛不會向玩家傳送任何訊息。它只會改變遭受突襲的基地的離線保護開始時間。",
   "pl.raid-window.time.zone": "此分頁上的時間以你的時區顯示：{zone}。",
   "pl.raid-window.time.lengths": "外掛只計算時間長度，因此午夜或時鐘調整都不會縮短突襲。",
-  "pl.raid-window.description": "防守方無法靠登出結束突襲：基地受到真正的突襲傷害時，離線保護會保持關閉。"
+  "pl.raid-window.description": "防守方無法靠登出結束突襲：基地受到真正的突襲傷害時，離線保護會保持關閉。",
+  "pl.raid-window.why.clock": "無法讀取遊戲的離線保護時鐘，或它與伺服器的時鐘不符，所以沒有寫入任何內容。下一次攻擊時會再試一次。",
+  "pl.raid-window.why.unread": "無法讀取遊戲的離線保護，所以沒有寫入任何內容。下一次攻擊時會再試一次。",
+  "pl.raid-window.why.busy": "遊戲當時忙碌，所以沒有寫入任何內容。下一次攻擊時會再試一次。",
+  "pl.raid-window.why.switchedOff": "{where}的 {module} 卡片上已關閉延後保護。",
+  "pl.raid-window.why.noManager": "遊戲目前沒有正在執行的離線保護，所以沒有可延後的內容。",
+  "pl.raid-window.why.gameRefused": "遊戲不接受新的開始時間，所以沒有任何變更。",
+  "pl.raid-window.why.notConfirmed": "無法回讀新的開始時間，所以它可能沒有被保留。",
+  "pl.raid-window.why.unsupportedBuild": "此遊戲版本保存離線保護的方式，SSA Bridge 還不認得。請更新 SSA Bridge。",
+  "pl.raid-window.idle.serverStopped": "伺服器未在執行，所以不可能有人在突襲。伺服器執行後會重新開始。"
 }

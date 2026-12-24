@@ -57,18 +57,8 @@
 .lz-card { display: flex; flex-direction: column; }
 
 /* ── a section heading ─────────────────────────────────────────────────────────────────────────
-   The panel's own `.settings-section-head` shape: an amber-hi title over an amber rule. Enough to
-   find a section while scrolling, and the same weight the settings screens already use. */
-.lz-card > h3 {
-  margin: 0 0 0.75rem;
-  padding-bottom: 0.55rem;
-  border-bottom: 1px solid var(--line-amber);
-  display: flex; align-items: center; gap: 0.5rem;
-  font-size: 1.15rem; font-weight: 700;
-  color: var(--amber-hi);
-  line-height: 1.25;
-}
-.lz-card > h3 .ico, .lz-card > h3 svg { width: 1.15em; height: 1.15em; flex: 0 0 auto; }
+   The panel's card head (`.set-card-h`: small capitals in amber, as on every Settings card); only the spacing is ours. */
+.lz-card > h3 { margin: 0 0 0.6rem; }
 
 /* What the section is FOR, in one sentence. Sits with the heading rather than with the first row,
    so a section reads as a thing with an introduction rather than as more rows. */
@@ -955,3 +945,4 @@ a.lz-btnlink .ico, a.lz-btnlink svg { width: 1em; height: 1em; }
    control of a zone's editor is the panel's, and on a phone it scrolls sideways inside itself. */
 .ssa-status:not([hidden]) + .lz { margin-top: 1rem; }
 .lz-seg { max-width: 100%; overflow-x: auto; margin: 0.85rem 0 0.6rem; }
+.lz-edtabs { margin: 0.85rem 0 0.6rem; }

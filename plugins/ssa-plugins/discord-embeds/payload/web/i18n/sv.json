@@ -526,5 +526,13 @@
   "pl.discord-embeds.description": "Skriv och skicka Discord-meddelanden från panelen med liveförhandsvisning, ändra stil på managerns embeds och håll live-embeds uppdaterade.",
   "pl.discord-embeds.intro": "Skriv och skicka Discord-meddelanden, ändra stil på managerns embeds och håll live-embeds uppdaterade.",
   "pl.discord-embeds.page.label": "Vy",
-  "pl.discord-embeds.partsMissing": "En del av den här skärmen laddades inte. Ladda om sidan och försök igen."
+  "pl.discord-embeds.partsMissing": "En del av den här skärmen laddades inte. Ladda om sidan och försök igen.",
+  "pl.discord-embeds.err.pluginOff": "Discord Embeds är avstängt: slå på det högst upp på sidan först",
+  "pl.discord-embeds.gate.off": "Discord Embeds är avstängt högst upp på sidan.",
+  "pl.discord-embeds.stat.off": "Avstängt",
+  "pl.discord-embeds.stat.liveAll": "Live-embeds",
+  "pl.discord-embeds.stat.offTitle": "Discord Embeds är avstängt.",
+  "pl.discord-embeds.stat.offText": "Inget skickas, schemalagda meddelanden och live-embeds väntar, och managerns embeds går ut utan stil. Dina meddelanden och inställningar sparas.",
+  "pl.discord-embeds.set.enabled": "Discord Embeds",
+  "pl.discord-embeds.set.enabledHint": "Av: inget skickas, schemalagda meddelanden och live-embeds väntar, och managerns embeds går ut utan stil. Dina meddelanden och inställningar sparas."
 }

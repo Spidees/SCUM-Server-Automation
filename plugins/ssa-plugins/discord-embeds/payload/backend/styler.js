@@ -302,6 +302,7 @@ module.exports = {
     function applyStyle(embed, kind, ctx) {
       // The master switch: every saved style stays as it is and the manager's own embeds go out
       // untouched until it is on again.
+      if (S().enabled === false) return embed;
       if (!S().styling.enabled) return embed;
       const entry = loadStyles()[kind];
       if (!entry || !entry.enabled || !entry.model || !editor) return embed;
@@ -477,6 +478,7 @@ module.exports = {
       if (ce.enabled === false) return res.json({ ok: false, code: 'embed_off', error: 'this embed is switched off' });
       // Posting one by hand while the loop is switched off would put up a message that then never
       // updates, which is the one thing a live embed promises not to do.
+      if (S().enabled === false) return res.json({ ok: false, code: 'plugin_off', error: 'Discord Embeds is switched off' });
       if (!S().liveEmbeds.enabled) return res.json({ ok: false, code: 'live_off', error: 'custom live embeds are switched off in Settings' });
       const out = await refreshCustom(ce, true);
       // Anything but a plain success is a failure, `undefined` included.
