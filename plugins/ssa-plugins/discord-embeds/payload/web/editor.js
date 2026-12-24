@@ -282,19 +282,9 @@
     }
 
     // ── live data ───────────────────────────────────────────────────────────────
-    // Wide two-column list with its own search and group chips: the catalog runs to dozens of
-    // entries, and a small box made finding one of them a scrolling exercise.
-    // Per-player figures that are read out of the game database — i.e. the last SAVE, not the running
-    // game. They are the ones most likely to be wrong at the exact moment an embed is sent, because
-    // an embed about a player is usually sent while that player is online and doing something.
-    //
-    // Marked rather than replaced, and that is not laziness: every one of these is resolved inside a
-    // SYNCHRONOUS embed transform (the manager hands a plugin an embed and takes one straight back),
-    // and every live read is asynchronous. There is no live value to put here without polling the
-    // game on a timer, which costs more than the staleness it fixes for text on a screen. What an
-    // owner needs instead is to know which numbers they are writing into their message.
-    // The in-game time and the temperatures belong here too: the manager reads them out of the save's
-    // `weather_parameters` row, so on a fast day cycle the clock moves in steps of one save interval.
+    // Per-player figures read from the last save, not the running game, plus the in-game time and the
+    // temperatures (the save's `weather_parameters` row). Marked rather than replaced: the embed
+    // transform is synchronous and every live read is asynchronous.
     var SAVED_TOKENS = ['money', 'fame', 'gold', 'cash', 'bank', 'accountNumber',
       'squad', 'squadSize', 'playerKills', 'playerDeaths',
       'gameTime', 'timeOfDay', 'temperature', 'airTemp', 'waterTemp'];
@@ -603,17 +593,9 @@
       return out;
     }
     /**
-     * What the limits look like once the TOKENS ARE FILLED IN.
-     *
-     * Everything above measures the template as typed, where `{onlineList}` is thirteen characters.
-     * On a full server it is around two thousand, so an embed that is comfortably legal while you
-     * write it is over the limit the moment it goes out — the one thing about these fields that
-     * cannot be seen by looking at them.
-     *
-     * These are NOTICES, not problems: they never block a save. The backend trims rather than fails,
-     * so the embed still posts; this is what tells you it is going to be cut, while you can still
-     * decide to shorten it yourself. The numbers come from the same live samples the preview draws
-     * with, so they are this server's real values, not invented ones.
+     * What the limits look like once the tokens are filled in, from the same live samples the preview
+     * draws with (`{onlineList}` is 13 characters as typed, about 2000 on a full server). Notices that
+     * never block a save: the backend trims, and this says so while the owner can still shorten it.
      */
     function limitNotices() {
       var out = [];
@@ -954,19 +936,9 @@
 
     var editorPane = h('div', { class: 'ee-wrap' }, [form, h('div', { class: 'ee-col ee-pv' }, [h('div', { class: 'ee-pvlabel' }, T('pl.discord-embeds.pv.label', 'Preview')), pvContent, preview, pvExtra, pvBtns])]);
 
-    /* ⚠ ONE HANDLE FOR THE LIFE OF THE EDITOR, AND WHAT THE REBUILD MUST CARRY.
-     *
-     * `setValue` rebuilds the editor from scratch, which is right for the form and was wrong for
-     * three things the old closure held and the new one started without:
-     *   • WHICH POSTED MESSAGE IS BEING EDITED. "Edit" on a sent message set it and then called
-     *     setValue, so the rebuilt editor said "Send to channel" and posted a SECOND copy instead of
-     *     updating the first. Loading a message by its link did the same.
-     *   • THE UNDO HISTORY. Undo itself goes through setValue, so the first Ctrl+Z emptied both
-     *     stacks: Redo never worked and a second Undo did nothing.
-     *   • THE HANDLE. Another screen keeps what `mount()` returned; after a rebuild its `problems()`
-     *     and `getValue()` answered about the OLD model, so a save checked the limits of a version
-     *     that was no longer on the screen.
-     * The handle is now kept and re-pointed at each rebuild, and the rest travels in `_carry`. */
+    /* One handle for the life of the editor: `setValue` rebuilds the form, so the handle is kept and
+     * re-pointed at each rebuild, and the posted message being edited and the undo history travel in
+     * `_carry` (without them Edit posted a second copy and Redo never worked). */
     var editor = opts._handle || {};
     editor.getValue = function () { return clone(model); };
     // What Discord would refuse about this message right now. Send and Schedule already checked

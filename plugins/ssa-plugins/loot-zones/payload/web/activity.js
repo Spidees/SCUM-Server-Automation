@@ -13,17 +13,9 @@
   /**
    * ── HOW BUSY THE ZONE IS ───────────────────────────────────────────────────────────────────────
    *
-   * The OTHER creature question on this page, and it must never be read as the guards above. A guard
-   * is one character this plugin puts in one place, which needs the spawn route and somebody online.
-   * How busy a PLACE is is the game's own spawn plan — SCUM authors the whole population plan in one
-   * cooked asset and the running server re-reads it — so this reaches the game with nobody online at
-   * all. What it cannot do is put anything into an empty world: the game never places a creature, it
-   * authors a place and spawns when a player comes near it. Every sentence here says so.
-   *
-   * ⚠ **A PLAN IS SHARED BY EVERY PLACE OF ITS KIND**, and no setting on this page can undo that:
-   * the plan is the game's, shared by construction. So a zone does not turn up ITS village, it turns
-   * up villages — which is why the sentence ABOVE the controls counts the spill before anything has
-   * been chosen, and why "Leave a kind of place alone if more than" exists at all.
+   * The game's own spawn plan for a kind of place, not a guard: it works with nobody online, but the
+   * game spawns only once a player comes near. A plan is shared by every place of its kind, so a zone
+   * turns up villages, not its village; the sentence above the controls counts that spill.
    */
   /**
    * The bridge's caption for the switch this needs, through the panel's own key (`swName`), so it
@@ -103,20 +95,9 @@
   }
 
   /**
-   * The activity controls, for ONE settings object — the zone's own copy of them.
-   *
-   * Every one of them is editable with the server stopped and the bridge absent, which is this
-   * page's rule everywhere: only the counts above go away, replaced by the backend's own sentence.
-   */
-  /**
-   * The activity controls, for ONE settings object — the zone's own copy of them.
-   *
-   * ⚠ **`inert` IS THE ONE THING LIVE DATA MAY TAKE AWAY, AND IT TAKES AWAY EXACTLY ONE BOX.** The
-   * mode select, the roll interval and the ceiling stay editable in every state, so a zone is still
-   * configured end to end with the server stopped — which is this page's rule everywhere. Only the
-   * percentage goes, only when every plan under the rectangle is a CONFIRMED zero, and only with the
-   * reason printed beside it. `activityInert()` answers false for a reading that failed, so nothing
-   * here is ever taken away because nobody could look.
+   * The activity controls, for ONE settings object: the zone's own copy of them. All stay editable
+   * with the server stopped; `inert` removes only the percentage box, only when every plan under the
+   * rectangle is a confirmed zero (never a failed reading), with the reason printed beside it.
    */
   function activityControls(a, scope, inert) {
     var mode = (a.mode === 'busier' || a.mode === 'quieter') ? a.mode : 'leave';
@@ -261,15 +242,9 @@
   }
 
   /**
-   * ⚠ **THE SETTINGS SAY WHAT THEY ADD UP TO.** The owner, looking at eleven numbers: *"moc mi nedava
-   * smysl co co dela ... abych mel predstavu kolik kde ceho kdy jak bude"*. Each number was explained on
-   * its own and none of them said what the zone would actually do. This is that sentence, rebuilt from
-   * the same values on every change, including the ones the server itself decides.
-   *
-   * ⚠ **TWO LISTS, AND THE SPLIT IS THE POINT.** The first says what WILL happen; the second says what
-   * will STOP it. Every ceiling in the second one used to be met as a refusal after a patrol had run
-   * on a live server — or, worse, as nothing happening at all and no refusal anywhere — and most of
-   * them are answerable with the server stopped, off the owner's own numbers and the set's rectangle.
+   * The sentence of what the settings add up to, rebuilt on every change (the owner could not tell
+   * what eleven numbers did together). Two lists: what WILL happen and what will STOP it, answered
+   * with the server stopped from the owner's numbers and the set's rectangle.
    */
   /**
    * What "Keep zombies out" really does, which depends on a setting on a different card: the game's

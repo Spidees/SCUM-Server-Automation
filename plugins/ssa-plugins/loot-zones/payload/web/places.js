@@ -16,33 +16,13 @@
   // ══════════════════════════════════════════════════════════════════════════════════════════════
   // WHERE A GUARD STANDS — the owner's own coordinates, per guard
   // ══════════════════════════════════════════════════════════════════════════════════════════════
-  //
-  // ⚠ **UNTIL NOW THE PLUGIN DECIDED WHERE AND THE OWNER DECIDED HOW MANY, AND THERE WAS NO THIRD
-  // OPTION.** A creature could appear in exactly five kinds of place and not one of them could be
-  // chosen: where a sentry had just been cleared, at one of a handful of cell centres of a regular
-  // grid laid over the rectangle (identical every patrol and every restart — the whole of *"they
-  // spawn in the same places"*), in a ring round a player on a server that allows no NPCs, on a
-  // floor somebody had personally walked on underground, or shuffled a few metres after repeated
-  // failures. None of that is a coordinate and none of it is the owner's.
-  //
-  // So a guard entry may now carry its own list of points. Absent, or empty, is exactly what every
-  // configuration written before today has and behaves exactly as it does today — this is additive
-  // by key presence and nothing already saved changes meaning.
-  //
-  // ⚠ **A POINT THAT CANNOT BE USED IS REFUSED BY NAME AND IS NEVER MOVED.** Somebody who typed a
-  // coordinate meant that coordinate, and quietly standing the guard thirty metres away is the
-  // sentry-swap failure this project already records for artwork, in the one place where it puts a
-  // boss somewhere nobody chose. That is the backend's promise; what this screen owes is the three
-  // ways of getting a coordinate that is right in the first place.
+  // A guard entry may carry its own list of points; absent or empty behaves as before (additive by key
+  // presence). A point that cannot be used is refused by name and never moved: the owner meant that
+  // coordinate. This screen offers three ways of getting a right one.
 
   /**
-   * What the game said about a point, keyed by the POINT — its three numbers — and never by where
-   * it sits in the list.
-   *
-   * ⚠ A verdict belongs to the coordinate it was taken at. Keying it on a position would leave
-   * yesterday's answer sitting under a number somebody has since retyped, which is the one shape
-   * that makes a check button worse than no check button. Change a digit and the old answer is
-   * simply no longer about this point, which a key of the coordinates gives for nothing.
+   * What the game said about a point, keyed by its three numbers and never by its place in the list,
+   * so a retyped digit drops the old answer.
    */
   var spotSaid = {};
   function spotKey(p) { return [p && p.x, p && p.y, p && p.z].join('|'); }
@@ -53,17 +33,9 @@
   function atUsed(t) { return atList(t).filter(function (p) { return p && p.on !== false; }).length; }
 
   /**
-   * ONE COORDINATE, IN CENTIMETRES.
-   *
-   * ⚠ **NOT metres, and not through numIn.** Every other distance on this page is a LENGTH and is
-   * shown in the unit a person thinks in; this is a POSITION, and the game, the map, the bridge and
-   * the console all speak the same centimetres — so converting it would mean an owner reading a
-   * number off one screen and typing a different one into this.
-   *
-   * ⚠ **AN EMPTIED BOX WRITES null, NEVER 0.** Number('') is 0, and 0,0,0 is a real place on the
-   * island: the admin console shipped that exact defect once and read an empty form as "aimed at
-   * the origin". Deleting a figure is somebody clearing a box, not somebody choosing the map's
-   * corner, and the check button refuses an incomplete point rather than guessing at it.
+   * ONE COORDINATE, IN CENTIMETRES, not metres and not through numIn: a position, in the unit the
+   * game, the map, the bridge and the console share. An emptied box writes null, never 0 (0,0,0 is a
+   * real place), and the check button refuses an incomplete point.
    */
   function coordIn(v, on) {
     var i = typed(h('input', { class: 'lz-in lz-num', type: 'number', step: '1',
@@ -86,18 +58,9 @@
   }
 
   /**
-   * What the game answered, drawn as one of THREE things.
-   *
-   * ⚠ **"unknown" IS NOT A REJECTION AND MUST NOT BE PAINTED AS ONE.** A point in a tunnel with
-   * nobody down there answers unknown, and so does a point in a level the server has not streamed
-   * in — SCUM puts nothing into a place no player is near, which is the ordinary state of most of
-   * the island. Drawing that in red tells an owner their correct coordinate is wrong and sends them
-   * to change the one thing that was right.
-   *
-   * ⚠ And the environment word the route can carry is DELIBERATELY NOT PRINTED. It is the game's
-   * own token (Indoor_Medium, Outdoor_Large), the manager's one resolver has never heard of it, and
-   * a raw identifier in front of an owner is the defect this page already has a rule about. Whether
-   * the spot is underground is the half a reader actually wants and it comes back as a boolean.
+   * What the game answered, drawn as one of THREE things. "unknown" is not a rejection: a tunnel
+   * nobody is in, or a level not streamed in, answers it. The route's environment word is the game's
+   * raw token and is not printed; whether the spot is underground comes back as a boolean.
    */
   function spotVerdict(said) {
     if (said === 'asking') return note('', T('pl.loot-zones.at.checking', 'Asking the game about this spot…'));
@@ -191,20 +154,9 @@
   }
 
   /**
-   * THE GUARD ENTRY AGAIN, AFTER THE PANEL HAS TAKEN THE READER TO THE MAP AND BROUGHT THEM BACK.
-   *
-   * ⚠ **COMING BACK RE-RENDERS THIS TAB, AND THIS TAB'S OWN render() CALLS refresh().** On a page
-   * with nothing unsaved that REPLACES state.cfg with what the server holds — so the entry a click
-   * handler captured before the call is an orphan by the time the answer arrives, and a point
-   * written into it is written into nothing at all. Nothing throws and nothing is on screen: the
-   * owner picks a spot on the map, comes back, and the list is exactly as they left it. The SDK
-   * says so in as many words beside pickOnMap.
-   *
-   * ⚠ And a POSITION IS NOT AN IDENTITY. The entry is found again by zone and index and then
-   * CHECKED against what was there before, because a config re-read in between can carry a
-   * different list — and attaching somebody's coordinate to whatever now sits at that index is the
-   * swap failure this project already records, in the place where it puts a boss somewhere nobody
-   * chose. It refuses and says so rather than guessing.
+   * The guard entry again after the map picker returns. Coming back re-renders the tab and its
+   * refresh() can replace state.cfg, so a captured entry would be an orphan. It is found again by zone
+   * and index and checked against what was there; a different entry is refused, never guessed at.
    */
   function guardAgain(zoneId, i, was) {
     // A zone's own block, or the open variant's draft (`zone::vN`), found again by its scope.
@@ -313,21 +265,9 @@
       }, [icon('user'), T('pl.loot-zones.at.fromPlayer', 'Take a player\'s position')]),
     ];
     /**
-     * ⚠ **FEATURE-DETECTED, AND THE BUTTON IS SIMPLY NOT DRAWN WHERE THE PANEL CANNOT DO IT.** The
-     * panel's own map has had a placing mode for a long time and it was never handed to plugins;
-     * SSA.showOnMap is one-way. Where the manager offers the other direction this uses it, and on
-     * every manager that does not, an owner loses this button and NOTHING else — the typed boxes
-     * and the player's position are both whole ways of naming a point on their own. That is what
-     * keeps minManagerVersion where it is. Both halves are tested, the way canPickItem() is beside
-     * pickItem() above: an SDK that has the function and a panel that cannot open the map are
-     * different states and only the second has a capability flag.
-     *
-     * ⚠ **A MAP IS A PICTURE AND A PICTURE HAS TWO AXES.** The panel deliberately hands back no z,
-     * and { ground: true } puts its line trace in a box of its own with three shapes rather than a
-     * number: a reading, an explicit null for "asked and nothing could answer", and no key at all
-     * for "never asked". The reading starts in the SKY, so indoors it is the ROOF — which is the
-     * measured rule this tree already has about tracing from above — and that is said to the owner
-     * rather than written into a box as though somebody had stood there.
+     * Feature-detected: where the panel cannot pick on the map the button is not drawn, and the typed
+     * boxes and the player's position still name a point. The map gives no z; { ground: true } gives a
+     * reading, an explicit null or no key, and the trace starts in the sky, so indoors it is the roof.
      */
     if (typeof SSA.pickOnMap === 'function' && (!SSA.canPickOnMap || SSA.canPickOnMap())) {
       buttons.push(h('button', {
@@ -381,30 +321,14 @@
   }
 
   /**
-   * WHO IS ONLINE AND WHERE THEY ARE STANDING — the answer to the hardest half of "it does not work
-   * in tunnels".
-   *
-   * ⚠ **AN EMPTY LIST HAS TWO CAUSES AND THEY ARE NOT THE SAME SENTENCE.** "Nobody is on the
-   * server" is something an owner fixes by walking somewhere; "the bridge could not be asked" is
-   * something they fix by starting a server or switching a module on. One list with one sentence
-   * over it sends half of them to do the wrong thing, so the route's own reason is printed word for
-   * word where there is one and the ordinary case gets its own words where there is not.
+   * Who is online and where they stand. An empty list has two causes and two sentences: nobody is on
+   * the server, or the bridge could not be asked (its reason printed word for word).
    */
   /**
-   * ⚠ **`again()`, AND NOT AN ENTRY CAPTURED BEFORE THE DIALOG OPENED.** This dialog stays open for
-   * as long as somebody reads it, and the tab polls every fifteen seconds — a poll on a page with
-   * nothing unsaved REPLACES `state.cfg` with what the server holds. So an entry captured when the
-   * button was pressed is an orphan by the time the reader picks a player out of the list, and the
-   * point is written into an object nothing renders: no error, no toast, and a list exactly as
-   * they left it. It is the same window `guardAgain` exists for on the map picker, only far wider,
-   * because a dialog waits for a person rather than for a promise.
+   * `again()` finds the entry after the pick, because the tab's 15 s poll can replace `state.cfg`
+   * while the dialog waits for a person.
    */
-  /**
-   * `use(target, player)` is what the caller does with the position. Absent, it adds a point to a
-   * guard, which is what every caller did when this dialog was written; the zone's own centre wants
-   * the same list and a different destination, and two copies of a dialog about who is online would
-   * be two sets of the three sentences above to keep in step.
-   */
+  /** `use(target, player)` takes the position; absent, it adds a point to a guard. */
   function takePlayerPosition(again, use) {
     Promise.resolve(api('/positions')).then(function (r) {
       var list = (r && Array.isArray(r.players)) ? r.players : [];
@@ -458,17 +382,9 @@
   }
 
   /**
-   * Who guards the zone — one ROW per guard, and every number on it editable.
-   *
-   * ⚠ **THE CHIP THIS REPLACES COULD NOT EXPRESS WHAT WAS BEING ASKED FOR.** `count` and `weight`
-   * have been in the configuration since the list existed and nothing on this page could change
-   * either: a guard was added with both hard-coded to 1, and the chip only ever DISPLAYED the count.
-   * So *how many of these stand in my zone* — the question the whole guard section is for — was a
-   * setting an owner could hold and no screen could draw.
-   *
-   * `want` is the key that answers it: how many of THIS guard the zone should hold. Absent, or 0, is
-   * exactly the behaviour every configuration written before it has, so nothing already set changes
-   * meaning.
+   * Who guards the zone: one ROW per guard with every number editable (`count` and `weight` were
+   * stored and never editable). `want` is how many of THIS guard the zone holds; absent or 0 behaves
+   * as before.
    */
   function guardRows(rp, sm, pat, scope) {
     var types = rp.types || (rp.types = []);
@@ -628,23 +544,9 @@
           }
           if (f.atPlayer) {
             /**
-             * ⚠ **THE COMMAND WORKS. IT JUST CANNOT BE AIMED.** This row said the opposite twice: once
-             * that a boss would appear at its post, and then — correcting that — that it would never
-             * be sent at all. Both were wrong in the same way, by turning a measurement about WHERE
-             * into a claim about WHETHER. What it is, is a capability with a cost, and the cost is
-             * the place.
-             */
-            /**
-             * ⚠ **THERE IS ONE STATE HERE AND THERE USED TO BE TWO.** A switch let the zone send the
-             * boss anyway and accept that it landed on whoever ran the command; the owner refused it
-             * outright — a boss appearing on a player is not a cost to be accepted — so it is gone,
-             * from the backend, the config and this card.
-             *
-             * What is left has to say three things and keep them apart: the command WORKS (telling
-             * an owner it does not exist is the most expensive error this project makes), it cannot
-             * be AIMED, and therefore nothing is SENT. "Not sent" is not "cannot". And it has to say
-             * what ends the wait and what starts it again, because a wait whose end is unstated
-             * reads as a wall.
+             * The command works; it cannot be aimed, so nothing is sent ("not sent" is not "cannot").
+             * The switch that sent the boss anyway is gone: the owner refused a boss landing on a
+             * player. The note says what ends the wait and what starts it again.
              */
             return h('small', { class: 'lz-warn' },
               T('pl.loot-zones.guard.bossOff',
@@ -840,17 +742,9 @@
 
   // ── how long a guard of your own lives ─────────────────────────────────────────────────────────
   /**
-   * ⚠ **THE GAME DOES NOT KEEP A CHARACTER IN A PLACE NOBODY IS NEAR, AND A GUARD PLACED DIRECTLY BY
-   * THE BRIDGE IS THE EXCEPTION.** That is what an owner asks for — a post that is still held when
-   * the next player walks up — and it is also how a server ends up carrying every guard it has ever
-   * placed, in villages nobody has visited since.
-   *
-   * So the zone takes its own guards away again when the last player leaves, and an owner who wants
-   * the other behaviour asks for it by name. The default is the one that cleans up after itself.
-   *
-   * The grace is there because "the last player left" flickers: somebody crossing the edge of the
-   * wake distance, a reading that missed a poll, a player logging back in. Taking a zone's guards
-   * away and putting them back twice a minute is worse than either answer.
+   * A guard the bridge places directly is the one character the game keeps where nobody is near, so
+   * by default the zone takes its own guards away when the last player leaves, after a grace that
+   * absorbs a flickering "last player left". The other behaviour is asked for by name.
    */
   function ownLifeOf(sm) {
     return (sm.ownLife && typeof sm.ownLife === 'object') ? sm.ownLife : {};
@@ -963,21 +857,9 @@
         { group: T('pl.loot-zones.group.when', 'When they come'), fold: labPerGuard() })]) : null,
       guardsOn ? guardRows(rp, sm, pat, scope) : null,
       guardsOn && !chosenGuards(rp).length ? note('wait', T('pl.loot-zones.guards.none', 'Add a guard, or nobody is sent.')) : null,
-      /**
-       * ⚠ **THE WORDS ARE THE BACKEND'S REFUSAL'S OWN, AND THEY ARE NOT TO BE IMPROVED.** Its
-       * sentence reads *switch on "Let a boss arrive on a player"*, so a label here that said
-       * anything else — "Allow unplaced bosses", "Boss first spawn" — would send an owner looking
-       * for a control this tab does not have. Drawn while any guard in the list is a boss the game
-       * cannot aim, and also whenever it is already on, so a stored yes can always be found again.
-       */
-      /* THE SWITCH THAT USED TO BE HERE IS GONE AND IS NOT COMING BACK.
-       *
-       * It let the zone send a boss the game cannot aim and accept that it landed on whoever the
-       * command ran through. The owner refused it outright, and `check-loot-zones` now asserts that
-       * this card offers no way to do it — so a control here would not merely be dead, it would be
-       * the thing that was rejected. The backend no longer reads the key either. A value left in
-       * somebody's saved config is handled where every other unread key is: the overrides fold
-       * shows it, says nothing reads it, and offers Remove it. */
+      /* The switch that sent a boss the game cannot aim, landing on whoever ran the command, is gone for
+       * good: the owner refused it, check-loot-zones asserts this card offers no way to do it, and the
+       * backend no longer reads the key. A stored value shows in the overrides fold with Remove it. */
       guardsOn ? row(labMaxGuards(), field(numIn(rp.maxGuards || 0, function (v) { rp.maxGuards = v; markDirty(); }, 0, 50, T('pl.loot-zones.unit.guards', 'guards')),
         caps(T('pl.loot-zones.set.maxGuards.cap', '0 means as many as there are places'), overriddenNote(rp, 'maxGuards'))),
       T('pl.loot-zones.set.maxGuards.hint', 'All guards together across the zone. A killed guard counts until its replacement is due.')) : null,

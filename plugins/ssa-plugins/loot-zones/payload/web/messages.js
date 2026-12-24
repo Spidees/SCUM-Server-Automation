@@ -97,14 +97,9 @@
     if (folded) return h('div', { class: 'lz-zone' }, [head]);
 
     /**
-     * ⚠ **THE TOKENS WERE ONLY EVER WRITTEN IN A PARAGRAPH THAT IS FOLDED AWAY.** `{zone}` and its
-     * four siblings are the whole reason this text box is not a plain string, and the only mention of
-     * them on the page was inside the `?` explanation, which is shut until somebody opens it. So a
-     * message written by anybody who did not press `?` carries no token at all.
-     *
-     * Each chip puts its token in at the caret, and does it WITHOUT redrawing the page: a redraw
-     * destroys the textarea the owner is typing in. `mousedown` is cancelled so the box never loses
-     * focus in the first place, which also means its own `change` does not fire and fight this.
+     * Token chips, because the tokens were named only inside the folded `?` text. Each chip inserts at
+     * the caret without a redraw (which would destroy the textarea); `mousedown` is cancelled so the
+     * box keeps focus and its own `change` does not fire.
      */
     /**
      * One tab per language where the manager has the editor (`SSA.locText`): the Default tab is

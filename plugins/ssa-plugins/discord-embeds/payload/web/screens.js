@@ -41,36 +41,10 @@
       : T('pl.discord-embeds.save.failed', 'Save failed');
   }
 
-  // Saving runs the same limit check Send does — and always answers with a promise, so a caller can
-  // chain `.then()` whether or not the save was allowed. Returning `null` on refusal (the first
-  // attempt at this) made the refusal itself throw.
-  //
-  // `mountedEditor` is the editor INSTANCE, not the service: `problems()` lives on what `mount()`
-  // returns, and the service only has `mount` and `defaultModel`.
-  //
-  // THESE THREE LIVE HERE, in the same IIFE as the Save buttons. They were first written in the
-  // editor-component IIFE above, which shares nothing with this one: `saveGuard` was simply not
-  // defined at the call site, so both Save buttons threw and sat on "Saving…" for ever, and
-  // `mountedEditor = …` quietly created a global that the real `mountedEditor` never saw — so the
-  // limit check silently passed everything too. One file, two scopes, no error until it ran.
   /**
-   * The "what happens when someone clicks this" panel.
-   *
-   * `owner` is whatever holds the buttons: a custom live embed, or one of the manager's own embeds
-   * in the Built-in tab. Both keep their actions in the same shape (`owner.actions[key]`) and the
-   * backend looks them up in both places, so one panel serves both. It used to live inside the
-   * Custom tab, which is why a button on a built-in embed could be drawn, saved and delivered and
-   * never wired to anything: the best it could ever answer was "nothing is set up for that button
-   * yet", with no way anywhere to set anything up.
-   */
-  /**
-   * Custom ids that two embeds share.
-   *
-   * The backend looks an action up by custom id across EVERY embed and takes the first hit, so a
-   * duplicate means one embed's button silently runs another's command. New ids are scoped per
-   * embed now, but an id already in a config cannot be renamed here: it is baked into the messages
-   * already posted in Discord, and changing it would kill every live button on them. So the panel
-   * reports it and the owner decides \u2014 repost the message, or leave it and accept the collision.
+   * Custom ids that two embeds share. The backend takes the first embed with the id, so a duplicate
+   * runs another embed's command; an id already posted cannot be renamed here without killing the
+   * live buttons, so the panel reports it and the owner decides.
    */
   function collidingIds(all, me) {
     const seen = {};
@@ -90,6 +64,10 @@
     return dup.filter(function (d) { return !mine || d.a === mine || d.b === mine; });
   }
 
+  /**
+   * The "what happens when someone clicks this" panel, for a custom live embed or a built-in one:
+   * both keep `owner.actions[key]` and the backend looks in both, so one panel serves both.
+   */
   function renderActionsInto(actionsBox, owner, roles, redraw, siblings, channels) {
     actionsBox.innerHTML = '';
     if (!owner) return;
@@ -248,6 +226,9 @@
         T('pl.discord-embeds.act.nothingClickable', 'Nothing clickable yet — add a non-“Link” button or a select menu above.')));
     }
   }
+  // Saving runs the limit check Send does, on the editor INSTANCE (`problems()` is on what `mount()`
+  // returns), and always answers with a promise. Both live in the Save buttons' own IIFE: written in
+  // the editor's, `saveGuard` was undefined at the call site and the check passed everything.
   var mountedEditor = null;
   function saveGuard(doSave) {
     var bad = [];

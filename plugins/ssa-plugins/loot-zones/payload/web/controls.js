@@ -206,15 +206,9 @@
     return d;
   }
   /**
-   * A long explanation, one click below the control instead of in front of it.
-   *
-   * ⚠ **AN EXPLANATION THAT IS ALWAYS ON THE SCREEN IS NOT AN EXPLANATION, IT IS THE SCREEN.** Every
-   * paragraph this page used to print above a control pushed the next control further down, and a
-   * column of settings nobody can scan is a column nobody configures. What decides something stays
-   * visible — a label, a unit, a count, a warning that stops somebody breaking their server. What
-   * merely explains goes in here.
-   *
-   * Strings become paragraphs; nodes are taken as they are, so a list or a note can be folded too.
+   * A long explanation, one click below the control instead of in front of it: what decides
+   * something stays visible (a label, a unit, a count, a warning), what merely explains folds in
+   * here. Strings become paragraphs; nodes are taken as they are.
    */
   function why(key, kids, title) {
     var list = (kids || []).filter(Boolean).map(function (x) {
@@ -226,14 +220,8 @@
     return d;
   }
   /**
-   * A ⚠ sentence is a warning and stays on the screen; everything else in the same list is working
-   * and folds away.
-   *
-   * ⚠ **THE TEST IS THE SENTENCE'S OWN FIRST CHARACTER, NOT A SECOND LIST SOMEWHERE.** Every one of
-   * these strings already opens with the mark where it means it, in all eighteen languages, because
-   * the mark is outside the translated part of nothing — it is the first thing the key's own value
-   * says. A parallel list of "which of these are warnings" would be the two-lists-of-one-thing shape
-   * this project keeps paying for, and it would drift the first time somebody adds a sentence.
+   * A ⚠ sentence is a warning and stays on the screen; the rest of the list folds away. The test is
+   * the sentence's own first character, never a second list of which strings are warnings.
    */
   function isWarn(s) { return String(s || '').charAt(0) === '⚠'; }
   /** '' is a plain fact and gets no wash, so 'good' / 'bad' / 'wait' keep their meaning. */

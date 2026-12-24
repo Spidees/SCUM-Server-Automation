@@ -11,18 +11,10 @@
   /**
    * ── THE GAME'S OWN RANDOM SPAWNS ───────────────────────────────────────────────────────────────
    *
-   * A row that names no class at all. `SpawnRandomZombie`, `SpawnRandomZombie2` and
-   * `SpawnRandomAnimal` take a count and a place and nothing else, so nothing has to be loaded and
-   * nothing has to be looked up — which makes this **the one guard that works on a fresh server
-   * whatever the game has ever made**, the single thing a class-named row cannot do. And they AIM:
-   * measured 46 cm from the point asked for, the same as the named creature verbs.
-   *
-   * ⚠ **WHAT IT COSTS IS IDENTITY, AND THAT COST HAS TO BE ON THE SCREEN.** The command hands back
-   * no id and what appears is not known in advance, so a post filled this way cannot be asked about
-   * and cannot even be recognised by name: it is held by ANY creature of that kind standing on it,
-   * the game's own wildlife included. An owner who believes they have placed three zombies and
-   * finds the post satisfied by a passing deer should have been told first, so every random row
-   * says it and so does the zone's summary.
+   * A row with no class: `SpawnRandomZombie`, `SpawnRandomZombie2` and `SpawnRandomAnimal` take a
+   * count and a place, so they work on a fresh server and aim to about 46 cm. The cost is identity:
+   * no id comes back, so the post is held by ANY creature of that kind on it, wildlife included,
+   * and every random row and the zone summary say so.
    */
   var RANDOM_KINDS = {
     zombie: { kindWord: 'zombie' },
@@ -100,17 +92,9 @@
 
 
   /**
-   * The guard's own IDENTITY, as the game spells it — never its display name.
-   *
-   * ⚠ **THIS IS A WIRE RULE AND NOT A PREFIX STRIP TO BE TIDIED AWAY.** The word it produces is
-   * matched against the word the BACKEND publishes on a patrol row (`patWindowOf`) and against the
-   * keys of the class table (`firstOneOf`, `routeAlternative`), so both sides have to spell it the
-   * same way and the spelling is the game's. What a PERSON reads is `prettyGuard` below, and that
-   * one asks the manager's resolver.
-   *
-   * ⚠ A RANDOM ROW HAS NO CLASS, so it gets the word the backend gives it — `random_<key>` — which
-   * matches no actor and is not meant to. It is what a patrol's own row is keyed by, so the two
-   * have to spell it the same way.
+   * The guard's own identity as the game spells it, never its display name (that is `prettyGuard`).
+   * A wire rule: it must match the word the backend publishes on a patrol row and the class table's
+   * keys. A random row gets the backend's `random_<key>`, which matches no actor on purpose.
    */
   function guardWordOf(t) {
     if (t && t.random) return 'random_' + String(t.random).replace(/[^a-z0-9_]/gi, '');
@@ -122,16 +106,9 @@
   /**
    * ── WHICH WIRE THIS GUARD REALLY GOES OUT ON ──────────────────────────────────────────────────
    *
-   * ⚠ **READ, NEVER RE-DERIVED.** Since bridge 2.27.0 a guard picked from the NPC, Zombie or
-   * Animal picker is sent by the ENGINE rather than by the game's own command, because only that
-   * way does it survive the encounter manager's 175 m cull. Working that out needs the bridge's
-   * version, the shipped class catalogue and the `/Script/` rule, and a copy of it here would be a
-   * second rule over three inputs — the six-disagreeing-prefix-strips shape this project already
-   * paid for. `/status` publishes the list of guard words that are on the engine route, and this
-   * only looks in it.
-   *
-   * With no status yet — the first paint, an older backend — it falls back to the owner's own
-   * choice, which is exactly what this page drew before any of this existed.
+   * Read from `/status`, never re-derived: since bridge 2.27.0 a picked NPC, zombie or animal goes
+   * through the engine to survive the 175 m cull, and `/status` lists the guard words on that route.
+   * With no status yet it falls back to the owner's own choice.
    */
   function onEngineRoute(t) {
     if (!t || t.random) return false;
@@ -276,21 +253,9 @@
   var LASTING_KIND = { npc: 'armednpc', puppet: 'zombie', animal: 'animal' };
 
   /**
-   * THE OTHER ROUTE, WHERE THE GAME LEAVES ONE — or `null`.
-   *
-   * ⚠ **THE ROUTE USED TO BE DECIDED BY WHICH ENTRY OF THE ADD MENU A GUARD CAME FROM, AND BY
-   * NOTHING ELSE.** NPCs, zombies and animals were always sent through SCUM's own spawn command and
-   * a boss or a sentry was always placed directly, because that is the only route the bridge offers
-   * for those. That was invisible and it was also unactionable: when a post rests because nothing
-   * was ever seen standing on it, the backend's own refusal offers the direct route — which can be
-   * asked whether the guard it made is alive — and for an NPC there was no way to take it. A
-   * sentence an owner cannot act on is the defect, not the advice.
-   *
-   * The swap is a lookup in both directions over the one class table, so it can only ever produce a
-   * guard the other route really accepts. It answers `null` — and the row keeps its plain badge —
-   * for a boss, a sentry, a dropship or a drone, because SCUM's `#SpawnBrenner` takes no arguments
-   * at all and `#SpawnRazor` takes a shape nobody here has driven. Offering it would be the same
-   * defect wearing the other hat.
+   * THE OTHER ROUTE, WHERE THE GAME LEAVES ONE, or `null`: a lookup both ways over the one class
+   * table, so the backend's advice to take the direct route can be acted on for an NPC. `null` for a
+   * boss, a sentry, a dropship or a drone, whose commands take no place or one nobody here has driven.
    */
   function routeAlternative(t) {
     if (t && t.random) return null;                  // it has no class, so there is no other route
@@ -499,19 +464,9 @@
   }
 
   /**
-   * Which zone settings a guard may hold its own copy of.
-   *
-   * ⚠ **THE BACKEND'S OWN LIST, NEVER ONE DERIVED HERE.** `/status` publishes `guardOverridable`,
-   * and it is three of the six this screen used to work out for itself: `maxGuards`,
-   * `cooldownSeconds` and `maxPosts` are zone-wide and an entry carrying one is READ AND DISCARDED.
-   * Offering a box for those is a setting somebody can set that nothing implements — the defect
-   * `check-config-read` exists for, one layer out — so they are named as the zone's instead of being
-   * left to be dropped in silence.
-   *
-   * ⚠ **AND WITH NO LIST, NOTHING IS OFFERED.** An answer that has not arrived and a backend too old
-   * to have the field look alike from here, and guessing in that state is guessing in the direction
-   * that invents settings. It costs nothing but capability, and it comes back the moment `/status`
-   * answers.
+   * Which zone settings a guard may hold its own copy of: the backend's `guardOverridable` from
+   * `/status`, never a list derived here (`maxGuards`, `cooldownSeconds` and `maxPosts` are zone-wide
+   * and dropped from an entry). With no list yet, nothing is offered.
    */
   function allowedGuardKeys() {
     var said = state.status && state.status.guardOverridable;

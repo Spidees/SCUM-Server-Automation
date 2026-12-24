@@ -60,22 +60,12 @@
 
   // ── where the zone is, and how big ─────────────────────────────────────────────────────────────
   /**
-   * ⚠ **A RECTANGLE'S SIZE IS HALF ITS SPAN, AND THIS PRODUCT HAS ALREADY SHIPPED EVERY RECTANGLE AT
-   * TWICE THE SIZE SOMEBODY ASKED FOR BY FORGETTING IT.** The game stores the distance from the
-   * CENTRE to the edge, exactly as a circle stores a radius — so a zone meant to be 400 m across is
-   * 20000, not 40000.
-   *
-   * There is no way to make that safe with a label alone, so the screen says it three ways at once:
-   * the label names the half ("centre to the edge"), the unit is on the box, and the caption under
-   * every box turns the number back into the span a person measures — *"20000 cm · 400 m across"*.
-   * A reader who types the whole width sees 800 m under it immediately.
+   * A rectangle's size is HALF its span, like a circle's radius: 400 m across is 20000, and this
+   * product once shipped every rectangle at twice the asked size. So the label names the half, the
+   * unit is on the box, and the caption turns it back into the span ("20000 cm · 400 m across").
    */
-  /**
-   * ⚠ **THE SAME CEILINGS THE BACKEND REFUSES AT, SO A BOX CANNOT ACCEPT WHAT THE SAVE WILL NOT.**
-   * A field whose own `max` is tighter than the rule behind it takes a value away that is really
-   * allowed; one that is looser lets somebody type a zone the backend then refuses, minutes later,
-   * in a sentence about a number they cannot see any more. 20 km is half the island's own span.
-   */
+  // The backend's own ceilings, so a box cannot accept what the save will refuse later.
+  // 20 km is half the island's own span.
   var HALF_MAX = 2000000;   // centimetres, half-span or radius
   function areaOf(z) { return (z.area && typeof z.area === 'object') ? z.area : {}; }
   /** The same object, created to be written into. Never called while merely drawing. */
@@ -370,21 +360,11 @@
 
   // ── what the guard lifecycle DID, per zone ─────────────────────────────────────────────────────
   /**
-   * One row of chips — awake or asleep, when the guards go, how many were taken away, how many had
-   * walked out — plus ONE ⚠ note, and nothing else. The backend publishes all of it on the zone's
-   * patrol row; the tab used to read none of it.
-   *
-   * ⚠ **"THE ZONE WENT TO SLEEP" IS NOT "THE ZONE IS EMPTY", AND `sleptUnidentified` IS THE
-   * DIFFERENCE.** A guard sent through the game's own spawn command comes back with no identifier,
-   * so this plugin cannot take it away when the zone sleeps and cannot leash it. The backend counts
-   * those rather than implying a clean sweep, and a screen that stayed quiet about the count would
-   * put the implication back. It is a warning, so it is a line of its own and never a chip.
-   *
-   * ⚠ The sweep counts (`slept`, `sleptMissing`, `sleptUnidentified`) are what the zone's last
-   * sleep sweep did, and they stay on the row until the zone wakes; `strayed` counts every guard
-   * taken back since the zone last woke. So a reader opening the tab at any moment sees them, not
-   * only on the one patrol that did the work. A zero is drawn as nothing — a chip reading "0 taken
-   * away" on every quiet zone is noise, and noise is how a row like this stops being read.
+   * One row of chips from the zone's patrol row (awake or asleep, when the guards go, how many were
+   * taken away or walked out) plus ONE ⚠ note: `sleptUnidentified` counts guards sent by the game's
+   * own command, which carry no id and cannot be taken away, so a sleep is not a clean sweep. The
+   * sweep counts stay until the zone wakes, `strayed` counts since it woke, and a zero is drawn as
+   * nothing.
    */
   function lifeStatus(pat) {
     if (!pat) return [];
