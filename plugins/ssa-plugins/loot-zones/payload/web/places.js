@@ -5,6 +5,7 @@
   'use strict';
   var env;
   var T = SSA.t;
+  var units;
   var ADD_KINDS, M, MIN, PERSISTENT_KIND, RANDOM_KINDS, addKindLabel, api, behaviourOf, bridgeStateOf, canPick,
     caps, cardBridge, chosenGuards, failed, firstOneOf, guardClasses, guardNum, guardOverrides, guardSummary,
     guardWordOf, h, hasOwnKey, hhmm, icon, keepCaption, labCooldown, labMaxGuards, labMaxPosts, labOwnPosts,
@@ -475,7 +476,7 @@
         ]),
         h('div', { class: 'lz-routes' }, [
           guardNum(T('pl.loot-zones.guard.want', 'How many in the zone'),
-            numIn(t.want == null ? 0 : t.want, function (v) { t.want = Math.max(0, v); markDirty(); }, 0, 100, T('pl.loot-zones.unit.guards', 'guards')),
+            numIn(t.want == null ? 0 : t.want, function (v) { t.want = Math.max(0, v); markDirty(); }, 0, 100, units.guards),
             wanted ? null : T('pl.loot-zones.guard.want.cap', '0 shares the places out')),
           guardNum(T('pl.loot-zones.guard.count', 'At each place'),
             numIn(t.count == null ? 1 : t.count, function (v) { t.count = Math.max(1, Math.min(10, v)); markDirty(); }, 1, 10),
@@ -771,7 +772,7 @@
       out.push(row(T('pl.loot-zones.life.grace', 'Take them away after'),
         h('div', { class: 'lz-ctl' }, [
           numIn(grace, function (v) { ownLifeWrite(sm).sleepGraceSeconds = Math.max(0, v); markDirty(); },
-            0, 3600, T('pl.loot-zones.unit.seconds', 'seconds')),
+            0, 3600, units.seconds),
           h('small', { 'data-fragment': '' }, T('pl.loot-zones.life.grace.cap', 'once the last player has left the zone')),
         ]),
         T('pl.loot-zones.life.grace.hint',
@@ -860,7 +861,7 @@
       /* The switch that sent a boss the game cannot aim, landing on whoever ran the command, is gone for
        * good: the owner refused it, check-loot-zones asserts this card offers no way to do it, and the
        * backend no longer reads the key. A stored value shows in the overrides fold with Remove it. */
-      guardsOn ? row(labMaxGuards(), field(numIn(rp.maxGuards || 0, function (v) { rp.maxGuards = v; markDirty(); }, 0, 50, T('pl.loot-zones.unit.guards', 'guards')),
+      guardsOn ? row(labMaxGuards(), field(numIn(rp.maxGuards || 0, function (v) { rp.maxGuards = v; markDirty(); }, 0, 50, units.guards),
         caps(T('pl.loot-zones.set.maxGuards.cap', '0 means as many as there are places'), overriddenNote(rp, 'maxGuards'))),
       T('pl.loot-zones.set.maxGuards.hint', 'All guards together across the zone. A killed guard counts until its replacement is due.')) : null,
       guardsOn ? row(labOwnPosts(), field(numIn(sm.ownPosts, function (v) {
@@ -868,18 +869,18 @@
         // The cap on places must never be what silently stops the number just typed.
         if (Number(v) > Number(rp.maxPosts || 12)) rp.maxPosts = Number(v);
         markDirty();
-      }, 0, 60, T('pl.loot-zones.unit.places', 'places')), placesCaption(sentriesOut, pat)),
+      }, 0, 60, units.places), placesCaption(sentriesOut, pat)),
       T('pl.loot-zones.set.ownPosts.hint2', 'Random places the zone finds; each sentry put away adds one, and a killed guard returns elsewhere.')) : null,
       noSpot ? note('bad', T('pl.loot-zones.guards.noSpot', 'No place for guards yet: no sentries put away, none spread. Set "{control}".',
         { control: labOwnPosts() })) : null,
       guardsOn ? h('h4', { class: 'lz-group' }, T('pl.loot-zones.group.when', 'When they come')) : null,
-      guardsOn ? row(labCooldown(), field(numIn(rp.cooldownSeconds, function (v) { rp.cooldownSeconds = v; markDirty(); }, 0, 60, T('pl.loot-zones.unit.minutes', 'minutes'), MIN),
+      guardsOn ? row(labCooldown(), field(numIn(rp.cooldownSeconds, function (v) { rp.cooldownSeconds = v; markDirty(); }, 0, 60, units.minutes, MIN),
         caps(T('pl.loot-zones.set.cooldown.cap', '0 means a few seconds apart'), overriddenNote(rp, 'cooldownSeconds'))),
       T('pl.loot-zones.set.cooldown.hint', 'The zone waits this long between guards, so it fills gradually.')) : null,
-      guardsOn ? row(T('pl.loot-zones.set.afterDeath', 'After a guard is killed, wait'), field(numIn(rp.afterDeathSeconds, function (v) { rp.afterDeathSeconds = v; markDirty(); }, 0, 1440, T('pl.loot-zones.unit.minutes', 'minutes'), MIN),
+      guardsOn ? row(T('pl.loot-zones.set.afterDeath', 'After a guard is killed, wait'), field(numIn(rp.afterDeathSeconds, function (v) { rp.afterDeathSeconds = v; markDirty(); }, 0, 1440, units.minutes, MIN),
         caps(T('pl.loot-zones.set.afterDeath.cap', 'before its replacement comes'), overriddenNote(rp, 'afterDeathSeconds'))),
       T('pl.loot-zones.set.afterDeath.hint', 'Gives the killer time to loot. Guards the game removed return when a player nears.')) : null,
-      guardsOn ? row(T('pl.loot-zones.set.moveAfter', 'Move a standing guard after'), field(numIn(rp.moveAfterSeconds || 0, function (v) { rp.moveAfterSeconds = v; markDirty(); }, 0, 240, T('pl.loot-zones.unit.minutes', 'minutes'), MIN),
+      guardsOn ? row(T('pl.loot-zones.set.moveAfter', 'Move a standing guard after'), field(numIn(rp.moveAfterSeconds || 0, function (v) { rp.moveAfterSeconds = v; markDirty(); }, 0, 240, units.minutes, MIN),
         caps(T('pl.loot-zones.set.moveAfter.cap', '0 means never'), overriddenNote(rp, 'moveAfterSeconds'))),
       T('pl.loot-zones.set.moveAfter.hint', 'Only on the zone\'s own places, and never with a player within 50 m.')) : null,
       guardsOn ? row(T('pl.loot-zones.set.keepAway', 'Never appear closer to a player than'), field(numIn(rp.keepAwayFromPlayers, function (v) { rp.keepAwayFromPlayers = v; markDirty(); }, 0, 1000, T('pl.loot-zones.unit.metres', 'm'), M),
@@ -895,9 +896,9 @@
       guardsOn ? row(T('pl.loot-zones.set.gameHours', 'Only at these game hours'), field(h('div', { class: 'lz-routes' }, [
         toggle(!!(gt.enabled), function (v) { gt.enabled = v; markDirty(); }),
         h('small', { 'data-fragment': '' }, T('pl.loot-zones.gt.from', 'From')),
-        numIn(gt.fromHour == null ? 0 : gt.fromHour, function (v) { gt.fromHour = Math.max(0, Math.min(24, v)); markDirty(); }, 0, 24, T('pl.loot-zones.unit.gameHours', 'game hours')),
+        numIn(gt.fromHour == null ? 0 : gt.fromHour, function (v) { gt.fromHour = Math.max(0, Math.min(24, v)); markDirty(); }, 0, 24, units.gameHours),
         h('small', { 'data-fragment': '' }, T('pl.loot-zones.gt.until', 'until')),
-        numIn(gt.toHour == null ? 24 : gt.toHour, function (v) { gt.toHour = Math.max(0, Math.min(24, v)); markDirty(); }, 0, 24, T('pl.loot-zones.unit.gameHours', 'game hours')),
+        numIn(gt.toHour == null ? 24 : gt.toHour, function (v) { gt.toHour = Math.max(0, Math.min(24, v)); markDirty(); }, 0, 24, units.gameHours),
       ]), caps(gt.enabled
         ? T('pl.loot-zones.set.gameHours.cap', '{from} to {to} on the game clock', { from: hhmm(gt.fromHour), to: hhmm(gt.toHour) })
         : T('pl.loot-zones.set.gameHours.off', 'off: sent at any hour'),
@@ -916,13 +917,13 @@
       // "Technical settings", where nobody looking for it would open.
       row(T('pl.loot-zones.set.globalRespawn', 'Also slow SCUM\'s own sentry respawn'), toggle(!!gr.enabled, function (v) { gr.enabled = v; markDirty(); }),
         T('pl.loot-zones.set.globalRespawn.hint', 'For the whole island, not just this zone.')),
-      gr.enabled ? row(T('pl.loot-zones.set.respawnDelay', 'Sentry respawn delay'), numIn(gr.seconds, function (v) { gr.seconds = v; markDirty(); }, 0, 1440, T('pl.loot-zones.unit.minutes', 'minutes'), MIN),
+      gr.enabled ? row(T('pl.loot-zones.set.respawnDelay', 'Sentry respawn delay'), numIn(gr.seconds, function (v) { gr.seconds = v; markDirty(); }, 0, 1440, units.minutes, MIN),
         T('pl.loot-zones.set.respawnDelay.hint', 'The game ships 10 minutes.')) : null,
       more('guards:' + (scope || 'default'), labTechnical(), [
-        guardsOn ? row(labMaxPosts(), field(numIn(rp.maxPosts, function (v) { rp.maxPosts = v; markDirty(); }, 1, 60, T('pl.loot-zones.unit.places', 'places')),
+        guardsOn ? row(labMaxPosts(), field(numIn(rp.maxPosts, function (v) { rp.maxPosts = v; markDirty(); }, 1, 60, units.places),
           overriddenNote(rp, 'maxPosts')),
         T('pl.loot-zones.set.maxPosts.hint', 'Ceiling on sentry spots plus spread places. Tunnel places have their own.')) : null,
-        row(T('pl.loot-zones.set.patrolEvery', 'Look every'), numIn(sm.nearbyPatrolSeconds == null ? 5 : sm.nearbyPatrolSeconds, function (v) { sm.nearbyPatrolSeconds = v; markDirty(); }, 3, 60, T('pl.loot-zones.unit.seconds', 'seconds')),
+        row(T('pl.loot-zones.set.patrolEvery', 'Look every'), numIn(sm.nearbyPatrolSeconds == null ? 5 : sm.nearbyPatrolSeconds, function (v) { sm.nearbyPatrolSeconds = v; markDirty(); }, 3, 60, units.seconds),
           T('pl.loot-zones.set.patrolEvery.hint', 'How often the zone is checked while a player is near.')),
         row(T('pl.loot-zones.set.searchBox', 'Search height and reach'), h('div', { class: 'lz-pairs' }, [
           h('small', { 'data-fragment': '' }, T('pl.loot-zones.set.searchBox.height', 'Height')),
@@ -950,7 +951,7 @@
       labPerGuard = env.labPerGuard; labSentriesOut = env.labSentriesOut; labTechnical = env.labTechnical;
       labZombiesOut = env.labZombiesOut; looksLikeBoss = env.looksLikeBoss; markDirty = env.markDirty;
       more = env.more; nGuards = env.nGuards; nPlaces = env.nPlaces; nPoints = env.nPoints;
-      normaliseGuards = env.normaliseGuards; note = env.note; numIn = env.numIn;
+      normaliseGuards = env.normaliseGuards; note = env.note; numIn = env.numIn; units = env.units;
       overridableKeys = env.overridableKeys; overriddenNote = env.overriddenNote; placesCaption = env.placesCaption;
       prettyGuard = env.prettyGuard; randomLabel = env.randomLabel; render = env.render;
       routeAlternative = env.routeAlternative; routeMoved = env.routeMoved; routeOf = env.routeOf; row = env.row;

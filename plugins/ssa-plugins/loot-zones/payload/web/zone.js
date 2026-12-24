@@ -432,13 +432,13 @@
       // owner reading the set's own rectangle as the zone's.
       var own = customRect(z);
       meta.push(own
-        ? T('pl.loot-zones.zone.setFactsOwn', '{n} loot files, on an area of your own, {w} x {h} m.',
+        ? T('pl.loot-zones.zone.setFactsOwn', 'Loot files: {n}, on an area of your own, {w} x {h} m.',
           { n: set.presets, w: metres(own.width), h: metres(own.height) })
-        : T('pl.loot-zones.zone.setFactsOwnEmpty', '{n} loot files. The area of your own is not filled in yet.',
+        : T('pl.loot-zones.zone.setFactsOwnEmpty', 'Loot files: {n}. The area of your own is not filled in yet.',
           { n: set.presets }));
     } else {
       var r = set.rects[0] || {};
-      meta.push(T('pl.loot-zones.zone.setFacts', '{n} loot files, area {w} x {h} m{more}.', {
+      meta.push(T('pl.loot-zones.zone.setFacts', 'Loot files: {n}, area {w} x {h} m{more}.', {
         n: set.presets, w: metres(r.width), h: metres(r.height),
         more: set.rects.length > 1
           ? T('pl.loot-zones.zone.setMoreRects', ' (+{n} more)', { n: set.rects.length - 1 }) : '',

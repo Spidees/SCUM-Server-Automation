@@ -5,6 +5,7 @@
   'use strict';
   var env;
   var T = SSA.t;
+  var units;
   var api, area, check, dirtyOnly, failed, h, icon, markDirty, nDays, nHours, nMinutes, note, numIn, render, row,
     shut, toggle, txt, why;
 
@@ -186,10 +187,10 @@
           : T('pl.loot-zones.msg.routes.hint.one',
             'Reaches only that player. Sound comes with a kill-feed entry. No colours or history.'))),
       def.key === 'join' ? row(T('pl.loot-zones.msg.delay', 'Wait before sending'),
-        numIn(m.delaySeconds, function (v) { m.delaySeconds = v; markDirty(); }, 0, 300, T('pl.loot-zones.unit.seconds', 'seconds')),
+        numIn(m.delaySeconds, function (v) { m.delaySeconds = v; markDirty(); }, 0, 300, units.seconds),
         T('pl.loot-zones.msg.delay.hint', 'A player who just joined is still loading and would miss the line.')) : null,
       def.key === 'reminder' ? row(T('pl.loot-zones.msg.every', 'How often'),
-        numIn(m.everyMinutes, function (v) { m.everyMinutes = v; markDirty(); }, 1, 1440, T('pl.loot-zones.unit.minutes', 'minutes')),
+        numIn(m.everyMinutes, function (v) { m.everyMinutes = v; markDirty(); }, 1, 1440, units.minutes),
         T('pl.loot-zones.msg.every.hint', 'Counted from the moment a zone went live, and never less than one.')) : null,
       h('div', { class: 'lz-actions' }, [
         gameGated(h('button', {
@@ -375,7 +376,7 @@
     take: function (e) {
       env = e; api = env.api; area = env.area; check = env.check; dirtyOnly = env.dirtyOnly;
       failed = env.failed; h = env.h; icon = env.icon; markDirty = env.markDirty; nDays = env.nDays;
-      nHours = env.nHours; nMinutes = env.nMinutes; note = env.note; numIn = env.numIn; render = env.render;
+      nHours = env.nHours; nMinutes = env.nMinutes; note = env.note; numIn = env.numIn; units = env.units; render = env.render;
       row = env.row; shut = env.shut; toggle = env.toggle; txt = env.txt; why = env.why;
     },
   };

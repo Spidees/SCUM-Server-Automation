@@ -5,6 +5,7 @@
   'use strict';
   var env;
   var T = SSA.t;
+  var units;
   var M, MIN, h, icon, labCooldown, labMaxGuards, labMaxPosts, labPerGuard, labTechnical, markDirty, more, numIn,
     render, state, toggle, txt;
 
@@ -424,20 +425,20 @@
    */
   function guardKey(k) {
     if (k === 'maxGuards') {
-      return { label: labMaxGuards(), unit: T('pl.loot-zones.unit.guards', 'guards'), min: 0, max: 50,
+      return { label: labMaxGuards(), unit: units.guards, min: 0, max: 50,
         hint: T('pl.loot-zones.gk.maxGuards.hint', 'Every kind of guard together. 0 means as many as there are places.'),
         zoneOnly: T('pl.loot-zones.gk.maxGuards.zoneOnly',
           'Counts every guard in the zone, so it is the zone\'s: "{label}" above.', { label: labMaxGuards() }) };
     }
     if (k === 'cooldownSeconds') {
-      return { label: labCooldown(), unit: T('pl.loot-zones.unit.minutes', 'minutes'), scale: MIN, min: 0, max: 60,
+      return { label: labCooldown(), unit: units.minutes, scale: MIN, min: 0, max: 60,
         hint: T('pl.loot-zones.gk.cooldown.hint', 'How long the zone waits after sending one before it sends the next.'),
         zoneOnly: T('pl.loot-zones.gk.cooldown.zoneOnly',
           'One guard is sent at a time, so this is the zone\'s: "{label}" above.', { label: labCooldown() }) };
     }
     if (k === 'afterDeathSeconds') {
       return { label: T('pl.loot-zones.set.afterDeath', 'After a guard is killed, wait'),
-        unit: T('pl.loot-zones.unit.minutes', 'minutes'), scale: MIN, min: 0, max: 1440,
+        unit: units.minutes, scale: MIN, min: 0, max: 1440,
         hint: T('pl.loot-zones.gk.afterDeath.hint', 'How long this guard\'s place stands empty before its replacement comes.') };
     }
     if (k === 'keepAwayFromPlayers') {
@@ -446,7 +447,7 @@
         hint: T('pl.loot-zones.gk.keepAway.hint', 'A place with a player this close waits until they move away.') };
     }
     if (k === 'maxPosts') {
-      return { label: labMaxPosts(), unit: T('pl.loot-zones.unit.places', 'places'), min: 1, max: 60,
+      return { label: labMaxPosts(), unit: units.places, min: 1, max: 60,
         zoneOnly: T('pl.loot-zones.gk.maxPosts.zoneOnly',
           'Places are chosen before guards, so this ceiling belongs to the zone: under {fold} above.', { fold: labTechnical() }) };
     }
@@ -511,7 +512,7 @@
     if (v === null || v === '') return T('pl.loot-zones.value.empty', 'empty');
     if (typeof v === 'number') {
       var n = meta.scale ? Math.round((v / meta.scale) * 100) / 100 : v;
-      return meta.unit ? T('pl.loot-zones.value.withUnit', '{n} {unit}', { n: n, unit: meta.unit }) : String(n);
+      return meta.unit ? T('pl.loot-zones.value.withUnit', '{n} {unit}', { n: n, unit: typeof meta.unit === 'function' ? meta.unit(n) : meta.unit }) : String(n);
     }
     return String(v);
   }
@@ -734,7 +735,7 @@
         h('div', { class: 'lz-routes' }, [
           k === 'enabled'
             ? toggle(!!ownGT[k], function (v) { write(v); })
-            : numIn(ownGT[k], function (v) { write(Math.max(0, Math.min(24, v))); }, 0, 24, T('pl.loot-zones.unit.gameHours', 'game hours')),
+            : numIn(ownGT[k], function (v) { write(Math.max(0, Math.min(24, v))); }, 0, 24, units.gameHours),
           h('button', {
             class: 'lz-link', type: 'button', title: T('pl.loot-zones.ovr.useZoneWindowTitle', 'Follow the zone\'s window again'),
             onclick: giveBack,
@@ -843,7 +844,7 @@
     take: function (e) {
       env = e; M = env.M; MIN = env.MIN; h = env.h; icon = env.icon; labCooldown = env.labCooldown;
       labMaxGuards = env.labMaxGuards; labMaxPosts = env.labMaxPosts; labPerGuard = env.labPerGuard;
-      labTechnical = env.labTechnical; markDirty = env.markDirty; more = env.more; numIn = env.numIn;
+      labTechnical = env.labTechnical; markDirty = env.markDirty; more = env.more; numIn = env.numIn; units = env.units;
       render = env.render; state = env.state; toggle = env.toggle; txt = env.txt;
     },
   };

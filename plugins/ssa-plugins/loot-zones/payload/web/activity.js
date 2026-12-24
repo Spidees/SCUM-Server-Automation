@@ -5,6 +5,7 @@
   'use strict';
   var env;
   var T = SSA.t;
+  var units;
   var activityPlanBlock, api, bridgeWhere, cardRectangle, chosenGuards, codedText, failed, firstOneOf, h, icon,
     isWarn, labActivityMode, labConfigMode, labMaxGuards, labTechnical, markDirty, metres, more, nElsewhere, nGuards,
     nMinutes, nPlaces, nPlans, nPlansChanged, nSeconds, note, numIn, onEngineRoute, prettyGuard, randomOf, refresh,
@@ -128,7 +129,7 @@
           // change nobody would see, so it is taken to the floor rather than stored as typed.
           field(numIn(a.checkSeconds || 0, function (v) {
             a.checkSeconds = v <= 0 ? 0 : Math.max(30, Math.min(3600, v)); markDirty();
-          }, 0, 3600, T('pl.loot-zones.unit.seconds', 'seconds')),
+          }, 0, 3600, units.seconds),
           Number(a.checkSeconds) > 0 ? null
             : T('pl.loot-zones.set.activityCheck.off', 'Left exactly as the game has it')),
           // ⚠ **THE UNIT IS IN THE SENTENCE.** This tree has been bitten three times in one day by a
@@ -138,7 +139,7 @@
             'Real seconds; the game\'s own is 5–10 minutes. Shorter shows changes sooner, costs more.')),
         row(T('pl.loot-zones.set.activityMax', 'Leave a kind of place alone if more than'),
           field(numIn(a.maxPlaces || 0, function (v) { a.maxPlaces = Math.max(0, v); markDirty(); },
-            0, 999, T('pl.loot-zones.unit.places', 'places')),
+            0, 999, units.places),
           Number(a.maxPlaces) > 0 ? null
             : T('pl.loot-zones.set.activityMax.off', 'No limit — every kind of place your zone covers is changed')),
           T('pl.loot-zones.set.activityMax.hint',
@@ -510,7 +511,7 @@
       labTechnical = env.labTechnical; markDirty = env.markDirty; metres = env.metres; more = env.more;
       nElsewhere = env.nElsewhere; nGuards = env.nGuards; nMinutes = env.nMinutes; nPlaces = env.nPlaces;
       nPlans = env.nPlans; nPlansChanged = env.nPlansChanged; nSeconds = env.nSeconds; note = env.note;
-      numIn = env.numIn; onEngineRoute = env.onEngineRoute; prettyGuard = env.prettyGuard; randomOf = env.randomOf;
+      numIn = env.numIn; units = env.units; onEngineRoute = env.onEngineRoute; prettyGuard = env.prettyGuard; randomOf = env.randomOf;
       refresh = env.refresh; row = env.row; sel = env.sel; state = env.state; swName = env.swName; why = env.why;
     },
   };

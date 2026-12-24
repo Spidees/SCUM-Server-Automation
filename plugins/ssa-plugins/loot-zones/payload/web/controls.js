@@ -76,8 +76,21 @@
       if (i.value === '' || !isFinite(Number(i.value))) return;
       on(Math.round(Number(i.value) * k));
     });
-    return h('span', { class: 'lz-unitbox' }, [i, unit ? h('small', { class: 'lz-unit' }, unit) : null]);
+    // A unit given as a function of the number is said in that number's form ("1 zone", "2 zóny").
+    var word = function () { return typeof unit === 'function' ? unit(i.value === '' ? 2 : Number(i.value)) : unit; };
+    var u = unit ? h('small', { class: 'lz-unit' }, word()) : null;
+    if (u && typeof unit === 'function') i.addEventListener('input', function () { u.textContent = word(); });
+    return h('span', { class: 'lz-unitbox' }, [i, u]);
   }
+  /** The unit words beside number boxes, each in the form its number needs. */
+  var units = {
+    seconds: function (n) { return n === 1 ? T('pl.loot-zones.unit.seconds.one', 'second', { n: n }) : T('pl.loot-zones.unit.seconds', 'seconds', { n: n }); },
+    minutes: function (n) { return n === 1 ? T('pl.loot-zones.unit.minutes.one', 'minute', { n: n }) : T('pl.loot-zones.unit.minutes', 'minutes', { n: n }); },
+    guards: function (n) { return n === 1 ? T('pl.loot-zones.unit.guards.one', 'guard', { n: n }) : T('pl.loot-zones.unit.guards', 'guards', { n: n }); },
+    places: function (n) { return n === 1 ? T('pl.loot-zones.unit.places.one', 'place', { n: n }) : T('pl.loot-zones.unit.places', 'places', { n: n }); },
+    zones: function (n) { return n === 1 ? T('pl.loot-zones.unit.zones.one', 'zone', { n: n }) : T('pl.loot-zones.unit.zones', 'zones', { n: n }); },
+    gameHours: function (n) { return n === 1 ? T('pl.loot-zones.unit.gameHours.one', 'game hour', { n: n }) : T('pl.loot-zones.unit.gameHours', 'game hours', { n: n }); },
+  };
   var M = 100;      // centimetres in a metre
   var MIN = 60;     // seconds in a minute
 
@@ -249,7 +262,7 @@
       env.M = M; env.MIN = MIN; env.area = area; env.canPick = canPick; env.card = card; env.check = check;
       env.colourIn = colourIn; env.guardClasses = guardClasses; env.isWarn = isWarn; env.metres = metres;
       env.more = more; env.note = note; env.numIn = numIn; env.row = row; env.sel = sel; env.toggle = toggle;
-      env.txt = txt; env.why = why;
+      env.txt = txt; env.units = units; env.why = why;
     },
     take: function (e) {
       env = e; api = env.api; h = env.h; icon = env.icon; openHints = env.openHints;

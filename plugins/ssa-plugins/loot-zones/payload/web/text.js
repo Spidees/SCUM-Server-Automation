@@ -193,46 +193,46 @@
    */
   function nPlaces(n) {
     return n === 1 ? T('pl.loot-zones.n.place.one', '{n} place', { n: n })
-      : T('pl.loot-zones.n.place.many', '{n} places', { n: n });
+      : T('pl.loot-zones.n.place', '{n} places', { n: n });
   }
   function nGuards(n) {
     return n === 1 ? T('pl.loot-zones.n.guard.one', '{n} guard', { n: n })
-      : T('pl.loot-zones.n.guard.many', '{n} guards', { n: n });
+      : T('pl.loot-zones.n.guard', '{n} guards', { n: n });
   }
   function nMinutes(n) {
     return n === 1 ? T('pl.loot-zones.n.minute.one', '{n} minute', { n: n })
-      : T('pl.loot-zones.n.minute.many', '{n} minutes', { n: n });
+      : T('pl.loot-zones.n.minute', '{n} minutes', { n: n });
   }
   function nSeconds(n) {
     return n === 1 ? T('pl.loot-zones.n.second.one', '{n} second', { n: n })
-      : T('pl.loot-zones.n.second.many', '{n} seconds', { n: n });
+      : T('pl.loot-zones.n.second', '{n} seconds', { n: n });
   }
   function nHours(n) {
     return n === 1 ? T('pl.loot-zones.n.hour.one', '{n} hour', { n: n })
-      : T('pl.loot-zones.n.hour.many', '{n} hours', { n: n });
+      : T('pl.loot-zones.n.hour', '{n} hours', { n: n });
   }
   function nDays(n) {
     return n === 1 ? T('pl.loot-zones.n.day.one', '{n} day', { n: n })
-      : T('pl.loot-zones.n.day.many', '{n} days', { n: n });
+      : T('pl.loot-zones.n.day', '{n} days', { n: n });
   }
   /** A SPAWN PLAN is the game's own word for it on this page: one plan is shared by many places. */
   function nPlans(n) {
     return n === 1 ? T('pl.loot-zones.n.plan.one', '{n} spawn plan', { n: n })
-      : T('pl.loot-zones.n.plan.many', '{n} spawn plans', { n: n });
+      : T('pl.loot-zones.n.plan', '{n} spawn plans', { n: n });
   }
   function nElsewhere(n) {
     return n === 1 ? T('pl.loot-zones.n.elsewhere.one', '{n} other place', { n: n })
-      : T('pl.loot-zones.n.elsewhere.many', '{n} other places', { n: n });
+      : T('pl.loot-zones.n.elsewhere', '{n} other places', { n: n });
   }
   /** A place the OWNER named, which is a different thing from a place the zone laid out. */
   function nPoints(n) {
     return n === 1 ? T('pl.loot-zones.n.point.one', '{n} point', { n: n })
-      : T('pl.loot-zones.n.point.many', '{n} points', { n: n });
+      : T('pl.loot-zones.n.point', '{n} points', { n: n });
   }
   /** What a roll of a plan MAKES, which is the half the chance never decides. */
   function nCharacters(n) {
     return n === 1 ? T('pl.loot-zones.n.character.one', '{n} character', { n: n })
-      : T('pl.loot-zones.n.character.many', '{n} characters', { n: n });
+      : T('pl.loot-zones.n.character', '{n} characters', { n: n });
   }
   /**
    * The same count carrying its VERB, because the sentence it finishes is about a state rather than
@@ -241,7 +241,7 @@
    */
   function nPlansChanged(n) {
     return n === 1 ? T('pl.loot-zones.n.planChanged.one', '{n} spawn plan is', { n: n })
-      : T('pl.loot-zones.n.planChanged.many', '{n} spawn plans are', { n: n });
+      : T('pl.loot-zones.n.planChanged', '{n} spawn plans are', { n: n });
   }
   /** The labels this page quotes at itself, each read from the ONE key that also draws the control. */
   function labSentriesOut() { return T('pl.loot-zones.set.sentriesOut', 'Keep sentries out'); }

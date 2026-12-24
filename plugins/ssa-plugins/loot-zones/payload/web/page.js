@@ -5,6 +5,7 @@
   'use strict';
   var env;
   var T = SSA.t;
+  var units;
   var MESSAGES, activityHeldBlock, allChosenGuards, api, bridgeWhere, card, cardActions, cardBridge,
     cardRectangle, cardRotation, codedText, colourIn, defaultsCard, discard, drawEditor, failed, h, icon, itemFor,
     itemMod, itemSw, journalCard, labConfigMode, labDiscard, labMasterOn, labReconcile, labReloadOnSwitch, labSave,
@@ -39,20 +40,24 @@
       guardsUp += Number(p.inZone) || 0;
     });
     var enabledZones = (c.zones || []).filter(function (z) { return z.enabled !== false; }).length;
+    var nz = (c.zones || []).length; var nl = (st.active || []).length;
+    // A word after a count takes the count's plural form (`key.one` / `key.few` beside the base).
+    var labZ = nz === 1 ? T('pl.loot-zones.fig.zones.one', 'zone', { n: nz }) : T('pl.loot-zones.fig.zones', 'zones', { n: nz });
+    var labL = nl === 1 ? T('pl.loot-zones.fig.liveNow.one', 'live now', { n: nl }) : T('pl.loot-zones.fig.liveNow', 'live now', { n: nl });
+    var labG = guardsUp === 1 ? T('pl.loot-zones.fig.guardsOut.one', 'guard in the zones', { n: guardsUp })
+      : T('pl.loot-zones.fig.guardsOut', 'guards in the zones', { n: guardsUp });
     if (env.KIT) {
       // The frame's status line holds the figures. The plugin's own switch is the frame's master row,
       // and a stopped server is the status block's: neither is said again here, and nothing live is
       // counted while the game is not running.
-      // A word after a count takes the count's plural form (`key.one` / `key.few` beside the base).
       var up = st.serverRunning !== false && c.enabled !== false;
-      var nz = (c.zones || []).length; var nl = (st.active || []).length;
       var pills = [
-        { label: nz === 1 ? T('pl.loot-zones.fig.zones.one', 'zone', { n: nz }) : T('pl.loot-zones.fig.zones', 'zones', { n: nz }), value: String(nz) },
+        { label: labZ, value: String(nz) },
         { label: T('pl.loot-zones.fig.inRotation', 'in rotation'), value: String(enabledZones) },
       ];
-      if (up) pills.push({ label: nl === 1 ? T('pl.loot-zones.fig.liveNow.one', 'live now', { n: nl }) : T('pl.loot-zones.fig.liveNow', 'live now', { n: nl }), value: String(nl), tone: nl ? 'ok' : null });
+      if (up) pills.push({ label: labL, value: String(nl), tone: nl ? 'ok' : null });
       if (up && postsAll) pills.push({ label: T('pl.loot-zones.fig.postsHeld', 'posts held'), value: held + '/' + postsAll, tone: held < postsAll ? 'warn' : 'ok' });
-      if (up && guardsUp) pills.push({ label: guardsUp === 1 ? T('pl.loot-zones.fig.guardsOut.one', 'guard in the zones', { n: guardsUp }) : T('pl.loot-zones.fig.guardsOut', 'guards in the zones', { n: guardsUp }), value: String(guardsUp) });
+      if (up && guardsUp) pills.push({ label: labG, value: String(guardsUp) });
       env.KIT.status(pills);
       var needK = headerNeeds(c, st);
       return needK ? h('div', { class: 'lz-stat' }, [needK]) : null;
@@ -60,13 +65,13 @@
     // On or off is said once, by the master switch above this strip; a chip here repeated it.
     var on = c.enabled === true;
     var kids = [h('div', { class: 'lz-figs' }, [
-      h('div', { class: 'lz-fig' }, [h('b', {}, String((c.zones || []).length)), h('span', {}, T('pl.loot-zones.fig.zones', 'zones'))]),
+      h('div', { class: 'lz-fig' }, [h('b', {}, String(nz)), h('span', {}, labZ)]),
       h('div', { class: 'lz-fig' }, [h('b', {}, String(enabledZones)), h('span', {}, T('pl.loot-zones.fig.inRotation', 'in rotation'))]),
       h('div', { class: 'lz-fig' + ((st.active || []).length && on && st.serverRunning !== false ? ' good' : '') },
-        [h('b', {}, String((st.active || []).length)), h('span', {}, T('pl.loot-zones.fig.liveNow', 'live now'))]),
+        [h('b', {}, String(nl)), h('span', {}, labL)]),
       postsAll ? h('div', { class: 'lz-fig' + (held < postsAll ? ' wait' : ' good') },
         [h('b', {}, held + '/' + postsAll), h('span', {}, T('pl.loot-zones.fig.postsHeld', 'posts held'))]) : null,
-      guardsUp ? h('div', { class: 'lz-fig' }, [h('b', {}, String(guardsUp)), h('span', {}, T('pl.loot-zones.fig.guardsOut', 'guards in the zones'))]) : null,
+      guardsUp ? h('div', { class: 'lz-fig' }, [h('b', {}, String(guardsUp)), h('span', {}, labG)]) : null,
     ].filter(Boolean))];
     // Everything on the four screens is configured with the server stopped, and that is the better
     // moment to do it; only what is drawn, guarded and announced waits for a running game. Said in
@@ -294,18 +299,18 @@
         // ⚠ OUT OF THE FOLD. Together with the rotation above it decides what "In rotation" does on the
         // list — by hand with 1 here, putting fifty zones in rotation leaves one live — and an owner
         // who set it to 1 while trying things out had to open "More options" to find out why.
-        row(T('pl.loot-zones.set.maxActive', 'Zones at once'), numIn(c.maxActive, function (v) { c.maxActive = v; markDirty(); }, 1, 10, T('pl.loot-zones.unit.zones', 'zones')),
+        row(T('pl.loot-zones.set.maxActive', 'Zones at once'), numIn(c.maxActive, function (v) { c.maxActive = v; markDirty(); }, 1, 10, units.zones),
           T('pl.loot-zones.set.maxActive.hint', 'The game allows several. Each one is another folder the game reads when it starts.')),
         rotationNote(c, null, true),
           // ⚠ OUT OF THE FOLD, all four. "Reload loot after a switch" is a feature with a switch of
           // its own and the gap between switches decides whether a switch happens at all; neither
           // belongs behind "More options".
-          row(T('pl.loot-zones.set.minBetween', 'Time between switches'), numIn(c.minMinutesBetweenSwitches, function (v) { c.minMinutesBetweenSwitches = v; markDirty(); }, 0, 1440, T('pl.loot-zones.unit.minutes', 'minutes')),
+          row(T('pl.loot-zones.set.minBetween', 'Time between switches'), numIn(c.minMinutesBetweenSwitches, function (v) { c.minMinutesBetweenSwitches = v; markDirty(); }, 0, 1440, units.minutes),
             T('pl.loot-zones.set.minBetween.hint',
               'Minimum time between loot swaps; switching off counts. Stops a crash loop cycling every zone.')),
           row(labReloadOnSwitch(), toggle(c.reloadOnSwitch !== false, function (v) { c.reloadOnSwitch = v; markDirty(); }),
             T('pl.loot-zones.set.reloadOnSwitch.hint', 'Loot goes live at once; resets every searchable container on the map. Needs Bridge 2.22.2+.')),
-          row(T('pl.loot-zones.set.checkEvery', 'Check every'), numIn(c.checkEverySeconds, function (v) { c.checkEverySeconds = v; markDirty(); }, 15, 3600, T('pl.loot-zones.unit.seconds', 'seconds')),
+          row(T('pl.loot-zones.set.checkEvery', 'Check every'), numIn(c.checkEverySeconds, function (v) { c.checkEverySeconds = v; markDirty(); }, 15, 3600, units.seconds),
             T('pl.loot-zones.set.checkEvery.hint', 'How often the schedule is checked and failed rectangles are retried.')),
           row(T('pl.loot-zones.set.setsDir', 'Loot sets folder'), txt(c.setsDir, (state.sets && state.sets.root) || '', function (v) { c.setsDir = v; markDirty(); }, 'lz-in lz-wide'),
             (state.sets && state.sets.root)
@@ -614,7 +619,7 @@
       labMasterOn = env.labMasterOn; labReconcile = env.labReconcile; labReloadOnSwitch = env.labReloadOnSwitch;
       labSave = env.labSave; liveIdsOf = env.liveIdsOf; looksLikeBoss = env.looksLikeBoss; markDirty = env.markDirty;
       messageBlock = env.messageBlock; metres = env.metres; modName = env.modName; navLabels = env.navLabels;
-      nextCard = env.nextCard; note = env.note; noteRoute = env.noteRoute; nowCard = env.nowCard; numIn = env.numIn;
+      nextCard = env.nextCard; note = env.note; noteRoute = env.noteRoute; nowCard = env.nowCard; numIn = env.numIn; units = env.units;
       optRestart = env.optRestart; refresh = env.refresh; render = env.render; rotationNote = env.rotationNote;
       row = env.row; save = env.save; sel = env.sel; state = env.state; swName = env.swName; tabNav = env.tabNav;
       toggle = env.toggle; turnOnInBridge = env.turnOnInBridge; txt = env.txt; wantOverview = env.wantOverview;
