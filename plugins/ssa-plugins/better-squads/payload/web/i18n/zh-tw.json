@@ -378,5 +378,6 @@
   "pl.better-squads.live.readsquads": "從執行中的遊戲讀取小隊成員",
   "pl.better-squads.live.readsquads.hint": "決定誰會收到訊息。需要在 {where} 中開啟 Bridge 的 Live squads 卡片。",
   "pl.better-squads.bulk.unmuteticked": "為勾選項目解除靜音",
-  "pl.better-squads.field.roster.short": "名單檢查"
+  "pl.better-squads.field.roster.short": "名單檢查",
+  "pl.better-squads.description": "每個小隊專屬的私人聊天：成員連線、死亡或基地遭突襲時發出提醒，另有互相尋找的指令。"
 }

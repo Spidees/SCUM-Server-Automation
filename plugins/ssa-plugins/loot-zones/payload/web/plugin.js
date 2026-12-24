@@ -66,19 +66,45 @@
     return T('nav.plugins', 'Plugins') + ' → ' + T('plugins.viewInGame', 'SSA Bridge');
   }
   /**
-   * A bridge switch's caption, read off the bridge's OWN schema through `/bridge-check` — the words
-   * on the card an owner has to find. Deliberately not translated, for the reason `ACTIVITY_SWITCH`
-   * gives; the English beside each call is the caption as the bridge ships it, for a page that has
-   * not heard back from the check yet.
+   * A bridge switch's caption, in the words of the card an owner has to find. The panel draws its
+   * bridge cards from its own `mod.<module>.<key>` and `modname.<module>.<module>` keys, so the same
+   * keys give the same name here in every language; the bridge's English (from `/bridge-check`, or
+   * the fallback beside each call) is used where the panel has no key.
    */
+  function swName(module, key, english) {
+    return T('mod.' + module + '.' + key, String(english || key));
+  }
+  function modName(module, english) {
+    return T('modname.' + module + '.' + module, String(english || module));
+  }
   function bridgeLabel(module, key, fallback) {
     var items = (state.bridge && state.bridge.items) || [];
     for (var i = 0; i < items.length; i++) {
       var x = items[i];
-      if (x && x.module === module && x.key === key && x.label && x.label !== key) return String(x.label);
+      if (x && x.module === module && x.key === key && x.label && x.label !== key) return swName(module, key, x.label);
     }
-    return fallback;
+    return swName(module, key, fallback);
   }
+  /** A `/bridge-check` item named for a reader: the module and the switch by name, never by id. */
+  function itemMod(x) { return modName(String(x.module || ''), x.moduleName || x.module); }
+  function itemSw(x) { return swName(String(x.module || ''), String(x.key || ''), x.label || x.key); }
+  // What each switch is FOR, sent by the backend in English; the same sentences in the reader's language.
+  var FOR_WHAT = {
+    'Drawing the zone on the map': 'draw', 'Knowing who is near a zone': 'near', 'Keeping sentries out': 'sentries',
+    'Keeping zombies out': 'zombies', 'Sending guards': 'guards', 'Guard hours on the game clock': 'hours',
+    'Slowing the sentry respawn': 'respawn', 'On-screen messages': 'messages',
+  };
+  var FOR_WHAT_T = {
+    draw: function () { return T('pl.loot-zones.for.draw', 'Drawing the zone on the map'); },
+    near: function () { return T('pl.loot-zones.for.near', 'Knowing who is near a zone'); },
+    sentries: function () { return T('pl.loot-zones.for.sentries', 'Keeping sentries out'); },
+    zombies: function () { return T('pl.loot-zones.for.zombies', 'Keeping zombies out'); },
+    guards: function () { return T('pl.loot-zones.for.guards', 'Sending guards'); },
+    hours: function () { return T('pl.loot-zones.for.hours', 'Guard hours on the game clock'); },
+    respawn: function () { return T('pl.loot-zones.for.respawn', 'Slowing the sentry respawn'); },
+    messages: function () { return T('pl.loot-zones.for.messages', 'On-screen messages'); },
+  };
+  function itemFor(x) { var k = FOR_WHAT[String(x.forWhat || '')]; return k ? FOR_WHAT_T[k]() : String(x.forWhat || ''); }
   /**
    * ── A SENTENCE THE BACKEND SENT AS A CODE ─────────────────────────────────────────────────────
    *
@@ -418,7 +444,14 @@
    */
   var hintScope = '';
 
-  function markDirty() { unsaved = true; render(); }
+  /**
+   * The panel's page frame (`SSA.page`) where the manager has one: its tabs, status line, notices and
+   * the save bar with Discard. `null` on an older manager, which keeps this tab's own frame.
+   */
+  var KIT = null;
+  var kitCount = null;
+  function kitDirty() { if (KIT) KIT.dirty(true); }
+  function markDirty() { unsaved = true; kitDirty(); render(); }
 
   /* A redraw empties the root, so it keeps what a reader loses: half-typed text (marked unsaved on the first key),
      the scroll offset, and the caret of a field at the same place (fields only, never a button). */
@@ -486,7 +519,8 @@
    * `innerHTML =` lesson one control wide.
    */
   function dirtyOnly() {
-    unsaved = true;
+    unsaved = true; kitDirty();
+    if (KIT) return;
     if (!saveBar || !saveBar.parentNode) { render(); return; }
     var next = saveBarNode();
     saveBar.parentNode.replaceChild(next, saveBar);
@@ -507,7 +541,10 @@
     };
   }
 
+  // With the panel's frame the save answers its bar (true, or `{ ok: false, error }` with the reason)
+  // and the bar says "Saved"; on an older manager it says so in a toast.
   function save() {
+    if (!state.cfg) return Promise.resolve(KIT ? { ok: false, error: { reason: T('pl.loot-zones.loading', 'Loading…') } } : undefined);
     syncDraft();
     // Never `enabled`: the panel's own switch above the tab owns it, and this copy may be older than its last click.
     var sent = Object.assign({}, state.cfg); delete sent.enabled;
@@ -515,17 +552,22 @@
       .then(function (r) {
         if (!r || !r.config) {
           var whyNot = r && (r.code ? codedText({ code: r.code, vars: r.vars }, r.why || r.code) : (r.why || r.reason || r.error));
+          if (KIT) return { ok: false, error: { reason: whyNot || T('pl.loot-zones.save.failed', 'Save failed') } };
           SSA.toast(whyNot
             ? T('pl.loot-zones.save.failedWhy', 'Save failed: {why}', { why: whyNot })
             : T('pl.loot-zones.save.failed', 'Save failed'));
           return;
         }
         state.cfg = r.config; unsaved = false;
+        savedIds = (r.config.zones || []).map(function (z) { return String((z && z.id) || ''); });
         if ((r.warnings || []).length) r.warnings.forEach(function (w) { SSA.toast(w); });
-        else SSA.toast(T('pl.loot-zones.save.done', 'Saved'));
+        else if (!KIT) SSA.toast(T('pl.loot-zones.save.done', 'Saved'));
         render();
-      })
-      .catch(failed(T('pl.loot-zones.fail.save', 'Not saved')));
+        return true;
+      }, function (err) {
+        if (KIT) return { ok: false, error: err };
+        failed(T('pl.loot-zones.fail.save', 'Not saved'))(err);
+      });
   }
 
   /**
@@ -546,6 +588,8 @@
         return refresh();
       });
   }
+  /** The frame's Discard: it has asked already, so this only goes back to what the server holds. */
+  function discardKit() { unsaved = false; refresh(); }
 
   /**
    * Did this answer come from the plugin, or from `api()` giving up?
@@ -675,8 +719,8 @@
   function turnOnInBridge(items) {
     var lines = items.map(function (x) {
       return T('pl.loot-zones.bridge.line', '• {module} → {label}{warn}', {
-        module: x.moduleName,
-        label: x.label,
+        module: itemMod(x),
+        label: itemSw(x),
         warn: x.danger ? T('pl.loot-zones.bridge.line.danger', '  (changes the running world)') : '',
       });
     });
@@ -4030,12 +4074,8 @@
    * been chosen, and why "Leave a kind of place alone if more than" exists at all.
    */
   /**
-   * The bridge's own caption for the switch this needs, in the bridge's own English words.
-   *
-   * ⚠ **DELIBERATELY NOT A TRANSLATION KEY.** It is the text on a card in the bridge's settings —
-   * exactly like `x.label` out of `/bridge-check` beside it — and a translated guess here would send
-   * an owner hunting for a control nobody has. The ROUTE to that card is the other half and is built
-   * from the PANEL's own keys instead, which is what `bridgeWhere()` is for.
+   * The bridge's caption for the switch this needs, through the panel's own key (`swName`), so it
+   * reads as the card reads in the reader's language; the ROUTE to that card is `bridgeWhere()`.
    */
   var ACTIVITY_SWITCH = 'Allow changing how busy a kind of place is';
 
@@ -4066,7 +4106,7 @@
     if (act.canChange === false && a && (a.mode === 'busier' || a.mode === 'quieter')) {
       out.push(note('bad', T('pl.loot-zones.sum.activity.off',
         'The bridge will not change a spawn plan until "{switch}" is on, under {where}.',
-        { switch: ACTIVITY_SWITCH, where: bridgeWhere() })));
+        { switch: swName('encounters', 'zonetune', ACTIVITY_SWITCH), where: bridgeWhere() })));
     }
     var zr = (act.zones || {})[String(z.id)];
     if (!zr) return out;
@@ -4725,6 +4765,24 @@
       guardsUp += Number(p.inZone) || 0;
     });
     var enabledZones = (c.zones || []).filter(function (z) { return z.enabled !== false; }).length;
+    if (KIT) {
+      // The frame's status line holds the figures. The plugin's own switch is the frame's master row,
+      // and a stopped server is the status block's: neither is said again here, and nothing live is
+      // counted while the game is not running.
+      // A word after a count takes the count's plural form (`key.one` / `key.few` beside the base).
+      var up = st.serverRunning !== false;
+      var nz = (c.zones || []).length; var nl = (st.active || []).length;
+      var pills = [
+        { label: nz === 1 ? T('pl.loot-zones.fig.zones.one', 'zone', { n: nz }) : T('pl.loot-zones.fig.zones', 'zones', { n: nz }), value: String(nz) },
+        { label: T('pl.loot-zones.fig.inRotation', 'in rotation'), value: String(enabledZones) },
+      ];
+      if (up) pills.push({ label: nl === 1 ? T('pl.loot-zones.fig.liveNow.one', 'live now', { n: nl }) : T('pl.loot-zones.fig.liveNow', 'live now', { n: nl }), value: String(nl), tone: nl ? 'ok' : null });
+      if (up && postsAll) pills.push({ label: T('pl.loot-zones.fig.postsHeld', 'posts held'), value: held + '/' + postsAll, tone: held < postsAll ? 'warn' : 'ok' });
+      if (up && guardsUp) pills.push({ label: guardsUp === 1 ? T('pl.loot-zones.fig.guardsOut.one', 'guard in the zones', { n: guardsUp }) : T('pl.loot-zones.fig.guardsOut', 'guards in the zones', { n: guardsUp }), value: String(guardsUp) });
+      KIT.status(pills);
+      var needK = headerNeeds(c, st);
+      return needK ? h('div', { class: 'lz-stat' }, [needK]) : null;
+    }
     var on = c.enabled === true;
     var kids = [h('div', { class: 'lz-figs' }, [
       h('div', { class: 'lz-fig lz-fig-sw' + (on ? ' good' : ' off') }, [h('span', { class: 'lz-dot' }),
@@ -4758,8 +4816,7 @@
    * and the reach of one despawn call comes from `/status`.
    */
   var HEADER_SWITCHES = [['spawn', 'bosses'], ['live', 'time']];
-  // The despawn module's own caption for the reach of one call, as its card ships it (not translated,
-  // for the reason `ACTIVITY_SWITCH` gives).
+  // The despawn module's caption for the reach of one call, as its card ships it in English.
   var DESPAWN_RADIUS = 'Largest radius one call may use';
   function headerNeeds(c, st) {
     var items = (state.bridge && state.bridge.items) || [];
@@ -4770,7 +4827,7 @@
       var stateWord = x.state === 'on' ? T('pl.loot-zones.stat.swOn', 'on')
         : (x.state === 'off' ? T('pl.loot-zones.stat.swOff', 'off') : T('pl.loot-zones.stat.swUnknown', 'not known'));
       chips.push(h('span', { class: 'lz-swchip ' + (x.state === 'on' ? 'good' : (x.state === 'off' ? 'bad' : 'wait')) },
-        [String(x.moduleName || x.module) + ' → ' + String(x.label || x.key) + ': ', h('b', {}, stateWord)]));
+        [itemMod(x) + ' → ' + itemSw(x) + ': ', h('b', {}, stateWord)]));
     });
     var d = st.despawn || {};
     var clearing = [c.sentries || {}].concat((c.zones || []).map(function (z) { return z && z.sentries; }))
@@ -4779,8 +4836,8 @@
       var over = (d.zones || []).filter(function (z) { return z && z.overCeiling; });
       var most = over.reduce(function (m, z) { return Math.max(m, Number(z.need) || 0); }, 0);
       // The module's name and the caption are the bridge's own words, exactly as its card shows them.
-      var dmod = (items.filter(function (it) { return it && it.module === 'despawn' && it.moduleName; })[0] || {}).moduleName || 'Remove from the world';
-      var sw = dmod + ' → ' + DESPAWN_RADIUS;
+      var dmod = modName('despawn', (items.filter(function (it) { return it && it.module === 'despawn' && it.moduleName; })[0] || {}).moduleName || 'Remove from the world');
+      var sw = dmod + ' → ' + swName('despawn', 'maxRadius', DESPAWN_RADIUS);
       chips.push(h('span', { class: 'lz-swchip ' + (over.length ? 'bad' : 'good') }, over.length
         ? [sw + ': ', h('b', {}, T('pl.loot-zones.stat.reachShort', '{max} m; {n} zones need up to {need} m', { max: metres(d.maxRadius), n: over.length, need: metres(most) }))]
         : [sw + ': ', h('b', {}, T('pl.loot-zones.stat.reachOk', '{max} m, enough for every zone', { max: metres(d.maxRadius) }))]));
@@ -4794,8 +4851,18 @@
    * the order they are worth visiting, by the names the tabs above carry.
    */
   function firstRunNote(c) {
-    if ((c.zones || []).length) return null;
     var L = navLabels();
+    if (KIT) {
+      KIT.notice('first', 'info', (c.zones || []).length ? null : [
+        T('pl.loot-zones.first.on', ' On ').trim() + ' ', h('b', {}, L.zones),
+        T('pl.loot-zones.first.zones', ' you create zones from your loot sets. On '), h('b', {}, L.settings),
+        T('pl.loot-zones.first.settings', ' you pick how zones change. '),
+        h('b', {}, L.activity),
+        T('pl.loot-zones.first.activity', ' then shows every switch, guard and refusal.'),
+      ], { title: T('pl.loot-zones.first.title', 'New here? Three screens to start with.') });
+      return null;
+    }
+    if ((c.zones || []).length) return null;
     return h('div', { class: 'lz-note lz-first' }, [
       h('b', {}, T('pl.loot-zones.first.title', 'New here? Three screens to start with.')),
       T('pl.loot-zones.first.on', ' On '), h('b', {}, L.zones),
@@ -4995,13 +5062,16 @@
   /** What is live this moment, zone by zone, with what its guards are doing. */
   function nowCard(c, st) {
     var kids = [];
-    if (c.enabled !== true) {
+    // With the panel's frame its master row says the plugin is off, once.
+    if (c.enabled !== true && !KIT) {
       kids.push(note('bad', T('pl.loot-zones.now.offTop', 'Loot Zones is switched off: nothing is switched, guarded or announced. Turn on "{control}" at the top.', { control: labMasterOn() })));
     }
     kids.push(rotationNote(c, null, true));
     var live = st.active || [];
+    // A stopped server is the frame's status block; "nothing live" under it would be a second word on it.
+    var down = !!KIT && st.serverRunning === false;
     if (!live.length) {
-      kids.push(note('', T('pl.loot-zones.now.none', 'No zone is live right now.')));
+      if (!down) kids.push(note('', T('pl.loot-zones.now.none', 'No zone is live right now.')));
     } else {
       live.forEach(function (a) {
         var z = zoneById(a.id);
@@ -5032,7 +5102,7 @@
         ]));
       });
     }
-    if (st.lootPending === true) {
+    if (st.lootPending === true && !down) {
       kids.push(note('wait', T('pl.loot-zones.now.pending', 'Loot changed since the server read it; it lands on "{button}" or at the next start.',
         { button: T('pl.loot-zones.act.reloadLoot', 'Reload loot now') })));
     }
@@ -5350,7 +5420,7 @@
       parts.push(T('pl.loot-zones.rot.line.manual', 'Rotation: by hand. A zone goes live only when you switch it on in its editor; at most {n} at once.', { n: n }));
       if (picked) parts.push(T('pl.loot-zones.rot.line.bulkManual', 'Putting zones in rotation does not switch them on while rotation is by hand.'));
     }
-    if (c.enabled === false) {
+    if (c.enabled === false && !KIT) {
       parts.push(T('pl.loot-zones.rot.line.pluginOff', 'Loot Zones is switched off, so no zone can go live.'));
     }
     var tab = navLabels().settings;
@@ -5629,7 +5699,7 @@
    * the zones themselves, which marks the page unsaved and asks the backend for the warnings again.
    */
   function listChanged(dataChanged) {
-    if (dataChanged) unsaved = true;
+    if (dataChanged) { unsaved = true; kitDirty(); }
     render({ ifChanged: true });
     if (dataChanged) wantOverview();
   }
@@ -5797,7 +5867,7 @@
           var cc = state.cfg;
           if (!cc) return;
           cc.zones = (cc.zones || []).concat([fresh]);
-          unsaved = true;
+          unsaved = true; kitDirty();
           openZone(fresh.id);
         },
       }, [icon('box'), T('pl.loot-zones.zones.add', 'Add a zone')]),
@@ -5931,7 +6001,7 @@
                   got++;
                 });
                 var skipped = skippedText(r.results);
-                unsaved = true;
+                unsaved = true; kitDirty();
                 render();
                 SSA.toast(T('pl.loot-zones.mix.done', '{n} zones got variants. Press {save} to keep them.', { n: got, save: labSave() })
                   + (skipped.length ? ' ' + T('pl.loot-zones.mix.skipped', '{n} presets did not suit their place and were left out.', { n: skipped.length }) : ''));
@@ -5999,7 +6069,7 @@
                 var c = state.cfg;
                 c.zones = (c.zones || []).concat(r.zones || []);
                 areaMargin = opt.margin;
-                unsaved = true;
+                unsaved = true; kitDirty();
                 view = 'zones'; editId = null;
                 render();
                 var left = (r.skipped || []).filter(function (s) { return !s.preset; }).length;
@@ -6063,7 +6133,8 @@
   }
 
   /** The rules and warnings for one zone, as notes: red for a rule, amber for a thing to check. */
-  function zoneWarnNotes(z, onlyVariant) {
+  // `skip`: warning codes the screen below already says in its own words, beside the field they are about.
+  function zoneWarnNotes(z, onlyVariant, skip) {
     var o = ovOf(z);
     if (!o) return [];
     var out = [];
@@ -6072,7 +6143,7 @@
       out.push(note('bad', [h('b', {}, T('pl.loot-zones.rule.title', 'Breaks a rule: ')), ruleText(b)]));
     });
     if (onlyVariant === undefined) {
-      (o.warnings || []).forEach(function (w) { out.push(note('wait', warnText(w))); });
+      (o.warnings || []).forEach(function (w) { if (!skip || skip.indexOf(w.code) < 0) out.push(note('wait', warnText(w))); });
     } else {
       (o.warnings || []).forEach(function (w) { if (w.variant === onlyVariant) out.push(note('wait', warnText(w))); });
     }
@@ -6124,7 +6195,15 @@
       if (key === 'guards') return (o.rules || []).filter(function (b) { return b.variant == null; }).length;
       return 0;
     };
-    var pillRow = h('div', { class: 'lz-pills', role: 'tablist' }, pills.map(function (p) {
+    // The panel's segmented control where the manager has one; a section with refusals carries their count.
+    var seg = (SSA.ui && typeof SSA.ui.segmented === 'function') ? SSA.ui.segmented({
+      label: T('pl.loot-zones.ed.sections', 'Sections of this zone'),
+      value: editTab,
+      options: pills.map(function (p) { var bad = ruleCount(p[0]); return { value: p[0], label: bad ? p[1] + ' ⚠ ' + bad : p[1] }; }),
+      onChange: function (v) { editTab = v; editVariant = null; render(); noteRoute(true); },
+    }) : null;
+    if (seg) seg.el.classList.add('lz-seg');
+    var pillRow = seg ? seg.el : h('div', { class: 'lz-pills', role: 'tablist' }, pills.map(function (p) {
       var on = editTab === p[0];
       var bad = ruleCount(p[0]);
       // A section of the same zone REPLACES the address rather than adding to it: Back from a zone
@@ -6142,6 +6221,7 @@
     else if (editTab === 'busy') body = [parts.busy];
     else if (editTab === 'variants') body = variantsSection(z, c, st, sets);
     else body = [parts.general];
+    var headWarn = editTab === 'general' ? zoneWarnNotes(z, undefined, ['no_set', 'no_name', 'twin_name']) : [];
     root.appendChild(h('section', { class: 'card lz-card lz-editor' }, [
       h('div', { class: 'lz-edhead' }, [
         h('h3', {}, [icon('box'), title]),
@@ -6152,7 +6232,7 @@
         ]),
       ]),
       factChips(z, o),
-      editTab === 'general' ? h('div', { class: 'lz-live' }, zoneWarnNotes(z)) : null,
+      headWarn.length ? h('div', { class: 'lz-live' }, headWarn) : null,
       pillRow,
     ].concat(body).filter(Boolean)));
   }
@@ -6735,8 +6815,14 @@
     var st = state.status || {};
     var sets = (state.sets && state.sets.sets) || [];
 
-    root.appendChild(tabNav(c));
-    root.appendChild(statHeader(c, st));
+    if (KIT) {
+      if (KIT.tab() !== view) KIT.tab(view);
+      if (kitCount !== (c.zones || []).length) { kitCount = (c.zones || []).length; KIT.count('zones', kitCount); }
+    } else root.appendChild(tabNav(c));
+    var head = statHeader(c, st);
+    if (head) root.appendChild(head);
+    // A stopped server is said once, by the frame's status block: nothing live is drawn under it.
+    var down = !!KIT && st.serverRunning === false;
     var first = firstRunNote(c);
     if (first) root.appendChild(first);
     var zEdit = editId != null ? zoneById(editId) : null;
@@ -6934,7 +7020,7 @@
             'No sets folder: the manager gave no data folder and none is set below.')));
         }
       }
-      if (st.zonesKnown === false) {
+      if (st.zonesKnown === false && !down) {
         live.push(note('', st.zonesUnknownWhy
           ? codedText(st.zonesUnknownCode, String(st.zonesUnknownWhy))
           : T('pl.loot-zones.live.noZoneList', 'The game has not sent its zone list yet; nothing to draw.')));
@@ -6953,7 +7039,7 @@
             return a.name || a.set;
           }).join(', '),
         })));
-      } else if (st.zonesKnown) {
+      } else if (st.zonesKnown && !down) {
         live.push(note('', T('pl.loot-zones.live.none', 'No loot zone is switched on.')));
       }
 
@@ -6961,7 +7047,7 @@
       // it does not: SCUM reads its Loot folder when it STARTS, and a running server re-reads it only
       // through the reload command, which is sent only through bridge 2.22.2 or newer (through an
       // older bridge it crashed the game) — so where it was not sent, say when the loot really lands.
-      if (st.lootPending === true) {
+      if (st.lootPending === true && !down) {
         // WHICH WAY the waiting change goes. After "Switch everything off" the files are GONE and the
         // zone's loot is what players still see, so the sentence for a switch-on is false in every
         // clause there — the backend has published which one it is all along.
@@ -6977,7 +7063,7 @@
           : T('pl.loot-zones.live.pendingOn',
             'Loot waits for a reload: press "{button}" (Bridge 2.22.2+) or restart. Rectangle already shown.', { button: reloadBtn }))
           + whenLands));
-      } else if (st.lootPending === null && (st.active || []).length) {
+      } else if (st.lootPending === null && (st.active || []).length && !down) {
         // Not knowing is its own answer. Saying "it is live" here would tell an owner their loot is
         // in when it may be waiting; saying "it is waiting" would send them to restart a server that
         // needs nothing.
@@ -6990,19 +7076,20 @@
        * read them. That is the panel's own switch at the top of the page, and it is the first thing to
        * check when the answer to "why does nothing happen" is "nothing is meant to".
        */
-      if (c.enabled === false) {
+      if (c.enabled === false && !KIT) {
         live.push(note('bad', T('pl.loot-zones.live.pluginOffTop', 'Loot Zones is off: no zone is switched on, guarded or announced. Turn on "{control}" at the top.',
           { control: labMasterOn() })));
       }
-      if (st.nextSwitchInMs > 0) {
+      if (st.nextSwitchInMs > 0 && !down) {
         live.push(note('', T('pl.loot-zones.live.held', 'Next switch waits {n} more min: each switch resets containers across the whole map.',
         { n: Math.ceil(st.nextSwitchInMs / 60000) })));
       }
-      root.appendChild(h('div', { class: 'lz-live' }, live));
+      if (live.length || !KIT) root.appendChild(h('div', { class: 'lz-live' }, live));
 
       // ── what this configuration needs in the bridge ──────────────────────────────────────────────
       var br = state.bridge;
-      if (br) {
+      // With the panel's frame a page that needs nothing from the bridge says nothing about it.
+      if (br && !(KIT && !br.items.length && !(allChosenGuards(c).some(looksLikeBoss)))) {
         var off = br.items.filter(function (x) { return x.state === 'off'; });
         var canOn = off.filter(function (x) { return x.ownerMay; });
         var gone = br.items.filter(function (x) { return x.state === 'missing'; });
@@ -7032,13 +7119,12 @@
           kidsB.push(note('good', T('pl.loot-zones.bridge.allOn', 'Everything this page uses is switched on in the bridge.')));
         } else {
           off.forEach(function (x) {
-            // ⚠ `forWhat`, `moduleName` and `label` are the backend's and the bridge's own words and
-            // travel as values. The ROUTE is not written here: it used to read "Settings, Bridge, SSA
-            // Bridge card", and there is no Bridge under Settings — the cards live under Plugins.
+            // The module and the switch by the names on their card (`itemMod`, `itemSw`); the ROUTE
+            // to that card is `bridgeWhere()`, the panel's own words.
             kidsB.push(h('div', { class: 'lz-need' }, [icon('alert'),
-              h('span', {}, [h('b', {}, T('pl.loot-zones.bridge.forWhat', '{what}: ', { what: x.forWhat })),
+              h('span', {}, [h('b', {}, T('pl.loot-zones.bridge.forWhat', '{what}: ', { what: itemFor(x) })),
                 T('pl.loot-zones.bridge.need', '{module} → {label}{byHand}', {
-                  module: x.moduleName, label: x.label,
+                  module: itemMod(x), label: itemSw(x),
                   byHand: x.manual ? T('pl.loot-zones.bridge.byHand',
                     ' (turn it on by hand in {where}, on that module\'s card, then restart the server)',
                     { where: bridgeWhere() }) : '',
@@ -7050,9 +7136,9 @@
             var byModule = {};
             var order = [];
             unsure.forEach(function (x) {
-              var m = String(x.moduleName || x.module || '');
+              var m = itemMod(x);
               if (!byModule[m]) { byModule[m] = []; order.push(m); }
-              if (byModule[m].indexOf(String(x.label)) < 0) byModule[m].push(String(x.label));
+              if (byModule[m].indexOf(itemSw(x)) < 0) byModule[m].push(itemSw(x));
             });
             kidsB.push(h('div', { class: 'lz-need' }, [icon('alert'),
               h('span', {}, T('pl.loot-zones.bridge.unknownAll', 'The bridge could not say whether these are on: {list}', {
@@ -7061,8 +7147,8 @@
           }
           gone.forEach(function (x) {
             kidsB.push(h('div', { class: 'lz-need' }, [icon('close'),
-              h('span', {}, [h('b', {}, T('pl.loot-zones.bridge.forWhat', '{what}: ', { what: x.forWhat })),
-                T('pl.loot-zones.bridge.missing', 'this bridge has no "{label}" — update the bridge', { label: x.label })])]));
+              h('span', {}, [h('b', {}, T('pl.loot-zones.bridge.forWhat', '{what}: ', { what: itemFor(x) })),
+                T('pl.loot-zones.bridge.missing', 'this bridge has no "{label}" — update the bridge', { label: itemSw(x) })])]));
           });
           if (canOn.length) {
             kidsB.push(h('div', { class: 'lz-actions' }, [
@@ -7072,7 +7158,7 @@
                   : T('pl.loot-zones.bridge.turnOnMany', 'Turn them on in the bridge')]),
             ]));
           }
-          if (br.online === false) {
+          if (br.online === false && !KIT) {
             kidsB.push(note('', T('pl.loot-zones.bridge.startsWith', 'The server is not running, so this is what the bridge will start with.')));
           }
         }
@@ -7091,8 +7177,10 @@
       root.appendChild(zonesCard(c, st, sets));
     }
 
-    saveBar = saveBarNode();
-    root.appendChild(saveBar);
+    if (!KIT) {
+      saveBar = saveBarNode();
+      root.appendChild(saveBar);
+    }
     wantOverview();
   }
 
@@ -7119,6 +7207,47 @@
         unsaved ? T('pl.loot-zones.dirty', 'Unsaved — nothing here is on the server yet')
           : T('pl.loot-zones.clean', 'Everything is saved')]),
     ]);
+  }
+
+  /**
+   * The panel's page frame around this tab: its four screens as the frame's tabs, its status line,
+   * one block for a stopped server or a silent bridge, and the save bar with Discard. The address
+   * stays this plugin's own (`ROUTE`), so a zone opened in a new tab still lands on that zone.
+   */
+  function mountKit(container) {
+    var L = navLabels();
+    kitCount = null;
+    KIT = SSA.page(container, {
+      intro: T('pl.loot-zones.intro', 'Each zone is a rectangle of loot on the players\' map, switched by hand, on a schedule or each restart.'),
+      tabs: [
+        { id: 'zones', label: L.zones, icon: 'list' },
+        { id: 'messages', label: L.messages, icon: 'chat' },
+        { id: 'settings', label: L.settings, icon: 'sliders' },
+        { id: 'activity', label: L.activity, icon: 'pulse', readOnly: true },
+      ],
+      active: view,
+      href: function (id) { return routeHref(id === 'zones' ? '' : id); },
+      onTab: function (id) {
+        view = id; editId = null; editVariant = null;
+        if (id === 'activity') refreshJournal();
+        render(); noteRoute();
+      },
+      save: {
+        run: function () { return save(); },
+        discard: discardKit,
+      },
+    });
+    var statusFn = (SSA.ui && typeof SSA.ui.status === 'function') ? SSA.ui.status
+      : (typeof SSA.statusBlock === 'function' ? SSA.statusBlock : null);
+    if (typeof statusFn === 'function') {
+      var blk = statusFn({ needs: ['server', 'bridge'], text: {
+        server: T('pl.loot-zones.stat.stoppedText', 'Set up everything now. Zones are drawn, guarded and announced once it runs.'),
+      } });
+      if (blk && blk.el) KIT.body.appendChild(blk.el);
+    }
+    var inner = h('div', { class: 'lz' });
+    KIT.body.appendChild(inner);
+    return inner;
   }
 
   // ⚠ The option names are the SDK's, and getting one wrong is SILENT. `registerTab` reads
@@ -7152,11 +7281,13 @@
       icon: '#i-box',
       premium: true,
       render: function (container) {
-        root = container;
-        root.classList.add('lz');
-        bindJournalSocket();
-        // The screen the address names: a zone opened in a new tab, a bookmark, Back into this page.
+        // The screen the address names first (a zone opened in a new tab, a bookmark, Back into this
+        // page), so the frame opens on the right tab.
         if (ROUTE) applyRoute(ROUTE.get());
+        KIT = null;
+        if (typeof SSA.page === 'function' && SSA.ui) root = mountKit(container);
+        else { root = container; root.classList.add('lz'); }
+        bindJournalSocket();
         refresh();
         // One timer across opens, or reopening the tab stacks them.
         if (poll) clearInterval(poll);

@@ -620,5 +620,13 @@
   "pl.commands-kits.vote.panel.voteLabel": "ข้อความบนปุ่มโหวต",
   "pl.commands-kits.vote.panel.claimLabel": "ข้อความบนปุ่มรับรางวัล",
   "pl.commands-kits.vote.panel.section": "แผงโหวตบน Discord",
-  "pl.commands-kits.vote.panel.sectionSub": "ข้อความที่มีปุ่มโหวตซึ่งเปิดหน้าเซิร์ฟเวอร์ของคุณบน scumsa.com และปุ่มรับรางวัลเมื่อเปิดชุดการโหวตอยู่"
+  "pl.commands-kits.vote.panel.sectionSub": "ข้อความที่มีปุ่มโหวตซึ่งเปิดหน้าเซิร์ฟเวอร์ของคุณบน scumsa.com และปุ่มรับรางวัลเมื่อเปิดชุดการโหวตอยู่",
+  "pl.commands-kits.description": "คำสั่งแชทและชุดอุปกรณ์รางวัลของคุณเอง ผู้เล่นพิมพ์คำสั่งแล้วได้รับคำตอบ การกระทำของแอดมิน หรือชุดอุปกรณ์ ฟรีหรือมีราคา",
+  "pl.commands-kits.partsMissing": "บางส่วนของหน้าจอนี้โหลดไม่สำเร็จ รีโหลดหน้าแล้วลองอีกครั้ง",
+  "pl.commands-kits.notify.spawn-refused.title": "ชุดอุปกรณ์ไม่ได้ส่งอะไรเลย",
+  "pl.commands-kits.notify.spawn-refused.describe": "เกมปฏิเสธการสปอว์นทุกรายการในชุดอุปกรณ์ ไม่มีใครถูกเรียกเก็บเงิน",
+  "pl.commands-kits.notify.charge-failed.title": "การเรียกเก็บเงินล้มเหลว",
+  "pl.commands-kits.notify.charge-failed.describe": "ผู้เล่นได้รับชุดอุปกรณ์หรือคำสั่งที่การเรียกเก็บเงินล้มเหลวหรือยังไม่ได้รับการยืนยัน",
+  "pl.commands-kits.notify.vote-key.title": "คีย์ API โหวตถูกปฏิเสธ",
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com ปฏิเสธคีย์ API โหวต ชุดอุปกรณ์สำหรับโหวตจึงจะไม่ถูกแจกจนกว่าคุณจะเปลี่ยนคีย์"
 }

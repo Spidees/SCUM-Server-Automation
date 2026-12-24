@@ -378,5 +378,6 @@
   "pl.better-squads.live.readsquads": "Ekip üyeliği çalışan oyundan",
   "pl.better-squads.live.readsquads.hint": "Bir satırı kimin duyacağını belirler. {where} içinde bridge'in Live squads kartı gerekir.",
   "pl.better-squads.bulk.unmuteticked": "İşaretlilerin susturmasını kaldır",
-  "pl.better-squads.field.roster.short": "Kadro denetimi"
+  "pl.better-squads.field.roster.short": "Kadro denetimi",
+  "pl.better-squads.description": "Her takım için özel bir sohbet: bir arkadaş bağlandığında, öldüğünde ya da üssü basıldığında bildirim, ayrıca birbirinizi bulmak için komutlar."
 }

@@ -378,5 +378,6 @@
   "pl.better-squads.live.readsquads": "Σύνθεση ομάδων από το παιχνίδι που τρέχει",
   "pl.better-squads.live.readsquads.hint": "Αποφασίζει ποιος ακούει μια γραμμή. Χρειάζεται την κάρτα Live squads του bridge στο {where}.",
   "pl.better-squads.bulk.unmuteticked": "Άρση σίγασης επιλεγμένων",
-  "pl.better-squads.field.roster.short": "Έλεγχος λίστας μελών"
+  "pl.better-squads.field.roster.short": "Έλεγχος λίστας μελών",
+  "pl.better-squads.description": "Ιδιωτικό chat για κάθε squad: ειδοποιήσεις όταν ένα μέλος συνδέεται, πεθαίνει ή δέχεται επίθεση στη βάση του, και εντολές για να βρίσκονται μεταξύ τους."
 }

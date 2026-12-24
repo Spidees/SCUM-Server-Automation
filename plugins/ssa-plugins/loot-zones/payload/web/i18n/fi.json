@@ -1129,5 +1129,19 @@
   "pl.loot-zones.warn.no_name": "Ei nimeä: pelaajat näkevät vain etuliitteen.",
   "pl.loot-zones.warn.twin_name": "Toinenkin alue on nimeltään ”{name}”; molemmat päällä ne törmäisivät pelissä.",
   "pl.loot-zones.warn.twin_set": "Toinen kierrossa oleva alue käyttää saalissarjaa ”{set}”.",
-  "pl.loot-zones.ovr.add": "Anna tälle vartijalle oma arvo kohteelle…"
+  "pl.loot-zones.ovr.add": "Anna tälle vartijalle oma arvo kohteelle…",
+  "pl.loot-zones.description": "Kiertävät loot-vyöhykkeet: suorakulmioita omalla lootillaan, piirretty pelaajien karttaan ja vaihdettu käsin, aikataululla tai joka uudelleenkäynnistyksessä.",
+  "pl.loot-zones.intro": "Jokainen vyöhyke on suorakulmio omalla lootillaan, piirretty pelaajien karttaan. Vaihda vyöhykkeitä käsin, aikataulun mukaan tai kerran uudelleenkäynnistystä kohden.",
+  "pl.loot-zones.ed.sections": "Tämän vyöhykkeen osiot",
+  "pl.loot-zones.for.draw": "Vyöhykkeen piirtäminen karttaan",
+  "pl.loot-zones.for.near": "Kuka on vyöhykkeen lähellä",
+  "pl.loot-zones.for.sentries": "Pidä sentryt poissa",
+  "pl.loot-zones.for.zombies": "Pidä zombit poissa",
+  "pl.loot-zones.for.guards": "Vartijoiden lähettäminen",
+  "pl.loot-zones.for.hours": "Vartiointiajat pelin kellon mukaan",
+  "pl.loot-zones.for.respawn": "Sentryjen respawnin hidastaminen",
+  "pl.loot-zones.for.messages": "Ruutuviestit",
+  "pl.loot-zones.fig.zones.one": "vyöhyke",
+  "pl.loot-zones.fig.guardsOut.one": "vartija vyöhykkeillä",
+  "pl.loot-zones.fig.liveNow.one": "käynnissä nyt"
 }

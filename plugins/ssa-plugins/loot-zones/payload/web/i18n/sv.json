@@ -1129,5 +1129,19 @@
   "pl.loot-zones.warn.no_name": "Inget namn: spelarna ser bara prefixet.",
   "pl.loot-zones.warn.twin_name": "En annan zon heter också ”{name}”; båda påslagna skulle krocka i spelet.",
   "pl.loot-zones.warn.twin_set": "En annan zon i rotationen använder bytesuppsättningen ”{set}”.",
-  "pl.loot-zones.ovr.add": "Ge den här vakten ett eget värde för…"
+  "pl.loot-zones.ovr.add": "Ge den här vakten ett eget värde för…",
+  "pl.loot-zones.description": "Roterande lootzoner: rektanglar med eget loot, ritade på spelarnas karta och bytta för hand, enligt schema eller vid varje omstart.",
+  "pl.loot-zones.intro": "Varje zon är en rektangel med eget loot, ritad på spelarnas karta. Byt zoner för hand, enligt schema eller en gång per omstart.",
+  "pl.loot-zones.ed.sections": "Delar av den här zonen",
+  "pl.loot-zones.for.draw": "Rita zonen på kartan",
+  "pl.loot-zones.for.near": "Veta vem som är nära en zon",
+  "pl.loot-zones.for.sentries": "Håll sentries borta",
+  "pl.loot-zones.for.zombies": "Håll zombier borta",
+  "pl.loot-zones.for.guards": "Skicka vakter",
+  "pl.loot-zones.for.hours": "Vakttider efter spelets klocka",
+  "pl.loot-zones.for.respawn": "Sakta ner sentryns respawn",
+  "pl.loot-zones.for.messages": "Meddelanden på skärmen",
+  "pl.loot-zones.fig.zones.one": "zon",
+  "pl.loot-zones.fig.guardsOut.one": "vakt i zonerna",
+  "pl.loot-zones.fig.liveNow.one": "pågår nu"
 }

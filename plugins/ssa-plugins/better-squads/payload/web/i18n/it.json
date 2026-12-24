@@ -378,5 +378,6 @@
   "pl.better-squads.live.readsquads": "Composizione delle squadre dal gioco in esecuzione",
   "pl.better-squads.live.readsquads.hint": "Decide chi riceve una riga. Serve la scheda Live squads del bridge in {where}.",
   "pl.better-squads.bulk.unmuteticked": "Riattiva gli spuntati",
-  "pl.better-squads.field.roster.short": "Controllo della formazione"
+  "pl.better-squads.field.roster.short": "Controllo della formazione",
+  "pl.better-squads.description": "Una chat privata per ogni squadra: avvisi quando un compagno si connette, muore o subisce un raid alla base, e comandi per ritrovarsi."
 }

@@ -154,7 +154,137 @@
     if (!eeStat.timer) eeStat.timer = setInterval(eeStatusTick, 10000);
     if (eeStat.data) paint();
   };
+  /* ── THE PANEL'S PAGE, WHERE THE MANAGER HAS ONE ────────────────────────────────────────────
+   *
+   * The five screens are then one page: one tab strip, one status line, one notice slot and one save
+   * bar with Discard. A screen with unsaved changes names itself in `eeDirty(tab, { run, discard })`
+   * and the bar's Save runs every named screen's save in turn. An older manager keeps five tabs. */
+  var eeKit = typeof SSA.page === 'function';
+  window.eeKit = eeKit;
+  var eePg = null, eeDirtyMap = {}, eeKitBlocks = false;
+  window.eeDirty = function (tab, fns) {
+    if (fns) eeDirtyMap[tab] = fns; else delete eeDirtyMap[tab];
+    if (eePg) eePg.dirty(Object.keys(eeDirtyMap).length > 0);
+  };
+  function eeSaveDirty() {
+    var failed = null;
+    var chain = Promise.resolve(true);
+    Object.keys(eeDirtyMap).forEach(function (id) {
+      chain = chain.then(function (ok) {
+        var f = eeDirtyMap[id];
+        if (!ok || !f) return ok;
+        return Promise.resolve(f.run()).then(function (r) {
+          if (r === false || (r && r.ok === false)) { failed = (r && r.error) || T('pl.discord-embeds.save.failed', 'Save failed'); return false; }
+          delete eeDirtyMap[id];
+          return true;
+        });
+      });
+    });
+    return chain.then(function (ok) {
+      return ok ? true : { ok: false, error: { reason: typeof failed === 'string' ? failed : SSA.apiError(failed) } };
+    });
+  }
+  function eeDiscardDirty() {
+    var fs = Object.keys(eeDirtyMap).map(function (id) { return eeDirtyMap[id]; });
+    eeDirtyMap = {};
+    fs.forEach(function (f) { try { f.discard(); } catch (e) { console.error(e); } });
+  }
+  // The status line and the notices of the page, from the same `/status` poll the old header read.
+  function eeKitPaint() {
+    var pg = eePg;
+    if (!pg) return;
+    var s = eeStat.data || {}, bot = s.bot || {}, c = s.counts || {}, sw = s.switches || {}, L = eeNav();
+    var items = [];
+    // Only a working bot and a running game are pills: when either is down, its status block says so once.
+    if (bot.ready) items.push({ tone: 'ok', title: bot.tag || '', label: bot.guild && bot.guild.name
+      ? T('pl.discord-embeds.stat.botOnIn', 'Bot online in {guild}', { guild: bot.guild.name }) : T('pl.discord-embeds.stat.botOn', 'Bot online') });
+    if (s.serverRunning === true) items.push({ tone: 'ok', label: T('pl.discord-embeds.stat.gameOn', 'Game running') });
+    if (eeStat.data) {
+      items.push({ value: (c.customActive || 0) + ' / ' + (c.custom || 0), label: T('pl.discord-embeds.stat.live', 'Live embeds on'), tone: (c.customFailing || 0) > 0 ? 'bad' : null });
+      items.push({ value: c.styled || 0, label: T('pl.discord-embeds.stat.styled', 'Restyled embeds') });
+      items.push({ value: c.scheduled || 0, label: T('pl.discord-embeds.stat.scheduled', 'Scheduled'), tone: s.scheduler && s.scheduler.waitingForBot ? 'warn' : null });
+      items.push({ value: c.failedToday || 0, label: T('pl.discord-embeds.stat.failedToday', 'Failed today'), tone: (c.failedToday || 0) > 0 ? 'bad' : null });
+    }
+    pg.status(items);
+    pg.notice('err', 'err', eeStat.err || null, { title: T('pl.discord-embeds.stat.errTitle', 'The status above has stopped updating.'), rank: 0 });
+    if (!eeKitBlocks) {
+      pg.notice('bot', 'warn', eeStat.data && !bot.ready ? T('pl.discord-embeds.stat.botOffText', 'Set everything up now. Sending, live embeds and click actions wait for the bot.') : null,
+        { title: T('pl.discord-embeds.stat.botOffTitle', 'The Discord bot is not connected.'), rank: 1 });
+      pg.notice('game', 'info', eeStat.data && s.serverRunning === false ? T('pl.discord-embeds.stat.gameOffText', 'Live data in a message shows its last known value until it starts.') : null,
+        { title: T('pl.discord-embeds.stat.gameOffTitle', 'The game server is not running.'), rank: 1 });
+    }
+    pg.notice('sched', 'warn', s.scheduler && s.scheduler.waitingForBot ? T('pl.discord-embeds.stat.schedWaitText', 'They go out as soon as the bot is back.') : null,
+      { title: T('pl.discord-embeds.stat.schedWaitTitle', 'Scheduled messages are waiting.'), rank: 2 });
+    pg.notice('liveFail', 'err', (c.customFailing || 0) > 0 ? T('pl.discord-embeds.stat.liveFailText', 'The {where} screen says which one and why.', { where: L.activity }) : null,
+      { title: T('pl.discord-embeds.stat.liveFailTitle', 'A live embed is failing.'), rank: 2 });
+    var paused = [];
+    if (sw.styling === false) paused.push(L.builtin);
+    if (sw.liveEmbeds === false) paused.push(L.custom);
+    if (sw.clickActions === false) paused.push(T('pl.discord-embeds.act.heading', 'Click actions'));
+    if (sw.scheduler === false) paused.push(T('pl.discord-embeds.set.scheduler', 'Scheduled messages'));
+    pg.notice('paused', 'info', paused.length ? paused.join(', ') : null, { title: T('pl.discord-embeds.stat.pausedTitle', 'Switched off in {where}:', { where: L.settings }), rank: 3 });
+    var fresh = !!eeStat.data && !(c.history || c.scheduled || c.templates || c.custom || c.styled);
+    pg.notice('first', 'info', fresh ? [
+      T('pl.discord-embeds.first.editor', 'On {screen}, write a message and send it.', { screen: L.editor }), ' ',
+      T('pl.discord-embeds.first.custom', 'On {screen}, add an embed that keeps itself updated.', { screen: L.custom }), ' ',
+      T('pl.discord-embeds.first.builtin', 'On {screen}, restyle the manager’s own embeds.', { screen: L.builtin }),
+    ].join('') : null, { title: T('pl.discord-embeds.first.title', 'New here? Three screens to start with.'), rank: 4 });
+  }
+  // The one registered tab on a manager with the page: the five screens are its tabs, each drawn
+  // the first time it is opened and kept, so a screen's unsaved edits survive a visit to another.
+  var EE_TABS = [['embed-editor', 'pen', true], ['embed-styler', 'layers-dot'], ['embed-custom', 'refresh'], ['embed-activity', 'pulse', true], ['embed-settings', 'sliders']];
+  window.eeKitRender = function (el) {
+    if (!eeKit) return;
+    el.innerHTML = '';
+    window.eeSettingsLoad();
+    var L = eeNav();
+    var names = { 'embed-editor': L.editor, 'embed-styler': L.builtin, 'embed-custom': L.custom, 'embed-activity': L.activity, 'embed-settings': L.settings };
+    var at = /^#plugins\/p\/discord-embeds\/([a-z-]+)/.exec(location.hash || '');
+    var active = at && names[at[1]] ? at[1] : 'embed-editor';
+    var panes = {};
+    eeDirtyMap = {};
+    var pg = SSA.page(el, {
+      route: true,
+      intro: T('pl.discord-embeds.intro', 'Write and send Discord messages, restyle the manager’s own embeds and keep live embeds updated.'),
+      tabs: EE_TABS.map(function (t) { return { id: t[0], label: names[t[0]], icon: t[1], readOnly: !!t[2] }; }),
+      active: active,
+      onTab: function (id) { show(id); },
+      save: { run: eeSaveDirty, discard: eeDiscardDirty },
+    });
+    eePg = pg;
+    // The bot and the game, each said once by the panel's own status block.
+    var statusFn = (SSA.ui && typeof SSA.ui.status === 'function') ? SSA.ui.status
+      : (typeof SSA.statusBlock === 'function' ? SSA.statusBlock : null);
+    eeKitBlocks = typeof statusFn === 'function';
+    if (eeKitBlocks) {
+      pg.body.appendChild(statusFn({ needs: ['discord'], text: { discord: T('pl.discord-embeds.stat.botOffText', 'Set everything up now. Sending, live embeds and click actions wait for the bot.') } }).el);
+      pg.body.appendChild(statusFn({ needs: ['server'], text: { server: T('pl.discord-embeds.stat.gameOffText', 'Live data in a message shows its last known value until it starts.') } }).el);
+    }
+    function show(id) {
+      if (!names[id]) id = 'embed-editor';
+      Object.keys(panes).forEach(function (k) { panes[k].hidden = k !== id; });
+      if (panes[id]) return;
+      var p = h('div', { class: 'ee-pane' });
+      panes[id] = p;
+      pg.body.appendChild(p);
+      // The editor draws its own three views; the page's intro already says what it is for.
+      if (id === 'embed-editor') buildEditor(p, { standalone: true });
+      else drawScreen(id, p, 0);
+    }
+    // The other four screens are the styler half's, further down this same file: a page drawn while
+    // this file is still loading waits the moment it takes to get there.
+    function drawScreen(id, p, n) {
+      var S = window.eeScreens;
+      if (S && S[id]) S[id](p);
+      else if (n < 100) setTimeout(function () { drawScreen(id, p, n + 1); }, 20);
+    }
+    show(active);
+    window.eeOnStatus(pg.el, eeKitPaint);
+    eeStatusLoad();
+  };
   window.eeTop = function (tabTitle, sub) {
+    // Inside the page the frame says the plugin and the tab; a screen keeps only its own lead.
+    if (eeKit && eePg) return sub ? h('p', { class: 'ee-head-p ee-kitlead', html: sub }) : h('div', { hidden: '' });
     var wrap = h('div', { class: 'ee-top' });
     wrap.innerHTML = eeHead(tabTitle, sub);
     var bar = h('div', { class: 'ee-statbar', role: 'status' });
@@ -1854,14 +1984,21 @@
       ['tpl', T('pl.discord-embeds.page.templates', 'Templates'), tplPane],
       ['hist', T('pl.discord-embeds.page.sent', 'Sent messages'), histPane]];
     var nav = h('div', { class: 'ee-tabs' });
+    // The panel's segmented control where the manager has it: three views of one screen, not three tabs.
+    var seg = (SSA.ui && typeof SSA.ui.segmented === 'function')
+      ? SSA.ui.segmented({ label: T('pl.discord-embeds.page.label', 'View'), value: 'edit',
+        options: PAGES.map(function (p) { return { value: p[0], label: p[1] }; }), onChange: function (v) { go(v); } })
+      : null;
     function go(id) {
       closePop();
       PAGES.forEach(function (p) { p[2].style.display = p[0] === id ? '' : 'none'; });
-      nav.querySelectorAll('.ee-tab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-p') === id); });
+      if (seg) { if (seg.get() !== id) seg.set(id); }
+      else nav.querySelectorAll('.ee-tab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-p') === id); });
       if (id === 'tpl') loadTpls();
       if (id === 'hist') { loadScheduled(); loadHistory(); }
     }
-    PAGES.forEach(function (p) {
+    if (seg) nav = h('div', { class: 'ee-seg' }, [seg.el]);
+    else PAGES.forEach(function (p) {
       nav.appendChild(h('button', { class: 'ee-tab', 'data-p': p[0], type: 'button', onclick: function () { go(p[0]); } }, p[1]));
     });
     container.appendChild(nav);
@@ -1884,6 +2021,10 @@
 
   // standalone editor tab
   SSA.ready(function () {
+    if (eeKit) {
+      SSA.registerTab({ id: 'embed-editor', label: T('pl.discord-embeds.name', 'Discord Embeds'), icon: '📝', premium: true, render: window.eeKitRender });
+      return;
+    }
     SSA.registerTab({
       id: 'embed-editor', label: T('pl.discord-embeds.tab.editor', 'Embeds'), icon: '📝', premium: true,
       render: function (el) {
@@ -2268,7 +2409,11 @@
 
       var status = h('span', { class: 'muted', style: 'font-size:.85rem' });
       var dirty = false;
-      function markDirty() { dirty = true; status.textContent = T('pl.discord-embeds.unsaved', 'Unsaved changes. Press {button}.', { button: T('pl.discord-embeds.builtin.save', 'Save styles') }); }
+      function markDirty() {
+        dirty = true;
+        if (window.eeKit) { window.eeDirty('embed-styler', { run: saveKit, discard: function () { editor(el); } }); return; }
+        status.textContent = T('pl.discord-embeds.unsaved', 'Unsaved changes. Press {button}.', { button: T('pl.discord-embeds.builtin.save', 'Save styles') });
+      }
 
       // ── the list: every manager embed on one table, with its two switches ──
       var fGroup = '', fState = '';
@@ -2486,9 +2631,18 @@
             try { SSA.toast(T('pl.discord-embeds.notSaved', 'NOT saved — {why}', { why: why(err) }), 'error'); } catch (e) {}
           });
       }
-      var saveTop = h('button', { class: 'es-btn primary', type: 'button', onclick: save }, T('pl.discord-embeds.builtin.save', 'Save styles'));
+      // The page's save bar on a manager with the page: the same request, its answer in the bar.
+      function saveKit() {
+        return saveGuard(function () { return api('/config', { method: 'POST', body: { styles: styles, rev: rev } }); })
+          .then(function (r) {
+            if (r && typeof r.rev === 'number' && !r.stale) rev = r.rev;
+            if (r && r.ok) { dirty = false; window.eeStatusRefresh(); return true; }
+            return { ok: false, error: { reason: r && r.stale ? T('pl.discord-embeds.save.stale', 'NOT saved — another tab saved first. Reload the page.') : ((r && (r.error || r.code)) ? refusal(r) : T('pl.discord-embeds.save.failed', 'Save failed')) } };
+          });
+      }
+      var saveTop = window.eeKit ? null : h('button', { class: 'es-btn primary', type: 'button', onclick: save }, T('pl.discord-embeds.builtin.save', 'Save styles'));
       body.appendChild(h('div', { class: 'card es-card' }, [
-        h('div', { class: 'ee-cardh' }, [h('b', {}, T('pl.discord-embeds.builtin.listTitle', 'Every embed the manager sends')), h('span', { class: 'ee-cardh-r' }, [saveTop])]),
+        h('div', { class: 'ee-cardh' }, [h('b', {}, T('pl.discord-embeds.builtin.listTitle', 'Every embed the manager sends')), saveTop ? h('span', { class: 'ee-cardh-r' }, [saveTop]) : null]),
         table.el, bulk.bar,
       ]));
       var edCard = h('div', { class: 'card es-card' }, [
@@ -2504,7 +2658,7 @@
       body.appendChild(h('div', { class: 'card es-card' }, [
         edBox,
         h('div', { class: 'ce-acts' }, [actionsBox]),
-        h('div', { class: 'es-actions' }, [
+        window.eeKit ? null : h('div', { class: 'es-actions' }, [
           h('button', { class: 'es-btn primary', onclick: save }, T('pl.discord-embeds.builtin.save', 'Save styles')),
           status,
         ]),
@@ -2513,6 +2667,7 @@
       sel.value = kinds[0].key;
       showKind(sel.value);
       dirty = false; status.textContent = '';
+      if (window.eeKit) window.eeDirty('embed-styler', null);
     }
   }
 
@@ -2594,7 +2749,15 @@
       var listStatus = h('span', { class: 'muted', style: 'font-size:.82rem' });
       // Clicking through a dropdown is fine for three embeds and hopeless for thirty.
       var search = h('input', { class: 'es-search', type: 'search', placeholder: T('pl.discord-embeds.searchEmbeds', 'Search embeds…') });
-      function markDirty() { listStatus.textContent = T('pl.discord-embeds.unsaved', 'Unsaved changes. Press {button}.', { button: T('pl.discord-embeds.custom.saveAll', 'Save all') }); }
+      function markDirty() {
+        if (window.eeKit) {
+          window.eeDirty('embed-custom', { discard: function () { customEditor(el); }, run: function () {
+            return saveAll().then(function (r) { return (r && r.ok === false) ? { ok: false, error: { reason: typeof r.error === 'string' ? r.error : saveResult(r, '') } } : true; });
+          } });
+          return;
+        }
+        listStatus.textContent = T('pl.discord-embeds.unsaved', 'Unsaved changes. Press {button}.', { button: T('pl.discord-embeds.custom.saveAll', 'Save all') });
+      }
 
       // Wire each embed button (Custom ID, not a Link) to an action fired when a player clicks it.
       function renderActions() { renderActionsInto(actionsBox, items[cur], roles, renderActions, items, channels); }
@@ -2628,7 +2791,7 @@
         if (!ce.id) ce.id = 'ce_' + Date.now() + '_' + cur;
         if (!ce.model) ce.model = edSvc.defaultModel();
         nameInp.value = ce.name || ''; chanSel.value = ce.channelId || ''; iv.value = ce.intervalSec || defaultEvery; active.checked = ce.enabled !== false;
-        mountedEditor = edSvc.mount(edBox, { value: ce.model, tokens: tokens, onChange: function (m) { ce.model = m; renderActions(); } });
+        mountedEditor = edSvc.mount(edBox, { value: ce.model, tokens: tokens, onChange: function (m) { ce.model = m; markDirty(); renderActions(); } });
         renderActions();
       }
       function saveAll(cb) {
@@ -2638,6 +2801,8 @@
             // A refused save must not run the "…and now post it" continuation.
             if (r && r.ok === false) { try { SSA.toast(saveResult(r, ''), 'error'); } catch (e) {} return r; }
             listStatus.textContent = '';
+            // Every save sends the whole list, so whatever was unsaved on this screen is saved now.
+            if (window.eeKit) window.eeDirty('embed-custom', null);
             window.eeStatusRefresh();
             if (cb) cb(r);
             return r;
@@ -2738,7 +2903,7 @@
         items.push({ id: 'ce_' + Date.now(), name: T('pl.discord-embeds.custom.newName', 'Live status'), channelId: (settings && settings.defaultChannelId) || '', intervalSec: defaultEvery, enabled: true, model: starterModel() });
         cur = items.length - 1; search.value = ''; refreshSel(); showOne(); markDirty(); table.refresh();
       } }, T('pl.discord-embeds.custom.add', '+ Add'));
-      var saveAllBtn = h('button', { class: 'es-btn primary', type: 'button', onclick: function () { saveAll(function () { SSA.toast(T('pl.discord-embeds.custom.savedToast', 'Saved')); table.refresh(); }); } }, T('pl.discord-embeds.custom.saveAll', 'Save all'));
+      var saveAllBtn = window.eeKit ? null : h('button', { class: 'es-btn primary', type: 'button', onclick: function () { saveAll(function () { SSA.toast(T('pl.discord-embeds.custom.savedToast', 'Saved')); table.refresh(); }); } }, T('pl.discord-embeds.custom.saveAll', 'Save all'));
       body.appendChild(h('div', { class: 'card es-card' }, [
         h('div', { class: 'ee-cardh' }, [h('b', {}, T('pl.discord-embeds.custom.listTitle', 'Your live embeds')), h('span', { class: 'ee-cardh-r' }, [listStatus, addBtn, saveAllBtn])]),
         table.el, bulk.bar,
@@ -2887,9 +3052,11 @@
       var sch = s.scheduler || {};
       nowBox.innerHTML = '';
       var row = function (k, v, bad) { nowBox.appendChild(h('div', { class: 'ee-kv-r' }, [h('span', { class: 'ee-kv-k' }, k), h('span', { class: 'ee-kv-v' + (bad ? ' ee-bad' : '') }, v)])); };
-      row(T('pl.discord-embeds.now.bot', 'Discord bot'), bot.ready ? (T('pl.discord-embeds.stat.botOn', 'Bot online') + (bot.tag ? ' · ' + bot.tag : '')) : T('pl.discord-embeds.stat.botOff', 'Bot offline'), !bot.ready);
-      row(T('pl.discord-embeds.now.server', 'Discord server'), bot.guild ? (bot.guild.name + (bot.channels != null ? ' · ' + T('pl.discord-embeds.now.channels', '{n} text channels', { n: bot.channels }) : '')) : '—');
-      row(T('pl.discord-embeds.now.game', 'Game server'), s.serverRunning === true ? T('pl.discord-embeds.stat.gameOn', 'Game running') : (s.serverRunning === false ? T('pl.discord-embeds.stat.gameOff', 'Game stopped') : T('pl.discord-embeds.stat.gameUnknown', 'Game state unknown')));
+      // Inside the panel page a bot or a game that is down is the status block's to say, once.
+      var kit = !!window.eeKit;
+      if (!kit || bot.ready) row(T('pl.discord-embeds.now.bot', 'Discord bot'), bot.ready ? (T('pl.discord-embeds.stat.botOn', 'Bot online') + (bot.tag ? ' · ' + bot.tag : '')) : T('pl.discord-embeds.stat.botOff', 'Bot offline'), !bot.ready);
+      if (!kit || bot.guild) row(T('pl.discord-embeds.now.server', 'Discord server'), bot.guild ? (bot.guild.name + (bot.channels != null ? ' · ' + T('pl.discord-embeds.now.channels', '{n} text channels', { n: bot.channels }) : '')) : '—');
+      if (!kit || s.serverRunning === true) row(T('pl.discord-embeds.now.game', 'Game server'), s.serverRunning === true ? T('pl.discord-embeds.stat.gameOn', 'Game running') : (s.serverRunning === false ? T('pl.discord-embeds.stat.gameOff', 'Game stopped') : T('pl.discord-embeds.stat.gameUnknown', 'Game state unknown')));
       row(T('pl.discord-embeds.set.scheduler', 'Scheduled messages'),
         sch.paused ? T('pl.discord-embeds.now.schedPaused', 'switched off in {where}; due messages wait', { where: window.eeNav().settings })
           : (sch.waitingForBot ? T('pl.discord-embeds.now.schedWaiting', 'waiting for the bot')
@@ -3000,7 +3167,19 @@
       var st = JSON.parse(JSON.stringify(cfg));
       var status = h('span', { class: 'muted', style: 'font-size:.85rem' });
       var saveBtn = h('button', { class: 'es-btn primary', type: 'button' }, T('pl.discord-embeds.set.save', 'Save settings'));
-      function markDirty() { status.textContent = T('pl.discord-embeds.set.unsaved', 'Unsaved changes.'); }
+      function saveKit() {
+        return api('/settings', { method: 'POST', body: { settings: st } }).then(function (r) {
+          if (!r || r.ok !== true) return { ok: false, error: { reason: refusal(r) } };
+          window.eeSettingsSet(r.settings);
+          window.eeStatusRefresh();
+          render(r.settings, ranges, texts, channels);
+          return true;
+        });
+      }
+      function markDirty() {
+        if (window.eeKit) { window.eeDirty('embed-settings', { run: saveKit, discard: function () { settingsTab(el); } }); return; }
+        status.textContent = T('pl.discord-embeds.set.unsaved', 'Unsaved changes.');
+      }
       function card(title, sub, kids) {
         return h('div', { class: 'card es-card ee-setcard' }, [h('div', { class: 'ee-cardh' }, [h('b', {}, title)]), sub ? h('p', { class: 'es-note', style: 'margin:0 0 10px' }, sub) : null].concat(kids));
       }
@@ -3087,11 +3266,15 @@
           try { SSA.toast(T('pl.discord-embeds.notSaved', 'NOT saved — {why}', { why: why(err) }), 'error'); } catch (e) {}
         });
       });
-      body.insertBefore(h('div', { class: 'ee-savebar' }, [saveBtn, status]), body.firstChild);
+      if (!window.eeKit) body.insertBefore(h('div', { class: 'ee-savebar' }, [saveBtn, status]), body.firstChild);
     }
   }
 
+  // On a manager with the page these are tabs of the one page the editor's half registers. Named at
+  // load, not in `ready`: the page may draw a tab the moment its single tab is registered.
+  window.eeScreens = { 'embed-styler': editor, 'embed-custom': customEditor, 'embed-activity': activityTab, 'embed-settings': settingsTab };
   SSA.ready(function () {
+    if (window.eeKit) return;
     var L = window.eeNav();
     SSA.registerTab({ id: 'embed-styler', label: L.builtin, icon: '🎨', premium: true, render: editor });
     SSA.registerTab({ id: 'embed-custom', label: L.custom, icon: '📡', premium: true, render: customEditor });

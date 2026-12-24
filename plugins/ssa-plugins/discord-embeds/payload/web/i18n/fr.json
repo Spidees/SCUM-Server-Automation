@@ -522,5 +522,8 @@
   "pl.discord-embeds.set.messages": "Réponses envoyées",
   "pl.discord-embeds.set.messagesSub": "Seul celui qui clique les voit, dans sa langue. Un onglet de langue vide utilise le texte intégré.",
   "pl.discord-embeds.set.saved": "Enregistré ✓. S'applique tout de suite.",
-  "pl.discord-embeds.reply.actionsOff": "⏸ Ce bouton est désactivé pour le moment."
+  "pl.discord-embeds.reply.actionsOff": "⏸ Ce bouton est désactivé pour le moment.",
+  "pl.discord-embeds.description": "Écris et envoie des messages Discord depuis le panneau avec un aperçu en direct, change le style des embeds du manager et garde les embeds en direct à jour.",
+  "pl.discord-embeds.intro": "Écris et envoie des messages Discord, restyle les embeds du manager et garde les embeds en direct à jour.",
+  "pl.discord-embeds.page.label": "Affichage"
 }

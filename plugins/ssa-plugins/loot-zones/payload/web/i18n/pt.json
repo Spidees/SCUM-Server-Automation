@@ -1129,5 +1129,19 @@
   "pl.loot-zones.warn.no_name": "Sem nome: os jogadores só veem o prefixo.",
   "pl.loot-zones.warn.twin_name": "Outra zona também se chama “{name}”; as duas ligadas entrariam em conflito no jogo.",
   "pl.loot-zones.warn.twin_set": "Outra zona em rotação usa o conjunto de saque “{set}”.",
-  "pl.loot-zones.ovr.add": "Dar a este guarda um valor próprio para…"
+  "pl.loot-zones.ovr.add": "Dar a este guarda um valor próprio para…",
+  "pl.loot-zones.description": "Zonas de loot rotativas: retângulos com o seu próprio loot, desenhados no mapa dos jogadores e trocados à mão, por horário ou a cada reinício.",
+  "pl.loot-zones.intro": "Cada zona é um retângulo com o seu próprio loot, desenhado no mapa dos jogadores. Troca de zona à mão, por horário ou uma vez por reinício.",
+  "pl.loot-zones.ed.sections": "Secções desta zona",
+  "pl.loot-zones.for.draw": "Desenhar a zona no mapa",
+  "pl.loot-zones.for.near": "Saber quem está perto de uma zona",
+  "pl.loot-zones.for.sentries": "Manter as sentinelas fora",
+  "pl.loot-zones.for.zombies": "Manter os fantoches fora",
+  "pl.loot-zones.for.guards": "Enviar guardas",
+  "pl.loot-zones.for.hours": "Horas de guarda pelo relógio do jogo",
+  "pl.loot-zones.for.respawn": "Abrandar o respawn das sentinelas",
+  "pl.loot-zones.for.messages": "Mensagens no ecrã",
+  "pl.loot-zones.fig.zones.one": "zona",
+  "pl.loot-zones.fig.liveNow.one": "ativa agora",
+  "pl.loot-zones.fig.guardsOut.one": "guarda nas zonas"
 }

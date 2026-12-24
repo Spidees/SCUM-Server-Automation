@@ -620,5 +620,13 @@
   "pl.commands-kits.vote.panel.voteLabel": "Etiqueta del botón de voto",
   "pl.commands-kits.vote.panel.claimLabel": "Etiqueta del botón de reclamar",
   "pl.commands-kits.vote.panel.section": "Panel de voto en Discord",
-  "pl.commands-kits.vote.panel.sectionSub": "Un mensaje con un botón Votar que abre la página de tu servidor en scumsa.com y un botón Reclamar recompensa mientras haya un kit de voto activado."
+  "pl.commands-kits.vote.panel.sectionSub": "Un mensaje con un botón Votar que abre la página de tu servidor en scumsa.com y un botón Reclamar recompensa mientras haya un kit de voto activado.",
+  "pl.commands-kits.description": "Comandos de chat propios y kits de recompensa. El jugador escribe un comando y recibe una respuesta, una acción de admin o un kit, gratis o de pago.",
+  "pl.commands-kits.partsMissing": "Una parte de esta pantalla no se cargó. Recarga la página e inténtalo de nuevo.",
+  "pl.commands-kits.notify.spawn-refused.title": "El kit no entregó nada",
+  "pl.commands-kits.notify.spawn-refused.describe": "El juego rechazó cada aparición del kit; no se cobró a nadie.",
+  "pl.commands-kits.notify.charge-failed.title": "El cobro falló",
+  "pl.commands-kits.notify.charge-failed.describe": "Un jugador recibió un kit o un comando cuyo cobro falló o no se confirmó.",
+  "pl.commands-kits.notify.vote-key.title": "Clave de la API de votos rechazada",
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com rechazó la clave de la API de votos, así que los kits de voto no se entregan hasta que la sustituyas."
 }

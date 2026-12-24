@@ -620,5 +620,13 @@
   "pl.commands-kits.vote.panel.voteLabel": "Beschriftung des Abstimmen-Buttons",
   "pl.commands-kits.vote.panel.claimLabel": "Beschriftung des Abholen-Buttons",
   "pl.commands-kits.vote.panel.section": "Discord-Abstimmungspanel",
-  "pl.commands-kits.vote.panel.sectionSub": "Eine Nachricht mit einem Button „Abstimmen“, der die Seite deines Servers auf scumsa.com öffnet, und einem Button „Belohnung abholen“, solange ein Abstimmungs-Kit aktiv ist."
+  "pl.commands-kits.vote.panel.sectionSub": "Eine Nachricht mit einem Button „Abstimmen“, der die Seite deines Servers auf scumsa.com öffnet, und einem Button „Belohnung abholen“, solange ein Abstimmungs-Kit aktiv ist.",
+  "pl.commands-kits.description": "Eigene Chatbefehle im Spiel und Belohnungs-Kits. Spieler tippen einen Befehl und bekommen eine Antwort, eine Admin-Aktion oder ein Kit, gratis oder gegen Bezahlung.",
+  "pl.commands-kits.partsMissing": "Ein Teil dieser Seite wurde nicht geladen. Lade die Seite neu und versuche es noch einmal.",
+  "pl.commands-kits.notify.spawn-refused.title": "Kit hat nichts geliefert",
+  "pl.commands-kits.notify.spawn-refused.describe": "Das Spiel hat jeden Spawn eines Kits abgelehnt; niemandem wurde etwas berechnet.",
+  "pl.commands-kits.notify.charge-failed.title": "Abbuchung fehlgeschlagen",
+  "pl.commands-kits.notify.charge-failed.describe": "Ein Spieler hat ein Kit oder einen Befehl bekommen, dessen Abbuchung fehlschlug oder nicht bestätigt wurde.",
+  "pl.commands-kits.notify.vote-key.title": "Vote-API-Schlüssel abgelehnt",
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com hat den Vote-API-Schlüssel abgelehnt, daher werden Vote-Kits erst wieder vergeben, wenn er ersetzt ist."
 }

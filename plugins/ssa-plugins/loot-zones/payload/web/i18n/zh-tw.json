@@ -1129,5 +1129,19 @@
   "pl.loot-zones.warn.no_name": "沒有名稱：玩家只能看到前綴。",
   "pl.loot-zones.warn.twin_name": "另一個區塊也叫「{name}」；兩者同時開啟會在遊戲中衝突。",
   "pl.loot-zones.warn.twin_set": "輪換中的另一個區塊使用了戰利品組「{set}」。",
-  "pl.loot-zones.ovr.add": "為這名守衛設定自己的值…"
+  "pl.loot-zones.ovr.add": "為這名守衛設定自己的值…",
+  "pl.loot-zones.description": "輪替的戰利品區塊：擁有自己戰利品的矩形，畫在玩家的地圖上，可手動、依排程或每次重啟時切換。",
+  "pl.loot-zones.intro": "每個區塊都是一個擁有自己戰利品的矩形，畫在玩家的地圖上。可以手動、依排程或每次重啟一次切換區塊。",
+  "pl.loot-zones.ed.sections": "此區塊的分頁",
+  "pl.loot-zones.for.draw": "在地圖上畫出區塊",
+  "pl.loot-zones.for.near": "知道誰在區塊附近",
+  "pl.loot-zones.for.sentries": "不讓哨兵留在區塊裡",
+  "pl.loot-zones.for.zombies": "不讓傀儡留在區塊裡",
+  "pl.loot-zones.for.guards": "派出守衛",
+  "pl.loot-zones.for.hours": "依遊戲時鐘的守衛時段",
+  "pl.loot-zones.for.respawn": "減慢哨兵重生",
+  "pl.loot-zones.for.messages": "螢幕訊息",
+  "pl.loot-zones.fig.zones.one": "個區塊",
+  "pl.loot-zones.fig.liveNow.one": "現在執行中",
+  "pl.loot-zones.fig.guardsOut.one": "區塊內的守衛"
 }

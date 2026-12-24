@@ -378,5 +378,6 @@
   "pl.better-squads.live.readsquads": "Squad-Zugehörigkeit aus dem laufenden Spiel",
   "pl.better-squads.live.readsquads.hint": "Entscheidet, wer eine Zeile hört. Braucht die Bridge-Karte Live squads unter {where}.",
   "pl.better-squads.bulk.unmuteticked": "Stummschaltung der Angehakten aufheben",
-  "pl.better-squads.field.roster.short": "Listenprüfung"
+  "pl.better-squads.field.roster.short": "Listenprüfung",
+  "pl.better-squads.description": "Ein privater Chat für jeden Squad: Meldungen, wenn ein Mitglied sich verbindet, stirbt oder seine Basis überfallen wird, dazu Befehle, um sich zu finden."
 }

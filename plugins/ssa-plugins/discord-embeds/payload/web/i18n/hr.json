@@ -522,5 +522,8 @@
   "pl.discord-embeds.set.messages": "Odgovori koje ljudi dobivaju",
   "pl.discord-embeds.set.messagesSub": "Vidi ih samo onaj tko klikne, na svom jeziku. Prazna kartica jezika koristi ugrađeni tekst.",
   "pl.discord-embeds.set.saved": "Spremljeno ✓. Vrijedi odmah.",
-  "pl.discord-embeds.reply.actionsOff": "⏸ Ovaj gumb je zasad isključen."
+  "pl.discord-embeds.reply.actionsOff": "⏸ Ovaj gumb je zasad isključen.",
+  "pl.discord-embeds.description": "Piši i šalji Discord poruke iz panela uz živi pregled, promijeni izgled embedova managera i drži žive embedove ažurnima.",
+  "pl.discord-embeds.intro": "Piši i šalji Discord poruke, mijenjaj izgled embedova managera i drži žive embedove ažurnima.",
+  "pl.discord-embeds.page.label": "Prikaz"
 }

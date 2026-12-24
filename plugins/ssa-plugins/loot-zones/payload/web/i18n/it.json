@@ -1129,5 +1129,19 @@
   "pl.loot-zones.warn.no_name": "Nessun nome: i giocatori vedono solo il prefisso.",
   "pl.loot-zones.warn.twin_name": "Un'altra zona si chiama anche «{name}»; entrambe attive entrerebbero in conflitto nel gioco.",
   "pl.loot-zones.warn.twin_set": "Un'altra zona in rotazione usa il set di bottino «{set}».",
-  "pl.loot-zones.ovr.add": "Dai a questa guardia un valore proprio per…"
+  "pl.loot-zones.ovr.add": "Dai a questa guardia un valore proprio per…",
+  "pl.loot-zones.description": "Zone di loot a rotazione: rettangoli con il loro loot, disegnati sulla mappa dei giocatori e cambiati a mano, a orario o a ogni riavvio.",
+  "pl.loot-zones.intro": "Ogni zona è un rettangolo con il suo loot, disegnato sulla mappa dei giocatori. Cambia zona a mano, con un orario o una volta per riavvio.",
+  "pl.loot-zones.ed.sections": "Sezioni di questa zona",
+  "pl.loot-zones.for.draw": "Disegnare la zona sulla mappa",
+  "pl.loot-zones.for.near": "Sapere chi è vicino a una zona",
+  "pl.loot-zones.for.sentries": "Tieni fuori le sentinelle",
+  "pl.loot-zones.for.zombies": "Tieni fuori gli zombie",
+  "pl.loot-zones.for.guards": "Mandare le guardie",
+  "pl.loot-zones.for.hours": "Orari di guardia sull'orologio del gioco",
+  "pl.loot-zones.for.respawn": "Rallentare il respawn delle sentinelle",
+  "pl.loot-zones.for.messages": "Messaggi a schermo",
+  "pl.loot-zones.fig.zones.one": "zona",
+  "pl.loot-zones.fig.liveNow.one": "attiva ora",
+  "pl.loot-zones.fig.guardsOut.one": "guardia nelle zone"
 }

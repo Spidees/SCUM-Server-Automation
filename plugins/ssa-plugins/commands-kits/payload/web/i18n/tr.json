@@ -620,5 +620,13 @@
   "pl.commands-kits.vote.panel.voteLabel": "Oy ver düğmesi etiketi",
   "pl.commands-kits.vote.panel.claimLabel": "Ödülü al düğmesi etiketi",
   "pl.commands-kits.vote.panel.section": "Discord oy paneli",
-  "pl.commands-kits.vote.panel.sectionSub": "scumsa.com'daki sunucu sayfanı açan bir Oy ver düğmesi ve bir oy kiti açıkken Ödülü al düğmesi olan mesaj."
+  "pl.commands-kits.vote.panel.sectionSub": "scumsa.com'daki sunucu sayfanı açan bir Oy ver düğmesi ve bir oy kiti açıkken Ödülü al düğmesi olan mesaj.",
+  "pl.commands-kits.description": "Kendi sohbet komutların ve ödül kitlerin. Oyuncu bir komut yazar ve bir yanıt, bir admin işlemi ya da bir kit alır; ücretsiz ya da ücretli.",
+  "pl.commands-kits.partsMissing": "Bu ekranın bir kısmı yüklenmedi. Sayfayı yenile ve tekrar dene.",
+  "pl.commands-kits.notify.spawn-refused.title": "Kit hiçbir şey teslim etmedi",
+  "pl.commands-kits.notify.spawn-refused.describe": "Oyun kitteki her spawn'ı reddetti; kimseden ücret alınmadı.",
+  "pl.commands-kits.notify.charge-failed.title": "Ücret alınamadı",
+  "pl.commands-kits.notify.charge-failed.describe": "Bir oyuncu, ücreti alınamayan ya da onaylanmayan bir kit veya komut aldı.",
+  "pl.commands-kits.notify.vote-key.title": "Oy API anahtarı reddedildi",
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com oy API anahtarını reddetti, bu yüzden sen değiştirene kadar oy kitleri verilmez."
 }

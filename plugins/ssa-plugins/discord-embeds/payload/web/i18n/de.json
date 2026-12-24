@@ -522,5 +522,8 @@
   "pl.discord-embeds.set.messages": "Antworten, die Leute bekommen",
   "pl.discord-embeds.set.messagesSub": "Nur wer klickt sieht sie, in der eigenen Sprache. Ein leerer Sprach-Tab nutzt den eingebauten Text.",
   "pl.discord-embeds.set.saved": "Gespeichert ✓. Gilt sofort.",
-  "pl.discord-embeds.reply.actionsOff": "⏸ Dieser Button ist gerade ausgeschaltet."
+  "pl.discord-embeds.reply.actionsOff": "⏸ Dieser Button ist gerade ausgeschaltet.",
+  "pl.discord-embeds.description": "Schreibe und sende Discord-Nachrichten im Panel mit Live-Vorschau, gestalte die Embeds des Managers um und halte Live-Embeds aktuell.",
+  "pl.discord-embeds.intro": "Discord-Nachrichten schreiben und senden, die Embeds des Managers umgestalten und Live-Embeds aktuell halten.",
+  "pl.discord-embeds.page.label": "Ansicht"
 }

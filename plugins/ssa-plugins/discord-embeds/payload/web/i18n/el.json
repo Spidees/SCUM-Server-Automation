@@ -522,5 +522,8 @@
   "pl.discord-embeds.set.messages": "Απαντήσεις που παίρνουν οι χρήστες",
   "pl.discord-embeds.set.messagesSub": "Τις βλέπει μόνο όποιος κάνει κλικ, στη γλώσσα του. Μια κενή καρτέλα γλώσσας χρησιμοποιεί το ενσωματωμένο κείμενο.",
   "pl.discord-embeds.set.saved": "Αποθηκεύτηκε ✓. Ισχύει αμέσως.",
-  "pl.discord-embeds.reply.actionsOff": "⏸ Αυτό το κουμπί είναι προς το παρόν απενεργοποιημένο."
+  "pl.discord-embeds.reply.actionsOff": "⏸ Αυτό το κουμπί είναι προς το παρόν απενεργοποιημένο.",
+  "pl.discord-embeds.description": "Γράψε και στείλε μηνύματα Discord από το πάνελ με ζωντανή προεπισκόπηση, άλλαξε την εμφάνιση των embeds του manager και κράτα τα ζωντανά embeds ενημερωμένα.",
+  "pl.discord-embeds.intro": "Γράψε και στείλε μηνύματα Discord, άλλαξε την εμφάνιση των embeds του manager και κράτα τα ζωντανά embeds ενημερωμένα.",
+  "pl.discord-embeds.page.label": "Προβολή"
 }

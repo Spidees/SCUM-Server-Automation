@@ -379,5 +379,6 @@
   "pl.better-squads.live.readsquads": "Členství ve squadu z běžící hry",
   "pl.better-squads.live.readsquads.hint": "Rozhoduje, kdo řádek uslyší. Potřebuje kartu bridge Live squads v {where}.",
   "pl.better-squads.bulk.unmuteticked": "Zrušit umlčení zaškrtnutých",
-  "pl.better-squads.field.roster.short": "Kontrola soupisky"
+  "pl.better-squads.field.roster.short": "Kontrola soupisky",
+  "pl.better-squads.description": "Soukromý chat pro každou skupinu: upozornění, když se člen připojí, zemře nebo mu vykrádají základnu, a příkazy, jak se navzájem najít."
 }

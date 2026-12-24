@@ -743,8 +743,22 @@ module.exports = {
      * The configuration AS THE OWNER WROTE IT, defaults merged in. This is what the tab is handed and
      * what a save is laid over, so a zone's `variants` reach the screen and come back untouched.
      */
+    /**
+     * One read of the stored configuration per synchronous run. `host.config.get()` hands every
+     * caller its own deep copy, and one switch-list request asked for it once per guard of every
+     * variant: 1,299 copies of a 343 KB config, a second of CPU. The readers treat it as read-only;
+     * a save and a change notice drop it (`forgetStored`).
+     */
+    let storedMemo = null;
+    const forgetStored = () => { storedMemo = null; };
+    const readStored = () => {
+      if (storedMemo) return storedMemo.v;
+      storedMemo = { v: host.config.get() || {} };
+      queueMicrotask(forgetStored);
+      return storedMemo.v;
+    };
     const cfgRaw = () => {
-      const stored = host.config.get() || {};
+      const stored = readStored();
       if (stored && typeof stored === 'object' && Object.keys(stored).length) sawConfig = true;
       return merge(stored, DEFAULTS);
     };
@@ -8837,7 +8851,7 @@ module.exports = {
       if ((cfgRaw().enabled === true) === masterOn) return;
       if ((masterOn = !masterOn)) journal('master', null, { on: true, by: 'owner' }); else standDown('owner').catch((e) => log.warn(`${e && e.message}`));
     };
-    host.config.onChange(() => { try { arm(); masterMoved(); } catch (e) { log.warn(`${e && e.message}`); } });
+    host.config.onChange(() => { forgetStored(); try { arm(); masterMoved(); } catch (e) { log.warn(`${e && e.message}`); } });
     // The patrol's clock. One second is how finely a zone's own `nearbyPatrolSeconds` is honoured; a
     // tick with nothing due returns before it touches the bridge.
     const patrolTimer = setInterval(() => { patrolDue().catch(() => {}); }, 1000);
@@ -9862,7 +9876,9 @@ module.exports = {
             breaks: broken });
         }
       }
+      forgetStored();
       host.config.set(next);
+      forgetStored();
       arm(); masterMoved();
       syncOwnConfig().catch(() => {});
       // A pipe is the kill feed's field separator and the bridge REFUSES text carrying one rather

@@ -378,5 +378,6 @@
   "pl.better-squads.live.readsquads": "실행 중인 게임의 스쿼드 구성원",
   "pl.better-squads.live.readsquads.hint": "누가 줄을 받을지 정합니다. {where}에서 bridge의 Live squads 카드가 필요합니다.",
   "pl.better-squads.bulk.unmuteticked": "체크한 항목 음소거 해제",
-  "pl.better-squads.field.roster.short": "명단 확인"
+  "pl.better-squads.field.roster.short": "명단 확인",
+  "pl.better-squads.description": "스쿼드마다 전용 비공개 채팅. 스쿼드원이 접속하거나 죽거나 기지가 습격당하면 알림이 오고, 서로를 찾는 명령어도 있습니다."
 }

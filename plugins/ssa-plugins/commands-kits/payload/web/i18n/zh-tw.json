@@ -620,5 +620,13 @@
   "pl.commands-kits.vote.panel.voteLabel": "投票按鈕文字",
   "pl.commands-kits.vote.panel.claimLabel": "領取按鈕文字",
   "pl.commands-kits.vote.panel.section": "Discord 投票面板",
-  "pl.commands-kits.vote.panel.sectionSub": "一則訊息，附有開啟你伺服器在 scumsa.com 頁面的「投票」按鈕，並在投票禮包開啟時附上「領取獎勵」按鈕。"
+  "pl.commands-kits.vote.panel.sectionSub": "一則訊息，附有開啟你伺服器在 scumsa.com 頁面的「投票」按鈕，並在投票禮包開啟時附上「領取獎勵」按鈕。",
+  "pl.commands-kits.description": "你自己的聊天指令與獎勵禮包。玩家輸入指令，就會得到回覆、管理員動作或禮包，可免費也可定價。",
+  "pl.commands-kits.partsMissing": "這個畫面有一部分沒有載入。請重新整理頁面再試一次。",
+  "pl.commands-kits.notify.spawn-refused.title": "禮包沒有送出任何東西",
+  "pl.commands-kits.notify.spawn-refused.describe": "遊戲拒絕了禮包中的每一次生成；沒有人被收費。",
+  "pl.commands-kits.notify.charge-failed.title": "收費失敗",
+  "pl.commands-kits.notify.charge-failed.describe": "玩家拿到了一個收費失敗或未確認的禮包或指令。",
+  "pl.commands-kits.notify.vote-key.title": "投票 API 金鑰被拒絕",
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com 拒絕了投票 API 金鑰，因此在你更換之前不會發放投票禮包。"
 }

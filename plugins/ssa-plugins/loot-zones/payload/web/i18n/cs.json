@@ -1146,5 +1146,22 @@
   "pl.loot-zones.warn.twin_name": "Jiná zóna se také jmenuje „{name}“; obě zapnuté by se ve hře střetly.",
   "pl.loot-zones.warn.twin_set": "Jiná zóna v rotaci používá sadu lootu „{set}“.",
   "pl.loot-zones.ovr.add": "Dát tomuhle strážnému vlastní hodnotu pro…",
-  "pl.loot-zones.warn.overlaps.few": "Oblast se překrývá s jinými zónami ({n})."
+  "pl.loot-zones.warn.overlaps.few": "Oblast se překrývá s jinými zónami ({n}).",
+  "pl.loot-zones.description": "Střídání lootu po ostrově: zóny jsou obdélníky s vlastním lootem, nakreslené na mapě hráčů a přepínané ručně, podle rozvrhu nebo za restart.",
+  "pl.loot-zones.intro": "Každá zóna je obdélník s vlastním lootem, nakreslený na mapě hráčů. Přepínej zóny ručně, podle rozvrhu nebo jednou za restart.",
+  "pl.loot-zones.ed.sections": "Části této zóny",
+  "pl.loot-zones.for.draw": "Kreslení zóny na mapu",
+  "pl.loot-zones.for.near": "Kdo je poblíž zóny",
+  "pl.loot-zones.for.sentries": "Držet sentry pryč",
+  "pl.loot-zones.for.zombies": "Držet zombie pryč",
+  "pl.loot-zones.for.guards": "Posílání strážných",
+  "pl.loot-zones.for.hours": "Hodiny stráží podle herního času",
+  "pl.loot-zones.for.respawn": "Zpomalení respawnu sentry",
+  "pl.loot-zones.for.messages": "Zprávy na obrazovce",
+  "pl.loot-zones.fig.zones.one": "zóna",
+  "pl.loot-zones.fig.zones.few": "zóny",
+  "pl.loot-zones.fig.liveNow.one": "teď živá",
+  "pl.loot-zones.fig.liveNow.few": "teď živé",
+  "pl.loot-zones.fig.guardsOut.one": "stráž v zónách",
+  "pl.loot-zones.fig.guardsOut.few": "stráže v zónách"
 }

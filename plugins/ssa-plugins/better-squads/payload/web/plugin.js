@@ -429,14 +429,41 @@
     };
     var tables = {};            // the live tables on the screen now, refreshed by the poll
 
+    // The panel's page frame where the manager has one: its tabs, its status line, its notices and its
+    // save bar with Discard. An older manager keeps this plugin's own frame below.
+    var pg = null, gameBlk = null;
+    if (typeof SSA.page === 'function' && SSA.ui) {
+      var L0 = navLabels();
+      pg = SSA.page(root, {
+        intro: T('pl.better-squads.intro', 'Squad-only chat: alerts about your people and commands to find them. Nobody else sees it.'),
+        tabs: VIEWS.map(function (v) { return { id: v, label: L0[v], icon: NAV_ICONS[v], readOnly: v === 'squads' || v === 'activity' }; }),
+        active: st.view,
+        href: function (id) { return routeHref(routeOfView(id)); },
+        onTab: function (id) { if (id !== st.view) go(id); },
+        save: { run: saveRun, discard: function () { st.dirty = false; load(); } },
+      });
+      // One fact about the game, said once: the server first, then the bridge.
+      var statusFn = (SSA.ui && typeof SSA.ui.status === 'function') ? SSA.ui.status
+        : (typeof SSA.statusBlock === 'function' ? SSA.statusBlock : null);
+      if (typeof statusFn === 'function') {
+        gameBlk = statusFn({ needs: ['server', 'bridge'], text: {
+          server: T('pl.better-squads.note.serveroff.v2', ' Every setting here can be written now. Counters, squads and the log wait for a running game.').trim(),
+        } });
+      }
+    }
     var wrap = h('div', { class: 'bs-body' });
-    root.appendChild(wrap);
+    (pg ? pg.body : root).appendChild(wrap);
     wrap.appendChild(h('div', { class: 'bs-loading' }, T('pl.better-squads.loading', 'Loading…')));
 
     // Where a failure goes when the tab itself could not load: a sentence and a retry, never a page
     // that sits on "Loading…" for ever.
     function loadFailed(err) {
       wrap.innerHTML = '';
+      if (pg) {
+        pg.notice('load', 'err', why(err), { title: T('pl.better-squads.err.loadfailed', 'This tab could not load its settings. ').trim(),
+          action: { label: T('pl.better-squads.err.retry', 'Try again'), run: function () { pg.notice('load', 'err', null); wrap.appendChild(h('div', { class: 'bs-loading' }, T('pl.better-squads.loading', 'Loading…'))); load(); } } });
+        return;
+      }
       var retry = h('button', { type: 'button', class: 'secondary', onclick: function () { wrap.innerHTML = ''; wrap.appendChild(h('div', { class: 'bs-loading' }, T('pl.better-squads.loading', 'Loading…'))); load(); } }, T('pl.better-squads.err.retry', 'Try again'));
       wrap.appendChild(h('div', { class: 'bs-err' }, [
         h('strong', {}, T('pl.better-squads.err.loadfailed', 'This tab could not load its settings. ')),
@@ -455,11 +482,13 @@
 
     function markDirty() {
       st.dirty = true;
+      if (pg) { pg.dirty(true); return; }
       saveBtn.classList.add('bs-unsaved');
       statusMsg.textContent = T('pl.better-squads.unsaved', 'Unsaved changes');
     }
 
     function paintNav() {
+      if (pg) { pg.tab(st.view); return; }
       navEl.innerHTML = '';
       var L = navLabels();
       VIEWS.forEach(function (v) {
@@ -482,8 +511,19 @@
     function renderFirstRun() {
       firstRun.innerHTML = '';
       var s = st.status.stats || {};
-      if ((s.sent || 0) + (s.commands || 0) + (s.failed || 0) > 0 || (st.status.recent || []).length) return;
+      var fresh = !((s.sent || 0) + (s.commands || 0) + (s.failed || 0) > 0 || (st.status.recent || []).length);
       var L = navLabels();
+      if (pg) {
+        pg.notice('first', 'info', fresh ? [
+          T('pl.better-squads.first.on', ' On ').trim() + ' ', h('b', {}, L.alerts),
+          T('pl.better-squads.first.alerts.v2', ' you pick what squads are told and word each line. On '),
+          h('b', {}, L.commands),
+          T('pl.better-squads.first.commands.v2', ' you name the commands players type. Then send a test from '),
+          h('b', {}, L.squads), '.',
+        ] : null, { title: T('pl.better-squads.first.title', 'New here? Three screens to start with.'), rank: 2 });
+        return;
+      }
+      if (!fresh) return;
       firstRun.appendChild(h('div', { class: 'bs-note-off' }, [
         h('b', {}, T('pl.better-squads.first.title', 'New here? Three screens to start with.')),
         T('pl.better-squads.first.on', ' On '), h('b', {}, L.alerts),
@@ -553,8 +593,36 @@
       if (n.code === 'no_module') return T('pl.better-squads.live.nomodule', 'this server runs an older SSA Bridge that does not have this module');
       return T('pl.better-squads.live.noanswer', 'the SSA Bridge did not answer');
     }
+    // The kit's frame: Activity's counters on the page's status line, and the notes in its notice slot. The
+    // server and the bridge are the status block's alone, so nothing here says either a second time.
+    function renderKitStat() {
+      var s = st.status.stats || {};
+      pg.status(st.view === 'activity' ? [
+        { label: T('pl.better-squads.stat.online', 'Online'), value: st.status.online == null ? '—' : st.status.online },
+        { label: T('pl.better-squads.stat.activesquads', 'Squads with 2+ online'), value: st.status.activeSquads == null ? '—' : st.status.activeSquads },
+        { label: T('pl.better-squads.stat.sent', 'Messages sent'), value: s.sent || 0 },
+        { label: T('pl.better-squads.stat.failed', 'Reached nobody'), value: s.failed || 0, tone: (s.failed || 0) > 0 ? 'bad' : null },
+        { label: T('pl.better-squads.stat.held', 'Held back'), value: s.suppressed || 0 },
+        { label: T('pl.better-squads.stat.commands', 'Commands run'), value: s.commands || 0 },
+      ] : []);
+      var gameDown = st.status.serverRunning === false || !!(gameBlk && gameBlk.state && gameBlk.state());
+      pg.notice('poll', 'err', st.pollErr ? T('pl.better-squads.live.stopped.v2', ' {err} The settings on this page are unaffected and still save.', { err: st.pollErr }).trim() : null,
+        { title: T('pl.better-squads.live.stopped', 'The live figures have stopped updating.') });
+      pg.notice('geo', 'warn', !gameDown && st.status.geography === false ? T('pl.better-squads.warn.nogeography', ' Map calibration unavailable — {sector} and {direction} render empty.').trim() : null);
+      var live = st.status.live || {};
+      [['players', function (note) { return T('pl.better-squads.warn.savedplayers', ' Squadmate positions are coming from the last save, not the running game: {note}.', { note: note }); }],
+        ['squads', function (note) { return T('pl.better-squads.warn.savedsquads', ' Squad membership is coming from the last save, not the running game: {note}.', { note: note }); }],
+      ].forEach(function (row) {
+        // A server or bridge that is not there is the status block's fact; a live read that failed under a
+        // reachable bridge is this page's own.
+        var note = gameDown ? '' : liveNoteText(live[row[0]]);
+        pg.notice('live-' + row[0], 'warn', note ? row[1](note).trim() : null);
+      });
+      renderFirstRun();
+    }
     function renderStat() {
       if (!st.cfg) return;
+      if (pg) { renderKitStat(); return; }
       var next = buildStat();
       if (next.innerHTML !== statBar.innerHTML) { statBar.innerHTML = ''; while (next.firstChild) statBar.appendChild(next.firstChild); }
       renderFirstRun();
@@ -563,23 +631,32 @@
     // ── saving ─────────────────────────────────────────────────────────────────
     // One Save for every screen, with the sentence beside it for as long as it is true: a toast is
     // gone in four seconds while the owner's unsaved edits are still in front of them.
-    function save() {
-      statusMsg.textContent = T('pl.better-squads.save.saving', 'Saving…'); saveBtn.disabled = true;
+    // The save itself: true when it landed, `{ ok: false, error }` with the backend's reason when refused.
+    function saveRun() {
       // Never `enabled`: the panel's own switch above the tab owns it, and this copy may be older than its last click.
       var sent = Object.assign({}, st.cfg); delete sent.enabled;
-      api('/config', { method: 'POST', body: sent }).then(function (r) {
-        saveBtn.disabled = false;
-        if (!(r && r.ok)) {
-          var line = T('pl.better-squads.save.failed', 'NOT saved — {why}', { why: refusal(r) });
-          statusMsg.textContent = line; toast(line, 'err');
-          return;
-        }
-        st.dirty = false; saveBtn.classList.remove('bs-unsaved');
-        statusMsg.textContent = T('pl.better-squads.save.saved', 'Saved ✓'); toast(T('pl.better-squads.toast.saved', 'Saved'), 'ok');
-        setTimeout(function () { if (!st.dirty) statusMsg.textContent = ''; }, 2500);
+      return api('/config', { method: 'POST', body: sent }).then(function (r) {
+        if (!(r && r.ok)) return { ok: false, error: { reason: refusal(r) } };
+        st.dirty = false;
         // What the backend stored, which it may have tidied (a name cut to 16 letters, a number put
         // back inside its range), so the screen shows what will really happen.
         api('/config').then(function (c) { st.cfg = normal(c); renderStat(); if (st.view !== 'alerts' && st.view !== 'commands') renderView(); }).catch(function () { /* the save itself landed */ });
+        return true;
+      });
+    }
+    function save() {
+      if (pg) return pg.save();
+      statusMsg.textContent = T('pl.better-squads.save.saving', 'Saving…'); saveBtn.disabled = true;
+      saveRun().then(function (x) {
+        saveBtn.disabled = false;
+        if (x !== true) {
+          var line = T('pl.better-squads.save.failed', 'NOT saved — {why}', { why: x.error.reason });
+          statusMsg.textContent = line; toast(line, 'err');
+          return;
+        }
+        saveBtn.classList.remove('bs-unsaved');
+        statusMsg.textContent = T('pl.better-squads.save.saved', 'Saved ✓'); toast(T('pl.better-squads.toast.saved', 'Saved'), 'ok');
+        setTimeout(function () { if (!st.dirty) statusMsg.textContent = ''; }, 2500);
       }).catch(function (err) {
         saveBtn.disabled = false;
         var line = T('pl.better-squads.save.failed', 'NOT saved — {why}', { why: why(err) });
@@ -671,12 +748,20 @@
         var n = tickedSquads().length;
         bulkCount.textContent = n ? T('pl.better-squads.bulk.ticked', '{n} ticked', { n: n }) : T('pl.better-squads.bulk.none', 'Tick squads to act on several at once.');
       }
-      var filterSel = h('select', { class: 'bs-sel', 'aria-label': T('pl.better-squads.squads.filter', 'Show'), onchange: function () { st.squadFilter = filterSel.value; if (tables.squads) tables.squads.refresh(); } },
-        [['', T('pl.better-squads.squads.filter.all', 'All squads')], ['online', T('pl.better-squads.squads.filter.online', 'Someone online')], ['two', T('pl.better-squads.squads.filter.multi', '2+ online')]]
-          .map(function (o) { return h('option', { value: o[0], selected: st.squadFilter === o[0] }, o[1]); }));
+      var filterOpts = [['', T('pl.better-squads.squads.filter.all', 'All squads')], ['online', T('pl.better-squads.squads.filter.online', 'Someone online')], ['two', T('pl.better-squads.squads.filter.multi', '2+ online')]];
+      var filterSel;
+      if (SSA.ui && typeof SSA.ui.segmented === 'function') {
+        filterSel = SSA.ui.segmented({ label: T('pl.better-squads.squads.filter', 'Show'), value: st.squadFilter,
+          options: filterOpts.map(function (o) { return { value: o[0], label: o[1] }; }),
+          onChange: function (v) { st.squadFilter = v; if (tables.squads) tables.squads.refresh(); } }).el;
+      } else {
+        filterSel = h('select', { class: 'bs-sel', 'aria-label': T('pl.better-squads.squads.filter', 'Show'), onchange: function () { st.squadFilter = filterSel.value; if (tables.squads) tables.squads.refresh(); } },
+          filterOpts.map(function (o) { return h('option', { value: o[0], selected: st.squadFilter === o[0] }, o[1]); }));
+      }
       tables.squads = SSA.table({
         rows: squadRows,
         pageSize: 25,
+        phone: 'scroll',
         search: function (s) { return [s.name].concat(s.members.map(function (m) { return m.name; })).join(' '); },
         searchPlaceholder: T('pl.better-squads.squads.search', 'Search squads or players…'),
         sort: { key: 'online', dir: 'desc' },
@@ -1054,11 +1139,18 @@
       var c = st.cfg;
       var out = [];
       var chLab = chLabels();
-      var chSel = h('select', { class: 'bs-sel', onchange: function () { c.channel = chSel.value; markDirty(); } },
-        Object.keys(chLab).map(function (k) { return h('option', { value: k, selected: c.channel === k }, chLab[k]); }));
+      var chSel = SSA.ui && typeof SSA.ui.segmented === 'function'
+        ? SSA.ui.segmented({ label: T('pl.better-squads.field.channel', 'Chat channel'), value: c.channel,
+          options: Object.keys(chLab).map(function (k) { return { value: k, label: chLab[k] }; }),
+          onChange: function (v) { c.channel = v; markDirty(); } }).el
+        : h('select', { class: 'bs-sel', onchange: function () { c.channel = chSel.value; markDirty(); } },
+          Object.keys(chLab).map(function (k) { return h('option', { value: k, selected: c.channel === k }, chLab[k]); }));
       out.push(card(T('pl.better-squads.card.delivery', 'Delivery'), T('pl.better-squads.card.delivery.sub', 'Where the lines land and how often they are allowed to fire.'), [
         h('div', { class: 'bs-grid' }, [
-          field(T('pl.better-squads.field.channel', 'Chat channel'), chSel, T('pl.better-squads.field.channel.hint', 'Only changes where the line appears. Recipients are always the squad.')),
+          // A group of buttons is not one control, so it sits in a plain box: a label would press its first button.
+          chSel.tagName === 'SELECT'
+            ? field(T('pl.better-squads.field.channel', 'Chat channel'), chSel, T('pl.better-squads.field.channel.hint', 'Only changes where the line appears. Recipients are always the squad.'))
+            : h('div', { class: 'bs-f' }, [h('span', {}, T('pl.better-squads.field.channel', 'Chat channel')), chSel, h('small', { class: 'bs-hint' }, T('pl.better-squads.field.channel.hint', 'Only changes where the line appears. Recipients are always the squad.'))]),
         ]),
         h('div', { class: 'bs-checks' }, [
           switchCtl(function () { return c.includeSelf; }, function (v) { c.includeSelf = v; markDirty(); }, T('pl.better-squads.chk.includeself', 'Also send to the player it is about')),
@@ -1183,6 +1275,15 @@
 
     function build() {
       wrap.innerHTML = '';
+      if (pg) {
+        pg.notice('load', 'err', null);
+        if (gameBlk) wrap.appendChild(gameBlk.el);
+        wrap.appendChild(body);
+        paintNav(); renderStat(); renderView();
+        // The first answer about the game decides which notes are this page's to say.
+        if (gameBlk && gameBlk.refresh) Promise.resolve(gameBlk.refresh()).then(renderStat, function () {});
+        return;
+      }
       // The panel's back bar already names the plugin, so the page opens on what it does.
       wrap.appendChild(h('div', { class: 'bs-head' }, [
         h('div', { class: 'bs-head-l' }, [

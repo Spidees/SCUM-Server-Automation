@@ -622,5 +622,13 @@
   "pl.commands-kits.vote.panel.voteLabel": "Підпис кнопки голосування",
   "pl.commands-kits.vote.panel.claimLabel": "Підпис кнопки отримання",
   "pl.commands-kits.vote.panel.section": "Панель голосування в Discord",
-  "pl.commands-kits.vote.panel.sectionSub": "Повідомлення з кнопкою «Голосувати», що відкриває сторінку твого сервера на scumsa.com, і кнопкою «Отримати нагороду», доки ввімкнено набір за голос."
+  "pl.commands-kits.vote.panel.sectionSub": "Повідомлення з кнопкою «Голосувати», що відкриває сторінку твого сервера на scumsa.com, і кнопкою «Отримати нагороду», доки ввімкнено набір за голос.",
+  "pl.commands-kits.description": "Власні команди чату та нагородні набори. Гравець вводить команду й отримує відповідь, дію адміна або набір, безкоштовно чи за плату.",
+  "pl.commands-kits.partsMissing": "Частина цього екрана не завантажилася. Онови сторінку й спробуй ще раз.",
+  "pl.commands-kits.notify.spawn-refused.title": "Набір нічого не видав",
+  "pl.commands-kits.notify.spawn-refused.describe": "Гра відхилила кожен спавн набору; ні з кого нічого не списано.",
+  "pl.commands-kits.notify.charge-failed.title": "Списання не вдалося",
+  "pl.commands-kits.notify.charge-failed.describe": "Гравець отримав набір або команду, списання за які не вдалося або не підтвердилося.",
+  "pl.commands-kits.notify.vote-key.title": "Ключ API голосування відхилено",
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com відхилив ключ API голосування, тому набори за голос не видаються, доки ти його не заміниш."
 }

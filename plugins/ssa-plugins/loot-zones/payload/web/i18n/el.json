@@ -1129,5 +1129,19 @@
   "pl.loot-zones.warn.no_name": "Χωρίς όνομα: οι παίκτες βλέπουν μόνο το πρόθεμα.",
   "pl.loot-zones.warn.twin_name": "Μια άλλη ζώνη λέγεται επίσης «{name}»· αν είναι και οι δύο ενεργές θα συγκρουστούν στο παιχνίδι.",
   "pl.loot-zones.warn.twin_set": "Μια άλλη ζώνη στην εναλλαγή χρησιμοποιεί το σετ λάφυρων «{set}».",
-  "pl.loot-zones.ovr.add": "Δώσε σε αυτόν τον φρουρό δική του τιμή για…"
+  "pl.loot-zones.ovr.add": "Δώσε σε αυτόν τον φρουρό δική του τιμή για…",
+  "pl.loot-zones.description": "Ζώνες loot που εναλλάσσονται: ορθογώνια με δικό τους loot, σχεδιασμένα στον χάρτη των παικτών, που αλλάζουν χειροκίνητα, με πρόγραμμα ή σε κάθε επανεκκίνηση.",
+  "pl.loot-zones.intro": "Κάθε ζώνη είναι ένα ορθογώνιο με δικό της loot, σχεδιασμένο στον χάρτη των παικτών. Άλλαζε ζώνες με το χέρι, με πρόγραμμα ή μία φορά ανά επανεκκίνηση.",
+  "pl.loot-zones.ed.sections": "Ενότητες αυτής της ζώνης",
+  "pl.loot-zones.for.draw": "Σχεδίαση της ζώνης στον χάρτη",
+  "pl.loot-zones.for.near": "Ποιος είναι κοντά σε μια ζώνη",
+  "pl.loot-zones.for.sentries": "Να μαζεύονται τα sentries",
+  "pl.loot-zones.for.zombies": "Να μην μπαίνουν ζόμπι",
+  "pl.loot-zones.for.guards": "Αποστολή φρουρών",
+  "pl.loot-zones.for.hours": "Ώρες φρουρών με το ρολόι του παιχνιδιού",
+  "pl.loot-zones.for.respawn": "Πιο αργό respawn των sentries",
+  "pl.loot-zones.for.messages": "Μηνύματα στην οθόνη",
+  "pl.loot-zones.fig.zones.one": "ζώνη",
+  "pl.loot-zones.fig.liveNow.one": "τρέχει τώρα",
+  "pl.loot-zones.fig.guardsOut.one": "φρουρός στις ζώνες"
 }

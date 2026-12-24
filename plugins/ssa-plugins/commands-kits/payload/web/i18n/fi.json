@@ -620,5 +620,13 @@
   "pl.commands-kits.vote.panel.voteLabel": "Äänestyspainikkeen teksti",
   "pl.commands-kits.vote.panel.claimLabel": "Lunastuspainikkeen teksti",
   "pl.commands-kits.vote.panel.section": "Discordin äänestyspaneeli",
-  "pl.commands-kits.vote.panel.sectionSub": "Viesti, jossa on Äänestä-painike, joka avaa palvelimesi sivun scumsa.comissa, sekä Lunasta palkinto -painike, kun äänestyspaketti on päällä."
+  "pl.commands-kits.vote.panel.sectionSub": "Viesti, jossa on Äänestä-painike, joka avaa palvelimesi sivun scumsa.comissa, sekä Lunasta palkinto -painike, kun äänestyspaketti on päällä.",
+  "pl.commands-kits.description": "Omat chat-komennot ja palkintopaketit. Pelaaja kirjoittaa komennon ja saa vastauksen, ylläpitäjän toiminnon tai paketin, ilmaiseksi tai maksua vastaan.",
+  "pl.commands-kits.partsMissing": "Osa tästä näkymästä ei latautunut. Lataa sivu uudelleen ja yritä uudestaan.",
+  "pl.commands-kits.notify.spawn-refused.title": "Paketti ei toimittanut mitään",
+  "pl.commands-kits.notify.spawn-refused.describe": "Peli hylkäsi paketin jokaisen spawnin; keneltäkään ei veloitettu mitään.",
+  "pl.commands-kits.notify.charge-failed.title": "Veloitus epäonnistui",
+  "pl.commands-kits.notify.charge-failed.describe": "Pelaaja sai paketin tai komennon, jonka veloitus epäonnistui tai jäi vahvistamatta.",
+  "pl.commands-kits.notify.vote-key.title": "Äänestys-API:n avain hylättiin",
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com hylkäsi äänestys-API:n avaimen, joten äänestyspaketteja ei anneta ennen kuin vaihdat sen."
 }

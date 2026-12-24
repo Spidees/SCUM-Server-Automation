@@ -522,5 +522,8 @@
   "pl.discord-embeds.set.messages": "Ответы, которые получают люди",
   "pl.discord-embeds.set.messagesSub": "Их видит только нажавший, на своём языке. Пустая вкладка языка использует встроенный текст.",
   "pl.discord-embeds.set.saved": "Сохранено ✓. Действует сразу.",
-  "pl.discord-embeds.reply.actionsOff": "⏸ Эта кнопка пока выключена."
+  "pl.discord-embeds.reply.actionsOff": "⏸ Эта кнопка пока выключена.",
+  "pl.discord-embeds.description": "Пиши и отправляй сообщения Discord из панели с живым предпросмотром, меняй оформление embed-сообщений менеджера и держи живые embed-сообщения актуальными.",
+  "pl.discord-embeds.intro": "Пиши и отправляй сообщения Discord, меняй оформление embed-сообщений менеджера и держи живые embed-сообщения актуальными.",
+  "pl.discord-embeds.page.label": "Вид"
 }

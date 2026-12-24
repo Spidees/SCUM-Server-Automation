@@ -378,5 +378,6 @@
   "pl.better-squads.live.readsquads": "Composição dos esquadrões do jogo em execução",
   "pl.better-squads.live.readsquads.hint": "Decide quem ouve uma linha. Precisa do cartão Live squads do bridge em {where}.",
   "pl.better-squads.bulk.unmuteticked": "Remover silêncio dos marcados",
-  "pl.better-squads.field.roster.short": "Verificação da lista"
+  "pl.better-squads.field.roster.short": "Verificação da lista",
+  "pl.better-squads.description": "Um chat privado para cada esquadrão: avisos quando um colega se conecta, morre ou tem a base invadida, e comandos para se encontrarem."
 }

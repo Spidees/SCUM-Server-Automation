@@ -622,5 +622,13 @@
   "pl.commands-kits.vote.panel.voteLabel": "Подпись кнопки голосования",
   "pl.commands-kits.vote.panel.claimLabel": "Подпись кнопки получения",
   "pl.commands-kits.vote.panel.section": "Панель голосования в Discord",
-  "pl.commands-kits.vote.panel.sectionSub": "Сообщение с кнопкой «Голосовать», которая открывает страницу твоего сервера на scumsa.com, и кнопкой «Получить награду», пока включён набор за голос."
+  "pl.commands-kits.vote.panel.sectionSub": "Сообщение с кнопкой «Голосовать», которая открывает страницу твоего сервера на scumsa.com, и кнопкой «Получить награду», пока включён набор за голос.",
+  "pl.commands-kits.description": "Свои команды чата и наградные наборы. Игрок вводит команду и получает ответ, действие админа или набор, бесплатно или за плату.",
+  "pl.commands-kits.partsMissing": "Часть этого экрана не загрузилась. Обнови страницу и попробуй ещё раз.",
+  "pl.commands-kits.notify.spawn-refused.title": "Набор ничего не выдал",
+  "pl.commands-kits.notify.spawn-refused.describe": "Игра отклонила каждый спавн набора; ни с кого ничего не списано.",
+  "pl.commands-kits.notify.charge-failed.title": "Списание не удалось",
+  "pl.commands-kits.notify.charge-failed.describe": "Игрок получил набор или команду, списание за которые не удалось или не подтвердилось.",
+  "pl.commands-kits.notify.vote-key.title": "Ключ API голосования отклонён",
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com отклонил ключ API голосования, поэтому наборы за голос не выдаются, пока ты его не заменишь."
 }

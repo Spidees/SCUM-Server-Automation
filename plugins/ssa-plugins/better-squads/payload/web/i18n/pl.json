@@ -380,5 +380,6 @@
   "pl.better-squads.live.readsquads": "Skład drużyn z działającej gry",
   "pl.better-squads.live.readsquads.hint": "Decyduje, kto słyszy linię. Wymaga karty Live squads w bridge’u w {where}.",
   "pl.better-squads.bulk.unmuteticked": "Zdejmij wyciszenie z zaznaczonych",
-  "pl.better-squads.field.roster.short": "Sprawdzanie składu"
+  "pl.better-squads.field.roster.short": "Sprawdzanie składu",
+  "pl.better-squads.description": "Prywatny czat dla każdego oddziału: powiadomienia, gdy członek się połączy, zginie lub ktoś napada jego bazę, i komendy, by się odnaleźć."
 }

@@ -378,5 +378,6 @@
   "pl.better-squads.live.readsquads": "Ryhmäjäsenyys käynnissä olevasta pelistä",
   "pl.better-squads.live.readsquads.hint": "Ratkaisee, kuka rivin kuulee. Vaatii bridgen Live squads -kortin kohdassa {where}.",
   "pl.better-squads.bulk.unmuteticked": "Poista valittujen mykistys",
-  "pl.better-squads.field.roster.short": "Listan tarkistus"
+  "pl.better-squads.field.roster.short": "Listan tarkistus",
+  "pl.better-squads.description": "Yksityinen chat jokaiselle squadille: ilmoitukset, kun jäsen liittyy, kuolee tai hänen tukikohtaansa ryöstetään, sekä komennot toistensa löytämiseen."
 }

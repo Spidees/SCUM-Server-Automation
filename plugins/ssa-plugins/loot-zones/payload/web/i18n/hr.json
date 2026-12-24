@@ -1146,5 +1146,22 @@
   "pl.loot-zones.warn.twin_name": "Druga zona se također zove „{name}“; obje uključene sukobile bi se u igri.",
   "pl.loot-zones.warn.twin_set": "Druga zona u rotaciji koristi skup plijena „{set}“.",
   "pl.loot-zones.ovr.add": "Daj ovom stražaru vlastitu vrijednost za…",
-  "pl.loot-zones.warn.overlaps.few": "Područje se preklapa s drugim zonama ({n})."
+  "pl.loot-zones.warn.overlaps.few": "Područje se preklapa s drugim zonama ({n}).",
+  "pl.loot-zones.description": "Izmjenjive loot zone: pravokutnici s vlastitim lootom, ucrtani na karti igrača i mijenjani ručno, po rasporedu ili pri svakom restartu.",
+  "pl.loot-zones.intro": "Svaka zona je pravokutnik s vlastitim lootom, ucrtan na karti igrača. Mijenjaj zone ručno, po rasporedu ili jednom po restartu.",
+  "pl.loot-zones.ed.sections": "Dijelovi ove zone",
+  "pl.loot-zones.for.draw": "Crtanje zone na karti",
+  "pl.loot-zones.for.near": "Tko je blizu zone",
+  "pl.loot-zones.for.sentries": "Drži sentryje podalje",
+  "pl.loot-zones.for.zombies": "Drži zombije podalje",
+  "pl.loot-zones.for.guards": "Slanje stražara",
+  "pl.loot-zones.for.hours": "Sati straže po satu igre",
+  "pl.loot-zones.for.respawn": "Usporavanje respawna sentryja",
+  "pl.loot-zones.for.messages": "Poruke na zaslonu",
+  "pl.loot-zones.fig.zones.one": "zona",
+  "pl.loot-zones.fig.zones.few": "zone",
+  "pl.loot-zones.fig.guardsOut.one": "stražar u zonama",
+  "pl.loot-zones.fig.liveNow.one": "sada traje",
+  "pl.loot-zones.fig.liveNow.few": "sada traju",
+  "pl.loot-zones.fig.guardsOut.few": "stražara u zonama"
 }
