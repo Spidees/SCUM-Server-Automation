@@ -421,6 +421,7 @@
   "pl.loot-zones.live.on": "Açık: {list}",
   "pl.loot-zones.live.onAtStart": "Sunucu başlayınca etkin: {list}",
   "pl.loot-zones.live.onHeld": "Loot Zones kapalı. Bu bölgeler açıldığında yeniden etkin olur: {list}",
+  "pl.loot-zones.live.onGone": "Hâlâ açık ama artık bölge listesinde değil: {list}. {screen} altındaki “{button}” bunları kapatır.",
   "pl.loot-zones.live.on.waiting": "{name} (yalnızca loot — dikdörtgen bekliyor)",
   "pl.loot-zones.live.on.save": "{name} (dikdörtgen kayda yazıldı — sunucu başlayınca görünür)",
   "pl.loot-zones.live.none": "Hiçbir loot bölgesi açık değil.",

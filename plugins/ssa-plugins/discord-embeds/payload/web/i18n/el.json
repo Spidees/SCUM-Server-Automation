@@ -533,7 +533,7 @@
   "pl.discord-embeds.stat.off": "Απενεργοποιημένο",
   "pl.discord-embeds.stat.liveAll": "Ζωντανά embeds",
   "pl.discord-embeds.stat.offTitle": "Το Discord Embeds είναι απενεργοποιημένο.",
-  "pl.discord-embeds.stat.offText": "Δεν στέλνεται τίποτα, τα προγραμματισμένα μηνύματα και τα ζωντανά embeds περιμένουν και τα embeds του manager φεύγουν χωρίς στυλ. Τα μηνύματα και οι ρυθμίσεις σου διατηρούνται.",
+  "pl.discord-embeds.stat.offText": "Δεν στέλνεται τίποτα: τα προγραμματισμένα μηνύματα και τα ζωντανά embeds περιμένουν, τα embeds του manager φεύγουν χωρίς στυλ. Μηνύματα και ρυθμίσεις μένουν.",
   "pl.discord-embeds.set.enabled": "Discord Embeds",
   "pl.discord-embeds.set.enabledHint": "Κλειστό: δεν στέλνεται τίποτα, τα προγραμματισμένα μηνύματα και τα ζωντανά embeds περιμένουν και τα embeds του manager φεύγουν χωρίς στυλ. Τα μηνύματα και οι ρυθμίσεις σου διατηρούνται."
 }

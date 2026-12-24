@@ -533,7 +533,7 @@
   "pl.discord-embeds.stat.off": "Vypnuto",
   "pl.discord-embeds.stat.liveAll": "Živé embedy",
   "pl.discord-embeds.stat.offTitle": "Discord Embeds je vypnutý.",
-  "pl.discord-embeds.stat.offText": "Nic se neodesílá, naplánované zprávy a živé embedy čekají a embedy manageru odcházejí bez úprav. Tvoje zprávy a nastavení zůstanou.",
+  "pl.discord-embeds.stat.offText": "Nic se neodesílá: naplánované zprávy a živé embedy čekají, embedy manageru odcházejí bez úprav. Zprávy a nastavení zůstanou.",
   "pl.discord-embeds.set.enabled": "Discord Embeds",
   "pl.discord-embeds.set.enabledHint": "Vypnuto: nic se neodesílá, naplánované zprávy a živé embedy čekají a embedy manageru odcházejí bez úprav. Tvoje zprávy a nastavení zůstanou."
 }

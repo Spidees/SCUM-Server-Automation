@@ -266,7 +266,7 @@
     switch (reasonCode) {
       case 'unread':
         return /clock/i.test(said)
-          ? T('pl.raid-window.why.clock', 'The game\'s raid protection clock could not be read or did not match the server\'s, so nothing was written. The next hit tries again.')
+          ? T('pl.raid-window.why.clock', 'Nothing was written: the game\'s raid protection clock was unreadable or disagreed with the server\'s. The next hit retries.')
           : T('pl.raid-window.why.unread', 'The game\'s raid protection could not be read, so nothing was written. The next hit tries again.');
       case 'busy':
         return T('pl.raid-window.why.busy', 'The game was busy, so nothing was written. The next hit tries again.');

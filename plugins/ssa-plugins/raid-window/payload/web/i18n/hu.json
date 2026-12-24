@@ -307,7 +307,7 @@
   "pl.raid-window.time.zone": "Ezen a lapon az idők a te időzónádban vannak: {zone}.",
   "pl.raid-window.time.lengths": "A plugin csak időtartamokat számol, így az éjfél vagy az óraátállítás sosem rövidít meg egy raidet.",
   "pl.raid-window.description": "A védők nem vethetnek véget a raidnek kilépéssel: amíg a bázis valódi raidsebzést kap, az offline védelme kikapcsolva marad.",
-  "pl.raid-window.why.clock": "A játék offline védelmének órája nem volt olvasható, vagy nem egyezett a szerverével, így semmi nem íródott. A következő találat újra próbálja.",
+  "pl.raid-window.why.clock": "Semmi nem íródott: az offline védelem órája olvashatatlan volt, vagy eltért a szerverétől. A következő találat újra próbálja.",
   "pl.raid-window.why.unread": "A játék offline védelme nem volt olvasható, így semmi nem íródott. A következő találat újra próbálja.",
   "pl.raid-window.why.busy": "A játék foglalt volt, így semmi nem íródott. A következő találat újra próbálja.",
   "pl.raid-window.why.switchedOff": "A védelem kitolása ki van kapcsolva a(z) {module} kártyán itt: {where}.",

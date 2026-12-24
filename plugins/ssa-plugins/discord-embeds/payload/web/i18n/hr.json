@@ -533,7 +533,7 @@
   "pl.discord-embeds.stat.off": "Isključeno",
   "pl.discord-embeds.stat.liveAll": "Embedovi uživo",
   "pl.discord-embeds.stat.offTitle": "Discord Embeds je isključen.",
-  "pl.discord-embeds.stat.offText": "Ništa se ne šalje, zakazane poruke i embedovi uživo čekaju, a embedovi managera odlaze bez stila. Tvoje poruke i postavke ostaju.",
+  "pl.discord-embeds.stat.offText": "Ništa se ne šalje: zakazane poruke i embedovi uživo čekaju, embedovi managera odlaze bez stila. Poruke i postavke ostaju.",
   "pl.discord-embeds.set.enabled": "Discord Embeds",
   "pl.discord-embeds.set.enabledHint": "Isključeno: ništa se ne šalje, zakazane poruke i embedovi uživo čekaju, a embedovi managera odlaze bez stila. Tvoje poruke i postavke ostaju."
 }

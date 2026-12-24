@@ -421,6 +421,7 @@
   "pl.loot-zones.live.on": "Bekapcsolva: {list}",
   "pl.loot-zones.live.onAtStart": "Élnek, amint a szerver elindul: {list}",
   "pl.loot-zones.live.onHeld": "A Loot Zones ki van kapcsolva. Ezek a zónák újra élnek, amint bekapcsolod: {list}",
+  "pl.loot-zones.live.onGone": "Még be van kapcsolva, de már nincs a zónalistában: {list}. A(z) „{button}” a(z) {screen} alatt kikapcsolja.",
   "pl.loot-zones.live.on.waiting": "{name} (csak loot — a téglalap még vár)",
   "pl.loot-zones.live.on.save": "{name} (a téglalap a mentésbe írva — a szerver indulásakor látszik)",
   "pl.loot-zones.live.none": "Egyetlen loot-zóna sincs bekapcsolva.",

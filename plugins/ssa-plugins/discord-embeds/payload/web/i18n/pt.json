@@ -533,7 +533,7 @@
   "pl.discord-embeds.stat.off": "Desligado",
   "pl.discord-embeds.stat.liveAll": "Embeds ao vivo",
   "pl.discord-embeds.stat.offTitle": "O Discord Embeds está desligado.",
-  "pl.discord-embeds.stat.offText": "Nada é enviado, as mensagens agendadas e os embeds ao vivo esperam, e os embeds do manager saem sem estilo. Suas mensagens e configurações são mantidas.",
+  "pl.discord-embeds.stat.offText": "Nada é enviado: mensagens agendadas e embeds ao vivo esperam, e os do manager saem sem estilo. Mensagens e configurações ficam.",
   "pl.discord-embeds.set.enabled": "Discord Embeds",
   "pl.discord-embeds.set.enabledHint": "Desligado: nada é enviado, as mensagens agendadas e os embeds ao vivo esperam, e os embeds do manager saem sem estilo. Suas mensagens e configurações são mantidas."
 }

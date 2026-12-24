@@ -421,6 +421,7 @@
   "pl.loot-zones.live.on": "Activées : {list}",
   "pl.loot-zones.live.onAtStart": "Actives dès que le serveur démarre : {list}",
   "pl.loot-zones.live.onHeld": "Loot Zones est désactivé. Ces zones redeviennent actives dès qu'il est activé : {list}",
+  "pl.loot-zones.live.onGone": "Encore activées mais plus dans la liste des zones : {list}. « {button} » dans {screen} les désactive.",
   "pl.loot-zones.live.on.waiting": "{name} (butin seulement — le rectangle attend)",
   "pl.loot-zones.live.on.save": "{name} (rectangle écrit dans la sauvegarde — visible au démarrage du serveur)",
   "pl.loot-zones.live.none": "Aucune zone de butin n'est activée.",

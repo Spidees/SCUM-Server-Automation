@@ -421,6 +421,7 @@
   "pl.loot-zones.live.on": "Ligadas: {list}",
   "pl.loot-zones.live.onAtStart": "Ativas quando o servidor arrancar: {list}",
   "pl.loot-zones.live.onHeld": "O Loot Zones está desligado. Estas zonas voltam a ficar ativas quando o ligares: {list}",
+  "pl.loot-zones.live.onGone": "Ainda ligadas mas já não estão na lista de zonas: {list}. «{button}» em {screen} desliga-as.",
   "pl.loot-zones.live.on.waiting": "{name} (só o loot — o retângulo está esperando)",
   "pl.loot-zones.live.on.save": "{name} (retângulo gravado no salvamento — visível quando o servidor iniciar)",
   "pl.loot-zones.live.none": "Nenhuma zona de loot está ligada.",

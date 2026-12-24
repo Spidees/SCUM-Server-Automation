@@ -176,7 +176,8 @@ module.exports = {
       });
     };
     host.routes.get('/flag', viaQuery(readFlag));
-    host.routes.post('/flag', readFlag);
+    // `readOnly`: the manager keeps a served read out of the admin trail (older hosts ignore it).
+    host.routes.post('/flag', readFlag, { readOnly: true });
 
     // Stop pushing one base by hand. It writes nothing into the game: the window the last push wrote
     // simply runs out, which is what the owner asked for when the raid is over.
@@ -222,7 +223,7 @@ module.exports = {
       res.json({ now: now0(), total: shared.history.length, keep: HISTORY_KEEP, history: shared.history.slice(0, HISTORY_KEEP) });
     };
     host.routes.get('/activity', viaQuery(readActivity));
-    host.routes.post('/activity', readActivity);
+    host.routes.post('/activity', readActivity, { readOnly: true });
 
     /**
      * Names for ids an owner typed, so the never-touch lists read "Bravo (base 12)" rather than a
@@ -247,7 +248,7 @@ module.exports = {
       res.json({ readable, bases, flags });
     };
     host.routes.get('/names', viaQuery(readNames));
-    host.routes.post('/names', readNames);
+    host.routes.post('/names', readNames, { readOnly: true });
 
     host.routes.post('/clear-history', (req, res) => { shared.history = []; persistHistory(); res.json({ ok: true }); });
 

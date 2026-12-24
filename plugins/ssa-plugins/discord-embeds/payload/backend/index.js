@@ -716,7 +716,8 @@ module.exports = {
       } catch (e) { res.status(500).json({ error: e.message }); }
     };
     host.routes.get('/fetch', viaQuery(readMessage));
-    host.routes.post('/fetch', readMessage);
+    // `readOnly`: the manager keeps a served read out of the admin trail (older hosts ignore it).
+    host.routes.post('/fetch', readMessage, { readOnly: true });
 
     // ── scheduled sending ───────────────────────────────────────────────────────
     // The queue lives in the store, so a manager restart does not lose a post that was booked for

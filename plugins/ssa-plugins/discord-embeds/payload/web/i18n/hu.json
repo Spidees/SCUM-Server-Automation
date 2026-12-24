@@ -533,7 +533,7 @@
   "pl.discord-embeds.stat.off": "Kikapcsolva",
   "pl.discord-embeds.stat.liveAll": "Élő embedek",
   "pl.discord-embeds.stat.offTitle": "A Discord Embeds ki van kapcsolva.",
-  "pl.discord-embeds.stat.offText": "Semmi nem megy ki, az ütemezett üzenetek és az élő embedek várnak, a manager embedjei pedig formázás nélkül mennek ki. Az üzeneteid és beállításaid megmaradnak.",
+  "pl.discord-embeds.stat.offText": "Semmi nem megy ki: az ütemezett üzenetek és az élő embedek várnak, a manager embedjei formázás nélkül mennek. Üzenetek és beállítások megmaradnak.",
   "pl.discord-embeds.set.enabled": "Discord Embeds",
   "pl.discord-embeds.set.enabledHint": "Ki: semmi nem megy ki, az ütemezett üzenetek és az élő embedek várnak, a manager embedjei pedig formázás nélkül mennek ki. Az üzeneteid és beállításaid megmaradnak."
 }

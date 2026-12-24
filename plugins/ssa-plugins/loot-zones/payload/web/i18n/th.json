@@ -421,6 +421,7 @@
   "pl.loot-zones.live.on": "เปิดอยู่: {list}",
   "pl.loot-zones.live.onAtStart": "ทำงานเมื่อเซิร์ฟเวอร์เริ่ม: {list}",
   "pl.loot-zones.live.onHeld": "Loot Zones ปิดอยู่ โซนเหล่านี้จะทำงานอีกครั้งเมื่อเปิด: {list}",
+  "pl.loot-zones.live.onGone": "ยังเปิดอยู่แต่ไม่อยู่ในรายการโซนแล้ว: {list} ใช้ “{button}” ใน {screen} เพื่อปิด",
   "pl.loot-zones.live.on.waiting": "{name} (เฉพาะของ — สี่เหลี่ยมกำลังรอ)",
   "pl.loot-zones.live.on.save": "{name} (สี่เหลี่ยมเขียนลงเซฟแล้ว — จะเห็นเมื่อเซิร์ฟเวอร์เริ่ม)",
   "pl.loot-zones.live.none": "ไม่มีโซนของที่เปิดอยู่",

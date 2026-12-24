@@ -307,7 +307,7 @@
   "pl.raid-window.time.zone": "Vremena na ovoj kartici su u tvojoj vremenskoj zoni: {zone}.",
   "pl.raid-window.time.lengths": "Dodatak broji samo trajanja, pa ponoć ili promjena sata nikad ne skraćuje raid.",
   "pl.raid-window.description": "Branitelji ne mogu prekinuti raid odjavom: dok baza prima stvarnu štetu od raida, njezina offline zaštita ostaje isključena.",
-  "pl.raid-window.why.clock": "Sat offline zaštite u igri nije se mogao pročitati ili se nije slagao sa satom servera, pa ništa nije upisano. Sljedeći pogodak pokušava ponovno.",
+  "pl.raid-window.why.clock": "Ništa nije upisano: sat offline zaštite nije se mogao pročitati ili se nije slagao sa serverom. Sljedeći pogodak pokušava ponovno.",
   "pl.raid-window.why.unread": "Offline zaštita u igri nije se mogla pročitati, pa ništa nije upisano. Sljedeći pogodak pokušava ponovno.",
   "pl.raid-window.why.busy": "Igra je bila zauzeta, pa ništa nije upisano. Sljedeći pogodak pokušava ponovno.",
   "pl.raid-window.why.switchedOff": "Odgađanje zaštite isključeno je na kartici {module} u {where}.",

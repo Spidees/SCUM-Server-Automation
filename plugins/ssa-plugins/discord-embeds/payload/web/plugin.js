@@ -256,7 +256,7 @@
     pg.status(items);
     pg.notice('err', 'err', eeStat.err || null, { title: T('pl.discord-embeds.stat.errTitle', 'The status above has stopped updating.'), rank: 0 });
     // The frame's main switch says the same sentence right above: the notice is for a manager without one.
-    pg.notice('off', 'warn', off && typeof SSA.onMaster !== 'function' ? T('pl.discord-embeds.stat.offText', 'Nothing is sent, booked messages and live embeds wait, and the manager’s embeds go out unstyled. Your messages and settings are kept.') : null,
+    pg.notice('off', 'warn', off && typeof SSA.onMaster !== 'function' ? T('pl.discord-embeds.stat.offText', 'Nothing is sent: booked messages and live embeds wait; the manager’s embeds go out unstyled. Messages and settings stay.') : null,
       { title: T('pl.discord-embeds.stat.offTitle', 'Discord Embeds is switched off.'), rank: 0 });
     if (!eeKitBlocks) {
       pg.notice('bot', 'warn', eeStat.data && !bot.ready ? T('pl.discord-embeds.stat.botOffText', 'Set everything up now. Sending, live embeds and click actions wait for the bot.') : null,
@@ -392,7 +392,7 @@
         notes.innerHTML = '';
         if (eeStat.err) notes.appendChild(note('ee-note-err', T('pl.discord-embeds.stat.errTitle', 'The status above has stopped updating.'), eeStat.err));
         if (eeStat.data && s.enabled === false) notes.appendChild(note('ee-note-err', T('pl.discord-embeds.stat.offTitle', 'Discord Embeds is switched off.'),
-          T('pl.discord-embeds.stat.offText', 'Nothing is sent, booked messages and live embeds wait, and the manager’s embeds go out unstyled. Your messages and settings are kept.')));
+          T('pl.discord-embeds.stat.offText', 'Nothing is sent: booked messages and live embeds wait; the manager’s embeds go out unstyled. Messages and settings stay.')));
         if (eeStat.data && !bot.ready) notes.appendChild(note('ee-note-off', T('pl.discord-embeds.stat.botOffTitle', 'The Discord bot is not connected.'),
           T('pl.discord-embeds.stat.botOffText', 'Set everything up now. Sending, live embeds and click actions wait for the bot.')));
         if (eeStat.data && s.serverRunning === false) notes.appendChild(note('ee-note-off', T('pl.discord-embeds.stat.gameOffTitle', 'The game server is not running.'),

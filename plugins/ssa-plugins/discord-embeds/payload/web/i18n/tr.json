@@ -533,7 +533,7 @@
   "pl.discord-embeds.stat.off": "Kapalı",
   "pl.discord-embeds.stat.liveAll": "Canlı embed'ler",
   "pl.discord-embeds.stat.offTitle": "Discord Embeds kapalı.",
-  "pl.discord-embeds.stat.offText": "Hiçbir şey gönderilmez, zamanlanmış mesajlar ve canlı embed'ler bekler, manager'ın embed'leri ise biçimsiz gider. Mesajların ve ayarların korunur.",
+  "pl.discord-embeds.stat.offText": "Hiçbir şey gönderilmez: zamanlanmış mesajlar ve canlı embed'ler bekler, manager'ın embed'leri biçimsiz gider. Mesajlar ve ayarlar korunur.",
   "pl.discord-embeds.set.enabled": "Discord Embeds",
   "pl.discord-embeds.set.enabledHint": "Kapalı: hiçbir şey gönderilmez, zamanlanmış mesajlar ve canlı embed'ler bekler, manager'ın embed'leri ise biçimsiz gider. Mesajların ve ayarların korunur."
 }

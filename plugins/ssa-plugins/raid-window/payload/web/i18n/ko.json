@@ -307,7 +307,7 @@
   "pl.raid-window.time.zone": "이 탭의 시간은 내 시간대 기준입니다: {zone}.",
   "pl.raid-window.time.lengths": "플러그인은 시간 길이만 계산하므로 자정이나 시간 변경으로 레이드가 짧아지지 않습니다.",
   "pl.raid-window.description": "방어자가 로그아웃으로 레이드를 끝낼 수 없습니다. 기지가 실제 레이드 피해를 받는 동안 오프라인 보호가 꺼진 상태로 유지됩니다.",
-  "pl.raid-window.why.clock": "게임의 오프라인 보호 시계를 읽을 수 없거나 서버 시계와 맞지 않아 아무것도 기록하지 않았습니다. 다음 타격 때 다시 시도합니다.",
+  "pl.raid-window.why.clock": "아무것도 기록하지 않았습니다: 오프라인 보호 시계를 읽을 수 없거나 서버와 맞지 않았습니다. 다음 타격 때 다시 시도합니다.",
   "pl.raid-window.why.unread": "게임의 오프라인 보호를 읽을 수 없어 아무것도 기록하지 않았습니다. 다음 타격 때 다시 시도합니다.",
   "pl.raid-window.why.busy": "게임이 바빠서 아무것도 기록하지 않았습니다. 다음 타격 때 다시 시도합니다.",
   "pl.raid-window.why.switchedOff": "{where}의 {module} 카드에서 보호 연기가 꺼져 있습니다.",

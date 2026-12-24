@@ -533,7 +533,7 @@
   "pl.discord-embeds.stat.off": "已關閉",
   "pl.discord-embeds.stat.liveAll": "即時嵌入訊息",
   "pl.discord-embeds.stat.offTitle": "Discord Embeds 已關閉。",
-  "pl.discord-embeds.stat.offText": "不會傳送任何內容，排程訊息與即時嵌入訊息會等待，manager 的嵌入訊息則不套用樣式送出。你的訊息與設定都會保留。",
+  "pl.discord-embeds.stat.offText": "不會傳送任何內容：排程訊息與即時嵌入訊息會等待，manager 的嵌入訊息不套用樣式送出。訊息與設定都會保留。",
   "pl.discord-embeds.set.enabled": "Discord Embeds",
   "pl.discord-embeds.set.enabledHint": "關閉：不會傳送任何內容，排程訊息與即時嵌入訊息會等待，manager 的嵌入訊息則不套用樣式送出。你的訊息與設定都會保留。"
 }

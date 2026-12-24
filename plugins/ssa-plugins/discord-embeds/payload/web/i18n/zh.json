@@ -533,7 +533,7 @@
   "pl.discord-embeds.stat.off": "已关闭",
   "pl.discord-embeds.stat.liveAll": "实时嵌入消息",
   "pl.discord-embeds.stat.offTitle": "Discord Embeds 已关闭。",
-  "pl.discord-embeds.stat.offText": "不会发送任何内容，定时消息与实时嵌入消息会等待，manager 的嵌入消息则不套用样式发出。你的消息与设置都会保留。",
+  "pl.discord-embeds.stat.offText": "不会发送任何内容：定时消息与实时嵌入消息会等待，manager 的嵌入消息不套用样式发出。消息与设置都会保留。",
   "pl.discord-embeds.set.enabled": "Discord Embeds",
   "pl.discord-embeds.set.enabledHint": "关闭：不会发送任何内容，定时消息与实时嵌入消息会等待，manager 的嵌入消息则不套用样式发出。你的消息与设置都会保留。"
 }

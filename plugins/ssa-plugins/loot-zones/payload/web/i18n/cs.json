@@ -432,6 +432,7 @@
   "pl.loot-zones.live.on": "Zapnuto: {list}",
   "pl.loot-zones.live.onAtStart": "Ožijí, až server naběhne: {list}",
   "pl.loot-zones.live.onHeld": "Loot Zones je vypnutý. Tyto zóny ožijí znovu, až ho zapneš: {list}",
+  "pl.loot-zones.live.onGone": "Zapnuté, ale v seznamu zón chybí: {list}. Vypneš to tlačítkem „{button}“ v sekci {screen}.",
   "pl.loot-zones.live.on.waiting": "{name} (jen loot — obdélník čeká)",
   "pl.loot-zones.live.on.save": "{name} (obdélník zapsaný do uložené hry — bude vidět, až se server spustí)",
   "pl.loot-zones.live.none": "Není zapnutá žádná loot zóna.",

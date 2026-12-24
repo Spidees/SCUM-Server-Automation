@@ -533,7 +533,7 @@
   "pl.discord-embeds.stat.off": "Pois päältä",
   "pl.discord-embeds.stat.liveAll": "Live-embedit",
   "pl.discord-embeds.stat.offTitle": "Discord Embeds on pois päältä.",
-  "pl.discord-embeds.stat.offText": "Mitään ei lähetetä, ajastetut viestit ja live-embedit odottavat, ja managerin embedit lähtevät ilman tyylejä. Viestisi ja asetuksesi säilyvät.",
+  "pl.discord-embeds.stat.offText": "Mitään ei lähetetä: ajastetut viestit ja live-embedit odottavat, managerin embedit lähtevät ilman tyylejä. Viestit ja asetukset säilyvät.",
   "pl.discord-embeds.set.enabled": "Discord Embeds",
   "pl.discord-embeds.set.enabledHint": "Pois: mitään ei lähetetä, ajastetut viestit ja live-embedit odottavat, ja managerin embedit lähtevät ilman tyylejä. Viestisi ja asetuksesi säilyvät."
 }

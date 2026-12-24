@@ -432,6 +432,7 @@
   "pl.loot-zones.live.on": "Uključeno: {list}",
   "pl.loot-zones.live.onAtStart": "Aktivne kad se poslužitelj pokrene: {list}",
   "pl.loot-zones.live.onHeld": "Loot Zones je isključen. Ove zone ponovno postaju aktivne kad ga uključiš: {list}",
+  "pl.loot-zones.live.onGone": "Još uključeno, ali više nije na popisu zona: {list}. „{button}” pod {screen} ih isključuje.",
   "pl.loot-zones.live.on.waiting": "{name} (samo loot — pravokutnik čeka)",
   "pl.loot-zones.live.on.save": "{name} (pravokutnik upisan u spremljeno stanje — vidljiv kad se server pokrene)",
   "pl.loot-zones.live.none": "Nijedna loot zona nije uključena.",
