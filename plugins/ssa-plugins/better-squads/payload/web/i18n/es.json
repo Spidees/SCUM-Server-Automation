@@ -378,5 +378,6 @@
   "pl.better-squads.live.readsquads": "Composición de la escuadra del juego en marcha",
   "pl.better-squads.live.readsquads.hint": "Decide quién oye una línea. Necesita la tarjeta Live squads del bridge en {where}.",
   "pl.better-squads.bulk.unmuteticked": "Quitar silencio a los marcados",
-  "pl.better-squads.field.roster.short": "Comprobación de la lista"
+  "pl.better-squads.field.roster.short": "Comprobación de la lista",
+  "pl.better-squads.description": "Da a cada escuadra su propio chat privado: avisos cuando un compañero se conecta, muere o le asaltan la base, y comandos en el juego que los jugadores usan ellos mismos. Cada línea la redactas tú, y puede decir a cada miembro a qué distancia de él ocurrió. Nadie fuera de la escuadra ve nada de esto."
 }

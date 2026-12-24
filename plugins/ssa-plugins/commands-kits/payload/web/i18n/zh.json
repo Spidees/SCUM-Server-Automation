@@ -620,5 +620,13 @@
   "pl.commands-kits.vote.panel.voteLabel": "投票按钮文字",
   "pl.commands-kits.vote.panel.claimLabel": "领取按钮文字",
   "pl.commands-kits.vote.panel.section": "Discord 投票面板",
-  "pl.commands-kits.vote.panel.sectionSub": "一条消息，带有打开你服务器在 scumsa.com 页面的“投票”按钮，并在投票礼包开启时带有“领取奖励”按钮。"
+  "pl.commands-kits.vote.panel.sectionSub": "一条消息，带有打开你服务器在 scumsa.com 页面的“投票”按钮，并在投票礼包开启时带有“领取奖励”按钮。",
+  "pl.commands-kits.description": "你自己的游戏内聊天命令和奖励礼包。玩家输入命令，就会得到回复、管理员操作，或一个包含物品、载具和容器的礼包。礼包可以有多个变体，每次给的东西都不同，可随机或轮流。可免费，也可用金钱、金币或名望定价，并可设置冷却时间、领取上限，以及按服务器时钟和游戏时钟的时段；没有送达的东西不会收费。",
+  "pl.commands-kits.partsMissing": "这个界面有一部分没有加载。请刷新页面后再试一次。",
+  "pl.commands-kits.notify.spawn-refused.title": "礼包没有送出任何东西",
+  "pl.commands-kits.notify.spawn-refused.describe": "游戏拒绝了礼包中的每一次生成；没有人被收费。",
+  "pl.commands-kits.notify.charge-failed.title": "收费失败",
+  "pl.commands-kits.notify.charge-failed.describe": "玩家拿到了一个收费失败或未确认的礼包或命令。",
+  "pl.commands-kits.notify.vote-key.title": "投票 API 密钥被拒绝",
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com 拒绝了投票 API 密钥，因此在你更换之前不会发放投票礼包。"
 }

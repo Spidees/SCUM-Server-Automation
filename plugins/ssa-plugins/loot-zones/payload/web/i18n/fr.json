@@ -1129,5 +1129,19 @@
   "pl.loot-zones.warn.no_name": "Pas de nom : les joueurs ne voient que le préfixe.",
   "pl.loot-zones.warn.twin_name": "Une autre zone s'appelle aussi « {name} » ; les deux actives entreraient en conflit en jeu.",
   "pl.loot-zones.warn.twin_set": "Une autre zone en rotation utilise le lot de butin « {set} ».",
-  "pl.loot-zones.ovr.add": "Donner à ce garde sa propre valeur pour…"
+  "pl.loot-zones.ovr.add": "Donner à ce garde sa propre valeur pour…",
+  "pl.loot-zones.description": "Fais tourner le butin sur toute l'île. Chaque zone est un rectangle avec son propre butin, tracé sur la carte des joueurs et actif au sol aussitôt. Change de zone à la main, selon un horaire ou une fois par redémarrage du serveur, préviens les joueurs avec tes propres mots, et écarte les sentinelles et les pantins ou poste tes propres gardes. L'écran Activité montre chaque changement, garde et refus au moment où il se produit.",
+  "pl.loot-zones.intro": "Chaque zone est un rectangle avec son propre butin, tracé sur la carte des joueurs. Change de zone à la main, selon un horaire ou une fois par redémarrage.",
+  "pl.loot-zones.ed.sections": "Sections de cette zone",
+  "pl.loot-zones.for.draw": "Tracer la zone sur la carte",
+  "pl.loot-zones.for.near": "Savoir qui est près d'une zone",
+  "pl.loot-zones.for.sentries": "Écarter les sentinelles",
+  "pl.loot-zones.for.zombies": "Écarter les pantins",
+  "pl.loot-zones.for.guards": "Envoi des gardes",
+  "pl.loot-zones.for.hours": "Heures de garde selon l'horloge du jeu",
+  "pl.loot-zones.for.respawn": "Ralentir la réapparition des sentinelles",
+  "pl.loot-zones.for.messages": "Messages à l'écran",
+  "pl.loot-zones.fig.zones.one": "zone",
+  "pl.loot-zones.fig.guardsOut.one": "garde dans les zones",
+  "pl.loot-zones.fig.liveNow.one": "en cours"
 }

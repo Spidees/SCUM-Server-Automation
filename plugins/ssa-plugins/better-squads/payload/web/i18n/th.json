@@ -378,5 +378,6 @@
   "pl.better-squads.live.readsquads": "สมาชิกหมู่รบจากเกมที่กำลังรัน",
   "pl.better-squads.live.readsquads.hint": "ใช้ตัดสินว่าใครได้รับข้อความ ต้องเปิดการ์ด Live squads ของบริดจ์ใน {where}",
   "pl.better-squads.bulk.unmuteticked": "เลิกปิดเสียงที่เลือก",
-  "pl.better-squads.field.roster.short": "ตรวจรายชื่อ"
+  "pl.better-squads.field.roster.short": "ตรวจรายชื่อ",
+  "pl.better-squads.description": "ให้แต่ละสควอดมีแชทส่วนตัวของตัวเอง: แจ้งเตือนเมื่อเพื่อนในสควอดเชื่อมต่อ ตาย หรือฐานถูกบุก พร้อมคำสั่งในเกมที่ผู้เล่นใช้เอง ทุกบรรทัดคุณเขียนเองได้ และบอกสมาชิกแต่ละคนได้ว่าเหตุการณ์อยู่ห่างจากจุดที่เขายืนแค่ไหน คนนอกสควอดไม่เห็นอะไรเลย"
 }

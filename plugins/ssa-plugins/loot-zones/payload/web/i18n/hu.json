@@ -1129,5 +1129,19 @@
   "pl.loot-zones.warn.no_name": "Nincs név: a játékosok csak az előtagot látják.",
   "pl.loot-zones.warn.twin_name": "Egy másik zóna neve is „{name}”; ha mindkettő be van kapcsolva, ütköznek a játékban.",
   "pl.loot-zones.warn.twin_set": "Egy másik zóna a forgásban a(z) „{set}” zsákmánykészletet használja.",
-  "pl.loot-zones.ovr.add": "Saját érték ennek az őrnek ehhez…"
+  "pl.loot-zones.ovr.add": "Saját érték ennek az őrnek ehhez…",
+  "pl.loot-zones.description": "Forgasd a lootot a szigeten. Minden zóna egy téglalap saját loottal, a játékosok térképére rajzolva és azonnal élő a terepen. Válts zónát kézzel, ütemezve vagy szerverújraindításonként egyszer, szólj a játékosoknak a saját szavaiddal, és tartsd kint a sentryket és a zombikat, vagy állíts saját őröket. A Tevékenység képernyő minden váltást, őrt és elutasítást mutat, ahogy megtörténik.",
+  "pl.loot-zones.intro": "Minden zóna egy téglalap saját loottal, a játékosok térképére rajzolva. Válts zónát kézzel, ütemezve vagy újraindításonként egyszer.",
+  "pl.loot-zones.ed.sections": "A zóna részei",
+  "pl.loot-zones.for.draw": "A zóna megrajzolása a térképen",
+  "pl.loot-zones.for.near": "Ki van egy zóna közelében",
+  "pl.loot-zones.for.sentries": "Sentryk kint tartása",
+  "pl.loot-zones.for.zombies": "Zombik kint tartása",
+  "pl.loot-zones.for.guards": "Őrök kiküldése",
+  "pl.loot-zones.for.hours": "Őrségi órák a játék órája szerint",
+  "pl.loot-zones.for.respawn": "A sentryk újraéledésének lassítása",
+  "pl.loot-zones.for.messages": "Képernyőüzenetek",
+  "pl.loot-zones.fig.zones.one": "zóna",
+  "pl.loot-zones.fig.liveNow.one": "most fut",
+  "pl.loot-zones.fig.guardsOut.one": "őr a zónákban"
 }

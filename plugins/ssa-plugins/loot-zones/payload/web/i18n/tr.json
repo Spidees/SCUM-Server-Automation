@@ -1129,5 +1129,19 @@
   "pl.loot-zones.warn.no_name": "Ad yok: oyuncular yalnızca öneki görür.",
   "pl.loot-zones.warn.twin_name": "Başka bir bölgenin adı da “{name}”; ikisi açıkken oyunda çakışırlar.",
   "pl.loot-zones.warn.twin_set": "Rotasyondaki başka bir bölge “{set}” ganimet setini kullanıyor.",
-  "pl.loot-zones.ovr.add": "Bu muhafıza kendi değerini ver…"
+  "pl.loot-zones.ovr.add": "Bu muhafıza kendi değerini ver…",
+  "pl.loot-zones.description": "Ganimeti ada boyunca döndür. Her bölge kendi ganimeti olan bir dikdörtgendir, oyuncuların haritasına çizilir ve hemen sahada geçerli olur. Bölgeleri elle, bir programla ya da sunucu yeniden başlatması başına bir kez değiştir, oyunculara kendi sözlerinle haber ver ve sentry'leri ve zombileri uzak tut ya da kendi muhafızlarını yerleştir. Etkinlik ekranı her geçişi, muhafızı ve reddi olduğu anda gösterir.",
+  "pl.loot-zones.intro": "Her bölge kendi ganimeti olan bir dikdörtgendir, oyuncuların haritasına çizilir. Bölgeleri elle, bir programla ya da yeniden başlatma başına bir kez değiştir.",
+  "pl.loot-zones.ed.sections": "Bu bölgenin kısımları",
+  "pl.loot-zones.for.draw": "Bölgeyi haritaya çizmek",
+  "pl.loot-zones.for.near": "Bir bölgenin yakınında kim olduğunu bilmek",
+  "pl.loot-zones.for.sentries": "Sentry'leri uzak tut",
+  "pl.loot-zones.for.zombies": "Zombileri uzak tut",
+  "pl.loot-zones.for.guards": "Muhafız gönderme",
+  "pl.loot-zones.for.hours": "Oyun saatine göre nöbet saatleri",
+  "pl.loot-zones.for.respawn": "Sentry yeniden doğuşunu yavaşlatmak",
+  "pl.loot-zones.for.messages": "Ekran mesajları",
+  "pl.loot-zones.fig.zones.one": "bölge",
+  "pl.loot-zones.fig.liveNow.one": "şu anda canlı",
+  "pl.loot-zones.fig.guardsOut.one": "bölgedeki muhafız"
 }

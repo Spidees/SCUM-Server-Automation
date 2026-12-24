@@ -522,5 +522,8 @@
   "pl.discord-embeds.set.messages": "Vastaukset, jotka ihmiset saavat",
   "pl.discord-embeds.set.messagesSub": "Vain klikkaaja näkee nämä, omalla kielellään. Tyhjä kielivälilehti käyttää valmista tekstiä.",
   "pl.discord-embeds.set.saved": "Tallennettu ✓. Voimassa heti.",
-  "pl.discord-embeds.reply.actionsOff": "⏸ Tämä painike on nyt pois päältä."
+  "pl.discord-embeds.reply.actionsOff": "⏸ Tämä painike on nyt pois päältä.",
+  "pl.discord-embeds.description": "Kirjoita, lähetä ja muokkaa myöhemmin Discord-viestejä paneelista, ja live-esikatselu näyttää oikean markdownin, palvelimesi emojit ja palvelimen live-tiedot. Muotoile managerin omat embedit uudelleen, rakenna omia embedejä, jotka päivittyvät itsestään, ja näe Toiminta-näkymästä, mitä lähetettiin minne ja miksi jokin epäonnistui.",
+  "pl.discord-embeds.intro": "Kirjoita ja lähetä Discord-viestejä, muotoile managerin embedit uudelleen ja pidä live-embedit ajan tasalla.",
+  "pl.discord-embeds.page.label": "Näkymä"
 }

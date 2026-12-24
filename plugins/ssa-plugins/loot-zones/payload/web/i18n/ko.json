@@ -1129,5 +1129,19 @@
   "pl.loot-zones.warn.no_name": "이름 없음: 플레이어에게는 접두어만 보입니다.",
   "pl.loot-zones.warn.twin_name": "다른 구역도 이름이 “{name}”입니다. 둘 다 켜면 게임에서 충돌합니다.",
   "pl.loot-zones.warn.twin_set": "순환 중인 다른 구역이 루트 세트 “{set}”을(를) 사용합니다.",
-  "pl.loot-zones.ovr.add": "이 경비병에게 자체 값 지정…"
+  "pl.loot-zones.ovr.add": "이 경비병에게 자체 값 지정…",
+  "pl.loot-zones.description": "섬 전체에 루트를 돌려 배치하세요. 각 존은 고유한 루트를 가진 사각형으로, 플레이어 지도에 그려지고 즉시 현장에 적용됩니다. 존은 직접, 일정에 따라, 또는 서버 재시작마다 한 번 바꾸고, 플레이어에게 내 말로 알리며, 센트리와 좀비를 막거나 직접 경비병을 배치하세요. 활동 화면은 모든 전환, 경비병, 거부를 일어나는 즉시 보여 줍니다.",
+  "pl.loot-zones.intro": "각 존은 고유한 루트를 가진 사각형으로, 플레이어 지도에 그려집니다. 존은 직접, 일정에 따라, 또는 재시작마다 한 번 바꿉니다.",
+  "pl.loot-zones.ed.sections": "이 존의 섹션",
+  "pl.loot-zones.for.draw": "지도에 존 그리기",
+  "pl.loot-zones.for.near": "존 근처에 누가 있는지 알기",
+  "pl.loot-zones.for.sentries": "센트리 막기",
+  "pl.loot-zones.for.zombies": "좀비 막기",
+  "pl.loot-zones.for.guards": "경비병 보내기",
+  "pl.loot-zones.for.hours": "게임 시계 기준 경비 시간",
+  "pl.loot-zones.for.respawn": "센트리 리스폰 늦추기",
+  "pl.loot-zones.for.messages": "화면 메시지",
+  "pl.loot-zones.fig.zones.one": "존",
+  "pl.loot-zones.fig.liveNow.one": "현재 활성",
+  "pl.loot-zones.fig.guardsOut.one": "존에 있는 경비병"
 }

@@ -1129,5 +1129,19 @@
   "pl.loot-zones.warn.no_name": "Kein Name: Spieler sehen nur das Präfix.",
   "pl.loot-zones.warn.twin_name": "Eine andere Zone heißt ebenfalls „{name}“; beide eingeschaltet würden im Spiel kollidieren.",
   "pl.loot-zones.warn.twin_set": "Eine andere Zone in der Rotation nutzt das Loot-Set „{set}“.",
-  "pl.loot-zones.ovr.add": "Dieser Wache einen eigenen Wert geben für…"
+  "pl.loot-zones.ovr.add": "Dieser Wache einen eigenen Wert geben für…",
+  "pl.loot-zones.description": "Lass den Loot über die Insel wandern. Jede Zone ist ein Rechteck mit eigenem Loot, auf der Karte der Spieler eingezeichnet und sofort im Spiel aktiv. Wechsle Zonen von Hand, nach Zeitplan oder einmal pro Serverneustart, sag es den Spielern in deinen eigenen Worten und halte Wächter und Puppen fern oder stelle eigene Wachen auf. Die Seite Aktivität zeigt jeden Wechsel, jede Wache und jede Ablehnung, sobald sie geschieht.",
+  "pl.loot-zones.intro": "Jede Zone ist ein Rechteck mit eigenem Loot, auf der Karte der Spieler eingezeichnet. Wechsle Zonen von Hand, nach Zeitplan oder einmal pro Neustart.",
+  "pl.loot-zones.ed.sections": "Bereiche dieser Zone",
+  "pl.loot-zones.for.draw": "Die Zone auf der Karte zeichnen",
+  "pl.loot-zones.for.near": "Wissen, wer in der Nähe einer Zone ist",
+  "pl.loot-zones.for.sentries": "Wächter heraushalten",
+  "pl.loot-zones.for.zombies": "Puppen heraushalten",
+  "pl.loot-zones.for.guards": "Wachen schicken",
+  "pl.loot-zones.for.hours": "Wachzeiten nach der Spieluhr",
+  "pl.loot-zones.for.respawn": "Den Wächter-Respawn verlangsamen",
+  "pl.loot-zones.for.messages": "Bildschirmmeldungen",
+  "pl.loot-zones.fig.zones.one": "Zone",
+  "pl.loot-zones.fig.guardsOut.one": "Wache in den Zonen",
+  "pl.loot-zones.fig.liveNow.one": "jetzt live"
 }

@@ -522,5 +522,8 @@
   "pl.discord-embeds.set.messages": "Odpovede, ktoré ľudia dostanú",
   "pl.discord-embeds.set.messagesSub": "Vidí ich len klikajúci, vo svojom jazyku. Prázdna karta jazyka použije vstavaný text.",
   "pl.discord-embeds.set.saved": "Uložené ✓. Platí hneď.",
-  "pl.discord-embeds.reply.actionsOff": "⏸ Toto tlačidlo je zatiaľ vypnuté."
+  "pl.discord-embeds.reply.actionsOff": "⏸ Toto tlačidlo je zatiaľ vypnuté.",
+  "pl.discord-embeds.description": "Píš, posielaj a neskôr upravuj správy na Discorde priamo z panela, so živým náhľadom, ktorý vykreslí skutočný markdown, emoji tvojho servera a živé dáta zo servera. Zmeň vzhľad embedov samotného managera, postav vlastné embedy, ktoré sa samy aktualizujú, a na obrazovke Aktivita uvidíš, čo sa kam poslalo a prečo niečo zlyhalo.",
+  "pl.discord-embeds.intro": "Píš a posielaj správy na Discord, meň vzhľad embedov managera a udržuj živé embedy aktuálne.",
+  "pl.discord-embeds.page.label": "Zobrazenie"
 }

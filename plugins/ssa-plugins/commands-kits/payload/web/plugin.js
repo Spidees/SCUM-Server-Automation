@@ -8,13 +8,23 @@
 (function () {
   'use strict';
 
-  // The Settings cards of the Discord panels and vote rewards are two more files beside this one.
+  // The Settings cards of the Discord panels and vote rewards, the label tables and the time-window
+  // editors are four more files beside this one. The tab is drawn once all four have loaded or failed.
+  var partsLeft = 0, partsWaiting = [];
+  function whenParts(fn) { if (partsLeft <= 0) fn(); else partsWaiting.push(fn); }
   (function () {
     var src = (document.currentScript && document.currentScript.src) || '';
     var m = /^(.*\/)[^/?#]*(\?[^#]*)?/.exec(src);
     if (!m) return;
-    ['panels.js', 'vote.js'].forEach(function (f) {
-      var el = document.createElement('script'); el.src = m[1] + f + (m[2] || ''); el.async = false; document.head.appendChild(el);
+    ['panels.js', 'vote.js', 'words.js', 'windows.js'].forEach(function (f) {
+      var el = document.createElement('script'); el.src = m[1] + f + (m[2] || ''); el.async = false;
+      partsLeft++;
+      el.onload = el.onerror = function () {
+        if (--partsLeft > 0) return;
+        var list = partsWaiting; partsWaiting = [];
+        list.forEach(function (fn) { fn(); });
+      };
+      document.head.appendChild(el);
     });
   })();
 
@@ -108,208 +118,14 @@
       settings: T('pl.commands-kits.nav.settings', 'Settings'),
     };
   }
-  // Labels only: the fields come from the backend's defaults (`META.defaultMessages`); an unnamed key is humanised.
-  function msgLabels() {
-    return {
-      cooldown: T('pl.commands-kits.msglabel.cooldown', 'Cooldown not elapsed'),
-      alreadyClaimed: T('pl.commands-kits.msglabel.alreadyClaimed', 'Already claimed (one-time)'),
-      groupLocked: T('pl.commands-kits.msglabel.groupLocked', 'Locked by an exclusive group'),
-      maxClaims: T('pl.commands-kits.msglabel.maxClaims', 'Claim limit reached'),
-      notAllowed: T('pl.commands-kits.msglabel.notAllowed', 'Player not allowed'),
-      insufficient: T('pl.commands-kits.msglabel.insufficient', "Can't afford it"),
-      notInGame: T('pl.commands-kits.msglabel.notInGame', 'Not fully spawned in'),
-      spawnFailed: T('pl.commands-kits.msglabel.spawnFailed', 'Delivery / spawn failed'),
-      notLinked: T('pl.commands-kits.msglabel.notLinked', 'Account not linked to Discord'),
-      emptyKit: T('pl.commands-kits.msglabel.emptyKit', 'Kit has nothing in it yet'),
-      closed: T('pl.commands-kits.msglabel.closed', 'Outside its time window'),
-      // Two windows, two lines, and they must stay two when this is translated: one is the clock on
-      // the player's wall and the other is the hour it is inside the game, which on a server running
-      // at eight game hours to the real one are nothing like each other.
-      closedGame: T('pl.commands-kits.msglabel.closedGame', 'Outside its in-game time window'),
-      partial: T('pl.commands-kits.msglabel.partial', 'Part of the kit did not arrive'),
-      // The charge has THREE outcomes, so the sentence about it does too. Keep them apart when you
-      // translate: one says the money definitely moved, one says it definitely did not, and one says
-      // nobody can tell — and a player reading the wrong one goes to an admin for the wrong thing.
-      partialUnpaid: T('pl.commands-kits.msglabel.partialUnpaid', 'Part did not arrive AND the payment was refused'),
-      partialUnknown: T('pl.commands-kits.msglabel.partialUnknown', 'Part did not arrive AND the payment is unconfirmed'),
-      spawnRefused: T('pl.commands-kits.msglabel.spawnRefused', 'The game refused the spawn (stale code)'),
-      listCut: T('pl.commands-kits.msglabel.listCut', 'The list of who is online was cut'),
-      // The words that go INSIDE the sentences above.
-      poolMoney: T('pl.commands-kits.msglabel.poolMoney', '{pool} for a money price'),
-      poolGold: T('pl.commands-kits.msglabel.poolGold', '{pool} for a gold price'),
-      poolFame: T('pl.commands-kits.msglabel.poolFame', '{pool} for a fame price'),
-      asofSave: T('pl.commands-kits.msglabel.asofSave', '{asof} when only the last save could answer'),
-      curMoney: T('pl.commands-kits.msglabel.curMoney', '{currency} for money'),
-      curGold: T('pl.commands-kits.msglabel.curGold', '{currency} for gold'),
-      curFame: T('pl.commands-kits.msglabel.curFame', '{currency} for fame'),
-      curFree: T('pl.commands-kits.msglabel.curFree', '{currency} for free'),
-      windowGame: T('pl.commands-kits.msglabel.windowGame', '{window} for an in-game window'),
-      windowGameSpeed: T('pl.commands-kits.msglabel.windowGameSpeed', '{speed} inside that line'),
-      windowNeedsUpdate: T('pl.commands-kits.msglabel.windowNeedsUpdate', '{window} when the manager is too old'),
-      // The Discord claim panel.
-      discordLink: T('pl.commands-kits.msglabel.discordLink', 'Account not linked'),
-      discordNone: T('pl.commands-kits.msglabel.discordNone', 'No kit can be claimed from Discord'),
-      discordPick: T('pl.commands-kits.msglabel.discordPick', 'Text above the kit menu'),
-      discordChoose: T('pl.commands-kits.msglabel.discordChoose', 'Kit menu placeholder'),
-      discordFree: T('pl.commands-kits.msglabel.discordFree', 'Price of a free kit'),
-      discordStale: T('pl.commands-kits.msglabel.discordStale', 'The kit list changed'),
-      discordOffline: T('pl.commands-kits.msglabel.discordOffline', 'Player not in game'),
-      discordDelivering: T('pl.commands-kits.msglabel.discordDelivering', 'Delivery in progress'),
-      discordDone: T('pl.commands-kits.msglabel.discordDone', 'Kit delivered'),
-      discordFailed: T('pl.commands-kits.msglabel.discordFailed', 'Claim failed'),
-      discordError: T('pl.commands-kits.msglabel.discordError', 'Something went wrong'),
-      discordNotAllowed: T('pl.commands-kits.msglabel.discordNotAllowed', 'Menu: player not allowed'),
-      discordGroupLocked: T('pl.commands-kits.msglabel.discordGroupLocked', 'Menu: locked by a group'),
-      discordMaxClaims: T('pl.commands-kits.msglabel.discordMaxClaims', 'Menu: claim limit reached'),
-      discordCooldown: T('pl.commands-kits.msglabel.discordCooldown', 'Menu: on cooldown'),
-      discordAlreadyClaimed: T('pl.commands-kits.msglabel.discordAlreadyClaimed', 'Menu: already claimed'),
-      discordNotLinked: T('pl.commands-kits.msglabel.discordNotLinked', 'Menu: linked players only'),
-      discordInflight: T('pl.commands-kits.msglabel.discordInflight', 'Menu: already on its way'),
-      discordClosed: T('pl.commands-kits.msglabel.discordClosed', 'Menu: outside its time window'),
-      discordClosedGame: T('pl.commands-kits.msglabel.discordClosedGame', 'Menu: outside its in-game window'),
-      discordUnavailable: T('pl.commands-kits.msglabel.discordUnavailable', 'Menu: any other reason'),
-      voteNeeded: T('pl.commands-kits.msglabel.voteNeeded', 'Has not voted yet'),
-      voteTaken: T('pl.commands-kits.msglabel.voteTaken', 'Already took the reward for this vote'),
-      voteUnreachable: T('pl.commands-kits.msglabel.voteUnreachable', 'scumsa.com could not be asked'),
-      voteOff: T('pl.commands-kits.msglabel.voteOff', 'Vote rewards not set up'),
-    };
-  }
-  function msgLabel(key) {
-    var labels = msgLabels();
-    if (labels[key]) return labels[key];
-    var s = String(key).replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ');
-    return s.charAt(0).toUpperCase() + s.slice(1);
-  }
-  // Token palette, grouped — [token, what it shows] so the button can explain itself on hover.
-  // Click to insert into the last-focused text field. The TOKEN is never translated: it is written
-  // into the owner's own message and read back by the backend. Only the explanation beside it is.
-  function tokenGroups() {
-    return [
-      [T('pl.commands-kits.tokgrp.player', 'Player'), [
-        ['{player}', T('pl.commands-kits.tok.player', 'The player’s in-game name')],
-        ['{steamid}', T('pl.commands-kits.tok.steamid', 'Their 17-digit SteamID')],
-        ['{squad}', T('pl.commands-kits.tok.squad', 'Their squad’s name')],
-        ['{squadsize}', T('pl.commands-kits.tok.squadsize', 'Number of members in their squad')],
-        ['{ping}', T('pl.commands-kits.tok.ping', 'Their ping')],
-        ['{health}', T('pl.commands-kits.tok.health', 'Their health, in percent')],
-        ['{sector}', T('pl.commands-kits.tok.sector', 'The map sector they are in, like B2')],
-      ]],
-      [T('pl.commands-kits.tokgrp.server', 'Server'), [
-        ['{server}', T('pl.commands-kits.tok.server', 'The server’s name')],
-        ['{online}', T('pl.commands-kits.tok.online', 'Players online right now')],
-        ['{maxplayers}', T('pl.commands-kits.tok.maxplayers', 'Server slot limit')],
-        ['{date}', T('pl.commands-kits.tok.date', 'Today’s date')],
-        ['{time}', T('pl.commands-kits.tok.time', 'Current time')],
-        ['{gametime}', T('pl.commands-kits.tok.gametime', 'The time of day in game')],
-        ['{temperature}', T('pl.commands-kits.tok.temperature', 'Air temperature in game, in °C')],
-        ['{nextrestart}', T('pl.commands-kits.tok.nextrestart', 'Time of the next scheduled restart')],
-        ['{restartin}', T('pl.commands-kits.tok.restartin', 'Time left until that restart')],
-        ['{address}', T('pl.commands-kits.tok.address', 'The address players connect to')],
-        ['{managerversion}', T('pl.commands-kits.tok.managerversion', 'The manager’s version')],
-      ]],
-      [T('pl.commands-kits.tokgrp.money', 'Money'), [
-        ['{money}', T('pl.commands-kits.tok.money', 'Bank account balance — the pool a cost is taken from')],
-        ['{cash}', T('pl.commands-kits.tok.cash', 'Cash on hand — a legacy field the game leaves empty on current builds')],
-        ['{gold}', T('pl.commands-kits.tok.gold', 'Gold balance')],
-      ]],
-      [T('pl.commands-kits.tokgrp.stats', 'Stats'), [
-        ['{fame}', T('pl.commands-kits.tok.fame', 'Fame points')],
-        ['{kills}', T('pl.commands-kits.tok.kills', 'Total kills')],
-        ['{deaths}', T('pl.commands-kits.tok.deaths', 'Total deaths')],
-        ['{kd}', T('pl.commands-kits.tok.kd', 'Kill / death ratio')],
-        ['{pvpkills}', T('pl.commands-kits.tok.pvpkills', 'Players killed (PvP)')],
-        ['{headshots}', T('pl.commands-kits.tok.headshots', 'Headshot kills')],
-        ['{zombiekills}', T('pl.commands-kits.tok.zombiekills', 'Puppets killed')],
-        ['{animalkills}', T('pl.commands-kits.tok.animalkills', 'Animals killed')],
-        ['{longestkill}', T('pl.commands-kits.tok.longestkill', 'Longest kill, in metres')],
-        ['{lockspicked}', T('pl.commands-kits.tok.lockspicked', 'Locks picked')],
-        ['{fishcaught}', T('pl.commands-kits.tok.fishcaught', 'Fish caught')],
-        ['{distance}', T('pl.commands-kits.tok.distance', 'Distance travelled, in metres')],
-        ['{playtime}', T('pl.commands-kits.tok.playtime', 'Total time played (e.g. 3d 4h)')],
-        ['{survived}', T('pl.commands-kits.tok.survived', 'Longest time survived')],
-      ]],
-      [T('pl.commands-kits.tokgrp.attributes', 'Attributes'), [
-        ['{strength}', T('pl.commands-kits.tok.strength', 'Strength attribute')],
-        ['{constitution}', T('pl.commands-kits.tok.constitution', 'Constitution attribute')],
-        ['{dexterity}', T('pl.commands-kits.tok.dexterity', 'Dexterity attribute')],
-        ['{intelligence}', T('pl.commands-kits.tok.intelligence', 'Intelligence attribute')],
-      ]],
-      [T('pl.commands-kits.tokgrp.position', 'Position'), [
-        ['{location}', T('pl.commands-kits.tok.location', 'Current position as “X, Y”')],
-        ['{x}', T('pl.commands-kits.tok.x', 'Current X coordinate')],
-        ['{y}', T('pl.commands-kits.tok.y', 'Current Y coordinate')],
-        ['{z}', T('pl.commands-kits.tok.z', 'Current Z coordinate')],
-        ['{saved_x}', T('pl.commands-kits.tok.savedx', 'Saved X (needs “Remember position”)')],
-        ['{saved_y}', T('pl.commands-kits.tok.savedy', 'Saved Y coordinate')],
-        ['{saved_z}', T('pl.commands-kits.tok.savedz', 'Saved Z coordinate')],
-      ]],
-      [T('pl.commands-kits.tokgrp.args', 'Command args'), [
-        ['{args}', T('pl.commands-kits.tok.args', 'Everything the player typed after the command')],
-        ['{arg1}', T('pl.commands-kits.tok.arg1', 'The first word after the command')],
-        ['{channel}', T('pl.commands-kits.tok.channel', 'The chat channel they used')],
-        ['{prefix}', T('pl.commands-kits.tok.prefix', 'The command prefix players type, like /')],
-      ]],
-      [T('pl.commands-kits.tokgrp.vote', 'Vote'), [
-        ['{votelink}', T('pl.commands-kits.tok.votelink', 'The address players vote for this server at')],
-        ['{rewardcmd}', T('pl.commands-kits.tok.rewardcmd', 'The command of the vote reward kit, without the prefix')],
-        ['{rewards}', T('pl.commands-kits.tok.rewards', 'The names of the vote reward kits')],
-      ]],
-    ];
-  }
-  // What this reward costs, so a paid kit can say so on the way OUT rather than only in the refusal
-  // read by somebody who cannot afford it. Offered on the Commands and Kits screens, where a price
-  // exists; the welcome message belongs to no kit, so it is not offered there.
-  function costTokens() {
-    return [
-      ['{pack}', T('pl.commands-kits.tok.pack', 'The name of this kit / command')],
-      ['{cost}', T('pl.commands-kits.tok.cost', 'What it costs')],
-      ['{currency}', T('pl.commands-kits.tok.currency', 'money, gold or fame')],
-    ];
-  }
-  // The four the in-game window line is built from.
-  function windowTokens() {
-    return [
-      ['{from}', T('pl.commands-kits.mtok.from', 'The in-game hour the window opens')],
-      ['{to}', T('pl.commands-kits.mtok.to', 'The in-game hour it closes')],
-      ['{now}', T('pl.commands-kits.mtok.now', 'The time in game right now')],
-      ['{speed}', T('pl.commands-kits.mtok.speed', 'How many game hours pass per real hour')],
-    ];
-  }
-  // Which tokens each system message is filled with, for its editor's chips.
-  var MSG_TOKENS = {
-    cooldown: ['{pack}', '{left}', '{h}'],
-    insufficient: ['{pack}', '{cost}', '{currency}', '{pool}', '{have}', '{asof}'],
-    partial: ['{pack}', '{missing}'], partialUnpaid: ['{pack}', '{missing}'], partialUnknown: ['{pack}', '{missing}'],
-    closed: ['{pack}', '{window}'], closedGame: ['{pack}', '{window}'],
-    notInGame: ['{player}'],
-    windowGame: ['{from}', '{to}', '{now}', '{speed}'], windowGameSpeed: ['{speed}'],
-    poolMoney: [], poolGold: [], poolFame: [], asofSave: [], curMoney: [], curGold: [], curFame: [], curFree: [], windowNeedsUpdate: [],
-    // The Discord claim panel. Most of these are sent as written; the menu reasons are filled with
-    // the kit's name and its wait, and the delivery line with the kit's name.
-    discordLink: [], discordNone: [], discordPick: [], discordChoose: [], discordFree: [], discordStale: [],
-    discordOffline: [], discordDelivering: [], discordFailed: [], discordError: [],
-    discordDone: ['{pack}'], discordCooldown: ['{left}', '{h}', '{pack}'],
-    discordClosed: ['{window}', '{pack}'], discordClosedGame: ['{window}', '{pack}'],
-    voteNeeded: ['{votelink}', '{prefix}', '{cmd}', '{server}'], voteTaken: ['{left}', '{votelink}'], voteUnreachable: [], voteOff: [],
-  };
-  // A message, its kit and the player — the tokens a kit's or a command's reply is most often written with.
-  var REPLY_TOKENS = ['{player}', '{pack}', '{cost}', '{currency}', '{server}', '{online}', '{maxplayers}', '{votelink}', '{rewardcmd}'];
-  var WELCOME_TOKENS = ['{player}', '{server}', '{online}', '{maxplayers}', '{prefix}', '{sector}', '{ping}', '{votelink}', '{rewardcmd}'];
-  function msgTokens() {
-    return [
-      ['{pack}', T('pl.commands-kits.mtok.pack', 'The reward / command this message is about')],
-      ['{cmd}', T('pl.commands-kits.mtok.cmd', 'The command that was typed')],
-      ['{h}', T('pl.commands-kits.mtok.h', 'Hours left on the cooldown, rounded up')],
-      ['{left}', T('pl.commands-kits.mtok.left', 'How long is left, in words — “25m”, “3h 10m”')],
-      ['{cost}', T('pl.commands-kits.mtok.cost', 'The cost amount')],
-      ['{currency}', T('pl.commands-kits.mtok.currency', 'The cost currency (money / gold / fame)')],
-      ['{have}', T('pl.commands-kits.mtok.have', 'What they actually have — “Can’t afford it” only')],
-      ['{pool}', T('pl.commands-kits.mtok.pool', 'Which balance that is — “Can’t afford it” only')],
-      ['{asof}', T('pl.commands-kits.mtok.asof', 'Says so when only the last save could answer — “Can’t afford it” only')],
-      ['{window}', T('pl.commands-kits.mtok.window', 'When it is available again — “Outside its time window” only')],
-      ['{missing}', T('pl.commands-kits.mtok.missing', 'What did not arrive — “Part of the kit did not arrive” only')],
-    ];
-  }
+  // The label tables are in words.js, the time-window editors in windows.js; the loader above waits for both.
+  function W() { return window.CKWords; }
+  function msgLabels() { return W().msgLabels(); }
+  function msgLabel(key) { return W().msgLabel(key); }
+  function tokenGroups() { return W().tokenGroups(); }
+  function costTokens() { return W().costTokens(); }
+  function windowTokens() { return W().windowTokens(); }
+  function msgTokens() { return W().msgTokens(); }
 
   // ── fetch + dom helpers ─────────────────────────────────────────────────────
   // The manager's own client, captured at load: SSA.api only knows the calling plugin inside a synchronous stretch.
@@ -354,6 +170,15 @@
     s.options[0].className = 'ck-ch-def';
     return s;
   }
+  // The default reply channel: five choices side by side on a manager with the kit's segmented control.
+  function replyPick(value, set) {
+    function pick(v) { set(v); relabelDefault(); }
+    var opts = META.channels.map(function (c) { return [c, chLabels()[c] || c]; });
+    if (!(SSA.ui && typeof SSA.ui.segmented === 'function')) return sel(value, opts, pick);
+    return SSA.ui.segmented({ label: T('pl.commands-kits.set.replyChannel', 'Default reply channel'), value: value,
+      options: opts.map(function (o) { return { value: o[0], label: o[1] }; }),
+      onChange: function (v) { pick(v); markDirty(); } }).el;
+  }
   function relabelDefault() { var t = defaultLabel(); document.querySelectorAll('option.ck-ch-def').forEach(function (o) { o.textContent = t; }); }
   function txt(value, ph, oninput, cls) { var i = h('input', { class: cls || 'ck-in', type: 'text', placeholder: ph || '', oninput: function () { oninput(i.value); markDirty(); } }); i.value = value == null ? '' : value; return i; }
   function numf(value, oninput, o) { o = o || {}; var i = h('input', { class: 'ck-in ck-num', type: 'number', min: o.min != null ? o.min : 0, step: o.step || 1, oninput: function () { oninput(Number(i.value) || 0); markDirty(); } }); i.value = value == null ? 0 : value; if (o.title) i.title = o.title; return i; }
@@ -373,251 +198,10 @@
     var b = h('input', { type: 'checkbox', onchange: function () { onchange(b.checked); markDirty(); } }); b.checked = checked !== false;
     return h('label', { class: 'ck-switch' }, [b, h('span', { class: 'ck-switch-t' })]);
   }
-  // ── Time windows ────────────────────────────────────────────────────────────────────────────────
-  // The manager's own window rule (host.time) drawn here, never re-derived. The clock is the server's, not the game's.
-  function twDays() {
-    return [T('pl.commands-kits.day.mon', 'Mon'), T('pl.commands-kits.day.tue', 'Tue'), T('pl.commands-kits.day.wed', 'Wed'),
-      T('pl.commands-kits.day.thu', 'Thu'), T('pl.commands-kits.day.fri', 'Fri'), T('pl.commands-kits.day.sat', 'Sat'),
-      T('pl.commands-kits.day.sun', 'Sun')];
-  }
-  var twClock = null;                      // { supported, now, zone } — asked once per tab
-  function twClockLine() {
-    if (!twClock) return '';
-    if (twClock.supported === false) {
-      if (twClock.code === 'managerTooOld') return T('pl.commands-kits.tw.tooOld', 'This manager is too old for time windows. Entries with one stay closed until you update.');
-      return twClock.why || T('pl.commands-kits.tw.unsupported', 'This manager cannot evaluate time windows.');
-    }
-    var z = twClock.zone || {}, n = twClock.now || {};
-    return T('pl.commands-kits.tw.clock', 'Server clock: {time} {zone}. This is real time, not in-game time.',
-      { time: n.hhmm || '??:??', zone: z.label || T('pl.commands-kits.tw.zoneUnknown', 'server time') });
-  }
-  function twLoadClock(then) {
-    if (twClock) { then(); return; }
-    api('/clock').then(function (c) { twClock = c || { supported: false }; then(); })
-      // A failed check is not "this manager cannot evaluate time windows" — it may well be able to,
-      // and the request just did not land. Carry the real reason rather than the generic sentence.
-      .catch(function (err) { twClock = { supported: false, why: why(err) }; then(); });
-  }
-
-  /**
-   * The editor for one `windows` list.
-   *
-   * `owner` is whatever carries the list — a command, a pack, a vehicle, a plan, or the config
-   * itself. `onChange` is the host page's dirty-marker. An owner with no windows sees one line
-   * saying it is always available and a button; nothing else appears until they ask for it, because
-   * this is an advanced setting on a screen that already has plenty.
-   */
-  function twEditor(owner, onChange) {
-    var box = h('div', { class: 'tw' });
-    var rows = h('div', { class: 'tw-rows' });
-    var note = h('p', { class: 'tw-note' }, T('pl.commands-kits.tw.always', 'Always available — no time window is set.'));
-    var clockNote = h('p', { class: 'tw-clock' }, '');
-    var add = h('button', {
-      type: 'button', class: 'tw-add',
-      onclick: function () {
-        owner.windows = (owner.windows || []).concat([{ days: [], from: '20:00', to: '22:00' }]);
-        onChange(); draw();
-      },
-    }, T('pl.commands-kits.tw.add', '+ Add a time window'));
-
-    var seq = 0;
-    // Whether a preview has ever come back for THIS window list. Without it a failed first check
-    // leaves the note on its initial "Always available" text even though the owner has windows
-    // set — a request failure silently reading as the one answer it can never actually be.
-    var everGood = false;
-    function preview() {
-      var list = owner.windows || [];
-      if (!list.length) { note.className = 'tw-note'; note.textContent = T('pl.commands-kits.tw.always', 'Always available — no time window is set.'); return; }
-      // Every keystroke asks, and only the LAST answer is allowed to paint. Without the token an
-      // earlier reply can land after a later one and leave the note describing a window the owner
-      // has already changed — which is worse than a stale number, because it reads as authoritative.
-      var mine = ++seq;
-      api('/clock/preview', { method: 'POST', body: { windows: list } }).then(function (r) {
-        if (mine !== seq) return;
-        everGood = true;
-        if (!r || r.supported === false) {
-          note.className = 'tw-note bad';
-          note.textContent = T('pl.commands-kits.tw.closedNote', '⚠ This manager can\'t read time windows; they count as closed. Update or remove them.');
-          return;
-        }
-        if (r.errors && r.errors.length) { note.className = 'tw-note bad'; note.textContent = '⚠ ' + r.errors.join(' · '); return; }
-        note.className = 'tw-note' + (r.open ? ' ok' : '');
-        note.textContent = r.text + '  ' + (r.open ? T('pl.commands-kits.tw.openNow', '● Open right now.') : T('pl.commands-kits.tw.shutNow', '○ Shut right now.'));
-      }).catch(function (err) {
-        if (mine !== seq) return;
-        // A request that failed after a good answer already painted keeps that answer — it is
-        // stale, not wrong, and clearing it would say "always available" about a window that is not.
-        // Before any good answer has ever arrived there is nothing honest to keep, so say so instead.
-        if (everGood) return;
-        note.className = 'tw-note bad';
-        note.textContent = T('pl.commands-kits.tw.checkFailed',
-          '⚠ Could not check this window — {why} It is still saved.', { why: why(err) });
-      });
-    }
-
-    function dayChips(w) {
-      // An empty list means EVERY DAY, so all seven read as on. Clicking one then has to turn that
-      // day off rather than leave six unexplained — which means materialising the full week first.
-      var chosen = (w.days && w.days.length) ? w.days.slice() : [1, 2, 3, 4, 5, 6, 7];
-      return twDays().map(function (name, i) {
-        var d = i + 1, on = chosen.indexOf(d) >= 0;
-        return h('button', {
-          type: 'button', class: 'tw-day' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false',
-          onclick: function () {
-            var next = chosen.slice();
-            var at = next.indexOf(d);
-            if (at >= 0) next.splice(at, 1); else next.push(d);
-            next.sort(function (a, b) { return a - b; });
-            // All seven and none at all are the same thing — every day — and an empty list is how
-            // that is stored. Turning the last day off therefore turns them all back on, which is
-            // the honest answer to "a window on no days": there is no such window.
-            w.days = (next.length === 7 || next.length === 0) ? [] : next;
-            onChange(); draw();
-          },
-        }, name);
-      });
-    }
-
-    function draw() {
-      rows.innerHTML = '';
-      (owner.windows || []).forEach(function (w, idx) {
-        var from = h('input', { type: 'time', class: 'tw-t', value: w.from || '' });
-        from.addEventListener('input', function () { w.from = from.value; onChange(); preview(); });
-        var to = h('input', { type: 'time', class: 'tw-t', value: w.to || '' });
-        to.addEventListener('input', function () { w.to = to.value; onChange(); preview(); });
-        rows.appendChild(h('div', { class: 'tw-row' }, [
-          h('div', { class: 'tw-days' }, dayChips(w)),
-          h('div', { class: 'tw-times' }, [h('span', {}, T('pl.commands-kits.tw.from', 'from')), from, h('span', {}, T('pl.commands-kits.tw.to', 'to')), to]),
-          h('button', {
-            type: 'button', class: 'tw-del', title: T('pl.commands-kits.tw.remove', 'Remove this window'),
-            onclick: function () { owner.windows.splice(idx, 1); if (!owner.windows.length) delete owner.windows; onChange(); draw(); },
-          }, '×'),
-        ]));
-      });
-      preview();
-      clockNote.textContent = twClockLine();
-    }
-
-    box.appendChild(rows);
-    box.appendChild(h('div', { class: 'tw-foot' }, [add, note]));
-    box.appendChild(clockNote);
-    twLoadClock(draw);
-    return box;
-  }
-
-  // ── the game clock: a second window ANDed with the one above; unreadable means not applied, never closed ──
-  var gwClock = null;                      // { known, hhmm, speed } — asked once per tab
-  // One request per tab: every editor's callback queues behind it and all of them repaint when it lands.
-  var gwWaiting = null;
-  function gwLoadClock(then) {
-    if (gwClock) { then(); return; }
-    if (gwWaiting) { gwWaiting.push(then); return; }
-    gwWaiting = [then];
-    var done = function (c) {
-      gwClock = c;
-      var list = gwWaiting; gwWaiting = null;
-      list.forEach(function (fn) { try { fn(); } catch (e) { /* one editor's paint must not stop the rest */ } });
-    };
-    api('/game-clock').then(function (c) { done(c || { known: false }); })
-      // A request that did not land is not "the clock is off" — it may well be on. Carry the real
-      // reason rather than the generic one, the same rule the wall-clock editor follows above.
-      .catch(function (err) { done({ known: false, why: why(err) }); });
-  }
-  /** Whole game hours, 0–24, as the number an <input type="number"> gives back. */
-  function gwHour(v, d) { var n = Number(v); return Math.max(0, Math.min(24, Math.round(isFinite(n) ? n : d))); }
-  function gwHHMM(v) { return String(gwHour(v, 0) % 24).padStart(2, '0') + ':00'; }
-  function gwEditor(owner, onChange) {
-    var box = h('div', { class: 'tw gw' });
-    var body = h('div', { class: 'tw-rows' });
-    var note = h('p', { class: 'tw-note' }, '');
-    var clockNote = h('p', { class: 'tw-clock' }, '');
-
-    function on() { return !!(owner.gameTime && owner.gameTime.enabled === true); }
-    function g() {
-      if (!owner.gameTime || typeof owner.gameTime !== 'object') owner.gameTime = { enabled: false, fromHour: 21, toHour: 5 };
-      return owner.gameTime;
-    }
-
-    function paint() {
-      body.innerHTML = '';
-      var sw = toggle(on(), function (v) {
-        g().enabled = !!v;
-        // An owner switching it OFF keeps their hours: they are what they will switch back on to,
-        // and clearing them would make the toggle a destructive control. The backend reads
-        // `enabled === true` and ignores the rest, so nothing acts on them meanwhile.
-        onChange(); paint();
-      });
-      body.appendChild(h('div', { class: 'ck-inl' }, [
-        h('span', {}, T('pl.commands-kits.gw.enable', 'Only at certain hours IN GAME')), sw,
-      ]));
-      if (on()) {
-        var from = h('input', { class: 'ck-in ck-num', type: 'number', min: 0, max: 24, step: 1 });
-        from.value = gwHour(g().fromHour, 21);
-        from.addEventListener('input', function () { g().fromHour = gwHour(from.value, 0); onChange(); describe(); });
-        var to = h('input', { class: 'ck-in ck-num', type: 'number', min: 0, max: 24, step: 1 });
-        to.value = gwHour(g().toHour, 5);
-        to.addEventListener('input', function () { g().toHour = gwHour(to.value, 24); onChange(); describe(); });
-        body.appendChild(h('div', { class: 'tw-times' }, [
-          h('span', {}, T('pl.commands-kits.gw.from', 'from game hour')), from,
-          h('span', {}, T('pl.commands-kits.gw.to', 'to')), to,
-        ]));
-      }
-      describe();
-    }
-
-    /**
-     * The three states, in words. Nothing here is composed out of a boolean: "shut" and "not being
-     * applied" are different facts, and an owner who reads the second as the first goes looking for
-     * a window that is not running.
-     */
-    function describe() {
-      if (!on()) {
-        note.className = 'tw-note';
-        note.textContent = T('pl.commands-kits.gw.off', 'Any hour of the game day — no in-game window is set.');
-        clockNote.textContent = '';
-        return;
-      }
-      var a = gwHour(g().fromHour, 21), b = gwHour(g().toHour, 5);
-      var span = (a === b || (a === 0 && b === 24))
-        ? T('pl.commands-kits.gw.whole', 'Every hour of the game day — a window from {from} to {to} covers all of it.', { from: gwHHMM(a), to: gwHHMM(b) })
-        : T('pl.commands-kits.gw.span', 'In game, between {from} and {to}{wrap}.',
-          { from: gwHHMM(a), to: gwHHMM(b), wrap: b < a ? T('pl.commands-kits.gw.wrap', ' (across midnight)') : '' });
-      if (!gwClock || gwClock.known !== true) {
-        // ⚠ **NOT "CLOSED", AND NOT "OPEN" EITHER.** The window is set and is not being used, the
-        // command or kit runs as though it had none, and the owner is told which switch changes
-        // that. This is the one sentence on the screen that must never be collapsed into the two
-        // states beside it. This editor serves BOTH surfaces, so the sentence names neither.
-        note.className = 'tw-note bad';
-        note.textContent = T('pl.commands-kits.gw.blind',
-          '⚠ {span} — not applied: {why} Until then it works at any hour.',
-          { span: span, why: (gwClock && gwClock.code === 'noGameClock') ? noGameClockText()
-            : ((gwClock && gwClock.why) || T('pl.commands-kits.gw.noClock', 'the game\'s own clock could not be read.')) });
-        clockNote.textContent = '';
-        return;
-      }
-      var open = (a === b || (a === 0 && b === 24))
-        || (a < b ? (gwClock.hour >= a && gwClock.hour < b) : (gwClock.hour >= a || gwClock.hour < b));
-      note.className = 'tw-note' + (open ? ' ok' : '');
-      note.textContent = span + '  ' + (open
-        ? T('pl.commands-kits.gw.openNow', '● Open right now.')
-        : T('pl.commands-kits.gw.shutNow', '○ Shut right now.'));
-      // The speed is what turns "21:00 in game" into something an owner can plan around, so it is
-      // beside the hour rather than left for them to work out. It is also the number that makes the
-      // difference between the two clocks concrete on the one screen that has both.
-      clockNote.textContent = Number(gwClock.speed) > 0
-        ? T('pl.commands-kits.gw.clockSpeed', 'Game clock: {time}. {n} game hours per real hour; one game hour ≈ {mins} real minutes.',
-          { time: gwClock.hhmm || '??:00', n: gwClock.speed, mins: Math.round(600 / Number(gwClock.speed)) / 10 })
-        : T('pl.commands-kits.gw.clock', 'Game clock: {time}. This is the hour inside the game, not the server\'s own clock.',
-          { time: gwClock.hhmm || '??:00' });
-    }
-
-    box.appendChild(body);
-    box.appendChild(h('div', { class: 'tw-foot' }, [note]));
-    box.appendChild(clockNote);
-    gwLoadClock(paint);
-    paint();
-    return box;
-  }
+  var ckWin = null;
+  function wins() { return ckWin || (ckWin = window.CKWindows({ h: h, api: api, why: why, toggle: toggle, noGameClockText: noGameClockText })); }
+  function twEditor(owner, onChange) { return wins().twEditor(owner, onChange); }
+  function gwEditor(owner, onChange) { return wins().gwEditor(owner, onChange); }
 
   // A label or a note that NAMES a token (`{window} for an in-game window`) shows the token as code,
   // the way a token chip does: it is the thing typed into the box, not a hole in the sentence.
@@ -855,8 +439,35 @@
       return inp;
     }
 
+    // The panel's page frame where the manager has one: its tabs, its status line, its notices and its
+    // save bar with Discard. An older manager keeps this plugin's own frame below.
+    var pg = null, gameBlk = null;
+    if (typeof SSA.page === 'function' && SSA.ui) {
+      var L0 = navLabels();
+      // Each tab has its own address, so a reload or a shared link opens the same screen.
+      var at = /^#plugins\/p\/commands-kits\/([a-z]+)/.exec(location.hash || '');
+      if (at && L0[at[1]]) state.view = at[1];
+      pg = SSA.page(root, {
+        route: true,
+        intro: T('pl.commands-kits.lead', 'Chat commands that reply, run admin actions or give kits, free or for a price.'),
+        tabs: [['commands', 'chat'], ['packs', 'box'], ['messages', 'list'], ['activity', 'pulse'], ['settings', 'sliders']]
+          .map(function (t) { return { id: t[0], label: L0[t[0]], icon: t[1], readOnly: t[0] === 'activity' }; }),
+        active: state.view,
+        onTab: function (id) { if (id !== state.view) { state.view = id; render(); } },
+        save: { run: saveRun, discard: function () { dirty = false; load(); } },
+      });
+      // One fact about the game, said once: the server first, then the bridge that delivers the kits.
+      var statusFn = (SSA.ui && typeof SSA.ui.status === 'function') ? SSA.ui.status
+        : (typeof SSA.statusBlock === 'function' ? SSA.statusBlock : null);
+      if (typeof statusFn === 'function') {
+        gameBlk = statusFn({ needs: ['server', 'bridge'], text: {
+          server: T('pl.commands-kits.stat.stoppedText', ' Set up everything now; it goes live on start. Only counters and log wait.').trim(),
+        } });
+      }
+    }
     var container = h('div', { class: 'ck-wrap' });
-    root.appendChild(container);
+    (pg ? pg.body : root).appendChild(container);
+    if (gameBlk) container.appendChild(gameBlk.el);
 
     // last-focused text field, for the token palette
     var lastField = null;
@@ -873,16 +484,20 @@
     // Off until the config has loaded: a Save over the empty start state would replace every command and kit.
     var loaded = false;
     var saveBtn = h('button', { class: '', onclick: save, disabled: true }, T('pl.commands-kits.save', 'Save'));
-    markDirty = function () { dirty = true; saveBtn.classList.add('ck-unsaved'); status.textContent = T('pl.commands-kits.unsaved', 'Unsaved changes'); };
+    markDirty = function () {
+      dirty = true;
+      if (pg) { pg.dirty(true); return; }
+      saveBtn.classList.add('ck-unsaved'); status.textContent = T('pl.commands-kits.unsaved', 'Unsaved changes');
+    };
 
     var body = h('div', { class: 'ck-view' }, [h('p', { class: 'ck-loading' }, T('pl.commands-kits.loading', 'Loading…'))]);
 
     // What this tab is, and (while nothing is filled in) the two screens to visit first.
-    container.appendChild(h('p', { class: 'ck-lead' },
+    if (!pg) container.appendChild(h('p', { class: 'ck-lead' },
       T('pl.commands-kits.lead',
         'Chat commands that reply, run admin actions or give kits, free or for a price.')));
     var firstRun = h('div', { class: 'ck-firstrun' });
-    container.appendChild(firstRun);
+    if (!pg) container.appendChild(firstRun);
     function renderFirstRun() {
       firstRun.innerHTML = '';
       var packs = state.packs || [];
@@ -894,8 +509,17 @@
           || (p.inventories || []).some(function (x) { return x && x.container && x.fill; })
           || (p.actions || []).some(function (a) { return String((a && (a.cmd || a.command)) || (typeof a === 'string' ? a : '')).trim(); });
       });
-      if (anyFilled) return;
       var L = navLabels();
+      if (pg) {
+        pg.notice('first', 'info', anyFilled ? null : [
+          T('pl.commands-kits.first.on', ' On ').trim() + ' ', h('b', {}, L.commands),
+          T('pl.commands-kits.first.commands', ', edit what /info and /rules say to your players and add your own. On '),
+          h('b', {}, L.packs),
+          T('pl.commands-kits.first.packs', ', put items in a kit and switch it on. Empty kits are never given.'),
+        ], { title: T('pl.commands-kits.first.title', 'New here? Two screens to start with.'), rank: 2 });
+        return;
+      }
+      if (anyFilled) return;
       firstRun.appendChild(h('div', { class: 'ck-note-off' }, [
         h('b', {}, T('pl.commands-kits.first.title', 'New here? Two screens to start with.')),
         T('pl.commands-kits.first.on', ' On '), h('b', {}, L.commands),
@@ -909,18 +533,41 @@
     var nav = h('div', { class: 'ck-nav' });
     function navBtn(id, label, ic) { return h('button', { class: 'ck-tab' + (state.view === id ? ' active' : ''), onclick: function () { state.view = id; paintNav(); render(); } }, [icon(ic), h('span', {}, label)]); }
     function paintNav() {
+      if (pg) { pg.tab(state.view); return; }
       nav.innerHTML = '';
       var L = navLabels();
       [['commands', L.commands, 'chat'], ['packs', L.packs, 'box'], ['messages', L.messages, 'list'], ['activity', L.activity, 'pulse'], ['settings', L.settings, 'sliders']]
         .forEach(function (t) { nav.appendChild(navBtn(t[0], t[1], t[2])); });
     }
-    container.appendChild(h('div', { class: 'ck-top' }, [nav, h('div', { class: 'ck-top-r' }, [status, saveBtn])]));
+    if (!pg) container.appendChild(h('div', { class: 'ck-top' }, [nav, h('div', { class: 'ck-top-r' }, [status, saveBtn])]));
 
     // Status header — a clean row of badges (matches the mine-protection plugin + the panel).
     var statBar = h('div', { class: 'ck-statbar' });
-    container.appendChild(statBar);
+    if (!pg) container.appendChild(statBar);
     function statBadge(val, label, cls) { return h('div', { class: 'ck-stat' + (cls ? ' ' + cls : '') }, [h('span', { class: 'ck-stat-v' }, String(val)), h('span', { class: 'ck-stat-l' }, label)]); }
+    // The kit's frame: the counters on the page's status line and the poll's failure in its notice slot.
+    // The server and the bridge are the status block's alone, so nothing here says either a second time.
+    function renderKitStat() {
+      var w = !!(state.welcome && state.welcome.enabled);
+      var L = navLabels(), st = statusData.stats || {};
+      pg.status([
+        { label: w ? T('pl.commands-kits.stat.welcomeOn', 'Welcome on') : T('pl.commands-kits.stat.welcomeOff', 'Welcome off'), tone: w ? 'ok' : 'off' },
+        { label: L.commands, value: (state.commands || []).length },
+        { label: L.packs, value: (state.packs || []).length },
+        { label: T('pl.commands-kits.stat.deliveries', 'Deliveries'), value: st.deliveries || 0 },
+        { label: T('pl.commands-kits.stat.failed', 'Failed'), value: st.failed || 0, tone: (st.failed || 0) > 0 ? 'bad' : null },
+        { label: T('pl.commands-kits.stat.inQueue', 'In queue'), value: statusData.queue || 0, tone: (statusData.queue || 0) > 0 ? 'ok' : null },
+      ]);
+      // A manager with the page but no status block says the stopped server here, once.
+      if (!gameBlk) pg.notice('server', 'info', statusData.serverRunning === false
+        ? T('pl.commands-kits.stat.stoppedText', ' Set up everything now; it goes live on start. Only counters and log wait.').trim() : null,
+        { title: T('pl.commands-kits.stat.stoppedTitle', 'The server is not running.') });
+      pg.notice('poll', 'err', statusErr
+        ? T('pl.commands-kits.stat.errText', ' {why} Commands, kits and every message are unaffected.', { why: statusErr }).trim() : null,
+        { title: T('pl.commands-kits.stat.errTitle', 'The counters and queue above have stopped updating.') });
+    }
     function renderStat() {
+      if (pg) { renderKitStat(); return; }
       statBar.innerHTML = '';
       var w = !!(state.welcome && state.welcome.enabled);
       var L = navLabels();
@@ -1123,7 +770,7 @@
           h('div', { class: 'ck-inl', title: T('pl.commands-kits.cmd.notify.hint', 'On = the player sees the game\'s feedback. Off = runs silently via the bridge.') }, [h('span', {}, T('pl.commands-kits.notify', 'Notify player')), toggle(!!cmd.notify, function (v) { cmd.notify = v; })]),
         ].concat(costRow(cmd, render).map(function (n) { return n; }))),
         h('div', { class: 'ck-grid2' }, [playerChips(T('pl.commands-kits.allowOnly', 'Allow only'), cmd, 'allow', render), playerChips(T('pl.commands-kits.deny', 'Deny'), cmd, 'deny', render)]),
-        locEditor(T('pl.commands-kits.cmd.reply', 'Reply text'), cmd, 'response', { ph: T('pl.commands-kits.cmd.reply.ph', 'Reply text (optional). One message per line. Leave empty for an action-only command.'), tokens: REPLY_TOKENS }),
+        locEditor(T('pl.commands-kits.cmd.reply', 'Reply text'), cmd, 'response', { ph: T('pl.commands-kits.cmd.reply.ph', 'Reply text (optional). One message per line. Leave empty for an action-only command.'), tokens: W().REPLY_TOKENS }),
         field(T('pl.commands-kits.cmd.when', 'When this command works'), twEditor(cmd, markDirty), T('pl.commands-kits.cmd.when.hint', 'Empty = always works. Outside the window the command replies with its times.')),
         field(T('pl.commands-kits.cmd.whenGame', '…and at what time of day IN GAME'), gwEditor(cmd, markDirty),
           T('pl.commands-kits.cmd.whenGame.hint', 'Window on the in-game clock; both windows must allow it. Needs the bridge\'s live time.')),
@@ -1295,7 +942,7 @@
         invGroup(v),
         actionsBlock(v, render),
         locEditor(T('pl.commands-kits.var.message', 'Message to player'), v, 'message', {
-          ph: T('pl.commands-kits.var.message.ph', 'Leave empty to use the kit\'s own message.'), tokens: REPLY_TOKENS,
+          ph: T('pl.commands-kits.var.message.ph', 'Leave empty to use the kit\'s own message.'), tokens: W().REPLY_TOKENS,
           hint: T('pl.commands-kits.var.message.hint', 'Replaces the kit\'s message when this variant comes up. Empty uses the kit\'s message.') }),
       ])]);
     }
@@ -1438,7 +1085,7 @@
         // both true of a kit that has both and neither on its own explains why it is shut.
         field(T('pl.commands-kits.kit.whenGame', '…and at what time of day IN GAME'), gwEditor(pack, markDirty),
           T('pl.commands-kits.kit.whenGame.hint', 'An in-game clock window; both windows must allow it. Needs the bridge\'s live time.')),
-        locEditor(T('pl.commands-kits.kit.message', 'Message to player'), pack, 'message', { ph: T('pl.commands-kits.kit.message.ph', 'Message to the player (optional).'), tokens: REPLY_TOKENS }),
+        locEditor(T('pl.commands-kits.kit.message', 'Message to player'), pack, 'message', { ph: T('pl.commands-kits.kit.message.ph', 'Message to the player (optional).'), tokens: W().REPLY_TOKENS }),
       ])]);
     }
     function packsView() {
@@ -1480,7 +1127,7 @@
         list.forEach(function (key) {
           var ph = (META.defaultMessagesServer || {})[key] || (META.defaultMessages || {})[key] || '';
           if (langs) {
-            g.appendChild(locEditor(withCode(msgLabel(key)), state.messages, key, { ph: ph, rows: 2, tokens: MSG_TOKENS[key] || ['{pack}'],
+            g.appendChild(locEditor(withCode(msgLabel(key)), state.messages, key, { ph: ph, rows: 2, tokens: W().MSG_TOKENS[key] || ['{pack}'],
               defaults: (META.defaultMessagesI18n || {})[key] }));
           } else {
             g.appendChild(field(withCode(msgLabel(key)), txt(state.messages[key], ph, function (v) { state.messages[key] = v; }, 'ck-in ck-grow')));
@@ -1641,7 +1288,7 @@
         h('h3', { class: 'ck-card-t' }, T('pl.commands-kits.set.general', 'General')),
         h('div', { class: 'ck-grid' }, [
           inlineField(T('pl.commands-kits.set.prefix', 'Command prefix'), txt(state.commandPrefix || '/', '/', function (v) { state.commandPrefix = (v || '/').trim().slice(0, 3) || '/'; }), T('pl.commands-kits.set.prefix.hint', 'What players type before a command. Set here — overrides the bridge.')),
-          inlineField(T('pl.commands-kits.set.replyChannel', 'Default reply channel'), sel(state.replyChannel || 'local', META.channels.map(function (c) { return [c, chLabels()[c] || c]; }), function (v) { state.replyChannel = v; relabelDefault(); }), T('pl.commands-kits.set.replyChannel.hint', 'Used when a command/pack has no channel of its own.')),
+          inlineField(T('pl.commands-kits.set.replyChannel', 'Default reply channel'), replyPick(state.replyChannel || 'local', function (v) { state.replyChannel = v; }), T('pl.commands-kits.set.replyChannel.hint', 'Used when a command/pack has no channel of its own.')),
           inlineField(T('pl.commands-kits.set.welcomeDelay', 'Welcome delay (s)'), numf(state.joinDelaySeconds, function (v) { state.joinDelaySeconds = v; }), T('pl.commands-kits.set.welcomeDelay.hint', '0 = greet instantly on spawn-in.')),
         ]),
       ]));
@@ -1669,7 +1316,7 @@
           inlineField(T('pl.commands-kits.dc.channel', 'Channel'), chSel(w.channel, function (v) { w.channel = v; })),
         ]),
         tokenBar(),
-        locEditor(T('pl.commands-kits.welcome.message', 'Message'), w, 'message', { ph: T('pl.commands-kits.welcome.message.ph', 'Message sent to a player when they join.'), tokens: WELCOME_TOKENS }),
+        locEditor(T('pl.commands-kits.welcome.message', 'Message'), w, 'message', { ph: T('pl.commands-kits.welcome.message.ph', 'Message sent to a player when they join.'), tokens: W().WELCOME_TOKENS }),
       ]));
       wrap.appendChild(h('details', { class: 'card ck-card ck-adv' }, [
         h('summary', {}, T('pl.commands-kits.adv.section', 'Advanced — spawn command templates')),
@@ -1696,10 +1343,8 @@
               : settingsView());
     }
 
-    function save() {
-      if (!loaded) return;
-      status.textContent = T('pl.commands-kits.saving', 'Saving…'); saveBtn.disabled = true;
-      var clean = {
+    function cleanConfig() {
+      return {
         commands: state.commands.filter(function (c) { return (c.name || '').trim(); }),
         welcome: state.welcome, packs: state.packs, messages: state.messages,
         replyChannel: state.replyChannel, commandPrefix: state.commandPrefix || '/',
@@ -1713,12 +1358,26 @@
         discord: state.discord || {},
         vote: state.vote || {},
       };
-      api('/config', { method: 'POST', body: clean }).then(function (r) {
+    }
+    // The save itself: true when it landed, `{ ok: false, error }` with the backend's reason when refused.
+    function saveRun() {
+      if (!loaded) return Promise.resolve({ ok: false, error: { reason: T('pl.commands-kits.loading', 'Loading…') } });
+      return api('/config', { method: 'POST', body: cleanConfig() }).then(function (r) {
+        if (!(r && r.ok)) return { ok: false, error: { reason: (r && r.reason) || (r && r.error) || T('pl.commands-kits.noReason', 'the manager did not say why') } };
+        dirty = false;
+        return true;
+      });
+    }
+    function save() {
+      if (!loaded) return;
+      if (pg) { pg.save(); return; }
+      status.textContent = T('pl.commands-kits.saving', 'Saving…'); saveBtn.disabled = true;
+      saveRun().then(function (x) {
         saveBtn.disabled = false;
-        if (r && r.ok) { dirty = false; saveBtn.classList.remove('ck-unsaved'); status.textContent = T('pl.commands-kits.savedTick', 'Saved ✓'); toast(T('pl.commands-kits.saved', 'Saved')); setTimeout(function () { if (!dirty) status.textContent = ''; }, 2500); }
+        if (x === true) { saveBtn.classList.remove('ck-unsaved'); status.textContent = T('pl.commands-kits.savedTick', 'Saved ✓'); toast(T('pl.commands-kits.saved', 'Saved')); setTimeout(function () { if (!dirty) status.textContent = ''; }, 2500); }
         else {
           // A 200 without `ok` is a refusal too, and it may have said why.
-          var w = (r && r.reason) || (r && r.error) || T('pl.commands-kits.noReason', 'the manager did not say why');
+          var w = x.error.reason;
           status.textContent = T('pl.commands-kits.notSaved', 'NOT saved — {why}', { why: w }); toast(T('pl.commands-kits.notSaved', 'NOT saved — {why}', { why: w }), 'error');
         }
       }).catch(function (err) {
@@ -1740,6 +1399,11 @@
     // ever — which reads as slow rather than as broken.
     function loadFailed(err) {
       body.innerHTML = '';
+      if (pg) {
+        pg.notice('load', 'err', why(err), { title: T('pl.commands-kits.loadFailed', 'This tab could not load its settings. ').trim(),
+          action: { label: T('pl.commands-kits.tryAgain', 'Try again'), run: function () { pg.notice('load', 'err', null); body.appendChild(h('p', { class: 'ck-loading' }, T('pl.commands-kits.loading', 'Loading…'))); load(); } } });
+        return;
+      }
       var retry = h('button', { type: 'button', class: 'secondary', onclick: function () { body.innerHTML = ''; body.appendChild(h('p', { class: 'ck-loading' }, T('pl.commands-kits.loading', 'Loading…'))); load(); } }, T('pl.commands-kits.tryAgain', 'Try again'));
       body.appendChild(h('div', { class: 'ck-err' }, [
         h('strong', {}, T('pl.commands-kits.loadFailed', 'This tab could not load its settings. ')),
@@ -1780,13 +1444,20 @@
         state.spawnGapMs = cfg.spawnGapMs != null ? cfg.spawnGapMs : 180;
         state.spawnTries = cfg.spawnTries != null ? cfg.spawnTries : 3;
         loaded = true; saveBtn.disabled = false;
+        if (pg) pg.notice('load', 'err', null);
         render();
         refreshStatus();   // pull live queue/counters for the header + activity log
+        if (gameBlk && gameBlk.refresh) Promise.resolve(gameBlk.refresh()).then(renderStat, function () {});
       }).catch(loadFailed);
     }
     paintNav();
     load();
   }
 
-  SSA.ready(function () { SSA.registerTab({ id: 'commands-kits', label: T('pl.commands-kits.tab', 'Commands & Kits'), icon: '#i-chat', premium: true, render: editor }); });
+  SSA.ready(function () { SSA.registerTab({ id: 'commands-kits', label: T('pl.commands-kits.tab', 'Commands & Kits'), icon: '#i-chat', premium: true, render: function (root) {
+    whenParts(function () {
+      if (window.CKWords && window.CKWindows) { editor(root); return; }
+      root.textContent = T('pl.commands-kits.partsMissing', 'Part of this screen did not load. Reload the page to try again.');
+    });
+  } }); });
 })();

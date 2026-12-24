@@ -522,5 +522,8 @@
   "pl.discord-embeds.set.messages": "用户收到的回复",
   "pl.discord-embeds.set.messagesSub": "只有点击的人会看到，并以其语言显示。空白的语言标签页使用内置文本。",
   "pl.discord-embeds.set.saved": "已保存 ✓。立即生效。",
-  "pl.discord-embeds.reply.actionsOff": "⏸ 此按钮暂时已关闭。"
+  "pl.discord-embeds.reply.actionsOff": "⏸ 此按钮暂时已关闭。",
+  "pl.discord-embeds.description": "在面板中撰写、发送并在之后编辑 Discord 消息，实时预览会呈现真正的 markdown、你服务器的表情和实时服务器数据。重新设计 manager 自己的嵌入消息，创建会自动更新的自定义嵌入消息，并在“活动”界面查看什么被发到了哪里、为什么有东西失败。",
+  "pl.discord-embeds.intro": "撰写并发送 Discord 消息，重新设计 manager 的嵌入消息，并让实时嵌入消息保持最新。",
+  "pl.discord-embeds.page.label": "视图"
 }

@@ -378,5 +378,6 @@
   "pl.better-squads.live.readsquads": "Squadmedlemskap från spelet som körs",
   "pl.better-squads.live.readsquads.hint": "Avgör vem som hör en rad. Kräver bridgens kort Live squads under {where}.",
   "pl.better-squads.bulk.unmuteticked": "Häv tystning för de markerade",
-  "pl.better-squads.field.roster.short": "Kontroll av medlemslistan"
+  "pl.better-squads.field.roster.short": "Kontroll av medlemslistan",
+  "pl.better-squads.description": "Ger varje squad en egen privat chatt: aviseringar när en squadmedlem ansluter, dör eller får sin bas plundrad, plus kommandon i spelet som spelarna kör själva. Varje rad formulerar du själv, och den kan berätta för varje medlem hur långt från dem händelsen skedde. Ingen utanför squaden ser något av det."
 }

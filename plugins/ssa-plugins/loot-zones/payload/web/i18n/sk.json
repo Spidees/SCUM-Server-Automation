@@ -1146,5 +1146,22 @@
   "pl.loot-zones.warn.twin_name": "Iná zóna sa tiež volá „{name}“; obe zapnuté by sa v hre zrazili.",
   "pl.loot-zones.warn.twin_set": "Iná zóna v rotácii používa sadu lootu „{set}“.",
   "pl.loot-zones.ovr.add": "Dať tomuto strážcovi vlastnú hodnotu pre…",
-  "pl.loot-zones.warn.overlaps.few": "Oblasť sa prekrýva s inými zónami ({n})."
+  "pl.loot-zones.warn.overlaps.few": "Oblasť sa prekrýva s inými zónami ({n}).",
+  "pl.loot-zones.description": "Striedaj loot po celom ostrove. Každá zóna je obdĺžnik s vlastným lootom, nakreslený na mape hráčov a hneď živý na zemi. Prepínaj zóny ručne, podľa rozvrhu alebo raz za reštart servera, oznám to hráčom vlastnými slovami a drž sentry a zombie vonku, alebo postav vlastné stráže. Obrazovka Aktivita ukazuje každé prepnutie, stráž aj odmietnutie, ako sa dejú.",
+  "pl.loot-zones.intro": "Každá zóna je obdĺžnik s vlastným lootom, nakreslený na mape hráčov. Prepínaj zóny ručne, podľa rozvrhu alebo raz za reštart.",
+  "pl.loot-zones.ed.sections": "Časti tejto zóny",
+  "pl.loot-zones.for.draw": "Kreslenie zóny na mapu",
+  "pl.loot-zones.for.near": "Kto je blízko zóny",
+  "pl.loot-zones.for.sentries": "Držať sentry preč",
+  "pl.loot-zones.for.zombies": "Držať zombie preč",
+  "pl.loot-zones.for.guards": "Posielanie strážcov",
+  "pl.loot-zones.for.hours": "Hodiny stráží podľa herného času",
+  "pl.loot-zones.for.respawn": "Spomalenie respawnu sentry",
+  "pl.loot-zones.for.messages": "Správy na obrazovke",
+  "pl.loot-zones.fig.zones.one": "zóna",
+  "pl.loot-zones.fig.zones.few": "zóny",
+  "pl.loot-zones.fig.liveNow.one": "teraz živá",
+  "pl.loot-zones.fig.liveNow.few": "teraz živé",
+  "pl.loot-zones.fig.guardsOut.one": "stráž v zónach",
+  "pl.loot-zones.fig.guardsOut.few": "stráže v zónach"
 }

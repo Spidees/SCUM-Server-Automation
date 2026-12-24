@@ -378,5 +378,6 @@
   "pl.better-squads.live.readsquads": "Squad-Zugehörigkeit aus dem laufenden Spiel",
   "pl.better-squads.live.readsquads.hint": "Entscheidet, wer eine Zeile hört. Braucht die Bridge-Karte Live squads unter {where}.",
   "pl.better-squads.bulk.unmuteticked": "Stummschaltung der Angehakten aufheben",
-  "pl.better-squads.field.roster.short": "Listenprüfung"
+  "pl.better-squads.field.roster.short": "Listenprüfung",
+  "pl.better-squads.description": "Gibt jedem Squad einen eigenen privaten Chat: Meldungen, wenn ein Squadmitglied sich verbindet, stirbt oder seine Basis überfallen wird, dazu Befehle im Spiel, die Spieler selbst ausführen. Jede Zeile formulierst du selbst, und sie kann jedem Mitglied sagen, wie weit das Ereignis von seinem Standort entfernt ist. Niemand außerhalb des Squads sieht etwas davon."
 }

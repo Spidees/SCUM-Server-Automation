@@ -396,3 +396,8 @@
   .ee-kv { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .ee-kv-k { margin-top: 6px; }
 }
+
+/* Inside the panel page: the screen lead and the three views of the editor. */
+.ee-kitlead { margin: 0 0 10px; }
+.ee-pane { margin-top: 12px; }
+.ee-seg { margin: 0 0 12px; max-width: 100%; overflow-x: auto; }

@@ -620,5 +620,13 @@
   "pl.commands-kits.vote.panel.voteLabel": "투표 버튼 라벨",
   "pl.commands-kits.vote.panel.claimLabel": "보상 받기 버튼 라벨",
   "pl.commands-kits.vote.panel.section": "Discord 투표 패널",
-  "pl.commands-kits.vote.panel.sectionSub": "scumsa.com의 서버 페이지를 여는 투표 버튼과, 투표 키트가 켜져 있는 동안 보상 받기 버튼이 있는 메시지입니다."
+  "pl.commands-kits.vote.panel.sectionSub": "scumsa.com의 서버 페이지를 여는 투표 버튼과, 투표 키트가 켜져 있는 동안 보상 받기 버튼이 있는 메시지입니다.",
+  "pl.commands-kits.description": "나만의 게임 내 채팅 명령어와 보상 키트. 플레이어가 명령어를 입력하면 답장, 관리자 동작, 또는 아이템·차량·컨테이너 키트를 받습니다. 키트에 변형을 두면 매번 다른 것을, 무작위로 또는 차례대로 줍니다. 무료 또는 돈·골드·명성으로 가격을 매기고, 재사용 대기시간, 수령 한도, 서버 시계와 게임 시계 기준의 시간대를 둘 수 있으며, 이루어지지 않은 지급에는 아무것도 청구하지 않습니다.",
+  "pl.commands-kits.partsMissing": "이 화면의 일부를 불러오지 못했습니다. 페이지를 새로 고친 뒤 다시 시도하세요.",
+  "pl.commands-kits.notify.spawn-refused.title": "키트가 아무것도 지급하지 않음",
+  "pl.commands-kits.notify.spawn-refused.describe": "게임이 키트의 모든 스폰을 거부했습니다. 아무에게도 청구되지 않았습니다.",
+  "pl.commands-kits.notify.charge-failed.title": "청구 실패",
+  "pl.commands-kits.notify.charge-failed.describe": "청구가 실패했거나 확인되지 않은 키트나 명령어를 플레이어가 받았습니다.",
+  "pl.commands-kits.notify.vote-key.title": "투표 API 키 거부됨",
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com이 투표 API 키를 거부해서, 키를 바꿀 때까지 투표 키트가 지급되지 않습니다."
 }

@@ -378,5 +378,6 @@
   "pl.better-squads.live.readsquads": "Composition des escouades depuis le jeu en cours",
   "pl.better-squads.live.readsquads.hint": "Décide qui reçoit une ligne. Nécessite la carte Live squads du bridge dans {where}.",
   "pl.better-squads.bulk.unmuteticked": "Rétablir les cochés",
-  "pl.better-squads.field.roster.short": "Vérification des membres"
+  "pl.better-squads.field.roster.short": "Vérification des membres",
+  "pl.better-squads.description": "Donne à chaque escouade son propre chat privé : des alertes quand un coéquipier se connecte, meurt ou se fait piller sa base, plus des commandes en jeu que les joueurs lancent eux-mêmes. Chaque ligne est formulée par toi et peut dire à chaque membre à quelle distance de lui l'événement s'est produit. Personne hors de l'escouade n'en voit rien."
 }

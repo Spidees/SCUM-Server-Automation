@@ -522,5 +522,8 @@
   "pl.discord-embeds.set.messages": "Kullanıcıların aldığı yanıtlar",
   "pl.discord-embeds.set.messagesSub": "Bunları yalnızca tıklayan, kendi dilinde görür. Boş bir dil sekmesi yerleşik metni kullanır.",
   "pl.discord-embeds.set.saved": "Kaydedildi ✓. Hemen geçerli.",
-  "pl.discord-embeds.reply.actionsOff": "⏸ Bu düğme şimdilik kapalı."
+  "pl.discord-embeds.reply.actionsOff": "⏸ Bu düğme şimdilik kapalı.",
+  "pl.discord-embeds.description": "Discord mesajlarını panelden yaz, gönder ve sonra düzenle; canlı önizleme gerçek markdown'ı, sunucunun emojilerini ve canlı sunucu verisini gösterir. Manager'ın kendi embed'lerinin stilini değiştir, kendini güncel tutan özel embed'ler kur ve Etkinlik ekranında neyin nereye gönderildiğini ve bir şeyin neden başarısız olduğunu gör.",
+  "pl.discord-embeds.intro": "Discord mesajları yaz ve gönder, manager'ın embed'lerinin stilini değiştir ve canlı embed'leri güncel tut.",
+  "pl.discord-embeds.page.label": "Görünüm"
 }

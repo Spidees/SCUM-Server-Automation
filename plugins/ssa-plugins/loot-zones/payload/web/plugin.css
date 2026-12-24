@@ -718,9 +718,10 @@ small.lz-warn { color: var(--standby); }
 
 /* ── the list ──────────────────────────────────────────────────────────────────────────────── */
 .lz-zcell { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
-/* ⚠ One line per fact, never a word cut in half: on a phone the table scrolls sideways inside its own
-   box (the panel's `.table-wrap`), which is where a list with six columns belongs. */
+/* One line per fact, never a word cut in half. On a phone the panel's table draws each zone as a card,
+   where a fact wraps inside its cell instead of pushing the page sideways. */
 .lz-zcell small { color: var(--muted); font-size: 0.78rem; line-height: 1.35; white-space: nowrap; }
+.tbl-cards .lz-zcell small { white-space: normal; overflow-wrap: anywhere; }
 .lz-zname {
   --hov-bg: transparent;
   --hov-fg: var(--amber-hi);
@@ -947,3 +948,8 @@ a.lz-btnlink .ico, a.lz-btnlink svg { width: 1em; height: 1em; }
 /* A zone's fact chips carry an owner's own words (a variant's label, "Sentries in this area: not known
    yet"), which on a phone are wider than the screen; they wrap like the variant rows' badges do. */
 .lz-facts .lz-badge { white-space: normal; max-width: 100%; min-width: 0; text-align: left; }
+
+/* Inside the panel's page frame: the frame's status block, then this page, one gap apart. The section
+   control of a zone's editor is the panel's, and on a phone it scrolls sideways inside itself. */
+.ssa-status:not([hidden]) + .lz { margin-top: 1rem; }
+.lz-seg { max-width: 100%; overflow-x: auto; margin: 0.85rem 0 0.6rem; }

@@ -1129,5 +1129,19 @@
   "pl.loot-zones.warn.no_name": "Sin nombre: los jugadores solo ven el prefijo.",
   "pl.loot-zones.warn.twin_name": "Otra zona también se llama «{name}»; ambas activas chocarían en el juego.",
   "pl.loot-zones.warn.twin_set": "Otra zona en rotación usa el conjunto de botín «{set}».",
-  "pl.loot-zones.ovr.add": "Dar a este guardia un valor propio para…"
+  "pl.loot-zones.ovr.add": "Dar a este guardia un valor propio para…",
+  "pl.loot-zones.description": "Haz rotar el botín por la isla. Cada zona es un rectángulo con su propio botín, dibujado en el mapa de los jugadores y activo en el terreno al instante. Cambia las zonas a mano, con un horario o una vez por reinicio del servidor, avisa a los jugadores con tus propias palabras y mantén fuera a los centinelas y los títeres o pon guardias propios. La pantalla Actividad muestra cada cambio, guardia y rechazo en el momento en que ocurre.",
+  "pl.loot-zones.intro": "Cada zona es un rectángulo con su propio botín, dibujado en el mapa de los jugadores. Cambia las zonas a mano, con un horario o una vez por reinicio.",
+  "pl.loot-zones.ed.sections": "Secciones de esta zona",
+  "pl.loot-zones.for.draw": "Dibujar la zona en el mapa",
+  "pl.loot-zones.for.near": "Saber quién está cerca de una zona",
+  "pl.loot-zones.for.sentries": "Mantener fuera a los centinelas",
+  "pl.loot-zones.for.zombies": "Mantener fuera a los títeres",
+  "pl.loot-zones.for.guards": "Enviar guardias",
+  "pl.loot-zones.for.hours": "Horas de guardia según el reloj del juego",
+  "pl.loot-zones.for.respawn": "Ralentizar la reaparición de centinelas",
+  "pl.loot-zones.for.messages": "Mensajes en pantalla",
+  "pl.loot-zones.fig.zones.one": "zona",
+  "pl.loot-zones.fig.liveNow.one": "activa ahora",
+  "pl.loot-zones.fig.guardsOut.one": "guardia en las zonas"
 }

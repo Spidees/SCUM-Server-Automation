@@ -379,5 +379,6 @@
   "pl.better-squads.live.readsquads": "Zloženie squadov z bežiacej hry",
   "pl.better-squads.live.readsquads.hint": "Rozhoduje, kto riadok počuje. Potrebuje kartu Live squads v bridge v {where}.",
   "pl.better-squads.bulk.unmuteticked": "Zrušiť umlčanie označených",
-  "pl.better-squads.field.roster.short": "Kontrola súpisky"
+  "pl.better-squads.field.roster.short": "Kontrola súpisky",
+  "pl.better-squads.description": "Dá každej skupine vlastný súkromný chat: upozornenia, keď sa člen skupiny pripojí, zomrie alebo mu niekto vykráda základňu, a k tomu herné príkazy, ktoré si hráči spúšťajú sami. Každý riadok napíšeš po svojom a môže každému členovi povedať, ako ďaleko od neho sa to stalo. Nikto mimo skupiny nič z toho nevidí."
 }

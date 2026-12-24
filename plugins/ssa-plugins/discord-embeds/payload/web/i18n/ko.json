@@ -522,5 +522,8 @@
   "pl.discord-embeds.set.messages": "사람들이 받는 응답",
   "pl.discord-embeds.set.messagesSub": "클릭한 사람만 자신의 언어로 봅니다. 빈 언어 탭은 기본 제공 텍스트를 사용합니다.",
   "pl.discord-embeds.set.saved": "저장됨 ✓. 바로 적용됩니다.",
-  "pl.discord-embeds.reply.actionsOff": "⏸ 이 버튼은 지금 꺼져 있습니다."
+  "pl.discord-embeds.reply.actionsOff": "⏸ 이 버튼은 지금 꺼져 있습니다.",
+  "pl.discord-embeds.description": "패널에서 Discord 메시지를 쓰고, 보내고, 나중에 수정하세요. 실시간 미리보기가 실제 마크다운, 서버의 이모지, 실시간 서버 데이터를 보여 줍니다. 매니저 자체 임베드의 스타일을 바꾸고, 스스로 갱신되는 사용자 임베드를 만들고, 활동 화면에서 무엇이 어디에 게시됐고 왜 실패했는지 확인하세요.",
+  "pl.discord-embeds.intro": "Discord 메시지를 쓰고 보내며, 매니저 임베드의 스타일을 바꾸고 실시간 임베드를 최신으로 유지합니다.",
+  "pl.discord-embeds.page.label": "보기"
 }

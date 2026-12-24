@@ -622,5 +622,13 @@
   "pl.commands-kits.vote.panel.voteLabel": "Etykieta przycisku głosowania",
   "pl.commands-kits.vote.panel.claimLabel": "Etykieta przycisku odbioru",
   "pl.commands-kits.vote.panel.section": "Panel głosowania na Discordzie",
-  "pl.commands-kits.vote.panel.sectionSub": "Wiadomość z przyciskiem Zagłosuj, który otwiera stronę twojego serwera na scumsa.com, i przyciskiem Odbierz nagrodę, gdy włączony jest zestaw za głos."
+  "pl.commands-kits.vote.panel.sectionSub": "Wiadomość z przyciskiem Zagłosuj, który otwiera stronę twojego serwera na scumsa.com, i przyciskiem Odbierz nagrodę, gdy włączony jest zestaw za głos.",
+  "pl.commands-kits.description": "Własne komendy czatu w grze i zestawy nagród. Gracz wpisuje komendę i dostaje odpowiedź, akcję admina albo zestaw przedmiotów, pojazdów i pojemników. Zestaw może mieć warianty, więc za każdym razem daje coś innego, losowo albo po kolei. Za darmo albo za pieniądze, złoto lub sławę, z czasem odnowienia, limitami odbioru i oknami czasowymi według zegara serwera i gry, a za dostawę, do której nie doszło, nic nie jest pobierane.",
+  "pl.commands-kits.partsMissing": "Część tego ekranu się nie wczytała. Odśwież stronę i spróbuj ponownie.",
+  "pl.commands-kits.notify.spawn-refused.title": "Zestaw niczego nie dostarczył",
+  "pl.commands-kits.notify.spawn-refused.describe": "Gra odrzuciła każdy spawn z zestawu; nikt nie został obciążony.",
+  "pl.commands-kits.notify.charge-failed.title": "Pobranie opłaty nie powiodło się",
+  "pl.commands-kits.notify.charge-failed.describe": "Gracz dostał zestaw lub komendę, której opłata nie powiodła się albo nie została potwierdzona.",
+  "pl.commands-kits.notify.vote-key.title": "Klucz API głosowania odrzucony",
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com odrzuciło klucz API głosowania, więc zestawy za głos nie są wydawane, dopóki go nie wymienisz."
 }

@@ -620,5 +620,13 @@
   "pl.commands-kits.vote.panel.voteLabel": "Libellé du bouton de vote",
   "pl.commands-kits.vote.panel.claimLabel": "Libellé du bouton de réclamation",
   "pl.commands-kits.vote.panel.section": "Panneau de vote Discord",
-  "pl.commands-kits.vote.panel.sectionSub": "Un message avec un bouton Voter qui ouvre la page de ton serveur sur scumsa.com, et un bouton Réclamer la récompense tant qu'un kit de vote est activé."
+  "pl.commands-kits.vote.panel.sectionSub": "Un message avec un bouton Voter qui ouvre la page de ton serveur sur scumsa.com, et un bouton Réclamer la récompense tant qu'un kit de vote est activé.",
+  "pl.commands-kits.description": "Tes propres commandes de chat en jeu et kits de récompense. Les joueurs tapent une commande et reçoivent une réponse, une action d'administration ou un kit d'objets, de véhicules et de conteneurs. Un kit peut avoir des variantes et donner ainsi quelque chose de différent à chaque fois, au hasard ou à tour de rôle. Gratuit ou payant en argent, en or ou en renommée, avec délais, limites de retrait et créneaux selon l'horloge du serveur et celle du jeu, et rien n'est facturé pour une livraison qui n'a pas eu lieu.",
+  "pl.commands-kits.partsMissing": "Une partie de cet écran ne s'est pas chargée. Recharge la page et réessaie.",
+  "pl.commands-kits.notify.spawn-refused.title": "Le kit n'a rien livré",
+  "pl.commands-kits.notify.spawn-refused.describe": "Le jeu a refusé chaque apparition du kit ; personne n'a été débité.",
+  "pl.commands-kits.notify.charge-failed.title": "Le débit a échoué",
+  "pl.commands-kits.notify.charge-failed.describe": "Un joueur a reçu un kit ou une commande dont le débit a échoué ou n'a pas été confirmé.",
+  "pl.commands-kits.notify.vote-key.title": "Clé de l'API de vote refusée",
+  "pl.commands-kits.notify.vote-key.describe": "scumsa.com a refusé la clé de l'API de vote, les kits de vote ne sont donc plus donnés tant qu'elle n'est pas remplacée."
 }

@@ -522,5 +522,8 @@
   "pl.discord-embeds.set.messages": "คำตอบที่ผู้คนได้รับ",
   "pl.discord-embeds.set.messagesSub": "เฉพาะผู้คลิกเห็น ในภาษาของตนเอง แท็บภาษาที่ว่างจะใช้ข้อความในตัว",
   "pl.discord-embeds.set.saved": "บันทึกแล้ว ✓ มีผลทันที",
-  "pl.discord-embeds.reply.actionsOff": "⏸ ปุ่มนี้ถูกปิดไว้ชั่วคราว"
+  "pl.discord-embeds.reply.actionsOff": "⏸ ปุ่มนี้ถูกปิดไว้ชั่วคราว",
+  "pl.discord-embeds.description": "เขียน ส่ง และแก้ไขข้อความ Discord ภายหลังได้จากแผงควบคุม พร้อมตัวอย่างสดที่แสดง markdown จริง อีโมจิของเซิร์ฟเวอร์คุณ และข้อมูลเซิร์ฟเวอร์แบบสด เปลี่ยนสไตล์ embed ของ manager เอง สร้าง embed ของคุณที่อัปเดตตัวเอง และดูในหน้ากิจกรรมว่าอะไรถูกโพสต์ที่ไหนและทำไมบางอย่างล้มเหลว",
+  "pl.discord-embeds.intro": "เขียนและส่งข้อความ Discord เปลี่ยนสไตล์ embed ของ manager และทำให้ embed แบบสดเป็นปัจจุบันเสมอ",
+  "pl.discord-embeds.page.label": "มุมมอง"
 }

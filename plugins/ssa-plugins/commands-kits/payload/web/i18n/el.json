@@ -620,5 +620,13 @@
   "pl.commands-kits.vote.panel.voteLabel": "Ετικέτα κουμπιού ψήφου",
   "pl.commands-kits.vote.panel.claimLabel": "Ετικέτα κουμπιού παραλαβής",
   "pl.commands-kits.vote.panel.section": "Πάνελ ψήφου στο Discord",
-  "pl.commands-kits.vote.panel.sectionSub": "Ένα μήνυμα με κουμπί Ψήφισε που ανοίγει τη σελίδα του server σου στο scumsa.com και κουμπί Παραλαβή ανταμοιβής όσο είναι ενεργό ένα κιτ ψήφου."
+  "pl.commands-kits.vote.panel.sectionSub": "Ένα μήνυμα με κουμπί Ψήφισε που ανοίγει τη σελίδα του server σου στο scumsa.com και κουμπί Παραλαβή ανταμοιβής όσο είναι ενεργό ένα κιτ ψήφου.",
+  "pl.commands-kits.description": "Δικές σου εντολές chat μέσα στο παιχνίδι και κιτ ανταμοιβής. Ο παίκτης γράφει μια εντολή και παίρνει απάντηση, μια ενέργεια διαχειριστή ή ένα κιτ με αντικείμενα, οχήματα και δοχεία. Ένα κιτ μπορεί να έχει παραλλαγές, ώστε να δίνει κάτι διαφορετικό κάθε φορά, τυχαία ή με τη σειρά. Δωρεάν ή με χρήματα, χρυσό ή φήμη, με χρόνους αναμονής, όρια παραλαβής και χρονικά παράθυρα με το ρολόι του server και του παιχνιδιού, και δεν χρεώνεται τίποτα για παράδοση που δεν έγινε.",
+  "pl.commands-kits.partsMissing": "Ένα μέρος αυτής της οθόνης δεν φορτώθηκε. Ανανέωσε τη σελίδα και δοκίμασε ξανά.",
+  "pl.commands-kits.notify.spawn-refused.title": "Το κιτ δεν παρέδωσε τίποτα",
+  "pl.commands-kits.notify.spawn-refused.describe": "Το παιχνίδι αρνήθηκε κάθε spawn του κιτ· κανείς δεν χρεώθηκε.",
+  "pl.commands-kits.notify.charge-failed.title": "Η χρέωση απέτυχε",
+  "pl.commands-kits.notify.charge-failed.describe": "Ένας παίκτης πήρε κιτ ή εντολή της οποίας η χρέωση απέτυχε ή δεν επιβεβαιώθηκε.",
+  "pl.commands-kits.notify.vote-key.title": "Το κλειδί του API ψήφων απορρίφθηκε",
+  "pl.commands-kits.notify.vote-key.describe": "Το scumsa.com απέρριψε το κλειδί του API ψήφων, οπότε τα κιτ ψήφου δεν δίνονται μέχρι να το αντικαταστήσεις."
 }

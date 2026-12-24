@@ -522,5 +522,8 @@
   "pl.discord-embeds.set.messages": "Respuestas que recibe la gente",
   "pl.discord-embeds.set.messagesSub": "Solo las ve quien hace clic, en su idioma. Una pestaña de idioma vacía usa el texto integrado.",
   "pl.discord-embeds.set.saved": "Guardado ✓. Se aplica ya.",
-  "pl.discord-embeds.reply.actionsOff": "⏸ Este botón está desactivado por ahora."
+  "pl.discord-embeds.reply.actionsOff": "⏸ Este botón está desactivado por ahora.",
+  "pl.discord-embeds.description": "Escribe, envía y edita más tarde mensajes de Discord desde el panel, con una vista previa en vivo que muestra markdown real, los emojis de tu servidor y datos del servidor en vivo. Cambia el estilo de los embeds del propio manager, crea embeds propios que se actualizan solos y mira en la pantalla Actividad qué se publicó dónde y por qué algo falló.",
+  "pl.discord-embeds.intro": "Escribe y envía mensajes de Discord, cambia el estilo de los embeds del manager y mantén al día los embeds en vivo.",
+  "pl.discord-embeds.page.label": "Vista"
 }
