@@ -1019,27 +1019,21 @@ module.exports = {
       return { ok: true, rect: { x, y, shape: 'rect', width: sx * 2, height: sy * 2 } };
     }
 
-    /**
-     * The area a zone WORKS IN, which is what every reader below this line wants.
-     *
-     * The set is read first and refused first whatever the area says, because the loot is the
-     * set's own and a set whose `Zones.json` cannot be read cannot be switched on at all. Only
-     * then does a custom area replace the geometry.
-     *
-     * `source` travels with it — `'file'` or `'custom'` — so a screen can say which of the two an
-     * owner is looking at rather than leaving them to work it out from the numbers.
-     */
+    // The area a zone WORKS IN. The set is read and refused first whatever the area says (the loot is the set's own,
+    // and a set whose `Zones.json` cannot be read cannot be switched on); only then does a custom area replace the
+    // geometry. `source` (`'file'` or `'custom'`) tells a screen which of the two an owner is looking at.
     function zoneRects(entry) {
       const r = readRect(entry && entry.set);
       if (!r.ok) return Object.assign({}, r, { source: 'file' });
       const c = customRect(entry);
       if (!c) return { ok: true, rects: r.rects, count: r.rects.length, source: 'file' };
-      if (!c.ok) {
-        const inner = codeOf(c.why);
-        const why = `${entry.name || entry.set}: ${c.why}`;
-        return { ok: false, why: inner ? coded(inner.code, inner.vars, why) : why, source: 'custom' };
-      }
-      return { ok: true, rects: [c.rect], count: 1, source: 'custom', lootRects: r.rects };
+      return Object.assign(customRects(entry, c), c.ok ? { lootRects: r.rects } : {});
+    }
+    // A custom area as a zone's rects; a refusal names the zone and keeps the refusal's own code.
+    function customRects(entry, c) {
+      if (c.ok) return { ok: true, rects: [c.rect], count: 1, source: 'custom' };
+      const inner = codeOf(c.why), why = `${entry.name || entry.set || 'this zone'}: ${c.why}`;
+      return { ok: false, why: inner ? coded(inner.code, inner.vars, why) : why, source: 'custom' };
     }
 
     /**
@@ -9194,13 +9188,7 @@ module.exports = {
       let r = zoneRects(entry);
       // An area of the owner's own numbers is placed by those numbers even while the loot set is
       // missing or unreadable: the set's trouble is said beside the set, never as the area's.
-      if (!r.ok && r.source === 'file' && areaOf(entry)) {
-        const c = customRect(entry);
-        const inner = c.ok ? null : codeOf(c.why);
-        const why = c.ok ? null : `${entry.name || entry.set || 'this zone'}: ${c.why}`;
-        r = c.ok ? { ok: true, rects: [c.rect], count: 1, source: 'custom' }
-          : { ok: false, why: inner ? coded(inner.code, inner.vars, why) : why, source: 'custom' };
-      }
+      if (!r.ok && r.source === 'file' && areaOf(entry)) r = customRects(entry, customRect(entry));
       if (!r.ok) return { known: false, why: r.why || saidFixed('area_none', {}, 'the zone has no area yet') };
       const sp = sentryPlaces();
       if (sp.why) return { known: false, why: sp.why };
