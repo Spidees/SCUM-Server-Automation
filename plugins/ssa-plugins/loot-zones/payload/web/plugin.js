@@ -1257,6 +1257,8 @@
   function render(opts) {
     // Whatever the owner changed in an open variant reaches the variant before anything is redrawn.
     syncDraft();
+    // The block's first words were chosen before the page was mounted and the configuration read.
+    if (statusBlk && statusOffSaid !== null && pluginOff() !== statusOffSaid) statusBlk.refresh();
     if (opts && opts.ifChanged && root && lastTree && drawnCfg === state.cfg) {
       var patched = false;
       try { patched = patchRender(); } catch (e) { patched = false; }
@@ -1319,13 +1321,15 @@
       // "Zones are drawn once it runs" is true only while the plugin is on; switched off, the block says so.
       blk = statusFn({ needs: ['server', 'bridge'], text: function (f) {
         if (!f || f.key !== 'server') return null;
-        return pluginOff() ? T('pl.loot-zones.stat.stoppedTextOff', 'Set up everything now. Nothing is drawn, guarded or announced while Loot Zones is switched off above.')
+        statusOffSaid = pluginOff();
+        return statusOffSaid ? T('pl.loot-zones.stat.stoppedTextOff', 'Set up everything now. Nothing is drawn, guarded or announced while Loot Zones is switched off above.')
           : T('pl.loot-zones.stat.stoppedText', 'Set up everything now. Zones are drawn, guarded and announced once it runs.');
       } });
       if (blk && blk.el) KIT.body.appendChild(blk.el);
     }
     var inner = h('div', { class: 'lz' });
     KIT.body.appendChild(inner);
+    statusBlk = blk; statusOffSaid = null;
     watchMaster(inner, blk);
     // The block painted once before the page was in the frame; paint it again now the switch is known.
     if (blk && typeof blk.refresh === 'function') blk.refresh();
@@ -1333,6 +1337,8 @@
   }
   // The page repaints when the master row is flipped, so no line that only holds while it is on stays up.
   var masterWatch = null;
+  // The status block, and whether its last words said the plugin was off (null: it has not said yet).
+  var statusBlk = null, statusOffSaid = null;
   function watchMaster(inner, blk) {
     if (masterWatch) { masterWatch(); masterWatch = null; }
     var flipped = function (on) {
