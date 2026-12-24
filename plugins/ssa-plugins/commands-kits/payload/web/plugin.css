@@ -339,12 +339,10 @@
   .ck-card-title { flex-wrap: wrap; row-gap: 6px; }
   .ck-name { flex: 1 1 140px; min-width: 140px; max-width: 100%; }
   .ck-chev, .ck-tokbtn { min-width: 44px; }
-  /* The 3px the reach goes out each side is audited rather than assumed: the manager's own render
-     check drives this tab at 310px and asks whether any control's transparent hit area covers a
-     neighbour's visible box. It does not — the switch sits at the end of its row with the card's
-     padding beside it. */
-  .ck-switch { min-height: 22px; }
-  .ck-switch::after { content: ''; position: absolute; inset: -11px -3px; border-radius: 999px; }
+  /* The switch's own box is the 44px reach and the track sits inside it, so nothing reaches past the
+     box (a reach drawn outside it overflowed its box by 3px each side). */
+  .ck-switch { width: 44px; height: 44px; }
+  .ck-switch-t { inset: 11px 3px; }
   /* A TOOLTIP IS A HOVER AND A PHONE HAS NONE, so what the tooltip says becomes text. The group
      turns into one row per token — a chip and its sentence — rather than a wrapped bed of chips
      whose meanings are all unreachable. The caption swaps for the same reason. */

@@ -722,6 +722,8 @@ small.lz-warn { color: var(--standby); }
    where a fact wraps inside its cell instead of pushing the page sideways. */
 .lz-zcell small { color: var(--muted); font-size: 0.78rem; line-height: 1.35; white-space: nowrap; }
 .tbl-cards .lz-zcell small { white-space: normal; overflow-wrap: anywhere; }
+/* The name wraps between its words in a card too: "A3 Abandoned Bunker" ran 16px past its cell at 390px. */
+.tbl-cards .lz-zcell .lz-zname { white-space: normal; overflow-wrap: break-word; max-width: 100%; }
 .lz-zname {
   --hov-bg: transparent;
   --hov-fg: var(--amber-hi);
