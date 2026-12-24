@@ -37,7 +37,7 @@ export interface BridgeStatusFile {
   protocolMin?: number;
   host: string;
   port: number;
-  /** Identifies the Windows install. Not part of the protocol. */
+  /** Written by bridges before 3.1.0 only. Not part of the protocol. */
   machineId?: string;
   /**
    * Changes every time the server starts. Send it on every line: a line naming a different run is
@@ -263,7 +263,13 @@ export type BridgeErrorCode =
   | 'wrong_instance'
   /** Too many `auth` attempts from your address. With `reasonCode` `rate_limited` the client waits `retryAfterMs` and sends again. With `locked_out` (five wrong tokens in a minute) the bridge has closed the connection; the client does not resend, and `retryAfterMs` says when this address may try again. */
   | 'rate_limited'
-  /** The bridge already holds 1024 requests it has not answered, so it dropped this one without queueing it (`reasonCode` `queue_full`). It carries the request's own id, so the client waits and sends it again. Bridges before 2.44.0 sent it with id "0"; the request it dropped then timed out. */
+  /** The game was collecting garbage, or did not reach a frame in time, while the request needed one, so nothing was sent. Ask again in a moment. */
+  | 'gc_busy'
+  /** This connection sent nothing for a minute or more while every slot was taken, and a new local connection needed one, so it was closed. Arrives with id "0". Reconnect when you need the bridge again. */
+  | 'evicted'
+  /** The bridge faulted while handling this request; whether it took effect is not known. Read the state back before sending it again. */
+  | 'internal_fault'
+  /** Nothing ran; wait and send it again, and never read it as an empty answer. `reasonCode` says why. `queue_full`: the bridge already holds 1024 requests it has not answered, so it dropped this one without queueing it. `bridge_stuck`: an update pass has been held for over a minute, so every new request, `auth` and `status` included, is answered at once instead of queued behind it; `reason` names what the pass is running. `held_before`: this module verb held a pass a little earlier and is refused for ten minutes (`status.watchdog.held` lists it). It carries the request's own id. Bridges before 2.44.0 sent `queue_full` with id "0"; the request it dropped then timed out. */
   | 'busy'
   /** Over 64 KB without a newline. The connection closes. */
   | 'line_too_long'
@@ -273,6 +279,10 @@ export type BridgeErrorCode =
   | 'tampered'
   /** The bridge holds no licence token it serves on, so it answers only `status`, `auth` and `auth_nonce`. `reason` is the sentence to show; `status` says `served:false`. A `subscribe` answers ok with `held:"no_account"`: subscribed, and events flow once a token is written. A manager writes the token by itself once its scumsa.com account is set; a bridge without the manager needs `clientId` and `clientSecret` under `license` in SSABridge.config.json. */
   | 'no_account'
+  /** The connection logged in with a scoped token (`tokens` in SSABridge.config.json) whose scope or module list does not reach this action: a `read` token reads, a `write` token also sends verbs (to its `modules` only when it names some), `admin` reaches everything. `reason` names what the token reaches. Log in with a token that has the scope. */
+  | 'out_of_scope'
+  /** A `chat` text over 1,000 characters. Send it shorter or in parts. */
+  | 'text_too_long'
   /** No module with that id. `modules` lists them. */
   | 'unknown_module'
   /** A module refused a verb without a reason: the verb may not exist. */
@@ -451,6 +461,8 @@ export interface ModuleEntry<M extends ModuleId = ModuleId> {
   status: unknown;
   /** Present only when a stored value could not be read. */
   configErrors?: unknown;
+  /** Settings this start switched on because modules.json did not name them (`enabled`: the whole module). */
+  adopted?: string[];
 }
 
 export type BridgeEvent =
@@ -590,7 +602,7 @@ export declare function bareCommand(command: string): string;
 
 // ── GENERATED: the module vocabulary ───────────────────────────────────────────────────────────
 //
-// 51 modules, 229 reads, 295 writes, 34 retired verbs, 403 settings.
+// 54 modules, 254 reads, 349 writes, 34 retired verbs, 437 settings.
 // Produced from the bridge's own source. Do not edit by hand.
 
 /** The words the despawn module's first field accepts. */
@@ -629,6 +641,8 @@ export type Kind_despawn =
   | "fishschool"
   | "fishschools"
   | "fixedsentry"
+  | "flock"
+  | "flocks"
   | "guard"
   | "mapsentries"
   | "mapsentry"
@@ -681,13 +695,30 @@ export type ActionsRead_State =
   | `state:${string}`;
 
 /**
+ * `<steamid>:aerialpose[:<value>]`
+ *
+ * - `steamid`
+ * - `value`: Amount (optional)
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: sets _aerialPose through the movement component's own Server_SetDesiredAerialPose(Pose, Force true) and reads it back; standing on the ground the game keeps its own pose.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a state the player's own client also drives, so a replay at boot would set it on someone who is not in that state.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Aerialpose =
+  | `${string}:aerialpose`
+  | `${string}:aerialpose:${string}`;
+
+/**
  * `<steamId>:ammo:<on>`
  *
  * - `steamId`
  * - `on`: On
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -696,6 +727,109 @@ export type ActionsRead_State =
 export type ActionsWrite_Ammo =
   | `${string}:ammo`
   | `${string}:ammo:${string}`;
+
+/**
+ * `<steamId>:bloodtrial:<arena>:<amount>`
+ *
+ * - `steamId`
+ * - `arena`
+ * - `amount`
+ *
+ * Needs: That player online. Acts on the named player, who must be online.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: the game keeps the balance itself, so a replay would grant it again at every boot.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Bloodtrial =
+  | `${string}:bloodtrial`
+  | `${string}:bloodtrial:${string}`;
+
+/**
+ * `<steamid>:carrying[:<value>]`
+ *
+ * - `steamid`
+ * - `value`: Amount (optional)
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: Server_SetCarryingItemState(State), read back from _carryingItemState.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a state the player's own client also drives, so a replay at boot would set it on someone who is not in that state.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Carrying =
+  | `${string}:carrying`
+  | `${string}:carrying:${string}`;
+
+/**
+ * `<steamid>:climb[:<value>]`
+ *
+ * - `steamid`
+ * - `value`: Amount (optional)
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: Server_Climb(); the custom movement mode before and after is the answer. Tested once, at one obstacle the game detected in front of the player: accepted, and the player was not seen to climb; read movementMode again.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a state the player's own client also drives, so a replay at boot would set it on someone who is not in that state.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Climb =
+  | `${string}:climb`
+  | `${string}:climb:${string}`;
+
+/**
+ * `<steamid>:climbwindow[:<value>]`
+ *
+ * - `steamid`
+ * - `value`: Amount (optional)
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: not driven yet: Server_ClimbWindow(); needs a window in front of him.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a state the player's own client also drives, so a replay at boot would set it on someone who is not in that state.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Climbwindow =
+  | `${string}:climbwindow`
+  | `${string}:climbwindow:${string}`;
+
+/**
+ * `<sid>:combat:<Mode>[:hold]`
+ *
+ * - `sid`
+ * - `Mode`
+ * - `hold`: the word `hold` (optional)
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: not driven yet: Server_SetCombatMode(Value), read back from _combatMode.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a state the player's own client also drives, so a replay at boot would set it on someone who is not in that state.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Combat =
+  | `${string}:combat`
+  | `${string}:combat:${string}`;
+
+/**
+ * `<sid>:combatrelease`
+ *
+ * - `sid`
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: ends that player's combat:<Mode>:hold and says how many of his client's requests were dropped; not driven yet.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
+ * Not kept on request: ends a hold kept in memory.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Combatrelease =
+  | `${string}:combatrelease`
+  | `${string}:combatrelease:${string}`;
 
 /**
  * `<steamId>:cough:<intensity>`
@@ -720,7 +854,7 @@ export type ActionsWrite_Cough =
  * - `value`: Amount (optional)
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -738,7 +872,7 @@ export type ActionsWrite_Crouch =
  * - `entityId`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * In-game actions, `module_command`.
@@ -754,7 +888,7 @@ export type ActionsWrite_Cuff =
  * - `hands|feet`: one of `hands`, `feet`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -771,7 +905,7 @@ export type ActionsWrite_Cuffpart =
  * - `value`: Amount
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -782,13 +916,13 @@ export type ActionsWrite_Cufftight =
   | `${string}:cufftight:${string}`;
 
 /**
- * `<steamId>:dbfame:<amount>`
+ * `<steamId>:dbfame:<steamId>`
  *
  * - `steamId`
- * - `amount`
+ * - `steamId`
  *
  * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * In-game actions, `module_command`.
@@ -804,7 +938,7 @@ export type ActionsWrite_Dbfame =
  * - `value`: Amount (optional)
  *
  * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * In-game actions, `module_command`.
@@ -814,13 +948,13 @@ export type ActionsWrite_Dbfameadd =
   | `${string}:dbfameadd:${string}`;
 
 /**
- * `<steamId>:dbgold:<amount>`
+ * `<steamId>:dbgold:<steamId>`
  *
  * - `steamId`
- * - `amount`
+ * - `steamId`
  *
  * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * In-game actions, `module_command`.
@@ -836,7 +970,7 @@ export type ActionsWrite_Dbgold =
  * - `value`: Amount (optional)
  *
  * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * In-game actions, `module_command`.
@@ -846,14 +980,16 @@ export type ActionsWrite_Dbgoldadd =
   | `${string}:dbgoldadd:${string}`;
 
 /**
- * `<steamId>:dbmoney:<amount>`
+ * `all:dbmoney:<amount>:CONFIRM`
  *
- * - `steamId`
+ * - `all`: the word `all`
  * - `amount`
+ * - `CONFIRM`: the word `CONFIRM`
  * - also `<sid>:dbmoney`
+ * - also `<steamId>:dbmoney:<steamId>`
  *
  * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * In-game actions, `module_command`.
@@ -869,7 +1005,7 @@ export type ActionsWrite_Dbmoney =
  * - `value`: Amount (optional)
  *
  * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * In-game actions, `module_command`.
@@ -895,13 +1031,32 @@ export type ActionsWrite_Defecate =
   | `${string}:defecate:${string}`;
 
 /**
+ * `<steamid>:deluxe:<pack|all>[:off]`
+ *
+ * - `steamid`
+ * - `pack|all`: `<pack>`, or the word `all`
+ * - `off`: the word `off` (optional)
+ * - also `<steamid>:deluxe:<pack|all>[:on|off]`
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: not driven yet: APrisoner::NetMulticast_ForceDeluxePlayer(EDeluxeVersion, bool) for each pack that differs, then UpdateDeluxePlayerStatus, all in one frame, each pack read back through IsDeluxePlayer; `all` in place of a steam id reaches every online prisoner.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Deluxe =
+  | `${string}:deluxe`
+  | `${string}:deluxe:${string}`;
+
+/**
  * `<steamId>:detonate:<keepHeadgear>`
  *
  * - `steamId`
  * - `keepHeadgear`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -916,8 +1071,8 @@ export type ActionsWrite_Detonate =
  *
  * - `steamId`
  *
- * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * Needs: That player online. Acts on the named player, who must be online. Note: their character must be alive, since a dead one drops nothing from the hands (refused as dead).
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * In-game actions, `module_command`.
@@ -925,6 +1080,23 @@ export type ActionsWrite_Detonate =
 export type ActionsWrite_Disarm =
   | `${string}:disarm`
   | `${string}:disarm:${string}`;
+
+/**
+ * `<steamid>:diving[:<value>]`
+ *
+ * - `steamid`
+ * - `value`: Amount (optional)
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: not driven yet: Server_SetDivingState(Value) on the movement component; the game keeps no field to read it back.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a state the player's own client also drives, so a replay at boot would set it on someone who is not in that state.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Diving =
+  | `${string}:diving`
+  | `${string}:diving:${string}`;
 
 /**
  * `<steamId>:fade:<seconds>`
@@ -950,7 +1122,7 @@ export type ActionsWrite_Fade =
  * - also `<steamid>:fakename`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -967,7 +1139,7 @@ export type ActionsWrite_Fakename =
  * - `fame`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * In-game actions, `module_command`.
@@ -977,13 +1149,47 @@ export type ActionsWrite_Fame =
   | `${string}:fame:${string}`;
 
 /**
+ * `<steamid>:fishreset[:<value>]`
+ *
+ * - `steamid`
+ * - `value`: Amount (optional)
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: not driven yet: the rod in his hands, Server_ResetFishingLine(); refused unless he holds a fishing rod.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a state the player's own client also drives, so a replay at boot would set it on someone who is not in that state.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Fishreset =
+  | `${string}:fishreset`
+  | `${string}:fishreset:${string}`;
+
+/**
+ * `<steamid>:fishstate[:<value>]`
+ *
+ * - `steamid`
+ * - `value`: Amount (optional)
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: not driven yet: the rod in his hands, Server_SetFishingState(fishingState), read back from his fishing component's _fishingState; refused unless he holds a fishing rod.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a state the player's own client also drives, so a replay at boot would set it on someone who is not in that state.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Fishstate =
+  | `${string}:fishstate`
+  | `${string}:fishstate:${string}`;
+
+/**
  * `<steamId>:freelook:<on>`
  *
  * - `steamId`
  * - `on`: On
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1000,7 +1206,7 @@ export type ActionsWrite_Freelook =
  * - `gender`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * In-game actions, `module_command`.
@@ -1018,7 +1224,7 @@ export type ActionsWrite_Gender =
  * - also `<steamId>:godmode:<on>`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1035,7 +1241,7 @@ export type ActionsWrite_Godmode =
  * - `amount`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: the game keeps the balance itself, so a replay would change it again.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1044,6 +1250,23 @@ export type ActionsWrite_Godmode =
 export type ActionsWrite_Gold =
   | `${string}:gold`
   | `${string}:gold:${string}`;
+
+/**
+ * `<steamid>:holdbreath[:<value>]`
+ *
+ * - `steamid`
+ * - `value`: Amount (optional)
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: not driven yet: Server_SetHoldBreathState(Value); no reflected field, the routes row prisoner.hold_breath records the call.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a state the player's own client also drives, so a replay at boot would set it on someone who is not in that state.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Holdbreath =
+  | `${string}:holdbreath`
+  | `${string}:holdbreath:${string}`;
 
 /**
  * `<steamid>:hud:server`
@@ -1069,7 +1292,7 @@ export type ActionsWrite_Hud =
  * - `on`: On
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1080,13 +1303,47 @@ export type ActionsWrite_Immortal =
   | `${string}:immortal:${string}`;
 
 /**
+ * `<steamid>:instrument[:<value>]`
+ *
+ * - `steamid`
+ * - `value`: Amount (optional)
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: Server_SetPlayingInstrumentState(Value), read back from _playingInstrumentState.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a state the player's own client also drives, so a replay at boot would set it on someone who is not in that state.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Instrument =
+  | `${string}:instrument`
+  | `${string}:instrument:${string}`;
+
+/**
+ * `<steamid>:intro[:<value>]`
+ *
+ * - `steamid`
+ * - `value`: Amount (optional)
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: Server_SetIsDoingIntroCinematic(Value); no reflected field, the routes row prisoner.intro_cinematic records the call.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a state the player's own client also drives, so a replay at boot would set it on someone who is not in that state.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Intro =
+  | `${string}:intro`
+  | `${string}:intro:${string}`;
+
+/**
  * `<steamId>:kick:<reason>`
  *
  * - `steamId`
  * - `reason`: Reason
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1113,13 +1370,47 @@ export type ActionsWrite_Killfeed =
   | `${string}:killfeed:${string}`;
 
 /**
+ * `<steamid>:ladderjump[:<value>]`
+ *
+ * - `steamid`
+ * - `value`: Amount (optional)
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: Server_JumpOffLadder(); on a ladder only. It takes the player off the ladder; the answer's read in the same frame can show no change, so read movementMode again.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a state the player's own client also drives, so a replay at boot would set it on someone who is not in that state.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Ladderjump =
+  | `${string}:ladderjump`
+  | `${string}:ladderjump:${string}`;
+
+/**
+ * `<steamid>:ladderoff[:<value>]`
+ *
+ * - `steamid`
+ * - `value`: Amount (optional)
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: the movement component's Server_ClimbOffLadder(); on a ladder only. When tested it left the player on the ladder; ladderjump takes a player off.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a state the player's own client also drives, so a replay at boot would set it on someone who is not in that state.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Ladderoff =
+  | `${string}:ladderoff`
+  | `${string}:ladderoff:${string}`;
+
+/**
  * `<steamId>:limp:<on>`
  *
  * - `steamId`
  * - `on`: On
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1145,9 +1436,10 @@ export type ActionsWrite_Limpclear =
   | `${string}:limpclear:${string}`;
 
 /**
- * `<steamId>:load`
+ * `<steamId>:load:CONFIRM`
  *
  * - `steamId`
+ * - `CONFIRM`: the word `CONFIRM`
  *
  * Needs: That player online. Acts on the named player, who must be online.
  * After a restart: Does not apply. Changes nothing that a restart could keep, such as a message or a read.
@@ -1166,7 +1458,7 @@ export type ActionsWrite_Load =
  * - `amount`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: the game keeps the balance itself, so a replay would change it again.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1183,7 +1475,7 @@ export type ActionsWrite_Money =
  * - `on`: On
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1200,7 +1492,7 @@ export type ActionsWrite_Nightvision =
  * - `pace`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1211,12 +1503,28 @@ export type ActionsWrite_Pace =
   | `${string}:pace:${string}`;
 
 /**
+ * `<sid>:quickheal`
+ *
+ * - `sid`
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: the game's own quick heal, Server_QuickHealRequest(). It needs an untreated wound the game can treat and the item for it in the player's inventory. The player's client completes it (routes prisoner.quickheal_offered and prisoner.quickheal_action)..
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a one-off act, so a replay would do it again at every boot.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Quickheal =
+  | `${string}:quickheal`
+  | `${string}:quickheal:${string}`;
+
+/**
  * `<steamId>:repossess`
  *
  * - `steamId`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1232,7 +1540,7 @@ export type ActionsWrite_Repossess =
  * - `steamId`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * In-game actions, `module_command`.
@@ -1247,7 +1555,7 @@ export type ActionsWrite_Revive =
  * - `steamid`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * In-game actions, `module_command`.
@@ -1257,6 +1565,23 @@ export type ActionsWrite_Save =
   | `${string}:save:${string}`;
 
 /**
+ * `<steamid>:scoping[:<value>]`
+ *
+ * - `steamid`
+ * - `value`: Amount (optional)
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: not driven yet: Server_SetScopingWithItemInHandsState(Value), read back from _scopingWithItemInHandsState.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a state the player's own client also drives, so a replay at boot would set it on someone who is not in that state.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Scoping =
+  | `${string}:scoping`
+  | `${string}:scoping:${string}`;
+
+/**
  * `<steamid>:silence:<hours>[:<channel>]`
  *
  * - `steamid`
@@ -1264,7 +1589,7 @@ export type ActionsWrite_Save =
  * - `channel` (optional)
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a countdown, so a replay would start it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1297,7 +1622,7 @@ export type ActionsWrite_Sneeze =
  * - `withLoadout`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1341,9 +1666,9 @@ export type ActionsWrite_Spectate =
  * - `v`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: the game keeps squads itself.
- * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row was not measured here. Note: the game's own squad call makes the squad.
+ * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row has not been tested. Note: the game's own squad call makes the squad.
  *
  * In-game actions, `module_command`.
  */
@@ -1358,7 +1683,7 @@ export type ActionsWrite_Squadcreate =
  * - `v`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: the game keeps squads itself.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1375,7 +1700,7 @@ export type ActionsWrite_Squaddemote =
  * - `v`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: the game keeps squads itself.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1392,7 +1717,7 @@ export type ActionsWrite_Squadjoin =
  * - `v`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: the game keeps squads itself.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1409,7 +1734,7 @@ export type ActionsWrite_Squadleave =
  * - `profileId`: Profile to demote
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: the game keeps squads itself.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1425,7 +1750,7 @@ export type ActionsWrite_Squadpromote =
  * - `steamId`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: the game keeps squads itself.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1436,12 +1761,13 @@ export type ActionsWrite_Squadquit =
   | `${string}:squadquit:${string}`;
 
 /**
- * `<steamId>:strip`
+ * `<steamId>:strip:CONFIRM`
  *
  * - `steamId`
+ * - `CONFIRM`: the word `CONFIRM`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * In-game actions, `module_command`.
@@ -1456,7 +1782,7 @@ export type ActionsWrite_Strip =
  * - `steamId`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1473,7 +1799,7 @@ export type ActionsWrite_Suicide =
  * - `seconds`: Seconds
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a countdown, so a replay would start it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1490,7 +1816,7 @@ export type ActionsWrite_Suicidetime =
  * - `on`: On
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1501,12 +1827,47 @@ export type ActionsWrite_Superjump =
   | `${string}:superjump:${string}`;
 
 /**
+ * `<steamid>:tattoo:<location>:<index>`
+ *
+ * - `steamid`
+ * - `location`
+ * - `index`
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: not driven yet: one byte of APrisoner::_tattooIds (byte k = EPrisonerTattooLocation k + 1), ReplicatedUsing=OnRep_Tattoos, written and ForceNetUpdate in one frame, read back.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: the game keeps the tattoo bytes in its own save (appearance_tattoo_indexes), so a replay at boot has nothing to add and would need the player online.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Tattoo =
+  | `${string}:tattoo`
+  | `${string}:tattoo:${string}`;
+
+/**
+ * `<steamid>:throw[:<value>]`
+ *
+ * - `steamid`
+ * - `value`: Amount (optional)
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: throw[:<EThrowingAnimationType>][:make]: CreateThrowingComponent for the item in his hands when he has none (FromIdle unless named), then Server_ThrowRequested(), or with [<anim>:]make the component alone (for items throw to send the item's own Server_Throw after); the component's throwing state before and after and his hands are the answer. A held item the game does not throw stays in his hands and the answer says so.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a throw is one act of the moment; the thrown item lies where the game put it and nothing is left to replay.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Throw =
+  | `${string}:throw`
+  | `${string}:throw:${string}`;
+
+/**
  * `<steamId>:uncuff`
  *
  * - `steamId`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * In-game actions, `module_command`.
@@ -1521,7 +1882,7 @@ export type ActionsWrite_Uncuff =
  * - `steamId`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1538,7 +1899,7 @@ export type ActionsWrite_Unmount =
  * - `channel` (optional)
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1565,6 +1926,23 @@ export type ActionsWrite_Urinate =
   | `${string}:urinate:${string}`;
 
 /**
+ * `<steamid>:voicerange:<cm>`
+ *
+ * - `steamid`
+ * - `cm`
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: not driven yet: UVoiceChatComponent::MaxVoiceDistance on his prisoner, written and read back (the live read voiceRangeCm); whether the game's voice routing honours it needs a second player.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: MaxVoiceDistance is not saved, so a restart forgets it; a replay would need the player online and the game may set it again on its own.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * In-game actions, `module_command`.
+ */
+export type ActionsWrite_Voicerange =
+  | `${string}:voicerange`
+  | `${string}:voicerange:${string}`;
+
+/**
  * `<steamId>:vomit:<natural>`
  *
  * - `steamId`
@@ -1587,7 +1965,7 @@ export type ActionsWrite_Vomit =
  * - `part`: Limb
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * In-game actions, `module_command`.
@@ -1653,6 +2031,38 @@ export type AiRead_Threats =
   | "threats";
 
 /**
+ * `alert:<id>:<seconds>`
+ *
+ * - `id`
+ * - `seconds`
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: not driven yet: needs a player near a wild animal. Send alert:<id>:10 and read creature:<id>..
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
+ * Not kept on request: a one-off act on a live animal, which a restart does not keep.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Creature behaviour, `module_command`.
+ */
+export type AiWrite_Alert =
+  | `alert:${string}`;
+
+/**
+ * `charge:<id>:<steamId>`
+ *
+ * - `id`
+ * - `steamId`: Steam ID, or blank to let go
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: not driven yet: needs the named player online near a wild animal. Send charge:<id>:<steamId>; the game's own bool says whether the charge started..
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
+ * Not kept on request: a one-off act on a live animal, which a restart does not keep.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Creature behaviour, `module_command`.
+ */
+export type AiWrite_Charge =
+  | `charge:${string}`;
+
+/**
  * `health:<id>:<value>`
  *
  * - `id`
@@ -1661,7 +2071,7 @@ export type AiRead_Threats =
  * - also `health:<id>:nan`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: its target is a live object number that a restart does not keep.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1678,7 +2088,7 @@ export type AiWrite_Health =
  * - also `hostile:<id>:<on>`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: its target is a live object number that a restart does not keep.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1688,13 +2098,48 @@ export type AiWrite_Hostile =
   | `hostile:${string}:${string}`;
 
 /**
+ * `intimidate:<id>:<seconds>:<steamId>`
+ *
+ * - `id`
+ * - `seconds`
+ * - `steamId`: Steam ID, or blank to let go
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: not driven yet: needs the named player online near a wild animal. Send intimidate:<id>:5:<steamId> and read creature:<id>..
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
+ * Not kept on request: a one-off act on a live animal, which a restart does not keep.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Creature behaviour, `module_command`.
+ */
+export type AiWrite_Intimidate =
+  | `intimidate:${string}`;
+
+/**
+ * `mode:<id>:<Roam|Alert|Observe|TrotAway|Aggro|Flee>`
+ *
+ * - `id`
+ * - `Roam|Alert|Observe|TrotAway|Aggro|Flee`: one of `Roam`, `Alert`, `Observe`, `TrotAway`, `Aggro`, `Flee`
+ * - also `mode:<id>:Aggro`
+ * - also `mode:<id>:Flee`
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: not driven yet: needs a player near a wild animal. Send mode:<id>:Flee; the reply reads GetMode back at once..
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
+ * Not kept on request: its target is a live object number that a restart does not keep.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Creature behaviour, `module_command`.
+ */
+export type AiWrite_Mode =
+  | `mode:${string}:${string}`;
+
+/**
  * `move:<id>:<x>,<y>,<z>`
  *
  * - `id`
  * - `x,y,z`: x, y and z, separated by commas
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: its target is a live object number that a restart does not keep.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1704,6 +2149,23 @@ export type AiWrite_Move =
   | `move:${string}`;
 
 /**
+ * `pace:<id>:<Sneak|Walk|Trot|Run>`
+ *
+ * - `id`
+ * - `Sneak|Walk|Trot|Run`: one of `Sneak`, `Walk`, `Trot`, `Run`
+ * - also `pace:<id>:Run`
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: not driven yet: needs a player near a wild animal. Send pace:<id>:Run; the game has no getter for the pace..
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
+ * Not kept on request: its target is a live object number that a restart does not keep.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Creature behaviour, `module_command`.
+ */
+export type AiWrite_Pace =
+  | `pace:${string}:${string}`;
+
+/**
  * `remove:<id>:junk`
  *
  * - `id`
@@ -1711,7 +2173,7 @@ export type AiWrite_Move =
  * - also `remove:<id>`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: its target is a live object number that a restart does not keep.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1729,7 +2191,7 @@ export type AiWrite_Remove =
  * - also `set:<id>:limping:true`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: its target is a live object number that a restart does not keep.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1749,7 +2211,7 @@ export type AiWrite_Set =
  * - also `stance:<rabbit>:aggressive`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: its target is a live object number that a restart does not keep.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1762,10 +2224,10 @@ export type AiWrite_Stance =
  * `target:<id>:<steamid|none>`
  *
  * - `id`
- * - `steamid|none`: one of `steamid`, `none`
+ * - `steamid|none`: `<steamid>`, or the word `none`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: its target is a live object number that a restart does not keep.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -1828,6 +2290,14 @@ export type BuildRead_Elements =
   | `elements:${string}`;
 
 /**
+ * - `interactions`
+ *
+ * Base building, `module_data`.
+ */
+export type BuildRead_Interactions =
+  | "interactions";
+
+/**
  * - `catalogue`
  *
  * Needs: Bridge records only. Changes the bridge's own bookkeeping, not the game.
@@ -1840,19 +2310,20 @@ export type BuildWrite_Catalogue =
   | "catalogue";
 
 /**
- * `chown:<old>:<new>`
+ * `chown:<old>:<new>:CONFIRM`
  *
  * - `old`
  * - `new`
+ * - `CONFIRM`: the word `CONFIRM`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Base building, `module_command`.
  */
 export type BuildWrite_Chown =
-  | `chown:${string}:${string}`;
+  | `chown:${string}:${string}:${string}`;
 
 /**
  * `clearowner:<baseId>:<x>:<y>:<z>:CONFIRM`
@@ -1864,7 +2335,7 @@ export type BuildWrite_Chown =
  * - `CONFIRM`: the word `CONFIRM`
  *
  * Needs: No player needed. Works with nobody online. Note: this clears the base record's owner; the owner players see is the flag's, which overtake moves.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Base building, `module_command`.
@@ -1873,23 +2344,38 @@ export type BuildWrite_Clearowner =
   | `clearowner:${string}:${string}:${string}:${string}:${string}`;
 
 /**
- * `demolish:<x>:<y>:<z>:<radius>:<elementType>:CONFIRM`
+ * `confirm:<x>:<y>:<z>[:<yaw>]:via:<steamId>`
  *
  * - `x`
  * - `y`
  * - `z`
- * - `radius`
- * - `elementType`
- * - `CONFIRM`: the word `CONFIRM`
+ * - `yaw` (optional)
+ * - `via`: the word `via`
+ * - `steamId`
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: a placement still Placing within 10 m of the point, started by place: for the same player; the game's own rules decide whether the spot is allowed.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a one-off act, so a replay would do it again at every boot.
+ * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row has not been tested. Note: the game's own Server_Place, the click that turns a player's preview into a placed, numbered piece.
+ *
+ * Base building, `module_command`.
+ */
+export type BuildWrite_Confirm =
+  | `confirm:${string}:${string}:${string}`
+  | `confirm:${string}:${string}:${string}:${string}`;
+
+/**
+ * - `demolish`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Base building, `module_command`.
  */
 export type BuildWrite_Demolish =
-  | `demolish:${string}:${string}:${string}:${string}:${string}:${string}`;
+  | "demolish"
+  | `demolish:${string}`;
 
 /**
  * `destroy:<baseId>:<elementId>:<x>:<y>:<z>[:<reason>[:<cascade>]]`
@@ -1901,10 +2387,11 @@ export type BuildWrite_Demolish =
  * - `z`
  * - `reason` (optional)
  * - `cascade` (optional)
+ * - also `destroy:<baseId>:<elementId>:<x>:<y>:<z>`
  * - also `destroy:<baseId>:<elementId>:<x>:<y>:<z>[:<reason>][:true]`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Base building, `module_command`.
@@ -1923,14 +2410,42 @@ export type BuildWrite_Destroy =
  * - `executor`
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
- * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row was not measured here. Note: the game's own Craft or GodModeFill finishes the piece the way a player's does; whether it gets a save row is not measured yet.
+ * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row has not been tested. Note: the game's own Craft or GodModeFill finishes the piece the way a player's does; whether it gets a save row is not tested yet.
  *
  * Base building, `module_command`.
  */
 export type BuildWrite_Fill =
   | `fill:${string}:${string}`;
+
+/**
+ * `interact:<baseId>:<bx>:<by>:<bz>:<elementId>:<ex>:<ey>:<ez>:repair|upgrade|skin:<repairValue>:<integerData>[:ptr=<path>][:via:<steamId>]`
+ *
+ * - `baseId`
+ * - `bx`
+ * - `by`
+ * - `bz`
+ * - `elementId`
+ * - `ex`
+ * - `ey`
+ * - `ez`
+ * - `repair|upgrade|skin`: one of `repair`, `upgrade`, `skin`
+ * - `repairValue`
+ * - `integerData`
+ * - `ptr=path` (optional)
+ * - `via`: the word `via` (optional)
+ * - `steamId` (optional)
+ *
+ * Needs: No player needed. Works with nobody online. Note: repair only. Skin and upgrade change nothing sent this way: the game upgrades a wall only when a player places a crafted upgrade with its materials.
+ * After a restart: Survives. Tested: it is in the save after a restart.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Base building, `module_command`.
+ */
+export type BuildWrite_Interact =
+  | `interact:${string}:${string}:${string}:${string}:${string}:${string}:${string}:${string}:${string}:${string}:${string}`
+  | `interact:${string}:${string}:${string}:${string}:${string}:${string}:${string}:${string}:${string}:${string}:${string}:${string}`;
 
 /**
  * `learn:<full class path>`
@@ -1956,7 +2471,7 @@ export type BuildWrite_Learn =
  * - `newOwnerProfileId`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Base building, `module_command`.
@@ -1965,19 +2480,21 @@ export type BuildWrite_Overtake =
   | `overtake:${string}:${string}:${string}:${string}:${string}`;
 
 /**
- * `place:<recipeName>:<x>:<y>:<z>:via:<steamId>`
+ * `place:<recipeName>:<x>:<y>:<z>[:far]:via:<steamId>`
  *
  * - `recipeName`
  * - `x`
  * - `y`
  * - `z`
+ * - `far`: the word `far` (optional)
  * - `via`: the word `via`
  * - `steamId`
+ * - also `place:<recipeName>:<x>:<y>:<z>:via:<steamId>`
  *
  * Needs: That player online. Acts on the named player, who must be online. Note: the recipe must be one the game holds in memory and both classes it names resident; the point within 10 m of the named player.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
- * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row was not measured here. Note: the game's own placement call makes the blueprint preview a player sees while choosing a spot; the game numbers and saves it only when that player confirms it in game.
+ * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row has not been tested. Note: the game's own placement call makes the blueprint preview a player sees while choosing a spot; the game numbers and saves it only when that player confirms it in game.
  *
  * Base building, `module_command`.
  */
@@ -2019,7 +2536,7 @@ export type BuildWrite_Seedbase =
  * - `newOwnerProfileId`
  *
  * Needs: No player needed. Works with nobody online. Note: this is the base record's owner; the owner players see is the flag's, which overtake moves.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Base building, `module_command`.
@@ -2041,7 +2558,7 @@ export type BuildWrite_Setowner =
  * - `creator` (optional)
  *
  * Needs: Needs a condition. Works with nobody online, but only once the condition its note names holds. Note: the base's data must be known: a piece built there since the server started, or its save row given with seedbase.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: the game keeps this state itself when a player does it, so the answer is the game's own route rather than a replay.
  * Creates: Not registered. No route in the game registers it: it has no entity id and no save row, and the reply says so. Note: the game wrote no save row for a piece placed this way, with the caller's id or with -1, and none of its own routes builds one.
  *
@@ -2053,19 +2570,20 @@ export type BuildWrite_Spawn =
   | `spawn:${string}:${string}:${string}:${string}:${string}:${string}:${string}:${string}:${string}`;
 
 /**
- * `transfer:<old>:<new>`
+ * `transfer:<oldId>:<newId>:CONFIRM`
  *
- * - `old`
- * - `new`
+ * - `oldId`
+ * - `newId`
+ * - `CONFIRM`: the word `CONFIRM`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Base building, `module_command`.
  */
 export type BuildWrite_Transfer =
-  | `transfer:${string}:${string}`;
+  | `transfer:${string}:${string}:${string}`;
 
 /**
  * - `curves`
@@ -2146,7 +2664,7 @@ export type ClimateWrite_Advance =
  * - `value`: Value
  *
  * Needs: No player needed. Works with nobody online. Note: it depends on the field: the clock and the water temperature came back after a restart (the game saves them, with the moon, the air temperature and the fog density), every other field goes back to the game's value, and a saved value the weather simulation moves can drift before the server stops.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -2165,7 +2683,7 @@ export type ClimateWrite_Set =
  * - also `setbool:<key>:<on>`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -2182,7 +2700,7 @@ export type ClimateWrite_Setbool =
  * - `value`: Value
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -2199,7 +2717,7 @@ export type ClimateWrite_Setc =
  * - `value`: Value
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -2216,7 +2734,7 @@ export type ClimateWrite_Setcurve =
  * - `value`: Value
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -2232,7 +2750,7 @@ export type ClimateWrite_Setstage =
  * - `a,b,…`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -2320,7 +2838,7 @@ export type DamageRead_Preview =
  * - `explode`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -2372,10 +2890,11 @@ export type DespawnRead_Preview =
  * - also `vehicle:<x>,<y>,<z>,<radius>:eid:<entity id>`
  * - also `<kind>:<x>,<y>,<z>,<radius>[:CONFIRM]`
  * - also `<kind>:<x>,<y>,<z>,<radius>:CONFIRM`
+ * - also `<kind>:<x>,<y>,<z>,<radius>[:<objectId>][:CONFIRM]`
  * - the parser accepts a field count no usage spells; send a wrong one to read what it wants
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: a vehicle removed by entity id stays removed; creatures, sentries and the other kinds have no save row, and the game's own spawners make new ones.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Remove from the world, `module_command`.
@@ -2395,7 +2914,7 @@ export type DespawnWrite_Kind =
  * - also `stow:mapsentry:<x>,<y>,<z>,<radius>:<index>.<serial>`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: its target is a live object number that a restart does not keep.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -2417,6 +2936,8 @@ export type DoorsRead_Classes =
  *
  * - `Level`: Level
  * - `Actor`: Door
+ * - also `door:#<id>`
+ * - also `door:<key>`
  *
  * Door Shuffle, `module_data`.
  */
@@ -2446,7 +2967,7 @@ export type DoorsRead_Levels =
  * - `Actor`: Door
  *
  * Needs: No player needed. Works with nobody online. Note: with :via:<steamId> or :via:any it runs as the game's own interaction through an online player; run that way with the player kilometres from the door, the game offered only the move the door's state allows and applied it.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: open and shut are saved for nobody, a player's change included, so the game decides each door again at a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -2477,7 +2998,7 @@ export type DoorsWrite_Lock =
  * - `Actor`: Door
  *
  * Needs: No player needed. Works with nobody online. Note: with :via:<steamId> or :via:any it runs as the game's own interaction through an online player; run that way with the player kilometres from the door, the game offered only the move the door's state allows and applied it.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: open and shut are saved for nobody, a player's change included, so the game decides each door again at a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -2505,7 +3026,7 @@ export type DoorsWrite_Save =
  * - `Actor`: Door
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a seal is the door's own may-open flag, which the game saves for nobody.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -2530,14 +3051,15 @@ export type DoorsWrite_Unlock =
   | `unlock:${string}`;
 
 /**
- * `unseal:<Level>:<Actor>`
+ * `unseal:<key>:CONFIRM`
  *
- * - `Level`: Level
- * - `Actor`: Door
- * - also `unseal:<key>:force`
+ * - `key`
+ * - `CONFIRM`: the word `CONFIRM`
+ * - also `unseal:<key>:FORCE`
+ * - also `unseal:<Level>:<Actor>`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a seal is the door's own may-open flag, which the game saves for nobody.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -2603,12 +3125,26 @@ export type EncountersRead_Tuning =
   | "tuning";
 
 /**
+ * - `animal`
+ *
+ * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player. Note: #ForceAnimalEncounter run as the named online player (it acts where he stands), ends in CONFIRM; unconfirmed past the game's own answer.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a one-off act, so a replay would do it again at every boot.
+ * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row has not been tested. Note: the game's encounter makes whatever it spawns.
+ *
+ * Encounters and spawn waves, `module_command`.
+ */
+export type EncountersWrite_Animal =
+  | "animal"
+  | `animal:${string}`;
+
+/**
  * - `bb`
  *
  * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
- * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row was not measured here. Note: the game's encounter makes whatever it spawns.
+ * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row has not been tested. Note: the game's encounter makes whatever it spawns.
  *
  * Encounters and spawn waves, `module_command`.
  */
@@ -2617,11 +3153,38 @@ export type EncountersWrite_Bb =
   | `bb:${string}`;
 
 /**
+ * - `clear`
+ *
+ * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player. Note: #DestroyEncountersAtPlayerLocation run as the named online player (it acts where he stands), ends in CONFIRM; unconfirmed past the game's own answer.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a one-off removal; a replay would clear encounters at every boot.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Encounters and spawn waves, `module_command`.
+ */
+export type EncountersWrite_Clear =
+  | "clear"
+  | `clear:${string}`;
+
+/**
+ * - `cooldowns`
+ *
+ * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player. Note: #ClearEncounterCooldowns run as the named online player (it acts where he stands); unconfirmed past the game's own answer; the game keeps no readable per-player cooldown.
+ * After a restart: Does not apply. Changes nothing that a restart could keep, such as a message or a read.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Encounters and spawn waves, `module_command`.
+ */
+export type EncountersWrite_Cooldowns =
+  | "cooldowns"
+  | `cooldowns:${string}`;
+
+/**
  * - `draw`
  *
  * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player.
  * After a restart: Does not apply. Changes nothing that a restart could keep, such as a message or a read.
- * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row was not measured here. Note: the game's encounter makes whatever it spawns.
+ * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row has not been tested. Note: the game's encounter makes whatever it spawns.
  *
  * Encounters and spawn waves, `module_command`.
  */
@@ -2630,10 +3193,24 @@ export type EncountersWrite_Draw =
   | `draw:${string}`;
 
 /**
+ * - `dropship`
+ *
+ * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player. Note: #ForceDropshipEncounter run as the named online player (it acts where he stands), ends in CONFIRM; unconfirmed past the game's own answer.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a one-off act, so a replay would do it again at every boot.
+ * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row has not been tested. Note: the game's encounter makes whatever it spawns.
+ *
+ * Encounters and spawn waves, `module_command`.
+ */
+export type EncountersWrite_Dropship =
+  | "dropship"
+  | `dropship:${string}`;
+
+/**
  * - `dump`
  *
  * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Encounters and spawn waves, `module_command`.
@@ -2646,14 +3223,14 @@ export type EncountersWrite_Dump =
  * `zone:<asset>:<chance %|->:<check min s|->:<check max s|->:<hold s>:CONFIRM`
  *
  * - `asset`: Kind of place
- * - `chance %|-`: one of `chance %`, `-`
- * - `check min s|-`: one of `check min s`, `-`
- * - `check max s|-`: one of `check max s`, `-`
+ * - `chance %|-`: `<chance %>`, or `-`
+ * - `check min s|-`: `<check min s>`, or `-`
+ * - `check max s|-`: `<check max s>`, or `-`
  * - `hold s`
  * - `CONFIRM`: the word `CONFIRM`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -2666,7 +3243,7 @@ export type EncountersWrite_Zone =
  * - `zonerestore`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: it puts the game's own values back, which a restart already does.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -2716,7 +3293,7 @@ export type EntitiesRead_Kinds =
  * - `id,ratio`: id and ratio, separated by commas
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -2731,7 +3308,7 @@ export type EntitiesWrite_Heal =
  * - `id,property,type,value`: id, property, type and value, separated by commas
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Live world, `module_command`.
@@ -2794,12 +3371,17 @@ export type FarmingRead_Garden =
   | `garden:${string}`;
 
 /**
- * - `events`
+ * `events:since:<seq>`
+ *
+ * - `since`: the word `since`
+ * - `seq`
+ * - also `events`
  *
  * Window and door barricades, `module_data`.
  */
 export type FortificationsRead_Events =
-  | "events";
+  | "events"
+  | `events:since:${string}`;
 
 /**
  * - `fortifications`
@@ -2844,6 +3426,14 @@ export type FortificationsRead_Openings =
  */
 export type FortificationsRead_Owner =
   | `owner:${string}`;
+
+/**
+ * - `turrets`
+ *
+ * Window and door barricades, `module_data`.
+ */
+export type FortificationsRead_Turrets =
+  | "turrets";
 
 /**
  * - `add`
@@ -2970,8 +3560,8 @@ export type GiveRead_Last =
  * - `count`
  * - `selector`
  *
- * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * Needs: That player online. Acts on the named player, who must be online. Note: their character must be alive, since the game moves no item into or out of a dead one (refused as dead).
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -2988,8 +3578,8 @@ export type GiveWrite_Drop =
  * - `x,y,z`: x, y and z, separated by commas
  * - `selector`
  *
- * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * Needs: That player online. Acts on the named player, who must be online. Note: their character must be alive, since the game moves no item into or out of a dead one (refused as dead).
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -3006,8 +3596,8 @@ export type GiveWrite_Dropat =
  * - `eid`: the word `eid`
  * - `entityId`
  *
- * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * Needs: That player online. Acts on the named player, who must be online. Note: their character must be alive, since the game moves no item into or out of a dead one (refused as dead).
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Move items, `module_command`.
@@ -3024,8 +3614,8 @@ export type GiveWrite_Equip =
  * - `eid`: the word `eid`
  * - `newEntityId`
  *
- * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * Needs: That player online. Acts on the named player, who must be online. Note: their character must be alive, since the game moves no item into or out of a dead one (refused as dead).
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Move items, `module_command`.
@@ -3040,8 +3630,8 @@ export type GiveWrite_Equipswap =
  * - `sid`
  * - `selector`
  *
- * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * Needs: That player online. Acts on the named player, who must be online. Note: their character must be alive, since the game moves no item into or out of a dead one (refused as dead).
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Move items, `module_command`.
@@ -3056,8 +3646,8 @@ export type GiveWrite_Hands =
  * - `sid`
  * - `selector`
  *
- * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * Needs: That player online. Acts on the named player, who must be online. Note: their character must be alive, since the game moves no item into or out of a dead one (refused as dead).
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Move items, `module_command`.
@@ -3072,8 +3662,8 @@ export type GiveWrite_Inventory =
  * - `sid`
  * - `selector`
  *
- * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * Needs: That player online. Acts on the named player, who must be online. Note: their character must be alive, since the game moves no item into or out of a dead one (refused as dead).
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Move items, `module_command`.
@@ -3089,8 +3679,8 @@ export type GiveWrite_Inventoryall =
  * - `count`
  * - `selector`
  *
- * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * Needs: That player online. Acts on the named player, who must be online. Note: their character must be alive, since the game moves no item into or out of a dead one (refused as dead).
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Move items, `module_command`.
@@ -3109,8 +3699,8 @@ export type GiveWrite_Inventoryn =
  * - also `<sid>:remove:<count>:<selector>`
  * - also `<steamId>:remove:<count>:<selector>`
  *
- * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * Needs: That player online. Acts on the named player, who must be online. Note: by carried: their character must be alive, since the item leaves through the floor (refused as dead); held: and an area destroy in place and are not refused.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Move items, `module_command`.
@@ -3127,8 +3717,8 @@ export type GiveWrite_Remove =
  * - `eid`: the word `eid`
  * - `entityId`
  *
- * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * Needs: That player online. Acts on the named player, who must be online. Note: their character must be alive, since the game moves no item into or out of a dead one (refused as dead).
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Move items, `module_command`.
@@ -3144,8 +3734,8 @@ export type GiveWrite_Shoulder =
  * - `eid`: the word `eid`
  * - `entityId`
  *
- * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * Needs: That player online. Acts on the named player, who must be online. Note: their character must be alive, since the game moves no item into or out of a dead one (refused as dead).
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Move items, `module_command`.
@@ -3223,7 +3813,7 @@ export type HazardRead_Zones =
  * - `CONFIRM`: the word `CONFIRM`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: it multiplies the rates it finds, so a replay that resends it compounds the change; keep set: or zone:, which write absolute values.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -3238,7 +3828,7 @@ export type HazardWrite_Event =
  * - `index`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: it puts the game's own values back, which a restart already does.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -3255,7 +3845,7 @@ export type HazardWrite_Restore =
  * - `value`: Value
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -3275,7 +3865,7 @@ export type HazardWrite_Set =
  * - also `zone:<index>`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -3283,6 +3873,65 @@ export type HazardWrite_Set =
  */
 export type HazardWrite_Zone =
   | `zone:${string}`;
+
+/**
+ * `offers:<steamId>:item|vehicle|placement|door|self:<id>[:with:<heldItemId>]`
+ *
+ * - `steamId`
+ * - `item|vehicle|placement|door|self`: one of `item`, `vehicle`, `placement`, `door`, `self`
+ * - `id`
+ * - `with`: the word `with` (optional)
+ * - `heldItemId` (optional)
+ *
+ * Interactions, `module_data`.
+ */
+export type InteractRead_Offers =
+  | `offers:${string}`;
+
+/**
+ * `do:<steamId>:<InteractionType>:item|vehicle|placement|door|self:<id>[:<integerData>][:at=<x>,<y>,<z>][:comp=<name>|near][:ptr=<itemId>|driver|slot<n>][:rpc=prisoner]`
+ *
+ * - `steamId`
+ * - `InteractionType`
+ * - `item|vehicle|placement|door|self`: one of `item`, `vehicle`, `placement`, `door`, `self`
+ * - `id`
+ * - `integerData` (optional)
+ * - `at=x,y,z` (optional)
+ * - `comp=name|near` (optional)
+ * - `ptr=itemId|driver|slotn` (optional)
+ * - `rpc=prisoner`: the word `rpc=prisoner` (optional)
+ * - also `do:<steamId>:<InteractionType>:item|vehicle|placement|door|self:<id>[:<integerData>][:at=<x>,<y>,<z>][:comp=<name>|near]`
+ * - also `do:<sid>:<Type>:<kind>:<id>...:ptr=<itemId>`
+ *
+ * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server. Note: the named player is the executor: the game checks the interaction against his prisoner, and only what it offers him there is sent.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: it is a player's own act done for him, and the game keeps what an interaction changes the way it keeps a player's.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Interactions, `module_command`.
+ */
+export type InteractWrite_Do =
+  | `do:${string}`;
+
+/**
+ * `use:<steamId>:<InteractionType>:<itemId>:<heldItemId>[:<integerData>][:swap]`
+ *
+ * - `steamId`
+ * - `InteractionType`
+ * - `itemId`
+ * - `heldItemId`
+ * - `integerData` (optional)
+ * - `swap`: the word `swap` (optional)
+ * - also `use:<steamId>:<InteractionType>:<itemId>:<heldItemId>[:<integerData>]`
+ *
+ * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server. Note: the named player is the executor, and only a type the game offers him for that pair is sent. A lock fits a chest with the lock's id first and the chest's second.
+ * After a restart: Survives. Tested: it is in the save after a restart.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Interactions, `module_command`.
+ */
+export type InteractWrite_Use =
+  | `use:${string}`;
 
 /**
  * - `attachjob`
@@ -3312,9 +3961,11 @@ export type ItemsRead_Counts =
   | "counts";
 
 /**
- * `inventory:<steamid>`
+ * `inventory:<steamid>:bags`
  *
  * - `steamid`
+ * - `bags`: the word `bags`
+ * - also `inventory:<steamid>`
  *
  * Live inventories, `module_data`.
  */
@@ -3338,6 +3989,18 @@ export type ItemsRead_Last =
  */
 export type ItemsRead_Near =
   | `near:${string}`;
+
+/**
+ * `state:eid:<id>`
+ *
+ * - `eid`: the word `eid`
+ * - `id`
+ * - also `state:<selector>`
+ *
+ * Live inventories, `module_data`.
+ */
+export type ItemsRead_State =
+  | `state:${string}`;
 
 /**
  * - `traps`
@@ -3368,7 +4031,7 @@ export type ItemsRead_Where =
  * - also `attach:eid:<weapon>:<ItemCode>`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: both items must be loaded; the `attach:eid:<weapon>:<ItemCode>` form spawns the part through an online player. The fit is saved with the weapon and lasts as long as the weapon does; a weapon left on the ground expires like any loose item.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Registered. Made through the game's own route and kept in the game's own records, an entity id and a save row for an item, so the game brings it back after a restart. Note: only the form naming an item code makes a part, through the game's own item spawn, and the part has an entity id.
  *
  * Live inventories, `module_command`.
@@ -3383,7 +4046,7 @@ export type ItemsWrite_Attach =
  * - `selector`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Live inventories, `module_command`.
@@ -3398,7 +4061,7 @@ export type ItemsWrite_Condition =
  * - also `destroy:CONFIRM:<selector>`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: an item in a container goes through the container, with a player standing within 1.8 m of it: the one named after a comma (eid:<id>,<steamid>) or else the nearest.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Live inventories, `module_command`.
@@ -3415,8 +4078,8 @@ export type ItemsWrite_Destroy =
  * - `attachment`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Lost. Measured to revert, or never saved.
- * Not kept on request: the game keeps a weapon's parts itself, as a measured fit shows.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
+ * Not kept on request: the game keeps a weapon's parts itself, as a test fit shows.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Live inventories, `module_command`.
@@ -3430,8 +4093,8 @@ export type ItemsWrite_Detach =
  * - `eid`: the word `eid`
  * - `id,steamid`: id and steamid, separated by commas
  *
- * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server. Note: an item in a container needs a player standing within 1.8 m of it: the one named after a comma (eid:<id>,<steamid>) or else the nearest.
- * After a restart: Lost. Measured to revert, or never saved.
+ * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server. Note: an item in a container needs a player standing within 1.8 m of it: the one named after a comma (eid:<id>,<steamid>) or else the nearest; an item a player holds needs that player alive (refused as dead).
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -3439,6 +4102,95 @@ export type ItemsWrite_Detach =
  */
 export type ItemsWrite_Drop =
   | `drop:${string}`;
+
+/**
+ * `explode:CONFIRM:eid:<id>`
+ *
+ * - `CONFIRM`: the word `CONFIRM`
+ * - `eid`: the word `eid`
+ * - `id`
+ * - also `explode:CONFIRM:<selector>`
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: AAmmunitionExplosiveArrow::Server_Explode() by name, as the authority, in one game frame, behind its own switch 'Set off an explosive arrow' and CONFIRM; the read-back is whether the item is still in the world; not tested live yet.
+ * After a restart: Does not apply. Changes nothing that a restart could keep, such as a message or a read.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Live inventories, `module_command`.
+ */
+export type ItemsWrite_Explode =
+  | `explode:${string}`;
+
+/**
+ * `holster:eid:<holster>:eid:<weapon>`
+ *
+ * - `eid`: the word `eid`
+ * - `holster`
+ * - `eid`: the word `eid`
+ * - `weapon`
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: the game keeps an inventory move itself, as a fitted part shows.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Live inventories, `module_command`.
+ */
+export type ItemsWrite_Holster =
+  | `holster:${string}`;
+
+/**
+ * `round:<round, as state: reads loadedRound>:<selector>`
+ *
+ * - `round, as state: reads loadedRound`
+ * - `selector`
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: AWeapon::Server_SetLoadedAmmoAndProjectileClasses by name, as the authority, in one game frame; the class is a round class already in memory (one lying in the world now, or the weapon's own), never loaded by path, and only one the weapon's own IsAmmoCompatible accepts; the read-back is the weapon's `_loadedAmmunitionItemClass`; not tested live yet.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a firearm's loaded round is the game's own weapon state, kept with the weapon the way a player's reload is.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Live inventories, `module_command`.
+ */
+export type ItemsWrite_Round =
+  | `round:${string}`;
+
+/**
+ * `set:<field>:<value>:<selector>`
+ *
+ * - `field`
+ * - `value`
+ * - `selector`
+ * - also `set:ammo:<n>:<selector>`
+ * - also `set:station:<index>`
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: two fields last: wet (SetWaterWeight) and ammo (FillWithDefaultAmmo on the item or the weapon's magazine); a radio's station, radioon and volume are live only. dirt, quantity and amount are refused as read-only: the live write landed and the save kept the old value. A kind field (zero, firemode, malfunction, cocked, drawweight and the rest) reaches the save only when the game re-serializes the item afterwards (a pick-up or a hand-over); on an item left lying it is lost when the item unloads. A kind write on an item lying loose answers done with result {loose: true, persists: false, persistsWhy}; an item held, carried or attached gets no persists field, because none was measured kept across a save.
+ * After a restart: Survives. Tested: it is in the save after a restart.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Live inventories, `module_command`.
+ */
+export type ItemsWrite_Set =
+  | `set:${string}`;
+
+/**
+ * `throw:eid:<id>:<dx>,<dy>,<dz>:<speed in cm/s>[:rot=<pitch>,<yaw>,<roll>]`
+ *
+ * - `eid`: the word `eid`
+ * - `id`
+ * - `dx,dy,dz`: dx, dy and dz, separated by commas
+ * - `speed in cm/s`
+ * - `rot=pitch,yaw,roll` (optional)
+ * - also `throw:<selector>:<dx>,<dy>,<dz>:<speed>[:rot=<pitch>,<yaw>,<roll>]`
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: throw:<selector>:<dx>,<dy>,<dz>:<speed>: the item's own AItem::Server_Throw (a reflected server RPC every item has) from where it is, at the direction scaled to the speed in cm/s (2-5000), the world origin added the game's way (GameplayStatics.GetWorldOriginLocation); behind the drop switch; the answer reads the item's ThrowingComponent velocity in the same frame, and where:eid:<id> reads where it lands. Only an item in a player's hands after actions <steamId>:throw:make made his throwing component for that very item; one on the ground is refused on_ground (the game takes Server_Throw on an item lying on the ground and the item does not move), one in a container, on a body or in a pocket is refused with nothing sent, and a throw whose item does not move in that frame is refused not_moving (the call ran: read where the item is before trying again).
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a throw is one act of the moment; the thrown item lies where the game put it and nothing is left to replay.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Live inventories, `module_command`.
+ */
+export type ItemsWrite_Throw =
+  | `throw:${string}`;
 
 /**
  * - `apex`
@@ -3465,7 +4217,7 @@ export type KillboxRead_Killbox =
  * - also `activated:<lvl>:on:CONFIRM`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -3481,7 +4233,7 @@ export type KillboxWrite_Activated =
  * - `on|off`: one of `on`, `off`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -3497,7 +4249,7 @@ export type KillboxWrite_Finale =
  * - `CONFIRM`: the word `CONFIRM`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -3513,7 +4265,7 @@ export type KillboxWrite_Panic =
  * - `seconds`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a countdown, so a replay would start it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -3530,7 +4282,7 @@ export type KillboxWrite_Time =
  * - `value`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -3538,6 +4290,19 @@ export type KillboxWrite_Time =
  */
 export type KillboxWrite_Tune =
   | `tune:${string}:${string}:${string}`;
+
+/**
+ * `bodystate:<steamId>`
+ *
+ * - `steamId`
+ * - also `bodystate:changes:since:<seq>`
+ *
+ * Live player data, `module_data`.
+ */
+export type LiveRead_Bodystate =
+  | `bodystate:${string}`
+  | `bodystate:changes:since:${string}`
+  | "bodystate:changes";
 
 /**
  * - `kills`
@@ -3624,22 +4389,25 @@ export type LocksRead_Saved =
   | "saved";
 
 /**
- * `access:<base door>:private`
+ * `access:<chest|vehicle>:<entityId>:<public|private|rank1|rank2|rank3|rank4>`
  *
- * - `base door`
- * - `private`: the word `private`
- * - also `access:<target>:<level>`
+ * - `chest|vehicle`: one of `chest`, `vehicle`
+ * - `entityId`
+ * - `public|private|rank1|rank2|rank3|rank4`: one of `public`, `private`, `rank1`, `rank2`, `rank3`, `rank4`
  * - also `access:<target>:<public|private|rank1|rank2|rank3|rank4>`
+ * - also `access:<target>:<level>`
+ * - the parser accepts a field count no usage spells; send a wrong one to read what it wants
  *
- * Needs: No player needed. Works with nobody online. Note: with :via:<steamId> or :via:any it runs as the game's own interaction through an online player, and the game saves that change and keeps it across a restart.
- * After a restart: Lost. Measured to revert, or never saved.
+ * Needs: No player needed. Works with nobody online. Note: with :via:<steamId> or :via:any it runs as the game's own interaction through an online player, and the game saves that change and keeps it across a restart; without via: on a chest it is a live field write the save was seen not to keep.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: the game keeps this state itself when a player does it, so the answer is the game's own route rather than a replay.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Doors and locks, `module_command`.
  */
 export type LocksWrite_Access =
-  | `access:${string}:${string}`;
+  | `access:${string}:${string}`
+  | `access:${string}:${string}:${string}`;
 
 /**
  * `attach:<target>:via:<steamId>`
@@ -3649,7 +4417,7 @@ export type LocksWrite_Access =
  * - `steamId`
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server. Note: needs :via:<steamId>, the player holding the lock to fit; the game's lock-slot drop (AddUpgrade with that item), which the game's menu does not list.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Doors and locks, `module_command`.
@@ -3658,12 +4426,27 @@ export type LocksWrite_Attach =
   | `attach:${string}`;
 
 /**
+ * - `charge:…:…` (3 fields)
+ *
+ * The source does not name these fields.
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: `_repResourceAmountRatio` on the `_resourceSlot` of every ALockProtectionItem fitted to the door, by name, in one game frame, read back there; it is the charge players see (the battery amount is kept on the entity side, not reflected); the answer says a restart may undo it; not tested live yet.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: the game refills and drains a zapper's charge itself, so a replay at every boot would overwrite what happened since.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Doors and locks, `module_command`.
+ */
+export type LocksWrite_Charge =
+  | `charge:${string}:${string}`;
+
+/**
  * `close:<target>`
  *
  * - `target`: Lock or door
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: the game keeps this state itself when a player does it, so the answer is the game's own route rather than a replay.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -3673,20 +4456,24 @@ export type LocksWrite_Close =
   | `close:${string}`;
 
 /**
- * `code:<target>:<combination>`
+ * `code:<chest|vehicle>:<entityId>:<combination>`
  *
- * - `target`: Lock or door
+ * - `chest|vehicle`: one of `chest`, `vehicle`
+ * - `entityId`
  * - `combination`
+ * - also `code:<target>:<combination>`
+ * - the parser accepts a field count no usage spells; send a wrong one to read what it wants
  *
- * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
- * Not kept on request: a base lock is named by its door's instance number, which held across the restarts measured but is not promised once a base is built or destroyed, and the wrong door is somebody else's base.
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: on a chest without via: the code is set live and read back, and the save was seen not to keep it; with :via:<steamId> it is the game's own SetLockCombination through an online player.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
+ * Not kept on request: a base lock is named by its door's instance number, which held across every restart tested but is not promised once a base is built or destroyed, and the wrong door is somebody else's base.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Doors and locks, `module_command`.
  */
 export type LocksWrite_Code =
-  | `code:${string}:${string}`;
+  | `code:${string}:${string}`
+  | `code:${string}:${string}:${string}`;
 
 /**
  * `detach:<target>[:<n>]:via:<steamId>`
@@ -3697,7 +4484,7 @@ export type LocksWrite_Code =
  * - `steamId`
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server. Note: needs :via:<steamId>; the game's own RemoveLocks, the lock numbered as in the game's menu (first by default).
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Doors and locks, `module_command`.
@@ -3711,16 +4498,18 @@ export type LocksWrite_Detach =
  *
  * - `target`: Lock or door
  * - `value`: Attempts
+ * - the parser accepts a field count no usage spells; send a wrong one to read what it wants
  *
- * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
- * Not kept on request: a base lock is named by its door's instance number, which held across the restarts measured but is not promised once a base is built or destroyed, and the wrong door is somebody else's base.
+ * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server. Note: on a chest the health is set live and read back, and the save was seen not to keep it.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
+ * Not kept on request: a base lock is named by its door's instance number, which held across every restart tested but is not promised once a base is built or destroyed, and the wrong door is somebody else's base.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Doors and locks, `module_command`.
  */
 export type LocksWrite_Hp =
-  | `hp:${string}:${string}`;
+  | `hp:${string}:${string}`
+  | `hp:${string}:${string}:${string}`;
 
 /**
  * `lock:<target>`
@@ -3728,8 +4517,8 @@ export type LocksWrite_Hp =
  * - `target`: Lock or door
  *
  * Needs: No player needed. Works with nobody online. Note: with :via:<steamId> or :via:any it runs as the game's own interaction through an online player.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
- * Not kept on request: a base lock is named by its door's instance number, which held across the restarts measured but is not promised once a base is built or destroyed, and the wrong door is somebody else's base.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a base lock is named by its door's instance number, which held across every restart tested but is not promised once a base is built or destroyed, and the wrong door is somebody else's base.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Doors and locks, `module_command`.
@@ -3743,7 +4532,7 @@ export type LocksWrite_Lock =
  * - `target`: Lock or door
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: the game keeps this state itself when a player does it, so the answer is the game's own route rather than a replay.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -3753,20 +4542,39 @@ export type LocksWrite_Open =
   | `open:${string}`;
 
 /**
+ * `owner:chest:<entityId>:<profileId|0>`
+ *
+ * - `chest`: the word `chest`
+ * - `entityId`
+ * - `profileId|0`: `<profileId>`, or `0`
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: AChestItem::_owningUserProfileId.Value by name, the member repair containerOwner writes on a vehicle's boot; type and width checked, read back; 0 clears it.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a chest is named by its entity id and its owner by a profile id; a replay would write somebody's chest at every boot.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Doors and locks, `module_command`.
+ */
+export type LocksWrite_Owner =
+  | `owner:${string}:${string}:${string}`;
+
+/**
  * `tries:<target>:<count>`
  *
  * - `target`: Lock or door
  * - `count`
+ * - the parser accepts a field count no usage spells; send a wrong one to read what it wants
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
- * Not kept on request: a base lock is named by its door's instance number, which held across the restarts measured but is not promised once a base is built or destroyed, and the wrong door is somebody else's base.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: a base lock is named by its door's instance number, which held across every restart tested but is not promised once a base is built or destroyed, and the wrong door is somebody else's base.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Doors and locks, `module_command`.
  */
 export type LocksWrite_Tries =
-  | `tries:${string}:${string}`;
+  | `tries:${string}:${string}`
+  | `tries:${string}:${string}:${string}`;
 
 /**
  * `unlock:<target>`
@@ -3774,8 +4582,8 @@ export type LocksWrite_Tries =
  * - `target`: Lock or door
  *
  * Needs: No player needed. Works with nobody online. Note: with :via:<steamId> or :via:any it runs as the game's own interaction through an online player.
- * After a restart: Lost. Measured to revert, or never saved.
- * Not kept on request: a base lock is named by its door's instance number, which held across the restarts measured but is not promised once a base is built or destroyed, and the wrong door is somebody else's base.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
+ * Not kept on request: a base lock is named by its door's instance number, which held across every restart tested but is not promised once a base is built or destroyed, and the wrong door is somebody else's base.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Doors and locks, `module_command`.
@@ -3807,11 +4615,25 @@ export type LootWrite_Export =
 
 /**
  * - `catalogue`
+ * - `catalogue:tuning`
  *
  * Medical state, `module_data`.
  */
 export type MedicalRead_Catalogue =
-  | "catalogue";
+  | "catalogue"
+  | "catalogue:tuning";
+
+/**
+ * `changes:since:<seq>`
+ *
+ * - `since`: the word `since`
+ * - `seq`
+ *
+ * Medical state, `module_data`.
+ */
+export type MedicalRead_Changes =
+  | "changes"
+  | `changes:since:${string}`;
 
 /**
  * `conditions:<steamid>`
@@ -3896,23 +4718,31 @@ export type MedicalRead_Severities =
   | `severities:${string}`;
 
 /**
- * `substances:<steamid>`
+ * `substances:changes:since:<seq>`
  *
- * - `steamid`
+ * - `changes`: the word `changes`
+ * - `since`: the word `since`
+ * - `seq`
+ * - also `substances:<steamid>`
+ * - also `substances:<sid>`
  *
  * Medical state, `module_data`.
  */
 export type MedicalRead_Substances =
-  | `substances:${string}`;
+  | `substances:${string}`
+  | `substances:changes:since:${string}`
+  | "substances:changes";
 
 /**
  * `add:<steamid>:<EffectName>`
  *
  * - `steamid`
  * - `EffectName`
+ * - also `add:<him>:Coughing`
+ * - also `add:<sid>:CommonCold`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Medical state, `module_command`.
@@ -3927,7 +4757,7 @@ export type MedicalWrite_Add =
  * - `amount in ml or SU, or a %`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Medical state, `module_command`.
@@ -3944,7 +4774,7 @@ export type MedicalWrite_Bladder =
  * - `bloodLossRate`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Medical state, `module_command`.
@@ -3960,7 +4790,7 @@ export type MedicalWrite_Bleed =
  * - `damage`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Medical state, `module_command`.
@@ -3975,12 +4805,13 @@ export type MedicalWrite_Burn =
  * - `all`: the word `all`
  * - `CONFIRM`: the word `CONFIRM`
  * - also `cure:<steamid>:<selector>`
+ * - also `cure:<sid>:CommonCold`
  * - also `cure:<sid>:FeelingCold_C`
  * - also `cure:<sid>:Hypothermia`
  * - also `cure:<steamid>:FootAbrasions`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Medical state, `module_command`.
@@ -3995,7 +4826,7 @@ export type MedicalWrite_Cure =
  * - `amount in ml or SU, or a %`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: the game keeps the character's body and profile itself, so a replay would apply it again over what changed since.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -4011,7 +4842,7 @@ export type MedicalWrite_Exhaustion =
  * - `amount in ml or SU, or a %`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Medical state, `module_command`.
@@ -4026,7 +4857,7 @@ export type MedicalWrite_Feed =
  * - `true|false`: one of `true`, `false`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: the game keeps the character's body and profile itself, so a replay would apply it again over what changed since.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -4042,7 +4873,7 @@ export type MedicalWrite_Incubation =
  * - `true|false`: one of `true`, `false`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: the game keeps the character's body and profile itself, so a replay would apply it again over what changed since.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -4058,7 +4889,7 @@ export type MedicalWrite_Infiniteoxygen =
  * - `true|false`: one of `true`, `false`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: the game keeps the character's body and profile itself, so a replay would apply it again over what changed since.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -4074,7 +4905,7 @@ export type MedicalWrite_Infinitestamina =
  * - `seconds`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Medical state, `module_command`.
@@ -4089,7 +4920,7 @@ export type MedicalWrite_Knockout =
  * - `speed`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: the game keeps the character's body and profile itself, so a replay would apply it again over what changed since.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -4106,7 +4937,7 @@ export type MedicalWrite_Metabolism =
  * - `rate`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Medical state, `module_command`.
@@ -4118,11 +4949,11 @@ export type MedicalWrite_Radiation =
  * `remove:<steamid>:<EffectName|#id>:CONFIRM`
  *
  * - `steamid`
- * - `EffectName|#id`: one of `EffectName`, `#id`
+ * - `EffectName|#id`: `<EffectName>` or `#<id>`
  * - `CONFIRM`: the word `CONFIRM`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Medical state, `module_command`.
@@ -4142,7 +4973,7 @@ export type MedicalWrite_Remove =
  * - also `set:<sid>:Exhaustion:state:stabilizing`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: the game keeps the character's body and profile itself, so a replay would apply it again over what changed since.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -4161,7 +4992,7 @@ export type MedicalWrite_Set =
  * - also `severity:<id>:<name>:inf`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: the game keeps the character's body and profile itself, so a replay would apply it again over what changed since.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -4177,7 +5008,7 @@ export type MedicalWrite_Severity =
  * - `amount in ml or SU, or a %`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a refilling live value the game resets on its own, so a replay would set it once and the body would move on.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -4187,13 +5018,85 @@ export type MedicalWrite_Stamina =
   | `stamina:${string}:${string}`;
 
 /**
+ * `treat:<steamid>:<Condition>:<id from treatments>`
+ *
+ * - `steamid`
+ * - `Condition`
+ * - `id from treatments`
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: client-side developer command: refused when the list comes back empty, which it did when driven.
+ * After a restart: Survives. Tested: it is in the save after a restart.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Medical state, `module_command`.
+ */
+export type MedicalWrite_Treat =
+  | `treat:${string}:${string}`;
+
+/**
+ * `treatments:<steamid>:<Condition>`
+ *
+ * - `steamid`
+ * - `Condition`
+ *
+ * Needs: That player online. Acts on the named player, who must be online. Note: client-side developer command: refused when no list comes back, which it did when driven.
+ * After a restart: Does not apply. Changes nothing that a restart could keep, such as a message or a read.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Medical state, `module_command`.
+ */
+export type MedicalWrite_Treatments =
+  | `treatments:${string}:${string}`;
+
+/**
+ * `tune:<effect>:<target>:<curve>:<key index>:<value>`
+ *
+ * - `effect`
+ * - `target`
+ * - `curve`
+ * - `key index`
+ * - `value`
+ * - also `tune:<effect>:<self|index|SideEffectClass>:<member>:<value>`
+ * - also `tune:<effect>:<target>`
+ * - also `tune:<effect>:<self|n|SideEffectClass>:<member>:<value>`
+ *
+ * Needs: No player needed. Works with nobody online. Note: the effect defaults the game builds every new effect from; the game resets them at a boot, so a persisted request is sent again after each one; a later tune of the same member replaces its kept record.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
+ * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Medical state, `module_command`.
+ */
+export type MedicalWrite_Tune =
+  | `tune:${string}:${string}`;
+
+/**
+ * `tunereset:<effect>:<target>:<curve>:<key index>`
+ *
+ * - `effect`
+ * - `target`
+ * - `curve`
+ * - `key index`
+ * - also `tunereset:<effect>:<self|index|SideEffectClass>:<member>`
+ *
+ * Needs: No player needed. Works with nobody online. Note: writes back the value the member held before its first tune since this boot (the shipped default, the game's own after a boot) and forgets the kept tune of that member.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
+ * Not kept on request: it undoes a tune and forgets the kept one, so there is nothing to send again at a boot.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Medical state, `module_command`.
+ */
+export type MedicalWrite_Tunereset =
+  | `tunereset:${string}:${string}`;
+
+/**
  * `wellbeing:<steamid>:<stomach ml or %>`
  *
  * - `steamid`
  * - `stomach ml or %`
  *
  * Needs: That player online. Acts on the named player, who must be online. Note: the stomach survives a restart; the exhaustion it sets resets at a boot, as the exhaustion verb does.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Medical state, `module_command`.
@@ -4405,6 +5308,14 @@ export type PlaceRead_World =
   | "world";
 
 /**
+ * - `bunkers`
+ *
+ * Fire, power and cooking, `module_data`.
+ */
+export type PowerRead_Bunkers =
+  | "bunkers";
+
+/**
  * - `cooking`
  *
  * Fire, power and cooking, `module_data`.
@@ -4435,7 +5346,7 @@ export type PowerRead_Power =
  * - `ratio`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: the game keeps this state itself when a player does it, so the answer is the game's own route rather than a replay.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -4451,7 +5362,7 @@ export type PowerWrite_Devicecharge =
  * - `amount`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: add :via:<steamId> to pour the canister that player holds through the game's own interaction: AddFuel or Refuel on the generator, or the canister's own fill when the generator refuses it (:via:any is refused, since it spends one named player's canister); without via the field write runs.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: the game keeps this state itself when a player does it, so the answer is the game's own route rather than a replay.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -4466,7 +5377,7 @@ export type PowerWrite_Generatorfuel =
  * - `x,y,z`: x, y and z, separated by commas
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Fire, power and cooking, `module_command`.
@@ -4482,7 +5393,7 @@ export type PowerWrite_Generatoroff =
  * - also `generatoron:<x>,<y>,<z>`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Fire, power and cooking, `module_command`.
@@ -4498,7 +5409,7 @@ export type PowerWrite_Generatoron =
  * - also `lightintensity:<x>,<y>,<z>`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: with :via:<steamId> or :via:any it runs as the game's own interaction through an online player; the chandelier tested (Chandelier_WFP_C) offered no brightness steps, on or off, so it answered not_offered there.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: the game keeps this state itself when a player does it, so the answer is the game's own route rather than a replay.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -4513,7 +5424,7 @@ export type PowerWrite_Lightintensity =
  * - `x,y,z`: x, y and z, separated by commas
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: with :via:<steamId> or :via:any it runs as the game's own interaction through an online player; run that way with the player near a powered lamp it switched, and on an unpowered lamp the game takes the switch, nothing happens and the reply is not_confirmed.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a lamp's switch is saved for nobody, a player's change included.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -4528,7 +5439,7 @@ export type PowerWrite_Lightoff =
  * - `x,y,z`: x, y and z, separated by commas
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: with :via:<steamId> or :via:any it runs as the game's own interaction through an online player; run that way with the player near a powered lamp it switched, and on an unpowered lamp the game takes the switch, nothing happens and the reply is not_confirmed.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a lamp's switch is saved for nobody, a player's change included.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -4602,18 +5513,22 @@ export type ProtectRead_Protections =
  *
  * - `flagId`: Flag id
  * - `delay s`
- * - `duration s|forever`: one of `duration s`, `forever`
+ * - `duration s|forever`: `<duration s>`, or the word `forever`
+ * - also `grant:<flagId>:<delay>:<duration>[:CONFIRM]`
  * - the parser accepts a field count no usage spells; send a wrong one to read what it wants
  *
  * Needs: No player needed. Works with nobody online. Note: offline raid protection only.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Raid protection control, `module_command`.
  */
 export type ProtectWrite_Grant =
   | `grant:${string}`
-  | `grant:${string}:${string}:${string}`;
+  | `grant:${string}:${string}`
+  | `grant:${string}:${string}:${string}`
+  | `grant:${string}:${string}:${string}:${string}`
+  | `grant:${string}:${string}:${string}:${string}:${string}`;
 
 /**
  * `postpone:<flagId>:<seconds from now>`
@@ -4623,7 +5538,7 @@ export type ProtectWrite_Grant =
  * - the parser accepts a field count no usage spells; send a wrong one to read what it wants
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Raid protection control, `module_command`.
@@ -4631,12 +5546,16 @@ export type ProtectWrite_Grant =
 export type ProtectWrite_Postpone =
   | `postpone:${string}`
   | `postpone:${string}:${string}`
-  | `postpone:${string}:${string}:${string}`;
+  | `postpone:${string}:${string}:${string}`
+  | `postpone:${string}:${string}:${string}:${string}`
+  | `postpone:${string}:${string}:${string}:${string}:${string}`;
 
 /**
- * `reset:<flagId>`
+ * `reset:<flagId>:via=<steamId>`
  *
  * - `flagId`: Flag id
+ * - `via=steamId`
+ * - also `reset:<flagId>`
  * - the parser accepts a field count no usage spells; send a wrong one to read what it wants
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server.
@@ -4647,26 +5566,57 @@ export type ProtectWrite_Postpone =
  */
 export type ProtectWrite_Reset =
   | `reset:${string}`
-  | `reset:${string}:${string}:${string}`;
+  | `reset:${string}:${string}`
+  | `reset:${string}:${string}:${string}`
+  | `reset:${string}:${string}:${string}:${string}`
+  | `reset:${string}:${string}:${string}:${string}:${string}`;
 
 /**
- * `set:<flagId>:<delay>:<duration, or the word forever>`
+ * `revoke:<flagId>:CONFIRM`
+ *
+ * - `flagId`: Flag id
+ * - `CONFIRM`: the word `CONFIRM`
+ * - the parser accepts a field count no usage spells; send a wrong one to read what it wants
+ *
+ * Needs: No player needed. Works with nobody online. Note: the undo of a grant.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
+ * Not kept on request: the game saves the entry at shutdown itself, so a kept request would clear a window armed after it.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Raid protection control, `module_command`.
+ */
+export type ProtectWrite_Revoke =
+  | `revoke:${string}`
+  | `revoke:${string}:${string}`
+  | `revoke:${string}:${string}:${string}`
+  | `revoke:${string}:${string}:${string}:${string}`
+  | `revoke:${string}:${string}:${string}:${string}:${string}`;
+
+/**
+ * `set:<flagId>:<delay>:<duration>[:via=<steamId>]`
  *
  * - `flagId`: Flag id
  * - `delay`
- * - `duration, or the word forever`
+ * - `duration`: Lasts (seconds, or the word forever)
+ * - `via=steamId` (optional)
+ * - also `set:<flagId>:<delay>:<duration, or the word forever>`
+ * - also `set:<flagId>:<delay>:<duration>`
  * - also `set:<flag>`
+ * - also `set:<flagId>:<delay>:<duration>[:CONFIRM][:via=<viaSteamId>]`
  * - the parser accepts a field count no usage spells; send a wrong one to read what it wants
  *
  * Needs: No player needed. Works with nobody online. Note: under flag-specific raid protection it needs a player online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Raid protection control, `module_command`.
  */
 export type ProtectWrite_Set =
   | `set:${string}`
-  | `set:${string}:${string}:${string}`;
+  | `set:${string}:${string}`
+  | `set:${string}:${string}:${string}`
+  | `set:${string}:${string}:${string}:${string}`
+  | `set:${string}:${string}:${string}:${string}:${string}`;
 
 /**
  * `snapshot`
@@ -4682,7 +5632,10 @@ export type ProtectWrite_Set =
 export type ProtectWrite_Snapshot =
   | "snapshot"
   | `snapshot:${string}`
-  | `snapshot:${string}:${string}:${string}`;
+  | `snapshot:${string}:${string}`
+  | `snapshot:${string}:${string}:${string}`
+  | `snapshot:${string}:${string}:${string}:${string}`
+  | `snapshot:${string}:${string}:${string}:${string}:${string}`;
 
 /**
  * - `activity`
@@ -4764,7 +5717,7 @@ export type QuestsRead_Timed =
  * - `abandon`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: the game keeps quest progress itself.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -4778,7 +5731,7 @@ export type QuestsWrite_Abandon =
  * - `abandontask`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: the game keeps quest progress itself.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -4809,7 +5762,7 @@ export type QuestsWrite_Cycle =
  * - `track`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Quests, `module_command`.
@@ -4859,6 +5812,19 @@ export type RaidRead_Bases =
  */
 export type RaidRead_Encounters =
   | "encounters";
+
+/**
+ * `events:since:<seq>`
+ *
+ * - `since`: the word `since`
+ * - `seq`
+ *
+ * Raid detection, `module_data`.
+ */
+export type RaidRead_Events =
+  | "events"
+  | `events:${string}`
+  | `events:since:${string}`;
 
 /**
  * - `raids`
@@ -4957,7 +5923,7 @@ export type RepairRead_Resolve =
  * - `level`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Vehicle condition, `module_command`.
@@ -4970,10 +5936,10 @@ export type RepairWrite_Access =
  * `<target>:battery:<amount|percent%>`
  *
  * - `target`
- * - `amount|percent%`: one of `amount`, `percent%`
+ * - `amount|percent%`: `<amount>` or `<percent>%`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Vehicle condition, `module_command`.
@@ -4990,7 +5956,7 @@ export type RepairWrite_Battery =
  * - `part` (optional)
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Vehicle condition, `module_command`.
@@ -5007,7 +5973,7 @@ export type RepairWrite_Colors =
  * - `part`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Vehicle condition, `module_command`.
@@ -5023,7 +5989,7 @@ export type RepairWrite_Damage =
  * - `CONFIRM`: the word `CONFIRM`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Vehicle condition, `module_command`.
@@ -5036,10 +6002,10 @@ export type RepairWrite_Destroy =
  * `<target>:fuel:<litres|percent%>`
  *
  * - `target`
- * - `litres|percent%`: one of `litres`, `percent%`
+ * - `litres|percent%`: `<litres>` or `<percent>%`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Vehicle condition, `module_command`.
@@ -5056,7 +6022,7 @@ export type RepairWrite_Fuel =
  * - `part` (optional)
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Vehicle condition, `module_command`.
@@ -5072,7 +6038,7 @@ export type RepairWrite_Mileage =
  * - `profileId`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Vehicle condition, `module_command`.
@@ -5090,7 +6056,7 @@ export type RepairWrite_Owner =
  * - also `<target>:pattern`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Vehicle condition, `module_command`.
@@ -5106,7 +6072,7 @@ export type RepairWrite_Pattern =
  * - `Name`
  *
  * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Vehicle condition, `module_command`.
@@ -5123,7 +6089,7 @@ export type RepairWrite_Rename =
  * - `part` (optional)
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Vehicle condition, `module_command`.
@@ -5140,7 +6106,7 @@ export type RepairWrite_Repair =
  * - `wheel`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -5181,7 +6147,7 @@ export type ResourcesRead_Stations =
  * - `near`
  *
  * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Fuel & resource stations, `module_command`.
@@ -5206,7 +6172,7 @@ export type RespawnRead_Timers =
  * - `steamId`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -5219,11 +6185,11 @@ export type RespawnWrite_Clear =
  * `set:<steamId>:<option|all>:<seconds>`
  *
  * - `steamId`
- * - `option|all`: one of `option`, `all`
+ * - `option|all`: `<option>`, or the word `all`
  * - `seconds`: Seconds
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a countdown, so a replay would start it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -5231,6 +6197,18 @@ export type RespawnWrite_Clear =
  */
 export type RespawnWrite_Set =
   | `set:${string}:${string}:${string}`;
+
+/**
+ * `routes:since:<seq>`
+ *
+ * - `since`: the word `since`
+ * - `seq`
+ *
+ * Game event routes, `module_data`.
+ */
+export type RoutesRead_Routes =
+  | "routes"
+  | `routes:since:${string}`;
 
 /**
  * `refused:since:<seq>`
@@ -5384,12 +6362,14 @@ export type SpawnRead_Persistence =
   | "persistence";
 
 /**
- * `persistent:<kind>:<x>,<y>,<z>:<count>:<type>`
+ * `persistent:<kind>:<x>,<y>,<z>:<count>:<type>[:<lifetimeSeconds>]`
  *
  * - `kind`
  * - `x,y,z`: x, y and z, separated by commas
  * - `count`
  * - `type`
+ * - `lifetimeSeconds` (optional)
+ * - also `persistent:<kind>:<x>,<y>,<z>:<count>:<type>`
  *
  * Precise spawning, `module_data`.
  */
@@ -5416,7 +6396,7 @@ export type SpawnRead_Spawn =
  * - `FORCE_SYNC_LOAD`: the word `FORCE_SYNC_LOAD`
  * - also `load:<classPath>`
  *
- * Needs: Always refuses. Kept so a caller gets a reason; the game gives this verb no working route. Note: retired on 2026-12-06: it forced a synchronous load; it answers load_retired.
+ * Needs: Always refuses. Kept so a caller gets a reason; the game gives this verb no working route. Note: retired: it forced a synchronous load; it answers load_retired.
  * After a restart: Does not apply. Changes nothing that a restart could keep, such as a message or a read.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -5426,16 +6406,18 @@ export type SpawnWrite_Load =
   | `load:${string}`;
 
 /**
- * `persistent:<kind>:<x>,<y>,<z>:<count>:<type>`
+ * `persistent:<kind>:<x>,<y>,<z>:<count>:<type>[:<lifetimeSeconds>]`
  *
  * - `kind`
  * - `x,y,z`: x, y and z, separated by commas
  * - `count`
  * - `type`
+ * - `lifetimeSeconds` (optional)
+ * - also `persistent:<kind>:<x>,<y>,<z>:<count>:<type>`
  *
  * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player.
- * After a restart: Survives. Measured to be in the save after a restart.
- * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row was not measured here. Note: a vehicle gets an entity id and a save row; the game gives a creature neither, even from its own command.
+ * After a restart: Survives. Tested: it is in the save after a restart.
+ * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row has not been tested. Note: a vehicle gets an entity id and a save row; the game gives a creature neither, even from its own command.
  *
  * Precise spawning, `module_command`.
  */
@@ -5451,7 +6433,7 @@ export type SpawnWrite_Persistent =
  * - `classPath`
  *
  * Needs: Needs a condition. Works with nobody online, but only once the condition its note names holds. Note: the class must already be in memory.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: it makes an actor, so a replay would make another one at every boot.
  * Creates: Not registered. No route in the game registers it: it has no entity id and no save row, and the reply says so. Note: the engine builds it without the game's registration; a vehicle also leaves an unowned inventory row in the save.
  *
@@ -5477,6 +6459,16 @@ export type SpawnpointsRead_Map =
   | "map";
 
 /**
+ * `price:<steamid>`
+ *
+ * - `steamid`
+ *
+ * Spawn points, `module_data`.
+ */
+export type SpawnpointsRead_Price =
+  | `price:${string}`;
+
+/**
  * - `respawn`
  *
  * Spawn points, `module_data`.
@@ -5491,7 +6483,7 @@ export type SpawnpointsRead_Respawn =
  * - `CONFIRM`: the word `CONFIRM`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -5507,7 +6499,7 @@ export type SpawnpointsWrite_Disable =
  * - `CONFIRM`: the word `CONFIRM`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -5574,7 +6566,7 @@ export type SquadsRead_Squads =
  * - `add`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: the game keeps squads itself.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -5601,7 +6593,7 @@ export type SquadsWrite_Board =
  * - `disband`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Live squads, `module_command`.
@@ -5627,7 +6619,7 @@ export type SquadsWrite_Info =
  * - `message`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Live squads, `module_command`.
@@ -5653,7 +6645,7 @@ export type SquadsWrite_Names =
  * - `remove`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Live squads, `module_command`.
@@ -5666,7 +6658,7 @@ export type SquadsWrite_Remove =
  * - `removeall`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Live squads, `module_command`.
@@ -5679,7 +6671,7 @@ export type SquadsWrite_Removeall =
  * - `rename`
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server. Note: a member of that squad must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Live squads, `module_command`.
@@ -5743,8 +6735,8 @@ export type StashWrite_Detonate =
  * - also `fill:<tag>:player:<steamId>:<Code>*<n>[,…]`
  *
  * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player.
- * After a restart: Survives. Measured to be in the save after a restart.
- * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row was not measured here. Note: the game's own inventory command makes each item.
+ * After a restart: Survives. Tested: it is in the save after a restart.
+ * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row has not been tested. Note: the game's own inventory command makes each item.
  *
  * Placed containers and items, `module_command`.
  */
@@ -5760,7 +6752,7 @@ export type StashWrite_Fill =
  * - `Code*n,…` (optional)
  *
  * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Registered. Made through the game's own route and kept in the game's own records, an entity id and a save row for an item, so the game brings it back after a restart.
  *
  * Placed containers and items, `module_command`.
@@ -5777,12 +6769,15 @@ export type StashWrite_Place =
  * - `dexterity`
  * - `intelligence`
  * - also `attributes:<steamid>`
+ * - also `attributes:changes:since:<seq>`
  *
  * Survival stats, `module_data`.
  */
 export type StatsRead_Attributes =
   | "attributes"
-  | `attributes:${string}`;
+  | `attributes:${string}`
+  | `attributes:changes:since:${string}`
+  | "attributes:changes";
 
 /**
  * - `fame`
@@ -5873,9 +6868,10 @@ export type StatsRead_Stats =
  * - `dexterity`
  * - `intelligence`
  * - also `attributes:<steamid>`
+ * - also `attributes:changes:since:<seq>`
  *
- * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * Needs: That player online. Acts on the named player, who must be online. Note: strength also sets the body's lean mass, which the game derives as 35 + 10 x strength and saves with the body; a lean mass written into the save is replaced by that value at the player's next login, so this verb is the way to change it.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Survival stats, `module_command`.
@@ -5904,7 +6900,7 @@ export type StatsWrite_Clear =
  * - `profileId`
  *
  * Needs: Needs a condition. Works with nobody online, but only once the condition its note names holds. Note: the profile must be a victim in the game's kill registry, which only a kill fills.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -5959,7 +6955,7 @@ export type StatsWrite_Refresh =
  * - also `skill:<steamid>:<skill>:set:<points>`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Survival stats, `module_command`.
@@ -5976,7 +6972,7 @@ export type StatsWrite_Skill =
  * - `experience`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Survival stats, `module_command`.
@@ -6037,7 +7033,7 @@ export type StorageRead_Storage =
  * - `containerId,itemId,steamid`: containerId, itemId and steamid, separated by commas
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server. Note: a player standing within 1.8 m of the container, the one named or else the nearest; the game judges the removal against that player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Live storage, `module_command`.
@@ -6051,7 +7047,7 @@ export type StorageWrite_Destroy =
  * - `container,item,steamid`: container, item and steamid, separated by commas
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server. Note: a player standing within 1.8 m of the container, the one named or else the nearest.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6066,7 +7062,7 @@ export type StorageWrite_Drop =
  * - `containerId,itemId,targetContainerId,steamid`: containerId, itemId, targetContainerId and steamid, separated by commas
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server. Note: a player standing within 1.8 m of the source container, the one named or else the nearest.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Live storage, `module_command`.
@@ -6093,8 +7089,8 @@ export type StorageWrite_Observe =
  *
  * - `containerId,itemId,steamid`: containerId, itemId and steamid, separated by commas
  *
- * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * Needs: That player online. Acts on the named player, who must be online. Note: the receiving character must be alive, since a dead one takes nothing in (refused as dead).
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Live storage, `module_command`.
@@ -6143,7 +7139,7 @@ export type TeleportRead_Origins =
  * - the parser accepts a field count no usage spells; send a wrong one to read what it wants
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Teleport, `module_command`.
@@ -6165,7 +7161,7 @@ export type TeleportWrite_Back =
  * - also `corpse:<name>:<x>:<y>:<z>:<yaw>[:<dropCm>]`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Teleport, `module_command`.
@@ -6191,7 +7187,7 @@ export type TeleportWrite_Corpse =
  * - the parser accepts a field count no usage spells; send a wrong one to read what it wants
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Teleport, `module_command`.
@@ -6215,7 +7211,7 @@ export type TeleportWrite_Face =
  * - `force`: the word `force` (optional)
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Teleport, `module_command`.
@@ -6238,7 +7234,7 @@ export type TeleportWrite_Item =
  * - the parser accepts a field count no usage spells; send a wrong one to read what it wants
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Teleport, `module_command`.
@@ -6260,7 +7256,7 @@ export type TeleportWrite_Player =
  * - the parser accepts a field count no usage spells; send a wrong one to read what it wants
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Teleport, `module_command`.
@@ -6279,7 +7275,7 @@ export type TeleportWrite_Squad =
  * - the parser accepts a field count no usage spells; send a wrong one to read what it wants
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a move; the game keeps where a player or squad stands.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6300,7 +7296,7 @@ export type TeleportWrite_Swap =
  * - the parser accepts a field count no usage spells; send a wrong one to read what it wants
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a move; the game keeps where a player or squad stands.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6324,7 +7320,7 @@ export type TeleportWrite_Toplayer =
  * - `force`: the word `force` (optional)
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Teleport, `module_command`.
@@ -6333,6 +7329,14 @@ export type TeleportWrite_Vehicle =
   | `vehicle:${string}:${string}:${string}:${string}:${string}:${string}`
   | `vehicle:${string}:${string}:${string}:${string}:${string}:${string}:${string}`
   | `vehicle:${string}:${string}:${string}:${string}:${string}:${string}:${string}:${string}`;
+
+/**
+ * - `atms`
+ *
+ * Trade outposts, `module_data`.
+ */
+export type TradeRead_Atms =
+  | "atms";
 
 /**
  * - `bank`
@@ -6384,7 +7388,7 @@ export type TradeRead_Writable =
  * - `value`: Value
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6397,7 +7401,7 @@ export type TradeWrite_Economy =
  * - `randomizeprices`
  *
  * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Trade outposts, `module_command`.
@@ -6406,10 +7410,22 @@ export type TradeWrite_Randomizeprices =
   | "randomizeprices";
 
 /**
+ * - `resetbanklimits`
+ *
+ * Needs: No player needed. Works with nobody online.
+ * After a restart: Survives. Tested: it is in the save after a restart.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Trade outposts, `module_command`.
+ */
+export type TradeWrite_Resetbanklimits =
+  | "resetbanklimits";
+
+/**
  * - `reseteconomy`
  *
  * Needs: Any player online (admin command). Runs one of the game's admin commands, which the game only runs through an online player.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Trade outposts, `module_command`.
@@ -6424,6 +7440,26 @@ export type TradeWrite_Reseteconomy =
  */
 export type VehiclesRead_Manager =
   | "manager";
+
+/**
+ * `page:<start>:<count>`
+ *
+ * - `start`
+ * - `count`
+ * - also `page:<start>`
+ *
+ * Live vehicles, `module_data`.
+ */
+export type VehiclesRead_Page =
+  | `page:${string}`;
+
+/**
+ * - `stations`
+ *
+ * Live vehicles, `module_data`.
+ */
+export type VehiclesRead_Stations =
+  | "stations";
 
 /**
  * - `vehicles`
@@ -6553,7 +7589,7 @@ export type WakeRead_Visitors =
  * - `z`
  *
  * Needs: No player needed. Works with nobody online. Note: moves the bridge's own visitor; nothing is saved.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: the visitor id is the bridge's own count since the boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6572,7 +7608,7 @@ export type WakeWrite_Move =
  * - `seconds` (optional)
  *
  * Needs: No player needed. Works with nobody online. Note: a visitor of the bridge's own; nothing is saved, so a restart removes it.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Not registered. No route in the game registers it: it has no entity id and no save row, and the reply says so. Note: deliberately: the visitor is a pawn of the bridge's own and is never saved.
  *
@@ -6600,9 +7636,10 @@ export type WakeWrite_Remove =
  *
  * - `cm`
  * - `seconds`
+ * - also `vehicles:<cm>`
  *
  * Needs: No player needed. Works with nobody online. Note: works with nobody online, but the game builds a vehicle only near an online player.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a timed raise ends by itself, and a kept one was raised again after every restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6652,6 +7689,32 @@ export type WildlifeRead_Limits =
   | "limits";
 
 /**
+ * `schools:near:<steamId>:<metres>`
+ *
+ * - `near`: the word `near`
+ * - `steamId`
+ * - `metres`
+ *
+ * Wildlife population, `module_data`.
+ */
+export type WildlifeRead_Schools =
+  | "schools"
+  | `schools:${string}`;
+
+/**
+ * `sharks[:near:<steamId>:<metres>]`
+ *
+ * - `near`: the word `near` (optional)
+ * - `steamId` (optional)
+ * - `metres` (optional)
+ *
+ * Wildlife population, `module_data`.
+ */
+export type WildlifeRead_Sharks =
+  | "sharks"
+  | `sharks:${string}`;
+
+/**
  * - `water`
  *
  * Wildlife population, `module_data`.
@@ -6668,7 +7731,7 @@ export type WildlifeRead_Water =
  * - `CONFIRM`: the word `CONFIRM`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6687,7 +7750,7 @@ export type WildlifeWrite_Density =
  * - also `fishweight:<preset>:<species>:<value>`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6705,7 +7768,7 @@ export type WildlifeWrite_Fishweight =
  * - also `set:<key>:<value>`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6763,6 +7826,14 @@ export type WorldRead_Managers =
   | "managers";
 
 /**
+ * - `radio`
+ *
+ * Levels and streaming, `module_data`.
+ */
+export type WorldRead_Radio =
+  | "radio";
+
+/**
  * - `summary`
  *
  * Levels and streaming, `module_data`.
@@ -6777,7 +7848,7 @@ export type WorldRead_Summary =
  * - `CONFIRM`: the word `CONFIRM`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6790,7 +7861,7 @@ export type WorldWrite_Stream =
  * - `unload`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: it always refuses.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6803,7 +7874,7 @@ export type WorldWrite_Unload =
  * - `unstream`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: it always refuses.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6811,6 +7882,14 @@ export type WorldWrite_Unload =
  */
 export type WorldWrite_Unstream =
   | "unstream";
+
+/**
+ * - `ambient`
+ *
+ * Live world events, `module_data`.
+ */
+export type WorldeventsRead_Ambient =
+  | "ambient";
 
 /**
  * - `borderclass`
@@ -6827,6 +7906,14 @@ export type WorldeventsRead_Borderclass =
  */
 export type WorldeventsRead_Borders =
   | "borders";
+
+/**
+ * - `bunkerparts`
+ *
+ * Live world events, `module_data`.
+ */
+export type WorldeventsRead_Bunkerparts =
+  | "bunkerparts";
 
 /**
  * - `events`
@@ -6856,7 +7943,7 @@ export type WorldeventsRead_Ledger =
  * - `borderarea`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a border is an actor of this session the bridge placed, not a setting it can re-apply; borderRestore re-creates the remembered borders instead, off by default.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6870,7 +7957,7 @@ export type WorldeventsWrite_Borderarea =
  * - `bordercollide`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a border is an actor of this session the bridge placed, not a setting it can re-apply; borderRestore re-creates the remembered borders instead, off by default.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6884,7 +7971,7 @@ export type WorldeventsWrite_Bordercollide =
  * - `bordercreate`
  *
  * Needs: Needs a condition. Works with nobody online, but only once the condition its note names holds. Note: borderWrites on, and the border Blueprint class already resident on the server (read worldevents borderclass); it is never loaded on demand.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a border is an actor of this session the bridge placed, not a setting it can re-apply; borderRestore re-creates the remembered borders instead, off by default.
  * Creates: Not registered. No route in the game registers it: it has no entity id and no save row, and the reply says so. Note: the engine builds the ring with no game event owning it and no save row; the bridge keeps it in its own ledger, worldevents-borders.txt.
  *
@@ -6911,7 +7998,7 @@ export type WorldeventsWrite_Borderremove =
  * - `borderstate`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
- * After a restart: Not measured. Nobody has measured whether it survives a restart.
+ * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
  * Not kept on request: a border is an actor of this session the bridge placed, not a setting it can re-apply; borderRestore re-creates the remembered borders instead, off by default.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6922,10 +8009,24 @@ export type WorldeventsWrite_Borderstate =
   | `borderstate:${string}`;
 
 /**
+ * - `bunkeroverride`
+ *
+ * Needs: No player needed. Works with nobody online. Note: writes the override reservation and calls OnRep_ActivationReservationOverride; live only, lost at a restart.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
+ * Not kept on request: a replay would restore a window the game dropped at its own boot.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Live world events, `module_command`.
+ */
+export type WorldeventsWrite_Bunkeroverride =
+  | "bunkeroverride"
+  | `bunkeroverride:${string}`;
+
+/**
  * - `cancel`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6939,7 +8040,7 @@ export type WorldeventsWrite_Cancel =
  * - `cancelforce`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6953,7 +8054,7 @@ export type WorldeventsWrite_Cancelforce =
  * - `cargodetonate`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a one-off act on a crate the game does not save, so a replay would find no crate.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6967,7 +8068,7 @@ export type WorldeventsWrite_Cargodetonate =
  * - `cargodrop`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a one-off act on a crate the game does not save, so a replay would find no crate.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6981,7 +8082,7 @@ export type WorldeventsWrite_Cargodrop =
  * - `clearscores`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -6995,7 +8096,7 @@ export type WorldeventsWrite_Clearscores =
  * - `cooldown`
  *
  * Needs: That player online. Acts on the named player, who must be online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a countdown, so a replay would start it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -7006,10 +8107,24 @@ export type WorldeventsWrite_Cooldown =
   | `cooldown:${string}`;
 
 /**
+ * - `dronevisit`
+ *
+ * Needs: No player needed. Works with nobody online. Note: writes FDroneVisitTimeData (MinVisitTime, MaxVisitTime) of AMechanoidsManager::_droneInitialVisitTime or one element of _droneVisitTimeDataPerSightingMode and reads it back in the same frame; a drone visit needs a player, so the effect is unseen.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
+ * Not kept on request: a field the game rebuilds at boot is expected lost; replay waits on that measurement.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Live world events, `module_command`.
+ */
+export type WorldeventsWrite_Dronevisit =
+  | "dronevisit"
+  | `dronevisit:${string}`;
+
+/**
  * - `eventmove`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -7023,7 +8138,7 @@ export type WorldeventsWrite_Eventmove =
  * - `eventradius`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -7032,6 +8147,20 @@ export type WorldeventsWrite_Eventmove =
 export type WorldeventsWrite_Eventradius =
   | "eventradius"
   | `eventradius:${string}`;
+
+/**
+ * - `giftspawn`
+ *
+ * Needs: No player needed. Works with nobody online. Note: writes ATimedGiftSpawner::_giftSpawnTime (Unix seconds) and reads it back in the same frame.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
+ * Not kept on request: the save keeps only spawns that happened, so the bridge does not replay a time.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Live world events, `module_command`.
+ */
+export type WorldeventsWrite_Giftspawn =
+  | "giftspawn"
+  | `giftspawn:${string}`;
 
 /**
  * - `join`
@@ -7076,7 +8205,7 @@ export type WorldeventsWrite_Leave =
  * - `minparticipants`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -7087,10 +8216,23 @@ export type WorldeventsWrite_Minparticipants =
   | `minparticipants:${string}`;
 
 /**
+ * - `radioskip`
+ *
+ * Needs: No player needed. Works with nobody online. Note: calls ARadioStation::OnTrackEnded, the handler the game's own timer calls at a track's end, in one game frame; the next track comes from the station's loaded playlist (hard references only), and Multicast_SendNextTrack follows (routes world.radio_track); n-a: the game does not save a station's track.
+ * After a restart: Does not apply. Changes nothing that a restart could keep, such as a message or a read.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Live world events, `module_command`.
+ */
+export type WorldeventsWrite_Radioskip =
+  | "radioskip"
+  | `radioskip:${string}`;
+
+/**
  * - `resetarea`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Not kept on request: a one-off act, so a replay would do it again at every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -7112,6 +8254,128 @@ export type WorldeventsWrite_Resetarea =
 export type WorldeventsWrite_Schedule =
   | "schedule"
   | `schedule:${string}`;
+
+/**
+ * - `transport`
+ *
+ * Needs: No player needed. Works with nobody online. Note: AGameEventTransport's own LeaveIsland, CancelOrder, SkipToDestination, TravelToDestination(destination) or LandAtLocation(destination), by name on the transport `ambient` lists (present only while an event carries players), in one game frame, ends in CONFIRM; a travel or land point the game says is off the map, or a land point in water, is refused before anything is sent; the read-back is _state; n-a: a transport exists only during its event.
+ * After a restart: Does not apply. Changes nothing that a restart could keep, such as a message or a read.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Live world events, `module_command`.
+ */
+export type WorldeventsWrite_Transport =
+  | "transport"
+  | `transport:${string}`;
+
+/**
+ * - `coverage`
+ *
+ * World state, `module_data`.
+ */
+export type WstateRead_Coverage =
+  | "coverage";
+
+/**
+ * `follow:<parts>[:<seconds>]`
+ *
+ * - `parts`
+ * - `seconds` (optional)
+ *
+ * World state, `module_data`.
+ */
+export type WstateRead_Follow =
+  | "follow"
+  | `follow:${string}`;
+
+/**
+ * `frames:since:<seq>`
+ *
+ * - `since`: the word `since`
+ * - `seq`
+ *
+ * World state, `module_data`.
+ */
+export type WstateRead_Frames =
+  | "frames"
+  | `frames:${string}`
+  | `frames:since:${string}`;
+
+/**
+ * - `index`
+ *
+ * World state, `module_data`.
+ */
+export type WstateRead_Index =
+  | "index";
+
+/**
+ * `player:<steamId>`
+ *
+ * - `steamId`
+ *
+ * World state, `module_data`.
+ */
+export type WstateRead_Player =
+  | `player:${string}`;
+
+/**
+ * `snapshot:<cat>`
+ *
+ * - `cat`
+ *
+ * World state, `module_data`.
+ */
+export type WstateRead_Snapshot =
+  | `snapshot:${string}`;
+
+/**
+ * `vehicle:<id>`
+ *
+ * - `id`
+ *
+ * World state, `module_data`.
+ */
+export type WstateRead_Vehicle =
+  | `vehicle:${string}`;
+
+/**
+ * `detail:watch:<steamId>[:<seconds>]`
+ *
+ * - `watch`: the word `watch`
+ * - `steamId`
+ * - `seconds` (optional)
+ * - also `detail:unwatch:<steamId>`
+ *
+ * Needs: Bridge records only. Changes the bridge's own bookkeeping, not the game. Note: chooses which players' detail the layer reads, for how long; nothing in the game changes.
+ * After a restart: Does not apply. Changes nothing that a restart could keep, such as a message or a read.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * World state, `module_command`.
+ */
+export type WstateWrite_Detail =
+  | "detail"
+  | `detail:${string}`
+  | `detail:unwatch:${string}`
+  | `detail:watch:${string}`;
+
+/**
+ * `record:start:<name>`
+ *
+ * - `start`: the word `start`
+ * - `name`
+ *
+ * Needs: Bridge records only. Changes the bridge's own bookkeeping, not the game. Note: writes a track file into the server's recordings folder; nothing in the game changes.
+ * After a restart: Does not apply. Changes nothing that a restart could keep, such as a message or a read.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * World state, `module_command`.
+ */
+export type WstateWrite_Record =
+  | "record"
+  | `record:${string}`
+  | `record:start:${string}`
+  | "record:stop";
 
 /**
  * - `border`
@@ -7164,12 +8428,19 @@ export type ZonesRead_Global =
   | "global";
 
 /**
- * - `guarded`
+ * `guarded:entries:since:<seq>`
+ *
+ * - `entries`: the word `entries`
+ * - `since`: the word `since`
+ * - `seq`
+ * - also `guarded`
  *
  * Custom zones, `module_data`.
  */
 export type ZonesRead_Guarded =
-  | "guarded";
+  | "guarded"
+  | `guarded:entries:since:${string}`
+  | "guarded:entries";
 
 /**
  * `spawners:<x>:<y>:<radius>`
@@ -7210,7 +8481,7 @@ export type ZonesRead_Zones =
  * - `configIndex`
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Custom zones, `module_command`.
@@ -7224,7 +8495,7 @@ export type ZonesWrite_Assign =
  * - `edit`
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Registered. Made through the game's own route and kept in the game's own records, an entity id and a save row for an item, so the game brings it back after a restart. Note: a zone is kept in the game's own zone records.
  *
  * Custom zones, `module_command`.
@@ -7241,7 +8512,7 @@ export type ZonesWrite_Batch =
  * - also `clear:CONFIRM`
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Custom zones, `module_command`.
@@ -7265,7 +8536,7 @@ export type ZonesWrite_Clear =
  * - also `config:damage:<index>:<instigator>:<channel>:<receiver>:<ignore|allow|block>`
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Custom zones, `module_command`.
@@ -7280,7 +8551,7 @@ export type ZonesWrite_Config =
  * - `newName`: Name for the copy
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Registered. Made through the game's own route and kept in the game's own records, an entity id and a save row for an item, so the game brings it back after a restart. Note: a zone is kept in the game's own zone records.
  *
  * Custom zones, `module_command`.
@@ -7296,7 +8567,7 @@ export type ZonesWrite_Copy =
  * - also `delete:<name>`
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Custom zones, `module_command`.
@@ -7320,7 +8591,7 @@ export type ZonesWrite_Delete =
  * - also `global:rename:<name>`
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Custom zones, `module_command`.
@@ -7335,7 +8606,7 @@ export type ZonesWrite_Global =
  * - `value`
  *
  * Needs: No player needed. Works with nobody online.
- * After a restart: Lost. Measured to revert, or never saved.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
  * Kept on request: send it with `persist: true` and the bridge applies it again after every boot.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -7364,7 +8635,7 @@ export type ZonesWrite_Mapreload =
  * - `y`
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Custom zones, `module_command`.
@@ -7376,12 +8647,12 @@ export type ZonesWrite_Move =
  * `order:<name>:<up|down|top|bottom|position>`
  *
  * - `name`: Zone
- * - `up|down|top|bottom|position`: one of `up`, `down`, `top`, `bottom`, `position`
+ * - `up|down|top|bottom|position`: `<position>`, or one of the words `up`, `down`, `top`, `bottom`
  * - also `order:<name>`
  * - also `order:<name>:up`
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Custom zones, `module_command`.
@@ -7408,7 +8679,7 @@ export type ZonesWrite_Refresh =
  * - `newName`: Name for the copy
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Custom zones, `module_command`.
@@ -7424,7 +8695,7 @@ export type ZonesWrite_Rename =
  * - `height`
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Custom zones, `module_command`.
@@ -7439,7 +8710,7 @@ export type ZonesWrite_Resize =
  * - also `restore:all:CONFIRM`
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Registered. Made through the game's own route and kept in the game's own records, an entity id and a save row for an item, so the game brings it back after a restart. Note: a zone is kept in the game's own zone records.
  *
  * Custom zones, `module_command`.
@@ -7460,7 +8731,7 @@ export type ZonesWrite_Restore =
  * - also `set:<id>:circle`
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Registered. Made through the game's own route and kept in the game's own records, an entity id and a save row for an item, so the game brings it back after a restart. Note: a zone is kept in the game's own zone records.
  *
  * Custom zones, `module_command`.
@@ -7479,7 +8750,7 @@ export type ZonesWrite_Set =
  * - also `shape:<name>:<shape>[:<height>]`
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server.
- * After a restart: Survives. Measured to be in the save after a restart.
+ * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
  * Custom zones, `module_command`.
@@ -7492,55 +8763,74 @@ export type ZonesWrite_Shape =
  * retired. Each verb is a type of its own above, with its usage and fields in its doc comment;
  * `${string}` also matches a colon, so the compiler checks the verb and not the count.
  *
- * The built-in default of every module is off. A new install starts with the new-install set:
- * 48 of the 51 modules on, with Door Shuffle, the server-browser report and the
- * action rules off, and every setting that acts by itself left where it does nothing; an existing
- * install is not changed. A module that is off refuses its verbs and names the setting to turn on.
+ * A new install starts with the new-install set:
+ * 51 of the 54 modules on, with Door Shuffle, the action rules and the server-browser report off,
+ * and every setting that acts by itself left where it does nothing. A module or setting an existing
+ * modules.json does not name takes the same value at the next start; a key it names is never changed.
+ * A module that is off refuses its verbs and names the setting to turn on.
  */
 export interface ModuleVocabulary {
   /**
-   * In-game actions · 26 settings
+   * In-game actions · 28 settings
    *
    * Reads (`module_data`):
    * - `spectate`
    * - `state:<steamid>`
    *
    * Writes (`module_command`), with the verb in field 2:
+   * - `<steamid>:aerialpose[:<value>]`
    * - `<steamId>:ammo:<on>`
+   * - `<steamId>:bloodtrial:<arena>:<amount>`
+   * - `<steamid>:carrying[:<value>]`
+   * - `<steamid>:climb[:<value>]`
+   * - `<steamid>:climbwindow[:<value>]`
+   * - `<sid>:combat:<Mode>[:hold]`
+   * - `<sid>:combatrelease`
    * - `<steamId>:cough:<intensity>`
    * - `<steamid>:crouch[:<value>]`
    * - `<steamid>:cuff:eid:<entityId>`
    * - `<steamid>:cuffpart:<hands|feet>`
    * - `<steamid>:cufftight:<value>`
-   * - `<steamId>:dbfame:<amount>`
+   * - `<steamId>:dbfame:<steamId>`
    * - `<steamid>:dbfameadd[:<value>]`
-   * - `<steamId>:dbgold:<amount>`
+   * - `<steamId>:dbgold:<steamId>`
    * - `<steamid>:dbgoldadd[:<value>]`
-   * - `<steamId>:dbmoney:<amount>`
+   * - `all:dbmoney:<amount>:CONFIRM`
    * - `<steamid>:dbmoneyadd[:<value>]`
    * - `<steamId>:defecate:diarrhea`
+   * - `<steamid>:deluxe:<pack|all>[:off]`
    * - `<steamId>:detonate:<keepHeadgear>`
    * - `<steamId>:disarm`
+   * - `<steamid>:diving[:<value>]`
    * - `<steamId>:fade:<seconds>`
    * - `<steamid>:fakename:<text>`
    * - `<steamId>:fame:<fame>`
+   * - `<steamid>:fishreset[:<value>]`
+   * - `<steamid>:fishstate[:<value>]`
    * - `<steamId>:freelook:<on>`
    * - `<steamId>:gender:<gender>`
    * - `<sid>:godmode:maybe`
    * - `<steamId>:gold:<amount>`
+   * - `<steamid>:holdbreath[:<value>]`
    * - `<steamid>:hud:server`
    * - `<steamId>:immortal:<on>`
+   * - `<steamid>:instrument[:<value>]`
+   * - `<steamid>:intro[:<value>]`
    * - `<steamId>:kick:<reason>`
    * - `<steamid>:killfeed:<prefix>|<name>|<suffix>[|ping]`
+   * - `<steamid>:ladderjump[:<value>]`
+   * - `<steamid>:ladderoff[:<value>]`
    * - `<steamId>:limp:<on>`
    * - `<steamId>:limpclear`
-   * - `<steamId>:load`
+   * - `<steamId>:load:CONFIRM`
    * - `<steamId>:money:<amount>`
    * - `<steamId>:nightvision:<on>`
    * - `<steamId>:pace:<pace>`
+   * - `<sid>:quickheal`
    * - `<steamId>:repossess`
    * - `<steamId>:revive`
    * - `<steamid>:save`
+   * - `<steamid>:scoping[:<value>]`
    * - `<steamid>:silence:<hours>[:<channel>]`
    * - `<steamId>:sneeze:<intensity>`
    * - `<steamId>:spawnscreen:<withLoadout>`
@@ -7551,14 +8841,17 @@ export interface ModuleVocabulary {
    * - `<steamId>:squadleave:<v>`
    * - `<sid>:squadpromote:<profileId>`
    * - `<steamId>:squadquit`
-   * - `<steamId>:strip`
+   * - `<steamId>:strip:CONFIRM`
    * - `<steamId>:suicide`
    * - `<steamId>:suicidetime:<seconds>`
    * - `<steamId>:superjump:<on>`
+   * - `<steamid>:tattoo:<location>:<index>`
+   * - `<steamid>:throw[:<value>]`
    * - `<steamId>:uncuff`
    * - `<steamId>:unmount`
    * - `<steamid>:unsilence[:<channel>]`
    * - `<steamId>:urinate:<natural>`
+   * - `<steamid>:voicerange:<cm>`
    * - `<steamId>:vomit:<natural>`
    * - `<steamId>:wetness:<part>`
    *
@@ -7569,7 +8862,14 @@ export interface ModuleVocabulary {
       | ActionsRead_Spectate
       | ActionsRead_State;
     command:
+      | ActionsWrite_Aerialpose
       | ActionsWrite_Ammo
+      | ActionsWrite_Bloodtrial
+      | ActionsWrite_Carrying
+      | ActionsWrite_Climb
+      | ActionsWrite_Climbwindow
+      | ActionsWrite_Combat
+      | ActionsWrite_Combatrelease
       | ActionsWrite_Cough
       | ActionsWrite_Crouch
       | ActionsWrite_Cuff
@@ -7582,28 +8882,39 @@ export interface ModuleVocabulary {
       | ActionsWrite_Dbmoney
       | ActionsWrite_Dbmoneyadd
       | ActionsWrite_Defecate
+      | ActionsWrite_Deluxe
       | ActionsWrite_Detonate
       | ActionsWrite_Disarm
+      | ActionsWrite_Diving
       | ActionsWrite_Fade
       | ActionsWrite_Fakename
       | ActionsWrite_Fame
+      | ActionsWrite_Fishreset
+      | ActionsWrite_Fishstate
       | ActionsWrite_Freelook
       | ActionsWrite_Gender
       | ActionsWrite_Godmode
       | ActionsWrite_Gold
+      | ActionsWrite_Holdbreath
       | ActionsWrite_Hud
       | ActionsWrite_Immortal
+      | ActionsWrite_Instrument
+      | ActionsWrite_Intro
       | ActionsWrite_Kick
       | ActionsWrite_Killfeed
+      | ActionsWrite_Ladderjump
+      | ActionsWrite_Ladderoff
       | ActionsWrite_Limp
       | ActionsWrite_Limpclear
       | ActionsWrite_Load
       | ActionsWrite_Money
       | ActionsWrite_Nightvision
       | ActionsWrite_Pace
+      | ActionsWrite_Quickheal
       | ActionsWrite_Repossess
       | ActionsWrite_Revive
       | ActionsWrite_Save
+      | ActionsWrite_Scoping
       | ActionsWrite_Silence
       | ActionsWrite_Sneeze
       | ActionsWrite_Spawnscreen
@@ -7618,16 +8929,19 @@ export interface ModuleVocabulary {
       | ActionsWrite_Suicide
       | ActionsWrite_Suicidetime
       | ActionsWrite_Superjump
+      | ActionsWrite_Tattoo
+      | ActionsWrite_Throw
       | ActionsWrite_Uncuff
       | ActionsWrite_Unmount
       | ActionsWrite_Unsilence
       | ActionsWrite_Urinate
+      | ActionsWrite_Voicerange
       | ActionsWrite_Vomit
       | ActionsWrite_Wetness;
     retired: "warn";
   };
   /**
-   * Creature behaviour · 3 settings
+   * Creature behaviour · 4 settings
    *
    * Reads (`module_data`):
    * - `counts`
@@ -7638,9 +8952,14 @@ export interface ModuleVocabulary {
    * - `threats`
    *
    * Writes (`module_command`):
+   * - `alert:<id>:<seconds>`
+   * - `charge:<id>:<steamId>`
    * - `health:<id>:<value>`
    * - `hostile:<id>:yes`
+   * - `intimidate:<id>:<seconds>:<steamId>`
+   * - `mode:<id>:<Roam|Alert|Observe|TrotAway|Aggro|Flee>`
    * - `move:<id>:<x>,<y>,<z>`
+   * - `pace:<id>:<Sneak|Walk|Trot|Run>`
    * - `remove:<id>:junk`
    * - `set:<id>:<field>:<value>`
    * - `stance:<id>:<name>`
@@ -7655,9 +8974,14 @@ export interface ModuleVocabulary {
       | AiRead_Near
       | AiRead_Threats;
     command:
+      | AiWrite_Alert
+      | AiWrite_Charge
       | AiWrite_Health
       | AiWrite_Hostile
+      | AiWrite_Intimidate
+      | AiWrite_Mode
       | AiWrite_Move
+      | AiWrite_Pace
       | AiWrite_Remove
       | AiWrite_Set
       | AiWrite_Stance
@@ -7681,27 +9005,30 @@ export interface ModuleVocabulary {
     retired: never;
   };
   /**
-   * Base building · 8 settings
+   * Base building · 9 settings
    *
    * Reads (`module_data`):
    * - `bases`
    * - `build`
    * - `elements:<baseId>`
+   * - `interactions`
    *
    * Writes (`module_command`):
    * - `catalogue`
-   * - `chown:<old>:<new>`
+   * - `chown:<old>:<new>:CONFIRM`
    * - `clearowner:<baseId>:<x>:<y>:<z>:CONFIRM`
-   * - `demolish:<x>:<y>:<z>:<radius>:<elementType>:CONFIRM`
+   * - `confirm:<x>:<y>:<z>[:<yaw>]:via:<steamId>`
+   * - `demolish`
    * - `destroy:<baseId>:<elementId>:<x>:<y>:<z>[:<reason>[:<cascade>]]`
    * - `fill:<placementId>:craft|godmode:via:<executor>`
+   * - `interact:<baseId>:<bx>:<by>:<bz>:<elementId>:<ex>:<ey>:<ez>:repair|upgrade|skin:<repairValue>:<integerData>[:ptr=<path>][:via:<steamId>]`
    * - `learn:<full class path>`
    * - `overtake:<elementId>:<x>:<y>:<z>:<newOwnerProfileId>`
-   * - `place:<recipeName>:<x>:<y>:<z>:via:<steamId>`
+   * - `place:<recipeName>:<x>:<y>:<z>[:far]:via:<steamId>`
    * - `seedbase:<baseId>:<name>:<locX>:<locY>:<sizeX>:<sizeY>:<minX>:<minY>:<maxX>:<maxY>:<owner>:<ownedByPlayer>`
    * - `setowner:<baseId>:<x>:<y>:<z>:<newOwnerProfileId>`
    * - `spawn:<baseId>:<class>:<x>:<y>:<z>:<yaw>:<elementId>[:<owner>[:<creator>]]`
-   * - `transfer:<old>:<new>`
+   * - `transfer:<oldId>:<newId>:CONFIRM`
    *
    * Retired, always refuse: `damage`.
    */
@@ -7709,14 +9036,17 @@ export interface ModuleVocabulary {
     data:
       | BuildRead_Bases
       | BuildRead_Build
-      | BuildRead_Elements;
+      | BuildRead_Elements
+      | BuildRead_Interactions;
     command:
       | BuildWrite_Catalogue
       | BuildWrite_Chown
       | BuildWrite_Clearowner
+      | BuildWrite_Confirm
       | BuildWrite_Demolish
       | BuildWrite_Destroy
       | BuildWrite_Fill
+      | BuildWrite_Interact
       | BuildWrite_Learn
       | BuildWrite_Overtake
       | BuildWrite_Place
@@ -7809,7 +9139,7 @@ export interface ModuleVocabulary {
     retired: never;
   };
   /**
-   * Remove from the world · 21 settings
+   * Remove from the world · 22 settings
    *
    * Reads (`module_data`):
    * - `here:<x>,<y>,<z>,<radius>`
@@ -7846,7 +9176,7 @@ export interface ModuleVocabulary {
    * - `save`
    * - `seal:<Level>:<Actor>`
    * - `unlock:<target>`
-   * - `unseal:<Level>:<Actor>`
+   * - `unseal:<key>:CONFIRM`
    */
   "doors": {
     data:
@@ -7877,8 +9207,12 @@ export interface ModuleVocabulary {
    * - `tuning`
    *
    * Writes (`module_command`):
+   * - `animal`
    * - `bb`
+   * - `clear`
+   * - `cooldowns`
    * - `draw`
+   * - `dropship`
    * - `dump`
    * - `zone:<asset>:<chance %|->:<check min s|->:<check max s|->:<hold s>:CONFIRM`
    * - `zonerestore`
@@ -7893,8 +9227,12 @@ export interface ModuleVocabulary {
       | EncountersRead_Schedule
       | EncountersRead_Tuning;
     command:
+      | EncountersWrite_Animal
       | EncountersWrite_Bb
+      | EncountersWrite_Clear
+      | EncountersWrite_Cooldowns
       | EncountersWrite_Draw
+      | EncountersWrite_Dropship
       | EncountersWrite_Dump
       | EncountersWrite_Zone
       | EncountersWrite_Zonerestore;
@@ -7925,7 +9263,7 @@ export interface ModuleVocabulary {
     retired: never;
   };
   /**
-   * Live game events · 14 settings · read-only
+   * Live game events · 17 settings · read-only
    *
    * Reads (`module_data`):
    * - `events:since:<seq>`
@@ -7962,12 +9300,13 @@ export interface ModuleVocabulary {
    * Window and door barricades · 7 settings
    *
    * Reads (`module_data`):
-   * - `events`
+   * - `events:since:<seq>`
    * - `fortifications`
    * - `ledger`
    * - `near:<x>,<y>,<z>,<radius>`
    * - `openings`
    * - `owner:<profileId>`
+   * - `turrets`
    *
    * Writes (`module_command`):
    * - `add`
@@ -7987,7 +9326,8 @@ export interface ModuleVocabulary {
       | FortificationsRead_Ledger
       | FortificationsRead_Near
       | FortificationsRead_Openings
-      | FortificationsRead_Owner;
+      | FortificationsRead_Owner
+      | FortificationsRead_Turrets;
     command:
       | FortificationsWrite_Add
       | FortificationsWrite_Build
@@ -8071,15 +9411,34 @@ export interface ModuleVocabulary {
     retired: never;
   };
   /**
-   * Live inventories · 13 settings
+   * Interactions · 1 settings
+   *
+   * Reads (`module_data`):
+   * - `offers:<steamId>:item|vehicle|placement|door|self:<id>[:with:<heldItemId>]`
+   *
+   * Writes (`module_command`):
+   * - `do:<steamId>:<InteractionType>:item|vehicle|placement|door|self:<id>[:<integerData>][:at=<x>,<y>,<z>][:comp=<name>|near][:ptr=<itemId>|driver|slot<n>][:rpc=prisoner]`
+   * - `use:<steamId>:<InteractionType>:<itemId>:<heldItemId>[:<integerData>][:swap]`
+   */
+  "interact": {
+    data:
+      | InteractRead_Offers;
+    command:
+      | InteractWrite_Do
+      | InteractWrite_Use;
+    retired: never;
+  };
+  /**
+   * Live inventories · 15 settings
    *
    * Reads (`module_data`):
    * - `attachjob`
    * - `attachments:eid:<id>`
    * - `counts`
-   * - `inventory:<steamid>`
+   * - `inventory:<steamid>:bags`
    * - `last`
    * - `near:<x>,<y>,<r>`
+   * - `state:eid:<id>`
    * - `traps`
    * - `where:eid:<id>`
    *
@@ -8089,6 +9448,11 @@ export interface ModuleVocabulary {
    * - `destroy:<selector>`
    * - `detach:eid:<weapon>:eid:<attachment>`
    * - `drop:eid:<id>[,<steamid>]`
+   * - `explode:CONFIRM:eid:<id>`
+   * - `holster:eid:<holster>:eid:<weapon>`
+   * - `round:<round, as state: reads loadedRound>:<selector>`
+   * - `set:<field>:<value>:<selector>`
+   * - `throw:eid:<id>:<dx>,<dy>,<dz>:<speed in cm/s>[:rot=<pitch>,<yaw>,<roll>]`
    */
   "items": {
     data:
@@ -8098,6 +9462,7 @@ export interface ModuleVocabulary {
       | ItemsRead_Inventory
       | ItemsRead_Last
       | ItemsRead_Near
+      | ItemsRead_State
       | ItemsRead_Traps
       | ItemsRead_Where;
     command:
@@ -8105,7 +9470,12 @@ export interface ModuleVocabulary {
       | ItemsWrite_Condition
       | ItemsWrite_Destroy
       | ItemsWrite_Detach
-      | ItemsWrite_Drop;
+      | ItemsWrite_Drop
+      | ItemsWrite_Explode
+      | ItemsWrite_Holster
+      | ItemsWrite_Round
+      | ItemsWrite_Set
+      | ItemsWrite_Throw;
     retired: never;
   };
   /**
@@ -8135,9 +9505,10 @@ export interface ModuleVocabulary {
     retired: never;
   };
   /**
-   * Live player data · 18 settings · read-only
+   * Live player data · 19 settings · read-only
    *
    * Reads (`module_data`):
+   * - `bodystate:<steamId>`
    * - `kills`
    * - `players`
    * - `server`
@@ -8145,6 +9516,7 @@ export interface ModuleVocabulary {
    */
   "live": {
     data:
+      | LiveRead_Bodystate
       | LiveRead_Kills
       | LiveRead_Players
       | LiveRead_Server
@@ -8153,7 +9525,7 @@ export interface ModuleVocabulary {
     retired: never;
   };
   /**
-   * Doors and locks · 11 settings
+   * Doors and locks · 12 settings
    *
    * Reads (`module_data`):
    * - `locked:<level>`
@@ -8163,14 +9535,16 @@ export interface ModuleVocabulary {
    * - `saved`
    *
    * Writes (`module_command`):
-   * - `access:<base door>:private`
+   * - `access:<chest|vehicle>:<entityId>:<public|private|rank1|rank2|rank3|rank4>`
    * - `attach:<target>:via:<steamId>`
+   * - `charge:…:…` (3 fields)
    * - `close:<target>`
-   * - `code:<target>:<combination>`
+   * - `code:<chest|vehicle>:<entityId>:<combination>`
    * - `detach:<target>[:<n>]:via:<steamId>`
    * - `hp:<target>:<value>`
    * - `lock:<target>`
    * - `open:<target>`
+   * - `owner:chest:<entityId>:<profileId|0>`
    * - `tries:<target>:<count>`
    * - `unlock:<target>`
    */
@@ -8184,12 +9558,14 @@ export interface ModuleVocabulary {
     command:
       | LocksWrite_Access
       | LocksWrite_Attach
+      | LocksWrite_Charge
       | LocksWrite_Close
       | LocksWrite_Code
       | LocksWrite_Detach
       | LocksWrite_Hp
       | LocksWrite_Lock
       | LocksWrite_Open
+      | LocksWrite_Owner
       | LocksWrite_Tries
       | LocksWrite_Unlock;
     retired: never;
@@ -8211,10 +9587,11 @@ export interface ModuleVocabulary {
     retired: never;
   };
   /**
-   * Medical state · 12 settings
+   * Medical state · 14 settings
    *
    * Reads (`module_data`):
    * - `catalogue`
+   * - `changes:since:<seq>`
    * - `conditions:<steamid>`
    * - `deaths:since:<seq>`
    * - `fields`
@@ -8224,7 +9601,7 @@ export interface ModuleVocabulary {
    * - `player:<steamid>`
    * - `players`
    * - `severities:<steamid>`
-   * - `substances:<steamid>`
+   * - `substances:changes:since:<seq>`
    *
    * Writes (`module_command`):
    * - `add:<steamid>:<EffectName>`
@@ -8244,11 +9621,16 @@ export interface ModuleVocabulary {
    * - `set:<steamid>:<selector>:<field>:<value>`
    * - `severity:<steamid>:<selector>:<value>`
    * - `stamina:<steamid>:<amount in ml or SU, or a %>`
+   * - `treat:<steamid>:<Condition>:<id from treatments>`
+   * - `treatments:<steamid>:<Condition>`
+   * - `tune:<effect>:<target>:<curve>:<key index>:<value>`
+   * - `tunereset:<effect>:<target>:<curve>:<key index>`
    * - `wellbeing:<steamid>:<stomach ml or %>`
    */
   "medical": {
     data:
       | MedicalRead_Catalogue
+      | MedicalRead_Changes
       | MedicalRead_Conditions
       | MedicalRead_Deaths
       | MedicalRead_Fields
@@ -8277,6 +9659,10 @@ export interface ModuleVocabulary {
       | MedicalWrite_Set
       | MedicalWrite_Severity
       | MedicalWrite_Stamina
+      | MedicalWrite_Treat
+      | MedicalWrite_Treatments
+      | MedicalWrite_Tune
+      | MedicalWrite_Tunereset
       | MedicalWrite_Wellbeing;
     retired: never;
   };
@@ -8356,6 +9742,7 @@ export interface ModuleVocabulary {
    * Fire, power and cooking · 7 settings
    *
    * Reads (`module_data`):
+   * - `bunkers`
    * - `cooking`
    * - `heat`
    * - `power`
@@ -8373,6 +9760,7 @@ export interface ModuleVocabulary {
    */
   "power": {
     data:
+      | PowerRead_Bunkers
       | PowerRead_Cooking
       | PowerRead_Heat
       | PowerRead_Power;
@@ -8401,8 +9789,9 @@ export interface ModuleVocabulary {
    * Writes (`module_command`):
    * - `grant:<flagId>:<delay s>:<duration s|forever>`
    * - `postpone:<flagId>:<seconds from now>`
-   * - `reset:<flagId>`
-   * - `set:<flagId>:<delay>:<duration, or the word forever>`
+   * - `reset:<flagId>:via=<steamId>`
+   * - `revoke:<flagId>:CONFIRM`
+   * - `set:<flagId>:<delay>:<duration>[:via=<steamId>]`
    * - `snapshot`
    */
   "protect": {
@@ -8418,6 +9807,7 @@ export interface ModuleVocabulary {
       | ProtectWrite_Grant
       | ProtectWrite_Postpone
       | ProtectWrite_Reset
+      | ProtectWrite_Revoke
       | ProtectWrite_Set
       | ProtectWrite_Snapshot;
     retired: never;
@@ -8471,6 +9861,7 @@ export interface ModuleVocabulary {
    * - `base:<id>`
    * - `bases`
    * - `encounters`
+   * - `events:since:<seq>`
    * - `raids`
    * - `reasons`
    *
@@ -8487,6 +9878,7 @@ export interface ModuleVocabulary {
       | RaidRead_Base
       | RaidRead_Bases
       | RaidRead_Encounters
+      | RaidRead_Events
       | RaidRead_Raids
       | RaidRead_Reasons;
     command:
@@ -8585,6 +9977,18 @@ export interface ModuleVocabulary {
     retired: never;
   };
   /**
+   * Game event routes · 1 settings
+   *
+   * Reads (`module_data`):
+   * - `routes:since:<seq>`
+   */
+  "routes": {
+    data:
+      | RoutesRead_Routes;
+    command: never;
+    retired: never;
+  };
+  /**
    * Action rules · 4 settings · read-only
    *
    * Reads (`module_data`):
@@ -8638,12 +10042,12 @@ export interface ModuleVocabulary {
    * - `kinds`
    * - `loadcheck:<classPath>`
    * - `persistence`
-   * - `persistent:<kind>:<x>,<y>,<z>:<count>:<type>`
+   * - `persistent:<kind>:<x>,<y>,<z>:<count>:<type>[:<lifetimeSeconds>]`
    * - `spawn:<kind>:<x>,<y>,<z>:<yaw>,<pitch>,<roll>:<classPath>`
    *
    * Writes (`module_command`):
    * - `load:<classPath>:FORCE_SYNC_LOAD`
-   * - `persistent:<kind>:<x>,<y>,<z>:<count>:<type>`
+   * - `persistent:<kind>:<x>,<y>,<z>:<count>:<type>[:<lifetimeSeconds>]`
    * - `spawn:<kind>:<x>,<y>,<z>:<yaw>,<pitch>,<roll>:<classPath>`
    */
   "spawn": {
@@ -8666,6 +10070,7 @@ export interface ModuleVocabulary {
    * Reads (`module_data`):
    * - `list`
    * - `map`
+   * - `price:<steamid>`
    * - `respawn`
    *
    * Writes (`module_command`):
@@ -8676,6 +10081,7 @@ export interface ModuleVocabulary {
     data:
       | SpawnpointsRead_List
       | SpawnpointsRead_Map
+      | SpawnpointsRead_Price
       | SpawnpointsRead_Respawn;
     command:
       | SpawnpointsWrite_Disable
@@ -8749,7 +10155,7 @@ export interface ModuleVocabulary {
     retired: never;
   };
   /**
-   * Survival stats · 11 settings
+   * Survival stats · 12 settings
    *
    * Reads (`module_data`):
    * - `attributes:<steamid>:<strength>:<constitution>:<dexterity>:<intelligence>`
@@ -8793,7 +10199,7 @@ export interface ModuleVocabulary {
     retired: never;
   };
   /**
-   * Live storage · 10 settings
+   * Live storage · 11 settings
    *
    * Reads (`module_data`):
    * - `contents:eid:<entityId>`
@@ -8866,6 +10272,7 @@ export interface ModuleVocabulary {
    * Trade outposts · 8 settings
    *
    * Reads (`module_data`):
+   * - `atms`
    * - `bank`
    * - `economy`
    * - `prices:<text>`
@@ -8875,10 +10282,12 @@ export interface ModuleVocabulary {
    * Writes (`module_command`):
    * - `economy:<key>:<value>`
    * - `randomizeprices`
+   * - `resetbanklimits`
    * - `reseteconomy`
    */
   "trade": {
     data:
+      | TradeRead_Atms
       | TradeRead_Bank
       | TradeRead_Economy
       | TradeRead_Prices
@@ -8887,6 +10296,7 @@ export interface ModuleVocabulary {
     command:
       | TradeWrite_Economy
       | TradeWrite_Randomizeprices
+      | TradeWrite_Resetbanklimits
       | TradeWrite_Reseteconomy;
     retired: never;
   };
@@ -8895,11 +10305,15 @@ export interface ModuleVocabulary {
    *
    * Reads (`module_data`):
    * - `manager`
+   * - `page:<start>:<count>`
+   * - `stations`
    * - `vehicles`
    */
   "vehicles": {
     data:
       | VehiclesRead_Manager
+      | VehiclesRead_Page
+      | VehiclesRead_Stations
       | VehiclesRead_Vehicles;
     command: never;
     retired: never;
@@ -8979,6 +10393,8 @@ export interface ModuleVocabulary {
    * - `feeders`
    * - `fish`
    * - `limits`
+   * - `schools:near:<steamId>:<metres>`
+   * - `sharks[:near:<steamId>:<metres>]`
    * - `water`
    *
    * Writes (`module_command`):
@@ -8993,6 +10409,8 @@ export interface ModuleVocabulary {
       | WildlifeRead_Feeders
       | WildlifeRead_Fish
       | WildlifeRead_Limits
+      | WildlifeRead_Schools
+      | WildlifeRead_Sharks
       | WildlifeRead_Water;
     command:
       | WildlifeWrite_Density
@@ -9009,6 +10427,7 @@ export interface ModuleVocabulary {
    * - `level:<name>`
    * - `levels`
    * - `managers`
+   * - `radio`
    * - `summary`
    *
    * Writes (`module_command`):
@@ -9023,6 +10442,7 @@ export interface ModuleVocabulary {
       | WorldRead_Level
       | WorldRead_Levels
       | WorldRead_Managers
+      | WorldRead_Radio
       | WorldRead_Summary;
     command:
       | WorldWrite_Stream
@@ -9034,8 +10454,10 @@ export interface ModuleVocabulary {
    * Live world events · 11 settings
    *
    * Reads (`module_data`):
+   * - `ambient`
    * - `borderclass`
    * - `borders`
+   * - `bunkerparts`
    * - `events`
    * - `ledger:at:<steamId>:<ms>`
    *
@@ -9045,25 +10467,32 @@ export interface ModuleVocabulary {
    * - `bordercreate`
    * - `borderremove`
    * - `borderstate`
+   * - `bunkeroverride`
    * - `cancel`
    * - `cancelforce`
    * - `cargodetonate`
    * - `cargodrop`
    * - `clearscores`
    * - `cooldown`
+   * - `dronevisit`
    * - `eventmove`
    * - `eventradius`
+   * - `giftspawn`
    * - `join`
    * - `kick`
    * - `leave`
    * - `minparticipants`
+   * - `radioskip`
    * - `resetarea`
    * - `schedule`
+   * - `transport`
    */
   "worldevents": {
     data:
+      | WorldeventsRead_Ambient
       | WorldeventsRead_Borderclass
       | WorldeventsRead_Borders
+      | WorldeventsRead_Bunkerparts
       | WorldeventsRead_Events
       | WorldeventsRead_Ledger;
     command:
@@ -9072,24 +10501,59 @@ export interface ModuleVocabulary {
       | WorldeventsWrite_Bordercreate
       | WorldeventsWrite_Borderremove
       | WorldeventsWrite_Borderstate
+      | WorldeventsWrite_Bunkeroverride
       | WorldeventsWrite_Cancel
       | WorldeventsWrite_Cancelforce
       | WorldeventsWrite_Cargodetonate
       | WorldeventsWrite_Cargodrop
       | WorldeventsWrite_Clearscores
       | WorldeventsWrite_Cooldown
+      | WorldeventsWrite_Dronevisit
       | WorldeventsWrite_Eventmove
       | WorldeventsWrite_Eventradius
+      | WorldeventsWrite_Giftspawn
       | WorldeventsWrite_Join
       | WorldeventsWrite_Kick
       | WorldeventsWrite_Leave
       | WorldeventsWrite_Minparticipants
+      | WorldeventsWrite_Radioskip
       | WorldeventsWrite_Resetarea
-      | WorldeventsWrite_Schedule;
+      | WorldeventsWrite_Schedule
+      | WorldeventsWrite_Transport;
     retired: never;
   };
   /**
-   * Custom zones · 6 settings
+   * World state · 15 settings
+   *
+   * Reads (`module_data`):
+   * - `coverage`
+   * - `follow:<parts>[:<seconds>]`
+   * - `frames:since:<seq>`
+   * - `index`
+   * - `player:<steamId>`
+   * - `snapshot:<cat>`
+   * - `vehicle:<id>`
+   *
+   * Writes (`module_command`):
+   * - `detail:watch:<steamId>[:<seconds>]`
+   * - `record:start:<name>`
+   */
+  "wstate": {
+    data:
+      | WstateRead_Coverage
+      | WstateRead_Follow
+      | WstateRead_Frames
+      | WstateRead_Index
+      | WstateRead_Player
+      | WstateRead_Snapshot
+      | WstateRead_Vehicle;
+    command:
+      | WstateWrite_Detail
+      | WstateWrite_Record;
+    retired: never;
+  };
+  /**
+   * Custom zones · 7 settings
    *
    * Reads (`module_data`):
    * - `border`
@@ -9097,7 +10561,7 @@ export interface ModuleVocabulary {
    * - `defaults`
    * - `enums`
    * - `global`
-   * - `guarded`
+   * - `guarded:entries:since:<seq>`
    * - `spawners:<x>:<y>:<radius>`
    * - `zone:<name>`
    * - `zones`
@@ -9179,10 +10643,14 @@ export interface ModuleSettingsMap {
     wetness?: boolean;
     /** Put text on a player's screen, or fade it. Puts a line in one player's message feed or kill feed, or fades their screen to black and back. */
     messages?: boolean;
-    /** Gender and movement pace. Changes a prisoner's gender, or nudges them to walk, jog or sprint. */
+    /** Gender, pace, tattoos and voice range. Changes a prisoner's gender, walk, jog or sprint pace, one tattoo, or how far their voice carries. */
     body?: boolean;
+    /** Grant DLC packs. Grants or takes away a DLC pack (or all of them) for one player or everyone online, through the game's own grant. The game re-reads what a player owns when he logs in, so keep the request to have it applied again at every join. */
+    deluxe?: boolean;
     /** Crouch depth. Sets how deep a player crouches, from 0 upright to 1 deepest. */
     stance?: boolean;
+    /** Combat mode, breath, diving and climbing. Sets a player's combat mode, scope, breath, aerial pose, diving, carrying or instrument, or makes them climb or throw. */
+    motion?: boolean;
     /** Make a player vomit, cough or worse. Plays the vomiting, urinating, defecating, coughing or sneezing effect on a player, for everyone nearby to see and hear. */
     effects?: boolean;
     /** Give a player a fake name. Changes the name everyone else sees above a player until the server restarts, and clears it again. */
@@ -9221,6 +10689,8 @@ export interface ModuleSettingsMap {
     animals?: boolean;
     /** Allow changing a live creature. Lets one creature, named by the id this module reported, have its health, target, stance or flags set, or be removed from the world. (default false, applies when `enabled`) */
     write?: boolean;
+    /** Change an animal's mode and pace. Sets a wild animal's mode or pace, or has it alert, intimidate or charge a player; it may revert. (default false, applies when `write`) */
+    behaviour?: boolean;
   };
   "bases": {
     /** Report bases and raid protection. Reports bases, building rules and which flags have raid protection entries. Changes nothing. */
@@ -9251,6 +10721,8 @@ export interface ModuleSettingsMap {
     maxRadius?: number;
     /** Quality of a spawned element. The quality value a spawned structure is given. What the game then does with that value is not known. (default 100, min 0, max 100, applies when `spawn`) */
     qualityPercent?: number;
+    /** Repair, upgrade or re-skin one element. Sends the game's own repair, upgrade or skin for one element and records the ones players make. */
+    interact?: boolean;
   };
   "climate": {
     /** Change the weather and the time of day. Sets the weather and the clock directly: rain, fog, wind, cloud, temperature, sunrise, sunset and day length, with nobody online. */
@@ -9329,6 +10801,8 @@ export interface ModuleSettingsMap {
     cargo?: boolean;
     /** Remove drop zone crates and cargo. Removes the Drop Zone event's crates and its cargo, both classes in one call. (default false, applies when `enabled`) */
     dropzones?: boolean;
+    /** Remove bird flocks. Removes a whole flock of crows or seagulls; the game spawns flocks again around players by itself. (default false, applies when `enabled`) */
+    flocks?: boolean;
     /** Remove any other actor class by name. Removes any other actor class you name, with only a deny list protecting anything. (default false, applies when `enabled`) */
     actors?: boolean;
     /** Make a radius sweep end in the word CONFIRM. Refuses any radius sweep that does not end in the literal word CONFIRM; removing one named object never needs it. (default false, applies when `enabled`) */
@@ -9399,7 +10873,7 @@ export interface ModuleSettingsMap {
     hordeRadius?: number;
     /** Game event schedule. Reports which competitive events the game has announced, which are running and which have already finished. (default true) */
     schedule?: boolean;
-    /** Allow encounters to be forced. Allows forcing a base ambush on a named player's base. No undo: it cannot be called off. (default false) */
+    /** Allow encounters to be forced. Allows forcing a base ambush, dropship or animals on a named player, or clearing encounters near him. No undo. (default false) */
     writes?: boolean;
     /** Allow changing how busy a kind of place is. Changes how often puppets and NPCs spawn at a kind of place; every place of that kind changes. (default false) */
     zonetune?: boolean;
@@ -9407,7 +10881,7 @@ export interface ModuleSettingsMap {
     zoneHold?: number;
   };
   "entities": {
-    /** What to track. Which kinds of thing to show on the map, live. Each one adds work to every refresh. (default "puppet,animal,shark,sentry,sentry_d,drifter,guard,npc,drone,dropship,boss,boss2,base,vehicle,boat,cart", comma-separated) */
+    /** What to track. Which kinds of thing to show on the map, live. Each one adds work to every refresh. (default "player,puppet,animal,shark,sentry,sentry_d,drifter,guard,npc,npc_armed,drone,dropship,boss,boss2,base,vehicle,boat,cart", comma-separated) */
     kinds?: string;
     /** Update positions every (seconds). How often every tracked thing's position is read again; each pass costs the server CPU time. (default 5, min 1, max 60) */
     refresh?: number;
@@ -9447,6 +10921,12 @@ export interface ModuleSettingsMap {
     explosives?: boolean;
     /** Nearest base within (metres). An explosion this close to a base names that base and how far away it is. 0 skips the lookup. (default 100, min 0, max 2000, applies when `explosives`) */
     explosiveBaseRadius?: number;
+    /** Traps triggered. Reports every other trap going off (spike traps, stake pits, flares, alarms): which trap, what set it off, its owner and where. */
+    traps?: boolean;
+    /** Door locks fitted, bought or removed. Reports a player fitting, buying or removing a door lock, with the door's owner afterwards and where it stands. */
+    doors?: boolean;
+    /** Lock, vehicle, chest and flag interactions. Reports locks, access levels, vehicle parts, buried chests, flag kits, the quick bar, looted corpses, plants and water drawn. */
+    interactions?: boolean;
     /** Resolve player names. Puts the player's name in every event above instead of only a profile id, at one extra lookup per event. (default true) */
     names?: boolean;
   };
@@ -9524,6 +11004,10 @@ export interface ModuleSettingsMap {
     /** How wet ground makes players, as a percent of normal. 100 is the game's rate. Wet ground only (water, mud, snow, ice), not rain. (default 100, min 0, max 5000, applies when `surfaces`) */
     surfaceWetnessPercent?: number;
   };
+  "interact": {
+    /** Use the game's own interactions. Does for a player what the game offers him at an item, vehicle, placement or himself, and nothing else. (default false) */
+    enabled?: boolean;
+  };
   "items": {
     /** Read live inventories. Reads what a player, chest or vehicle carries right now. The most costly reader here. (default false) */
     enabled?: boolean;
@@ -9543,8 +11027,12 @@ export interface ModuleSettingsMap {
     maxItems?: number;
     /** Change an item's condition. Sets an item's condition as absolute health, or a share with %. Zero can destroy it. (default false) */
     setCondition?: boolean;
-    /** Destroy an item. Removes one named item permanently, with no undo, refusing rather than guessing when more than one thing matches. (default false) */
+    /** Change an item's state. Sets one item's water, ammo, radio, fire mode, malfunction, zeroing, crossbow cock, chainsaw or launcher state by its entity id; dirt, uses and amount stay read-only. (default false) */
+    setState?: boolean;
+    /** Destroy an item. Removes one named item for good, no undo; refuses when several match. Also covers zero condition and container destroys. (default false) */
     destroy?: boolean;
+    /** Set off an explosive arrow. Sets off one named explosive arrow where it lies: the game's own blast hurts anyone near. No undo. (default false) */
+    explode?: boolean;
     /** Drop an item. Drops one named item out of a player's inventory at their feet, or out of a container beside it. (default false) */
     drop?: boolean;
     /** Include weapon attachments. Adds what is fitted to each weapon and which of its slots are free. (default true) */
@@ -9593,7 +11081,7 @@ export interface ModuleSettingsMap {
     vitals?: boolean;
     /** Wetness, weight, stance, combat, fishing, what they are doing. Adds what the body is DOING this second: stance, pace, combat, scoping, cuffed, limping, wet, loaded down, how much noise they make and how easily they are seen. */
     body?: boolean;
-    /** God mode, immortality, infinite ammo, admin, push-to-talk. Adds god mode and similar flags, whether the game sees an admin, and spectator, bot or inactive connections. */
+    /** God mode, immortality, infinite ammo, admin, push-to-talk. Adds god mode and similar flags, whether the game sees an admin, spectator, bot or inactive connection, and who talks. */
     flags?: boolean;
     /** Game event participation. Adds who is in a game event, alive in it, round started, and seconds until they can rejoin. */
     event?: boolean;
@@ -9601,6 +11089,8 @@ export interface ModuleSettingsMap {
     respawn?: boolean;
     /** Skills and experience. Adds every skill with its level and experience; skills added by game updates appear automatically. */
     skills?: boolean;
+    /** Resting, climbing, current action, tattoos. Adds sitting or lying, climbing a ladder or window, the action they are playing, and their tattoos. (default false) */
+    posture?: boolean;
     /** The game's own kill registry. Reads who currently owes whom a revenge kill, on request. Not a kill log; empty is normal. */
     kills?: boolean;
     /** Time of day and day length. Reads the clock, sunrise, sunset and sun and moon position; speed is game hours per real hour. */
@@ -9627,12 +11117,14 @@ export interface ModuleSettingsMap {
     doors?: boolean;
     /** Lock and unlock a door. Locks, unlocks, fits or removes the lock on one named door. A door with no lock fitted is never locked. (default false, applies when `enabled`) */
     lockstate?: boolean;
-    /** Set who may open a door. Sets who may open a door: everybody, its owner, or a squad rank. May not survive a restart. (default false, applies when `enabled`) */
+    /** Set who may open a door. Sets door access (everybody, owner or a squad rank) and a chest's owner. May not survive a restart. (default false, applies when `enabled`) */
     access?: boolean;
-    /** Set a padlock code. Sets the code on every combination lock fitted to one named door, live and saved. It cannot clear a code. (default false, applies when `enabled`) */
+    /** Set a padlock code. Sets every combination lock's code on one named door, live; a restart may undo it. It cannot clear a code. (default false, applies when `enabled`) */
     codes?: boolean;
-    /** Repair or weaken a lock. Sets health and attempts left on every lock of one named door. (default false, applies when `enabled`) */
+    /** Repair or weaken a lock. Sets health and attempts left on every lock of one named door, and the charge players see on a zapper. (default false, applies when `enabled`) */
     condition?: boolean;
+    /** Chests and vehicles too. Lets code, health, attempts and access work on a chest or a vehicle's storage, by entity id. (default false, applies when `enabled`) */
+    containers?: boolean;
   };
   "loot": {
     /** Report the loot table files. Reports the game's two loot table files: whether each exists, its size and last change. (default false) */
@@ -9661,17 +11153,21 @@ export interface ModuleSettingsMap {
     severities?: boolean;
     /** Feed and rest a player (uses the game's admin commands). Sets a player's stomach, bladder, stamina, exhaustion and metabolism speed with game admin commands, and confirms each. (default false, applies when `write`) */
     metabolic?: boolean;
-    /** Allow wounds, burns, radiation and knockouts. Adds a bleeding wound, a burn on a body part, radiation or a timed knockout. Undo with cure or remove. (default false, applies when `metabolic`) */
+    /** Allow wounds, burns, radiation and knockouts. Adds a bleed, burn, radiation or timed knockout; large ones can kill and need CONFIRM; cure or remove ends it. (default false, applies when `metabolic`) */
     harm?: boolean;
     /** Record deaths and their cause. Keeps the last 256 player deaths with the killer, the last hit and the conditions they died with. (default false, applies when `enabled`) */
     deaths?: boolean;
+    /** Record condition changes. Notes when a player catches, cures or worsens a condition, checked every two seconds. (default false, applies when `enabled`) */
+    changes?: boolean;
+    /** Record substance changes. Notes when a substance appears in or leaves an online player's body, one player every 3 seconds (substances:changes:since:<seq>). (default false, applies when `severities`) */
+    substancechanges?: boolean;
   };
   "notify": {
     /** Allow server notifications. Lets the manager and plugins put text on players' screens. Goes out immediately. (default false) */
     enabled?: boolean;
     /** Announce to everyone. One line of white text low on every player's screen, fading after a few seconds. (default false, applies when `enabled`) */
     broadcast?: boolean;
-    /** Coloured warning banner. The game's big warning across players' screens, in the sender's colour and time; yellow for five seconds by default. (default false, applies when `enabled`) */
+    /** Coloured warning banner. The game's big on-screen warning: yellow for five seconds unless the sender sets colour and time; at most 200 bytes. (default false, applies when `enabled`) */
     banner?: boolean;
     /** Write to the kill feed. Adds a three-part kill-feed line, middle part highlighted; newer game builds start it with killed, killedby or suicide. (default false, applies when `enabled`) */
     killfeed?: boolean;
@@ -9787,13 +11283,13 @@ export interface ModuleSettingsMap {
     radius?: number;
   };
   "report": {
-    /** Report to the server browser. Sends name, players and version to scumsa.com every minute. The token goes in SSABridge.config.json. */
+    /** Report to the server browser. Sends the server's name, ports, players, map, time of day and versions to scumsa.com every minute. The token goes in SSABridge.config.json. */
     enabled?: boolean;
   };
   "resources": {
     /** Watch fuel and resource stations. Lists refillable sources and their last announced level, once the game mentions each one. (default false) */
     enabled?: boolean;
-    /** Read every station's level from the game. Reads every station's level from the running game, so the list covers the whole island. (default false, applies when `enabled`) */
+    /** Read every station's level from the game. Not available on this build: the game keeps station levels in a list it does not expose, so only announced levels are shown. (default false, applies when `enabled`) */
     read?: boolean;
     /** Allow the game's own refill command around a player. Runs SCUM's own refill admin command around a named player, filling everything refillable within the radius below. (default false, applies when `enabled`) */
     near?: boolean;
@@ -9805,6 +11301,10 @@ export interface ModuleSettingsMap {
     enabled?: boolean;
     /** Change respawn timers. Lets the panel and plugins set or clear those locks. (applies when `enabled`) */
     write?: boolean;
+  };
+  "routes": {
+    /** Record the game's own event calls. Creature attacks, NPC voice lines, a player's pose, symptoms, stat increases, radio tracks and container updates, as the game makes them. (default false) */
+    enabled?: boolean;
   };
   "rules": {
     /** Refuse actions by rule. Stops a player's action before the game runs it, by the rules switched on below. (default false) */
@@ -9833,7 +11333,7 @@ export interface ModuleSettingsMap {
     actors?: boolean;
     /** Also spawn things that LAST, through the game's admin commands. Registered and kept for a vehicle, not for a creature. No facing; needs a player online. (default false, applies when `enabled`) */
     persistent?: boolean;
-    /** Load a class the game has not made yet. Allows forcing a load of a class nothing has built yet; it pauses the server and can crash it. (default false, applies when `enabled`) */
+    /** Load a class not yet made (retired, ignored). Retired: the bridge ignores this switch and never forces a load. (default false, applies when `enabled`) */
     makeResident?: boolean;
     /** When the spot is already occupied. What to do when something already stands on the spot you named. (default "adjust", applies when `enabled`) */
     collision?: "adjust" | "always" | "strict" | "never";
@@ -9889,6 +11389,8 @@ export interface ModuleSettingsMap {
     skillLevel?: boolean;
     /** Read a player's four base attributes. Reads strength, constitution, dexterity and intelligence for a player in the world. (applies when `enabled`) */
     attributes?: boolean;
+    /** Record attribute changes. Notes when an online player's attribute moves by a tenth or more, one player every 5 seconds (attributes:changes:since:<seq>). (applies when `attributes`) */
+    attributeChanges?: boolean;
     /** Set a player's four base attributes. Sets all four attributes, up or down. All four must be given, each within its range. (applies when `attributes`) */
     attributeWrites?: boolean;
     /** Read the server-wide kill registry. Reads the game's live list of who killed whom, by profile id. (applies when `enabled`) */
@@ -9905,6 +11407,8 @@ export interface ModuleSettingsMap {
     owner?: boolean;
     /** Access level, locks and how it can be opened. Adds the access level, the locks fitted, the attempts left and how it can be opened. (default true) */
     locks?: boolean;
+    /** Include combination-lock codes. Puts a chest's padlock codes in the report. Anyone who can read the report can open those chests. (default false) */
+    combination?: boolean;
     /** Whether it is buried. Adds whether the chest is in the ground and which profile put it there. (default true) */
     buried?: boolean;
     /** Position. Adds each container's world position, read at the same instant as the live owner and lock state above. (default false) */
@@ -9951,7 +11455,7 @@ export interface ModuleSettingsMap {
     prices?: boolean;
     /** Allow changing the economy settings. Lets the live economy settings be changed, such as the fame gate, gold pricing and limits. */
     write?: boolean;
-    /** Reroll prices and reset the economy. Reroll every outpost's price offsets, or reset trader funds and stock. */
+    /** Reroll prices and reset the economy. Reroll every outpost's price offsets, reset trader funds and stock, or reset every bank card's daily limits. */
     economyadmin?: boolean;
   };
   "vehicles": {
@@ -10023,7 +11527,7 @@ export interface ModuleSettingsMap {
   "world": {
     /** Answer questions about levels and streaming. Reports which map levels are loaded and visible right now, and their names. */
     enabled?: boolean;
-    /** Also report the world's own managers. Adds the world's own manager objects: the base-building state, the long-range scenery tuning and the collision that stays loaded. (default true) */
+    /** Also report the world's own managers. Adds the world's own manager objects: base building, long-range scenery, the collision that stays loaded, and the radio stations. (default true) */
     managers?: boolean;
     /** Most levels one answer may list. Caps how many levels one answer lists; the match count stays true and a cut list is flagged. (default 250, min 10, max 3000) */
     listLimit?: number;
@@ -10054,6 +11558,38 @@ export interface ModuleSettingsMap {
     /** Put borders back after a restart. Places the remembered rings again once the world has loaded, unless unknown rings are already standing. (default false, applies when `borderWrites`) */
     borderRestore?: boolean;
   };
+  "wstate": {
+    /** Keep one live picture of the world. Reads players four times a second, creatures and parked vehicles once; the lists, where and live answer from it. (default false) */
+    enabled?: boolean;
+    /** Every player online. Position, facing, speed, stance, alive, conscious, item in hands, seat and drone of every player. (default true) */
+    players?: boolean;
+    /** Vehicles with a player in them. Where each occupied vehicle is and who rides in it. (default true) */
+    vehicles?: boolean;
+    /** Creatures, sentries and drones. Puppets, animals, NPCs, sentries and drones once a second: where they are, whether they live. Only near players. (default true) */
+    creatures?: boolean;
+    /** Parked vehicles. Where every vehicle nobody sits in stands, read again when it moves. (default true) */
+    parked?: boolean;
+    /** Doors, containers, items, traps, drops and events. The static world, read slowly in turn: doors, chest owners, ground items, armed traps, cargo drops. (default true) */
+    world?: boolean;
+    /** Most it may take of one frame (microseconds). A round of reads is spread over frames, never more than this in any one of them. (default 300, min 50, max 2000) */
+    frameBudgetUs?: number;
+    /** Most it may take each second (milliseconds). Over this two seconds running, the reads slow down to as little as once a second; still over, they pause. (default 10, min 1, max 100) */
+    limitMsPerSecond?: number;
+    /** Free disk a recording needs (MB). A recording does not start, and stops, with less free space than this on the disk holding the recordings. (default 5120, min 256, max 1000000) */
+    minFreeMB?: number;
+    /** Vitals as they change. Health, stamina, water, energy, temperatures and stomach every 5 s, read only while a plugin listens. (default false) */
+    streamVitals?: boolean;
+    /** Body and movement as they change. Wetness, weight, visibility, swimming, fishing and other body states every 10 s, only while a plugin listens. (default true) */
+    streamBody?: boolean;
+    /** Posture, admin flags and respawn as they change. Sitting, climbing, tattoos, god mode, voice, respawn timers and saved spawn, read only while a plugin listens. (default true) */
+    streamState?: boolean;
+    /** Fame, money, skills and conditions as they change. Fame, balances, skills, squad, body conditions and worn items, read only while a plugin listens. (default true) */
+    streamProgress?: boolean;
+    /** Character facts from each save. Heart rate, nutrients, gut, age, looks, template and wallet, compared by the manager each time the game saves. (default true) */
+    streamSave?: boolean;
+    /** World readings as they change. Map border, wetness, heat sources, weather volumes every 30 s and respawn prices every 60 s, while a plugin listens. (default true) */
+    streamWorld?: boolean;
+  };
   "zones": {
     /** Read the server's custom zones. Reads every custom zone in priority order with its shape, colour, rules and damage table, plus the shipped zones. */
     enabled?: boolean;
@@ -10061,6 +11597,8 @@ export interface ModuleSettingsMap {
     guarded?: boolean;
     /** Change the sentry numbers. Lets those island-wide sentry numbers be changed: respawn delay, spawner deactivation, the defender-horde threshold and the hit memory. (default false, applies when `guarded`) */
     guardedwrite?: boolean;
+    /** Record guarded-zone entries. Numbers each time an online player enters or leaves a sentry post's activation distance (guarded:entries:since:<seq>). Needs the World state module. (default false, applies when `guarded`) */
+    guardedentries?: boolean;
     /** The map border. Reads the custom map border: its rectangle, whether it is on, and any tournament shrink. (default false, applies when `enabled`) */
     border?: boolean;
     /** Reload the custom map settings. Lets the running game re-read the custom map border settings out of the server's own settings file, with no restart. (default false, applies when `border`) */
@@ -10082,13 +11620,22 @@ export interface ReadingActions_Spectate {
   admins?: number;
   /** Unit: ms. Absent when the game did not give it. */
   ageMs?: number;
+  /** Unit: degrees. Absent when the game did not give it. On each item of a list. */
+  aimErrDeg?: number;
+  /** On each item of a list. */
   anchor?: string;
+  /** On each item of a list. */
   askingPasses?: number;
-  /** Absent when the game did not give it. Type not readable from the source. */
+  /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
   attached?: unknown;
+  /** On each item of a list. */
   attaches?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   cameraGone?: unknown;
+  /** Unit: cm. Absent when the game did not give it. On each item of a list. */
+  cameraToEyesCm?: number;
+  /** Unit: cm. Absent when the game did not give it. On each item of a list. */
+  cameraToViewCm?: number;
   chat?: Record<string, unknown>;
   chatMessage?: string;
   class?: "MatineeActor";
@@ -10098,50 +11645,62 @@ export interface ReadingActions_Spectate {
   destroyed?: number;
   done?: number;
   dropped?: number;
+  /** On each item of a list. */
   fails?: number;
   followMax?: number;
   following?: unknown[];
+  /** On each item of a list. */
   helper?: Record<string, unknown>;
   helpers?: Record<string, unknown>;
   leaseS?: number;
   live?: number;
   lost?: number;
   max?: number;
-  /** Unit: ms. Absent when the game did not give it. */
+  /** Unit: ms. Absent when the game did not give it. On each item of a list. */
   measuredAgoMs?: number;
   min?: number;
+  /** On each item of a list. */
   mode?: string;
   modes?: unknown[];
   numbers?: Record<string, unknown>;
   on?: boolean;
-  /** Absent when the game did not give it. Type not readable from the source. */
+  /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
   onView?: unknown;
   passed?: number;
   queued?: number;
+  /** On each item of a list. */
   reaims?: number;
+  /** On each item of a list. */
   recal?: number;
   refused?: number;
   seen?: number;
   seenAdminCommand?: number;
   seenChatMessage?: number;
+  /** On each item of a list. */
   server?: Record<string, unknown>;
   spawned?: number;
+  /** On each item of a list. */
   state?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   style?: string;
+  /** On each item of a list. */
   target?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   targetName?: string;
   throttled?: number;
   unit?: string;
+  /** On each item of a list. */
   verifies?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   viewBack?: unknown;
   viewQuestion?: string;
+  /** Unit: cm. Absent when the game did not give it. On each item of a list. */
+  viewToEyesCm?: number;
   /** Absent when the game did not give it. */
   viewer?: string;
   /** Type not readable from the source. */
   views?: unknown;
+  /** On each item of a list. */
   waits?: number;
 }
 
@@ -10152,6 +11711,8 @@ export interface ReadingActions_State {
   /** Absent when the game did not give it. Type not readable from the source. */
   alive?: unknown;
   /** Absent when the game did not give it. */
+  ammo?: boolean;
+  /** Absent when the game did not give it. */
   bondage?: Record<string, unknown>;
   /** On each item of a list. */
   class?: string;
@@ -10160,14 +11721,24 @@ export interface ReadingActions_State {
   effects?: unknown[];
   /** Absent when the game did not give it. */
   fakeName?: string;
+  /** Absent when the game did not give it. On each item of a list. */
+  feet?: number;
   /** Absent when the game did not give it. */
   found?: boolean;
+  /** Absent when the game did not give it. */
+  godMode?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
+  head?: number;
   /** Absent when the game did not give it. On each item of a list. */
   id?: number;
+  /** Absent when the game did not give it. */
+  immortal?: boolean;
   /** Online, flying the admin drone, with no prisoner. Absent when the game did not give it. */
   inDrone?: boolean;
   /** Absent when the game did not give it. */
   item?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
+  lowerBody?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   mounted?: unknown;
   /** Absent when the game did not give it. */
@@ -10175,7 +11746,11 @@ export interface ReadingActions_State {
   /** Absent when the game did not give it. */
   spawned?: boolean;
   /** Absent when the game did not give it. */
+  superJump?: boolean;
+  /** Absent when the game did not give it. */
   tightness?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  upperBody?: number;
   /** Absent when the game did not give it. */
   wetness?: Record<string, unknown>;
 }
@@ -10188,6 +11763,10 @@ export interface ReadingAi_Counts {
   destroyed?: number;
   /** On each item of a list. */
   hostile?: number;
+  /** An empty or absent kind in a reply carrying this is the switch, not an empty world. Absent when the game did not give it. */
+  switchedOff?: "animals";
+  /** An empty or absent kind in a reply carrying this is the switch, not an empty world. Absent when the game did not give it. */
+  switchedOffNote?: string;
   /** On each item of a list. */
   total?: number;
   /** On each item of a list. */
@@ -10239,6 +11818,10 @@ export interface ReadingAi_Creature {
   target?: string;
   /** Absent when the game did not give it. */
   targetClass?: string;
+  /** Absent when the game did not give it. */
+  targetSteamId?: string;
+  /** Absent when the game did not give it. */
+  targetSteamIdUnread?: boolean;
   /** Not looked for at all, not the same as the creature having gone. Absent when the game did not give it. */
   unreadable?: boolean;
   /** Absent when the game did not give it. */
@@ -10272,12 +11855,18 @@ export interface ReadingAi_Fields {
   max?: number;
   /** Absent when the game did not give it. On each item of a list. */
   min?: number;
-  /** On each item of a list. */
+  /** Absent when the game did not give it. On each item of a list. */
+  readOnly?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
   readOnlyWhy?: string;
   /** Absent when the game did not give it. On each item of a list. */
   stanceEnum?: string;
   /** Absent when the game did not give it. On each item of a list. */
   stances?: unknown[] | null;
+  /** An empty or absent kind in a reply carrying this is the switch, not an empty world. */
+  switchedOff?: "animals";
+  /** An empty or absent kind in a reply carrying this is the switch, not an empty world. */
+  switchedOffNote?: string;
   /** On each item of a list. Type not readable from the source. */
   target?: unknown;
   /** On each item of a list. */
@@ -10338,10 +11927,18 @@ export interface ReadingAi_Hunting {
   stateEngine?: string;
   /** Absent when the game did not give it. */
   stateEngineUnasked?: boolean;
+  /** An empty or absent kind in a reply carrying this is the switch, not an empty world. Absent when the game did not give it. */
+  switchedOff?: "animals";
+  /** An empty or absent kind in a reply carrying this is the switch, not an empty world. Absent when the game did not give it. */
+  switchedOffNote?: string;
   /** Absent when the game did not give it. */
   target?: string;
   /** Absent when the game did not give it. */
   targetClass?: string;
+  /** Absent when the game did not give it. */
+  targetSteamId?: string;
+  /** Absent when the game did not give it. */
+  targetSteamIdUnread?: boolean;
   /** Absent when the game did not give it. */
   truncated?: boolean;
   /** Absent when the game did not give it. */
@@ -10400,6 +11997,10 @@ export interface ReadingAi_Near {
   stateEngine?: string;
   /** Absent when the game did not give it. */
   stateEngineUnasked?: boolean;
+  /** An empty or absent kind in a reply carrying this is the switch, not an empty world. Absent when the game did not give it. */
+  switchedOff?: "animals";
+  /** An empty or absent kind in a reply carrying this is the switch, not an empty world. Absent when the game did not give it. */
+  switchedOffNote?: string;
   /** Absent when the game did not give it. */
   target?: string;
   /** Absent when the game did not give it. */
@@ -10468,10 +12069,19 @@ export interface ReadingAi_Threats {
   stateEngine?: string;
   /** Absent when the game did not give it. */
   stateEngineUnasked?: boolean;
+  /** An empty or absent kind in a reply carrying this is the switch, not an empty world. Absent when the game did not give it. */
+  switchedOff?: "animals";
+  /** An empty or absent kind in a reply carrying this is the switch, not an empty world. Absent when the game did not give it. */
+  switchedOffNote?: string;
   /** Absent when the game did not give it. */
   target?: string;
   /** Absent when the game did not give it. */
   targetClass?: string;
+  /** Absent when the game did not give it. */
+  targetSteamId?: string;
+  /** Absent when the game did not give it. */
+  targetSteamIdUnread?: boolean;
+  threats?: unknown[];
   /** Absent when the game did not give it. */
   truncated?: boolean;
   /** Absent when the game did not give it. */
@@ -10517,8 +12127,6 @@ export interface ReadingBases_Bases {
   elements?: number;
   /** Absent when the game did not give it. */
   elementsAre?: "drawn mesh instances";
-  /** Absent when the game did not give it. */
-  elementsFrom?: number;
   /** A base made only of chests, wardrobes, beds, bonfires or fireplaces reads 0 while the save holds every row. Absent when the game did not give it. */
   elementsZeroMeans?: string;
   /** Absent when the game did not give it. */
@@ -10527,8 +12135,8 @@ export interface ReadingBases_Bases {
   meshTypes?: number;
   /** Absent when the game did not give it. */
   name?: string;
-  /** Absent when the game did not give it. */
-  protectedFlags?: unknown[];
+  /** Absent when the game did not give it. Type not readable from the source. */
+  protectedFlags?: unknown;
   /** Absent when the game did not give it. */
   protectedFlagsAre?: string;
   /** Absent when the game did not give it. */
@@ -10538,8 +12146,6 @@ export interface ReadingBases_Bases {
   repairBands?: Record<string, unknown>;
   /** Absent when the game did not give it. */
   rules?: Record<string, unknown>;
-  /** Absent when the game did not give it. */
-  seconds?: number;
   /** Absent when the game did not give it. */
   x?: number;
   /** Absent when the game did not give it. */
@@ -10571,7 +12177,8 @@ export interface ReadingBases_Contents {
  * Keys the Live bases and raid protection read `protection` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingBases_Protection {
-  protectedFlags?: unknown[];
+  /** Type not readable from the source. */
+  protectedFlags?: unknown;
   /** Absent when the game did not give it. */
   protectedFlagsAre?: string;
   /** Absent when the game did not give it. */
@@ -10691,35 +12298,76 @@ export interface ReadingBuild_Elements {
 }
 
 /**
+ * Keys the Base building read `interactions` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingBuild_Interactions {
+  /** Unit: ms. On each item of a list. */
+  ageMs?: number;
+  /** On each item of a list. */
+  baseId?: number;
+  /** On each item of a list. */
+  elementId?: number;
+  /** On each item of a list. */
+  integerData?: number;
+  interactions?: unknown[];
+  /** On each item of a list. */
+  pointerData?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
+  pointerName?: string;
+  /** Absent when the game did not give it. On each item of a list. */
+  repairValue?: number;
+  /** On each item of a list. */
+  seq?: number;
+  /** On each item of a list. */
+  timestamp?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  type?: string;
+  /** On each item of a list. */
+  typeValue?: number;
+  /** On each item of a list. */
+  user?: boolean;
+  window?: number;
+}
+
+/**
  * Keys the Weather and time read `curves` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingClimate_Curves {
+  /** On each item of a list. */
   basis?: "declared";
   count?: number;
   curves?: unknown[];
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   drives?: string;
+  /** On each item of a list. */
   external?: boolean | null;
+  /** On each item of a list. */
   group?: string;
+  /** On each item of a list. */
   hint?: string;
   /** On each item of a list. */
   index?: number;
+  /** On each item of a list. */
   key?: string;
+  /** On each item of a list. */
   keyCount?: number;
   /** Type not readable from the source. */
   keyLayout?: unknown;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   keys?: unknown[] | null;
+  /** On each item of a list. */
   role?: string;
+  /** On each item of a list. */
   sim?: "input";
   /** Absent when the game did not give it. On each item of a list. */
   time?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   truncated?: boolean;
+  /** On each item of a list. */
   type?: "curve";
   /** Absent when the game did not give it. On each item of a list. */
   value?: number;
-  /** Keys AND a curve asset: the game reads the asset, so editing keys changes nothing. Absent when the game did not give it. */
+  /** Keys AND a curve asset: the game reads the asset, so editing keys changes nothing. Absent when the game did not give it. On each item of a list. */
   why?: "No keys of its own; it comes from a curve file this cannot edit." | "The game uses a curve file here, not these keys." | "The keys could not be read in this game build.";
   /** Keys AND a curve asset: the game reads the asset, so editing keys changes nothing. Absent when the game did not give it. */
   writable?: boolean | string;
@@ -10799,42 +12447,55 @@ export interface ReadingClimate_Groups {
  * Keys the Weather and time read `members` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingClimate_Members {
+  /** On each item of a list. */
   after?: unknown[];
-  /** Unit: ms. */
+  /** Unit: ms. On each item of a list. */
   agoMs?: number;
+  /** On each item of a list. */
   basis?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   bounds?: "module";
   composites?: unknown[];
-  /** Unit: ms. */
+  /** Unit: ms. On each item of a list. */
   delayMs?: number;
+  /** On each item of a list. */
   group?: string;
+  /** On each item of a list. */
   hint?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   inside?: string;
+  /** On each item of a list. */
   key?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   max?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   min?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   needs?: "system";
+  /** On each item of a list. */
   observed?: Record<string, unknown>;
+  /** On each item of a list. */
   parts?: unknown[];
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   persists?: boolean;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   propagates?: string;
+  /** On each item of a list. */
   role?: string;
+  /** On each item of a list. */
   sim?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   simulating?: boolean;
+  /** On each item of a list. */
   state?: string;
+  /** On each item of a list. */
   type?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   value?: unknown[] | boolean | null | number;
   values?: unknown[];
+  /** On each item of a list. */
   writable?: boolean;
+  /** On each item of a list. */
   wrote?: unknown[];
 }
 
@@ -10875,47 +12536,61 @@ export interface ReadingClimate_Rolls {
 export interface ReadingClimate_State {
   /** Absent when the game did not give it. Type not readable from the source. */
   actorReplicates?: unknown;
+  /** On each item of a list. */
   after?: unknown[];
-  /** Unit: ms. */
+  /** Unit: ms. On each item of a list. */
   agoMs?: number;
+  /** On each item of a list. */
   basis?: string;
+  /** On each item of a list. */
   bounds?: string;
   /** Type not readable from the source. */
   dayLength?: unknown;
-  /** Unit: ms. */
+  /** Unit: ms. On each item of a list. */
   delayMs?: number;
   fields?: unknown[];
+  /** On each item of a list. */
   group?: string;
-  /** The one field an owner actually reads. */
+  /** The one field an owner actually reads. On each item of a list. */
   hint?: string;
   /** Absent when the game did not give it. Type not readable from the source. */
   holding?: unknown;
   /** Clock, air temperature, moon and wind all carry on at the same rate either way. Absent when the game did not give it. */
   holdingNote?: string;
+  /** On each item of a list. */
   key?: string;
   /** Which level the controller was reached through. Absent when the game did not give it. */
   level?: string;
+  /** On each item of a list. */
   max?: number;
+  /** On each item of a list. */
   min?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   needs?: "system";
+  /** On each item of a list. */
   observed?: Record<string, unknown>;
   persistsNote?: string;
+  /** On each item of a list. */
   propagates?: string;
   /** Type not readable from the source. */
   resimulatedFieldsHold?: unknown;
   resimulatedObserved?: string;
   resimulatedVerdictIs?: string;
+  /** On each item of a list. */
   role?: string;
+  /** On each item of a list. */
   sim?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   simulating?: boolean;
+  /** On each item of a list. */
   state?: string;
+  /** On each item of a list. */
   type?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   unit?: "hours";
-  /** absent on this build, say nothing rather than a zero. Absent when the game did not give it. */
+  /** absent on this build, say nothing rather than a zero. Absent when the game did not give it. On each item of a list. */
   value?: null | number;
+  /** On each item of a list. */
   wrote?: unknown[];
 }
 
@@ -10923,21 +12598,24 @@ export interface ReadingClimate_State {
  * Keys the Weather and time read `switches` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingClimate_Switches {
-  /** `needs` names the setting that opens the WRITE. */
+  /** `needs` names the setting that opens the WRITE. On each item of a list. */
   group?: string;
+  /** On each item of a list. */
   hint?: string;
-  /** `needs` names the setting that opens the WRITE. */
+  /** `needs` names the setting that opens the WRITE. On each item of a list. */
   key?: string;
+  /** On each item of a list. */
   needs?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   persists?: boolean;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   propagates?: string;
-  /** What a restart puts back, from the game's own constructor. Absent when the game did not give it. */
+  /** What a restart puts back, from the game's own constructor. Absent when the game did not give it. On each item of a list. */
   shipped?: string;
   switches?: unknown[];
+  /** On each item of a list. */
   type?: "bool";
-  /** Omitted rather than defaulted: a bool this build does not have must not read as false. Absent when the game did not give it. */
+  /** Omitted rather than defaulted: a bool this build does not have must not read as false. Absent when the game did not give it. On each item of a list. */
   value?: boolean;
 }
 
@@ -10957,10 +12635,6 @@ export interface ReadingCraft_Cookrecipes {
   /** Absent when the game did not give it. On each item of a list. */
   asset?: string;
   /** Absent when the game did not give it. */
-  cookingTemperatureC?: number;
-  /** Unit: s. Absent when the game did not give it. */
-  cookingTimeSec?: number;
-  /** Absent when the game did not give it. */
   count?: number;
   emptyMeaning?: string;
   /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
@@ -10969,16 +12643,8 @@ export interface ReadingCraft_Cookrecipes {
   /** On each item of a list. */
   index?: number;
   joinNote?: "recipeId N is the entry at index N-1";
-  /** Absent when the game did not give it. Type not readable from the source. */
-  requiresHeat?: unknown;
-  /** Absent when the game did not give it. */
-  resultingFood?: string;
   /** Absent when the game did not give it. */
   truncated?: boolean;
-  /** Absent when the game did not give it. Type not readable from the source. */
-  utility?: unknown;
-  /** Absent when the game did not give it. */
-  utilityTruncated?: boolean;
 }
 
 /**
@@ -11036,7 +12702,7 @@ export interface ReadingCraft_Craft {
   progress?: number;
   provided?: number;
   /** This is NOT an empty list of actions; nothing was read. */
-  reason?: "players could not be read; ask again.";
+  reason?: "players could not be read; ask again." | "the game thread did not answer in time, so the players could not be read; ask again.";
   /** Absent when the game did not give it. */
   recipe?: string;
   required?: number;
@@ -11275,23 +12941,28 @@ export interface ReadingDespawn_Here {
   awaitingCleanupNote?: "already destroyed, awaiting cleanup; not in the world";
   /** Absent when the game did not give it. */
   buckets?: number;
+  /** On each item of a list. */
   class?: string;
   /** On each item of a list. */
   count?: number;
+  /** On each item of a list. */
   dist?: number;
   /** On each item of a list. */
   entityBacked?: boolean;
   /** Absent when the game did not give it. */
   error?: "bad_radius" | "malformed" | "scan_failed";
+  /** On each item of a list. */
   id?: string;
   kinds?: unknown[];
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   label?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   labelGameSaid?: string;
-  /** SCUM ships five land animals with colliding display-name identities (deer/donkey, boar/chicken/goat), so the caption is unreliable; label is the type. Absent when the game did not give it. */
+  /** SCUM ships five land animals with colliding display-name identities (deer/donkey, boar/chicken/goat), so the caption is unreliable; label is the type. Absent when the game did not give it. On each item of a list. */
   labelNote?: "the game's caption names another species; remove by label, not this";
   listedPerKind?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  locks?: number;
   maxPerCall?: number;
   /** Beside `wouldRefuse:"scan truncated"` below, which is otherwise a verdict with no number in it: the ceiling is what that refusal is ABOUT. On each item of a list. */
   maxScan?: number;
@@ -11300,6 +12971,10 @@ export interface ReadingDespawn_Here {
   objects?: unknown[];
   /** Said per kind, because `count` is the whole answer and `objects` is a sample of it. Absent when the game did not give it. On each item of a list. */
   objectsListed?: "partial";
+  /** Absent when the game did not give it. On each item of a list. */
+  owned?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
+  ownerProfile?: number;
   radius?: number;
   /** Absent when the game did not give it. */
   reason?: string;
@@ -11308,7 +12983,7 @@ export interface ReadingDespawn_Here {
   /** On each item of a list. */
   skippedInUse?: number;
   sphere?: boolean;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   stowed?: boolean;
   /** On each item of a list. */
   switch?: string;
@@ -11382,24 +13057,35 @@ export interface ReadingDespawn_Preview {
   awaitingCleanup?: number;
   /** Held in the object list until the game's next cleanup pass. */
   awaitingCleanupNote?: "already destroyed, awaiting cleanup; not in the world";
+  /** On each item of a list. */
   class?: string;
   count?: number;
   countIsNotAnAnswer?: string;
+  /** On each item of a list. */
   dist?: number;
   entityBacked?: boolean;
   /** Absent when the game did not give it. */
   error?: string;
+  /** On each item of a list. */
   id?: string;
   irreversible?: boolean;
   kind?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   label?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   labelGameSaid?: string;
-  /** SCUM ships five land animals with colliding display-name identities (deer/donkey, boar/chicken/goat), so the caption is unreliable; label is the type. Absent when the game did not give it. */
+  /** SCUM ships five land animals with colliding display-name identities (deer/donkey, boar/chicken/goat), so the caption is unreliable; label is the type. Absent when the game did not give it. On each item of a list. */
   labelNote?: "the game's caption names another species; remove by label, not this";
+  /** Absent when the game did not give it. */
+  locked?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  locks?: number;
   maxPerCall?: number;
   objects?: unknown[];
+  /** Absent when the game did not give it. */
+  owned?: boolean | number;
+  /** Absent when the game did not give it. On each item of a list. */
+  ownerProfile?: number;
   radius?: number;
   /** Absent when the game did not give it. */
   reason?: string;
@@ -11410,7 +13096,7 @@ export interface ReadingDespawn_Preview {
   scopeNote?: "counts only what is loaded near players; zero is not proof";
   skippedInUse?: number;
   sphere?: boolean;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   stowed?: boolean;
   unplaced?: number;
   /** Streamed in, but their position would not read this frame: in neither count, and not excluded by the radius either. */
@@ -11448,6 +13134,14 @@ export interface ReadingDoors_Door {
   /** Absent when the game did not give it. Type not readable from the source. */
   broken?: unknown;
   /** Absent when the game did not give it. */
+  canEverBeBrokenDown?: boolean;
+  /** Absent when the game did not give it. */
+  canEverBeClosed?: boolean;
+  /** Absent when the game did not give it. */
+  canEverBeOpened?: boolean;
+  /** Absent when the game did not give it. */
+  canOpen?: boolean;
+  /** Absent when the game did not give it. */
   claimed?: boolean;
   class?: string;
   /** Absent when the game did not give it. */
@@ -11458,6 +13152,8 @@ export interface ReadingDoors_Door {
   entityId?: number;
   key?: string;
   level?: string;
+  /** Absent when the game did not give it. */
+  lockabilitySettings?: unknown[];
   /** Folded once, here, so a consumer never has to know that a hard-locked door is also shut. Type not readable from the source. */
   locked?: unknown;
   /** Absent when the game did not give it. */
@@ -11469,8 +13165,12 @@ export interface ReadingDoors_Door {
   /** Type not readable from the source. */
   openedByMod?: unknown;
   /** Absent when the game did not give it. */
+  opensBothSides?: boolean;
+  /** Absent when the game did not give it. */
   owner?: number;
   playerBuilt?: boolean;
+  /** Absent when the game did not give it. */
+  selfClosing?: boolean;
   /** Absent when the game did not give it. Type not readable from the source. */
   special?: unknown;
   state?: Record<string, unknown>;
@@ -11524,24 +13224,70 @@ export interface ReadingEncounters_Encounters {
   active?: boolean;
   /** Unit: ms. */
   ageMs?: number;
+  /** Absent when the game did not give it. */
+  animalPreset?: string;
+  /** Absent when the game did not give it. */
+  animals?: string;
+  /** Absent when the game did not give it. */
+  announced?: Record<string, unknown>;
   /** How many times the game answered, beside how many of those were kept. Absent when the game did not give it. */
   asked?: number;
+  /** Absent when the game did not give it. */
+  autosavePeriod?: number;
+  /** Unit: s. Absent when the game did not give it. */
+  autosaveSeconds?: number;
+  /** Absent when the game did not give it. */
+  baseBoundsPadding?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   baseBuilding?: unknown;
+  /** Absent when the game did not give it. */
+  baseElementsToEnd?: number;
   /** On each item of a list. */
   baseId?: number;
   bases?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  cap?: number;
+  /** Absent when the game did not give it. */
+  checkCooldown?: Record<string, unknown>;
   classes?: unknown[];
+  /** Absent when the game did not give it. */
+  cooldown?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  cooldownDecayDefault?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  cooldownDecayPerType?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  cooldownsPerType?: unknown;
+  /** Unit: min. Absent when the game did not give it. */
+  corpseMinutes?: number;
   count?: number;
+  /** Absent when the game did not give it. */
+  current?: Record<string, unknown>;
   /** Fills when an admin runs #DrawNearbyEncounters in game, or via command("draw"), draw, draw:<steamId>, draw:<steamId>:<distance in cm>. Absent when the game did not give it. */
   declared?: boolean;
+  /** Unit: %. Absent when the game did not give it. */
+  despawnLowPriorityAtPercent?: number;
+  /** Absent when the game did not give it. */
+  directionChangeRate?: number;
+  /** Unit: s. Absent when the game did not give it. */
+  directionResetSeconds?: number;
+  /** Absent when the game did not give it. */
+  dropPerSecond?: number;
   /** Absent when the game did not give it. */
   dropped?: number;
+  /** Absent when the game did not give it. */
+  dropships?: string;
+  /** Absent when the game did not give it. */
+  dropshipsAtBases?: string;
+  /** Absent when the game did not give it. */
+  dropshipsAtBunkers?: string;
   /** Absent when the game did not give it. */
   encounterClasses?: string;
   encounterTypes?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   encounterWeights?: unknown;
+  /** Absent when the game did not give it. */
+  ended?: Record<string, unknown>;
   examined?: number;
   fired?: number;
   /** The build fact beside the world fact, ALWAYS, not only when it is bad. */
@@ -11549,8 +13295,12 @@ export interface ReadingEncounters_Encounters {
   /** Absent when the game did not give it. */
   flagUnreadable?: boolean;
   found?: number;
+  /** The layer's census holds no players (they are its players table), so `found` counts characters that are not players when it answers. */
+  from?: "wstate";
   /** Absent when the game did not give it. Type not readable from the source. */
   governedBy?: unknown;
+  /** Absent when the game did not give it. */
+  groupDistanceBetweenPlayers?: number;
   grouped?: number;
   groups?: unknown[];
   /** Absent when the game did not give it. */
@@ -11564,46 +13314,98 @@ export interface ReadingEncounters_Encounters {
   /** Absent when the game did not give it. Type not readable from the source. */
   intervals?: unknown;
   kept?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  limitedTypes?: unknown;
   list?: unknown[];
+  /** Absent when the game did not give it. */
+  lootPuppetClass?: string;
   /** Absent when the game did not give it. Type not readable from the source. */
   lowPlayerCount?: unknown;
   /** Absent when the game did not give it. */
   lowThreatZone?: string;
   max?: number;
+  /** Absent when the game did not give it. */
+  maxCharacters?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  maxPerType?: unknown;
+  /** Absent when the game did not give it. */
+  maxToEndReduction?: number;
   members?: number;
   min?: number;
+  /** Absent when the game did not give it. */
+  minBaseElements?: number;
   nearby?: Record<string, unknown>;
   /** Absent when the game did not give it. Type not readable from the source. */
   noise?: unknown;
+  /** Absent when the game did not give it. */
+  noiseCap?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  noisePerTag?: unknown;
   /** Fills when an admin runs #DrawNearbyEncounters in game, or via command("draw"), draw, draw:<steamId>, draw:<steamId>:<distance in cm>. Absent when the game did not give it. */
   note?: string;
-  radius?: number;
-  resolved?: boolean;
   /** Absent when the game did not give it. */
-  schedule?: Record<string, unknown>;
+  npcPreset?: string;
+  /** Absent when the game did not give it. */
+  npcs?: string;
+  /** Absent when the game did not give it. */
+  playerPresenceTime?: number;
+  /** Absent when the game did not give it. */
+  playerShufflePeriod?: number;
+  /** Absent when the game did not give it. */
+  puppetPreset?: string;
+  /** Absent when the game did not give it. */
+  puppets?: string;
+  /** Absent when the game did not give it. */
+  quietSecondsBeforeItDrops?: number;
+  radius?: number;
+  /** Absent when the game did not give it. */
+  removalDistance?: number;
+  /** Absent when the game did not give it. */
+  removalDistanceUnseen?: number;
+  resolved?: boolean;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  schedule?: unknown;
   /** Fills when an admin runs #DrawNearbyEncounters in game, or via command("draw"), draw, draw:<steamId>, draw:<steamId>:<distance in cm>. Absent when the game did not give it. */
   seen?: boolean | number;
+  /** Absent when the game did not give it. */
+  shufflePeriod?: number;
   source?: string;
+  /** Absent when the game did not give it. */
+  spawnChance?: number;
   /** Absent when the game did not give it. */
   specialCooldownTag?: string;
   /** Absent when the game did not give it. Type not readable from the source. */
   strays?: unknown;
   /** Absent when the game did not give it. */
   stride?: number;
+  /** Absent when the game did not give it. */
+  suicidePuppetClass?: string;
+  /** Absent when the game did not give it. */
+  timeToFullReduction?: number;
   /** `total` is the game's count and `kept` is this module's. */
   total?: number;
-  /** Two ways this list can be shorter than the game's count, and they were one key. Absent when the game did not give it. */
+  /** the census stops at its ceiling. Absent when the game did not give it. */
   truncated?: boolean;
   /** Absent when the game did not give it. */
   tuning?: Record<string, unknown>;
   /** Every way this answer can be short, said out loud. Absent when the game did not give it. */
   unplaced?: number;
+  /** Unit: s. Absent when the game did not give it. */
+  virtualizationSeconds?: number;
+  /** Absent when the game did not give it. */
+  visitedPointCheck?: number;
+  /** Absent when the game did not give it. */
+  visitedPointsAutosave?: number;
   /** On each item of a list. */
   x?: number;
   /** On each item of a list. */
   y?: number;
   /** On each item of a list. */
   z?: number;
+  /** Absent when the game did not give it. */
+  zoneCooldown?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  zoneCooldownsAutosave?: number;
 }
 
 /**
@@ -11618,6 +13420,8 @@ export interface ReadingEncounters_Hordes {
   /** Absent when the game did not give it. */
   flagUnreadable?: boolean;
   found?: number;
+  /** The layer's census holds no players (they are its players table), so `found` counts characters that are not players when it answers. */
+  from?: "wstate";
   grouped?: number;
   groups?: unknown[];
   /** Absent when the game did not give it. */
@@ -11626,7 +13430,7 @@ export interface ReadingEncounters_Hordes {
   hordeTruncated?: boolean;
   members?: number;
   radius?: number;
-  /** Absent when the game did not give it. */
+  /** the census stops at its ceiling. Absent when the game did not give it. */
   truncated?: boolean;
   /** Every way this answer can be short, said out loud. Absent when the game did not give it. */
   unplaced?: number;
@@ -11680,7 +13484,7 @@ export interface ReadingEncounters_Places {
   asset?: string;
   assets?: unknown[];
   assetsUnreadable?: "the current spawn plan settings could not be read";
-  /** Three states, never two. Absent when the game did not give it. */
+  /** Three states, never two. Absent when the game did not give it. On each item of a list. */
   baseAmountAlwaysZero?: boolean;
   /** Absent when the game did not give it. On each item of a list. */
   baseAmountMax?: number;
@@ -11701,7 +13505,7 @@ export interface ReadingEncounters_Places {
   /** Absent when the game did not give it. On each item of a list. */
   classUnreadable?: boolean;
   count?: number;
-  /** Type not readable from the source. */
+  /** On each item of a list. Type not readable from the source. */
   encounters?: unknown;
   /** Absent when the game did not give it. On each item of a list. */
   extraPerPlayer?: number;
@@ -11718,7 +13522,7 @@ export interface ReadingEncounters_Places {
   /** On each item of a list. */
   i?: number;
   interval?: "real-seconds";
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   maxBaseAmount?: number;
   /** Unit: s. */
   maxHoldSec?: number;
@@ -11735,11 +13539,11 @@ export interface ReadingEncounters_Places {
   /** Absent when the game did not give it. */
   truncated?: boolean;
   unit?: Record<string, unknown>;
-  /** A read that failed, not a place with nothing in its plan. */
+  /** A read that failed, not a place with nothing in its plan. On each item of a list. */
   unreadable?: "what this kind of place can spawn could not be read";
   /** Absent when the game did not give it. On each item of a list. */
   usedBy?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   verdictUnreadable?: string;
   /** Unit: %. Absent when the game did not give it. On each item of a list. */
   wasChancePercent?: number;
@@ -11763,8 +13567,14 @@ export interface ReadingEncounters_Places {
  * Keys the Encounters and spawn waves read `schedule` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingEncounters_Schedule {
+  /** Absent when the game did not give it. */
+  announced?: Record<string, unknown>;
   classes?: unknown[];
   count?: number;
+  /** Absent when the game did not give it. */
+  current?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  ended?: Record<string, unknown>;
   /** Absent when the game did not give it. */
   historyLimit?: number;
   /** 'announced' is where every pre-placed event location sits from boot (the enum's zero, no idle value), so its count is NOT news. Absent when the game did not give it. */
@@ -11777,8 +13587,48 @@ export interface ReadingEncounters_Schedule {
  * Keys the Encounters and spawn waves read `tuning` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingEncounters_Tuning {
+  /** Absent when the game did not give it. */
+  animalPreset?: string;
+  /** Absent when the game did not give it. */
+  animals?: string;
+  /** Absent when the game did not give it. */
+  autosavePeriod?: number;
+  /** Unit: s. Absent when the game did not give it. */
+  autosaveSeconds?: number;
+  /** Absent when the game did not give it. */
+  baseBoundsPadding?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   baseBuilding?: unknown;
+  /** Absent when the game did not give it. */
+  baseElementsToEnd?: number;
+  /** Absent when the game did not give it. */
+  cap?: number;
+  /** Absent when the game did not give it. */
+  checkCooldown?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  cooldown?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  cooldownDecayDefault?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  cooldownDecayPerType?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  cooldownsPerType?: unknown;
+  /** Unit: min. Absent when the game did not give it. */
+  corpseMinutes?: number;
+  /** Unit: %. Absent when the game did not give it. */
+  despawnLowPriorityAtPercent?: number;
+  /** Absent when the game did not give it. */
+  directionChangeRate?: number;
+  /** Unit: s. Absent when the game did not give it. */
+  directionResetSeconds?: number;
+  /** Absent when the game did not give it. */
+  dropPerSecond?: number;
+  /** Absent when the game did not give it. */
+  dropships?: string;
+  /** Absent when the game did not give it. */
+  dropshipsAtBases?: string;
+  /** Absent when the game did not give it. */
+  dropshipsAtBunkers?: string;
   /** Absent when the game did not give it. */
   encounterClasses?: string;
   encounterTypes?: number;
@@ -11786,21 +13636,75 @@ export interface ReadingEncounters_Tuning {
   encounterWeights?: unknown;
   /** Absent when the game did not give it. Type not readable from the source. */
   governedBy?: unknown;
+  /** Absent when the game did not give it. */
+  groupDistanceBetweenPlayers?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   intervals?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  limitedTypes?: unknown;
+  /** Absent when the game did not give it. */
+  lootPuppetClass?: string;
   /** Absent when the game did not give it. Type not readable from the source. */
   lowPlayerCount?: unknown;
   /** Absent when the game did not give it. */
   lowThreatZone?: string;
   max?: number;
+  /** Absent when the game did not give it. */
+  maxCharacters?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  maxPerType?: unknown;
+  /** Absent when the game did not give it. */
+  maxToEndReduction?: number;
   min?: number;
+  /** Absent when the game did not give it. */
+  minBaseElements?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   noise?: unknown;
+  /** Absent when the game did not give it. */
+  noiseCap?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  noisePerTag?: unknown;
+  /** Absent when the game did not give it. */
+  npcPreset?: string;
+  /** Absent when the game did not give it. */
+  npcs?: string;
+  /** Absent when the game did not give it. */
+  playerPresenceTime?: number;
+  /** Absent when the game did not give it. */
+  playerShufflePeriod?: number;
+  /** Absent when the game did not give it. */
+  puppetPreset?: string;
+  /** Absent when the game did not give it. */
+  puppets?: string;
+  /** Absent when the game did not give it. */
+  quietSecondsBeforeItDrops?: number;
+  /** Absent when the game did not give it. */
+  removalDistance?: number;
+  /** Absent when the game did not give it. */
+  removalDistanceUnseen?: number;
+  /** Absent when the game did not give it. */
+  shufflePeriod?: number;
   source?: string;
+  /** Absent when the game did not give it. */
+  spawnChance?: number;
   /** Absent when the game did not give it. */
   specialCooldownTag?: string;
   /** Absent when the game did not give it. Type not readable from the source. */
   strays?: unknown;
+  /** Absent when the game did not give it. */
+  suicidePuppetClass?: string;
+  /** Absent when the game did not give it. */
+  timeToFullReduction?: number;
+  /** Unit: s. Absent when the game did not give it. */
+  virtualizationSeconds?: number;
+  /** Absent when the game did not give it. */
+  visitedPointCheck?: number;
+  /** Absent when the game did not give it. */
+  visitedPointsAutosave?: number;
+  /** Absent when the game did not give it. */
+  zoneCooldown?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  zoneCooldownsAutosave?: number;
 }
 
 /**
@@ -12038,10 +13942,18 @@ export interface ReadingEntities_Kinds {
  * Keys the Live game events read `events:since:<seq>` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingEvents_Events {
+  /** Absent when the game did not give it. */
+  a?: number;
   /** `seq` second, right after the kind: the number a cursor read and the pushed stream share. Unit: ms. On each item of a list. */
   agoMs?: number;
+  /** Absent when the game did not give it. */
+  b?: number;
+  /** Absent when the game did not give it. */
+  c?: number;
   /** Absent when the game did not give it. On each item of a list. */
   class?: string;
+  /** Absent when the game did not give it. */
+  d?: number;
   /** Type not readable from the source. */
   drained?: unknown;
   dropped?: number;
@@ -12056,9 +13968,11 @@ export interface ReadingEvents_Events {
   inEvent?: unknown;
   /** `seq` second, right after the kind: the number a cursor read and the pushed stream share. On each item of a list. */
   kind?: string;
+  latest?: number;
   /** Absent when the game did not give it. On each item of a list. */
   name?: string;
   note?: "Nothing new since the last read; the watches payload shows what is watched.";
+  oldest?: number;
   /** Absent when the game did not give it. On each item of a list. */
   run?: number;
   /** Absent when the game did not give it. On each item of a list. */
@@ -12069,6 +13983,7 @@ export interface ReadingEvents_Events {
   s3?: string;
   /** `seq` second, right after the kind: the number a cursor read and the pushed stream share. On each item of a list. */
   seq?: number;
+  window?: number;
   /** Absent when the game did not give it. On each item of a list. */
   x?: number;
   /** Absent when the game did not give it. On each item of a list. */
@@ -12081,10 +13996,18 @@ export interface ReadingEvents_Events {
  * Keys the Live game events read `peek` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingEvents_Peek {
+  /** Absent when the game did not give it. */
+  a?: number;
   /** `seq` second, right after the kind: the number a cursor read and the pushed stream share. Unit: ms. On each item of a list. */
   agoMs?: number;
+  /** Absent when the game did not give it. */
+  b?: number;
+  /** Absent when the game did not give it. */
+  c?: number;
   /** Absent when the game did not give it. On each item of a list. */
   class?: string;
+  /** Absent when the game did not give it. */
+  d?: number;
   /** Type not readable from the source. */
   drained?: unknown;
   dropped?: number;
@@ -12294,37 +14217,36 @@ export interface ReadingFarming_Garden {
 }
 
 /**
- * Keys the Window and door barricades read `events` can carry, at any depth. Not the object's shape.
+ * Keys the Window and door barricades read `events:since:<seq>` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingFortifications_Events {
-  /** Unit: ms. On each item of a list. */
+  /** Unit: ms. */
   agoMs?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   announcedAtOpening?: number;
   count?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   dataVersion?: number;
   /** Absent when the game did not give it. */
   droppedEvents?: number;
   events?: unknown[];
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   health?: number;
-  /** On each item of a list. */
   kind?: string;
-  /** On each item of a list. */
+  latest?: number;
+  oldest?: number;
   openingX?: number;
-  /** On each item of a list. */
   openingY?: number;
-  /** On each item of a list. */
   openingZ?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   owner?: number;
+  seq?: number;
   window?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   x?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   y?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   z?: number;
 }
 
@@ -12334,10 +14256,18 @@ export interface ReadingFortifications_Events {
 export interface ReadingFortifications_Fortifications {
   /** Absent when the game did not give it. */
   attachedTo?: string;
+  /** Absent when the game did not give it. */
+  collisionResistance?: number;
   count?: number;
+  /** Absent when the game did not give it. */
+  explosionResistance?: number;
   fortifications?: unknown[];
   /** Absent when the game did not give it. */
   freshHealth?: number;
+  /** Absent when the game did not give it. */
+  hardness?: number;
+  /** Absent when the game did not give it. */
+  health?: number;
   /** Absent when the game did not give it. */
   hostX?: number;
   /** Absent when the game did not give it. */
@@ -12403,9 +14333,9 @@ export interface ReadingFortifications_Ledger {
   droppedOpenings?: number;
   /** Absent when the game did not give it. */
   eventsWithoutPosition?: number;
-  /** Unit: ms. */
+  /** Unit: ms. On each item of a list. */
   firstSeenAgoMs?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   health?: number;
   /** On each item of a list. */
   known?: number;
@@ -12414,16 +14344,19 @@ export interface ReadingFortifications_Ledger {
   onlyWhatWasWatched?: boolean;
   openingCount?: number;
   openings?: unknown[];
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   owner?: number;
   /** Absent when the game did not give it. On each item of a list. */
   partial?: boolean;
-  /** Unit: ms. */
+  /** Unit: ms. On each item of a list. */
   updatedAgoMs?: number;
   /** Unit: ms. */
   watchingForMs?: number;
+  /** On each item of a list. */
   x?: number;
+  /** On each item of a list. */
   y?: number;
+  /** On each item of a list. */
   z?: number;
 }
 
@@ -12537,9 +14470,9 @@ export interface ReadingFortifications_Openings {
 export interface ReadingFortifications_Owner {
   barricades?: unknown[];
   count?: number;
-  /** Unit: ms. */
+  /** Unit: ms. On each item of a list. */
   firstSeenAgoMs?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   health?: number;
   onlyWhatWasWatched?: boolean;
   /** On each item of a list. */
@@ -12552,12 +14485,44 @@ export interface ReadingFortifications_Owner {
   openingZNote?: string;
   /** Absent when the game did not give it. */
   owner?: number;
-  /** Unit: ms. */
+  /** Unit: ms. On each item of a list. */
   updatedAgoMs?: number;
   /** Unit: ms. */
   watchingForMs?: number;
+  /** On each item of a list. */
   x?: number;
+  /** On each item of a list. */
   y?: number;
+  /** On each item of a list. */
+  z?: number;
+}
+
+/**
+ * Keys the Window and door barricades read `turrets` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingFortifications_Turrets {
+  /** Absent when the game did not give it. */
+  ammoEntries?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  baseBuilding?: unknown;
+  class?: string;
+  count?: number;
+  /** Absent when the game did not give it. */
+  firingRadius?: number;
+  loadedWorldOnly?: boolean;
+  source?: "turrets";
+  /** Absent when the game did not give it. */
+  templatesSkipped?: number;
+  /** Absent when the game did not give it. */
+  truncated?: boolean;
+  turretWalkUnreadable?: boolean;
+  turretWalkUnreadableWhy?: string;
+  turrets?: unknown[];
+  /** Absent when the game did not give it. */
+  x?: number;
+  /** Absent when the game did not give it. */
+  y?: number;
+  /** Absent when the game did not give it. */
   z?: number;
 }
 
@@ -12579,6 +14544,8 @@ export interface ReadingGive_Last {
   entityPacked?: number;
   /** Where the item was BEFORE the move, floor, inventory, corpse or attachment. Absent when the game did not give it. */
   foundIn?: string;
+  /** The game's own CanTakeItemInHands answer, asked before a hands call: yes, no, or unread (no answer, sent anyway). Absent when the game did not give it. */
+  gameCanTake?: string;
   /** Absent when the game did not give it. */
   locationAfter?: number;
   /** Absent when the game did not give it. */
@@ -12591,6 +14558,8 @@ export interface ReadingGive_Last {
   refused?: unknown;
   result?: string;
   selected?: number;
+  /** Unit: ms. Absent when the game did not give it. */
+  settleMs?: number;
   /** The count of the stack they joined, after the move. Absent when the game did not give it. */
   stackNow?: number;
   swept?: number;
@@ -12605,18 +14574,14 @@ export interface ReadingGive_Last {
 export interface ReadingHazard_Exposure {
   online?: number;
   players?: unknown[];
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   radiationRate?: number;
   sampled?: number;
-  /** On each item of a list. */
   steamId?: string;
   /** Absent when the game did not give it. */
   truncated?: boolean;
-  /** On each item of a list. */
   x?: number;
-  /** On each item of a list. */
   y?: number;
-  /** On each item of a list. */
   z?: number;
 }
 
@@ -12823,35 +14788,47 @@ export interface ReadingHazard_Measure {
  * Keys the Radiation and wetness read `state` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingHazard_State {
+  /** On each item of a list. */
   after?: number;
-  /** Unit: ms. */
+  /** Unit: ms. On each item of a list. */
   agoMs?: number;
+  /** On each item of a list. */
   basis?: "declared";
+  /** On each item of a list. */
   bounds?: "module";
+  /** On each item of a list. */
   consumer?: string;
-  /** Unit: ms. */
+  /** Unit: ms. On each item of a list. */
   delayMs?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   effect?: string;
   fields?: unknown[];
+  /** On each item of a list. */
   group?: string;
-  /** The one field an owner actually reads. */
+  /** The one field an owner actually reads. On each item of a list. */
   hint?: string;
+  /** On each item of a list. */
   key?: string;
+  /** On each item of a list. */
   max?: number;
+  /** On each item of a list. */
   min?: number;
+  /** On each item of a list. */
   needs?: "tune";
+  /** On each item of a list. */
   observed?: Record<string, unknown>;
   oracle?: string;
+  /** On each item of a list. */
   owner?: string;
   /** Said once, in the payload, so nothing downstream has to work it out from the per-field labels. */
   persists?: boolean;
   pointers?: unknown[];
+  /** On each item of a list. */
   propagates?: "server-only";
   radiationManager?: boolean;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   rateAfter?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   rateBefore?: number;
   /** Said once, in the payload, so nothing downstream has to work it out from the per-field labels. */
   replicated?: boolean;
@@ -12859,15 +14836,18 @@ export interface ReadingHazard_State {
   resimulated?: boolean;
   /** On each item of a list. */
   set?: boolean;
+  /** On each item of a list. */
   sim?: "input";
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   state?: string;
+  /** On each item of a list. */
   type?: string;
-  /** Omitted rather than defaulted: a field this build does not have must not read as zero. Absent when the game did not give it. */
+  /** Omitted rather than defaulted: a field this build does not have must not read as zero. Absent when the game did not give it. On each item of a list. */
   value?: null | number;
   wetnessManager?: boolean;
   /** On each item of a list. */
   writable?: boolean;
+  /** On each item of a list. */
   wrote?: number;
   /** Type not readable from the source. */
   zoneCount?: unknown;
@@ -12956,6 +14936,20 @@ export interface ReadingHazard_Zones {
 }
 
 /**
+ * Keys the Interactions read `offers:<steamId>:item|vehicle|placement|door|self:<id>[:with:<heldItemId>]` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingInteract_Offers {
+  count?: number;
+  executor?: string;
+  /** Absent when the game did not give it. */
+  itemState?: string;
+  offered?: unknown[];
+  target?: string;
+  /** Absent when the game did not give it. */
+  with?: string;
+}
+
+/**
  * Keys the Live inventories read `attachjob` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingItems_Attachjob {
@@ -13030,7 +15024,7 @@ export interface ReadingItems_Counts {
 }
 
 /**
- * Keys the Live inventories read `inventory:<steamid>` can carry, at any depth. Not the object's shape.
+ * Keys the Live inventories read `inventory:<steamid>:bags` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingItems_Inventory {
   /** Absent when the game did not give it. */
@@ -13071,6 +15065,8 @@ export interface ReadingItems_Inventory {
   freeMounts?: unknown[];
   /** Absent when the game did not give it. */
   health?: number;
+  /** On each item of a list. */
+  inEntityLo?: number;
   /** Absent when the game did not give it. */
   items?: unknown[] | null;
   magazine?: string;
@@ -13092,7 +15088,7 @@ export interface ReadingItems_Inventory {
   rarity?: string;
   /** Absent when the game did not give it. */
   rarityName?: string;
-  scope?: "attachedOrOwned";
+  scope?: "attachedOrOwned" | "attachedOwnedAndBags";
   scopeNote?: string;
   /** Zero is not a missing value here: it is an item SCUM never registered. Absent when the game did not give it. */
   scumRegistered?: boolean;
@@ -13236,53 +15232,205 @@ export interface ReadingItems_Near {
 }
 
 /**
+ * Keys the Live inventories read `state:eid:<id>` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingItems_State {
+  /** Absent when the game did not give it. */
+  ammo?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  amount?: unknown;
+  /** Type not readable from the source. */
+  armed?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  batteryCharge?: unknown;
+  /** Type not readable from the source. */
+  behaviourMode?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  buried?: unknown;
+  /** Absent when the game did not give it. */
+  buriedByProfileId?: number;
+  /** Absent when the game did not give it. */
+  capacity?: number;
+  /** Absent when the game did not give it. */
+  cardAccount?: string;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  cardIssued?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  cardOwnerProfileId?: unknown;
+  /** Type not readable from the source. */
+  chamberOpen?: unknown;
+  class?: string;
+  /** Type not readable from the source. */
+  cocked?: unknown;
+  /** Type not readable from the source. */
+  countdown?: unknown;
+  /** Absent when the game did not give it. */
+  creatorName?: string;
+  /** Absent when the game did not give it. */
+  customName?: string;
+  /** Type not readable from the source. */
+  detectionFactor?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  detectorOn?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  dirtiness?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  dogTagProfileId?: unknown;
+  /** Type not readable from the source. */
+  drawWeight?: unknown;
+  /** Absent when the game did not give it. */
+  dropZoneEvent?: string;
+  /** Absent when the game did not give it. */
+  drumIndex?: number;
+  /** Absent when the game did not give it. */
+  entityId?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  expiryDuration?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  expiryStart?: unknown;
+  /** Type not readable from the source. */
+  firing?: unknown;
+  /** Type not readable from the source. */
+  firingMode?: unknown;
+  /** Type not readable from the source. */
+  freeSlots?: unknown;
+  /** Type not readable from the source. */
+  fuel?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  health?: unknown;
+  holstered?: string;
+  /** Absent when the game did not give it. */
+  holsteredEntityId?: number;
+  /** Absent when the game did not give it. */
+  keycard?: string;
+  /** Absent when the game did not give it. */
+  loadedRound?: string;
+  /** Absent when the game did not give it. */
+  magazineAmmo?: number;
+  /** Type not readable from the source. */
+  malfunction?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  maxHealth?: unknown;
+  /** Type not readable from the source. */
+  occupantOnline?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  occupantProfileId?: unknown;
+  /** Type not readable from the source. */
+  opened?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  ownerProfileId?: unknown;
+  /** Type not readable from the source. */
+  paired?: unknown;
+  /** Type not readable from the source. */
+  pinPulled?: unknown;
+  /** Type not readable from the source. */
+  protectionArmed?: unknown;
+  /** Type not readable from the source. */
+  quality?: unknown;
+  /** Absent when the game did not give it. */
+  quantity?: number;
+  /** Absent when the game did not give it. */
+  quantityOn?: string;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  radioOn?: unknown;
+  /** Absent when the game did not give it. */
+  radioStation?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  radioVolume?: unknown;
+  /** Type not readable from the source. */
+  ragDirtiness?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  rainCollectorId?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  resourceAmount?: unknown;
+  /** Absent when the game did not give it. */
+  resourceType?: string;
+  /** Type not readable from the source. */
+  rolledUp?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  scopeBrightness?: unknown;
+  /** Absent when the game did not give it. */
+  seedSpecies?: string;
+  /** Type not readable from the source. */
+  smokeLeft?: unknown;
+  /** Absent when the game did not give it. */
+  squadEmblem?: string;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  temperature?: unknown;
+  /** Absent when the game did not give it. */
+  text?: string;
+  /** Type not readable from the source. */
+  turnedOn?: unknown;
+  /** Absent when the game did not give it. */
+  warmth?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  waterWeight?: unknown;
+  /** Absent when the game did not give it. */
+  zeroRange?: number;
+  /** Absent when the game did not give it. */
+  zoomLevel?: number;
+}
+
+/**
  * Keys the Live inventories read `traps` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingItems_Traps {
-  /** Unit: s. Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
+  armed?: boolean;
+  /** Unit: s. Absent when the game did not give it. */
   armedLifetimeSeconds?: number;
-  /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
+  /** Absent when the game did not give it. */
+  armedWhenBuried?: boolean;
+  /** Absent when the game did not give it. Type not readable from the source. */
   buried?: unknown;
-  /** On each item of a list. */
+  /** Absent when the game did not give it. */
+  canTrigger?: boolean;
+  /** Built whole and then added, so a read that threw in its frame leaves no half row behind. */
   class?: string;
   count?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   defuseAttemptsLeft?: number;
+  /** Absent when the game did not give it. */
+  destroyed?: boolean;
   destroyedRows?: number;
-  /** The whole entity id as text, which stays exact in JavaScript and works after eid:. Absent when the game did not give it. On each item of a list. */
+  /** The whole entity id as text, which stays exact in JavaScript and works after eid:. Absent when the game did not give it. */
   eidStr?: string;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   entityHi?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   entityLo?: number;
-  /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
+  /** Absent when the game did not give it. */
+  goneBeforeRead?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
   lastTriggeredByProfileId?: unknown;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   minDamageForTrigger?: number;
-  /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
+  /** Absent when the game did not give it. Type not readable from the source. */
   ownerProfileId?: unknown;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   ownerUnread?: boolean;
-  /** Unit: s. Absent when the game did not give it. On each item of a list. */
+  /** Unit: s. Absent when the game did not give it. */
   ownerlessLifetimeSeconds?: number;
   scope?: "loaded";
   scopeNote?: string;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   scumRegistered?: boolean;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   trapType?: string;
   traps?: unknown[];
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   trigger?: string;
+  /** Absent when the game did not give it. */
+  triggered?: boolean;
   /** Absent when the game did not give it. */
   truncated?: boolean;
   /** Absent when the game did not give it. */
   truncatedBy?: "list";
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   x?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   y?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   z?: number;
 }
 
@@ -13325,8 +15473,12 @@ export interface ReadingKillbox_Apex {
   /** Absent when the game did not give it. */
   level?: string;
   purgeControl?: string;
+  /** Unit: s. Absent when the game did not give it. */
+  purgeDurationSeconds?: number;
   /** Absent when the game did not give it. */
   purgeEnd?: number;
+  /** Unit: s. Absent when the game did not give it. */
+  purgeExitDurationSeconds?: number;
   /** Absent when the game did not give it. */
   purgeSpan?: number;
   /** Absent when the game did not give it. */
@@ -13349,15 +15501,20 @@ export interface ReadingKillbox_Apex {
 export interface ReadingKillbox_Killbox {
   /** Absent when the game did not give it. Type not readable from the source. */
   active?: unknown;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   bunker?: string;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   bunkerLink?: string;
-  /** On each item of a list. */
+  /** Absent when the game did not give it. */
+  cage?: Record<string, unknown>;
   class?: string;
   config?: Record<string, unknown>;
   /** Absent when the game did not give it. */
   difficultyConfigurations?: number;
+  /** Absent when the game did not give it. */
+  electrical?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  entrance?: Record<string, unknown>;
   /** Absent when the game did not give it. */
   fieldScaleX?: number;
   /** Absent when the game did not give it. */
@@ -13380,7 +15537,7 @@ export interface ReadingKillbox_Killbox {
   /** On each item of a list. Type not readable from the source. */
   hasLocker?: unknown;
   killboxes?: unknown[];
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   level?: string;
   /** Type not readable from the source. */
   locked?: unknown;
@@ -13404,7 +15561,7 @@ export interface ReadingKillbox_Killbox {
   roomCount?: number;
   /** On each item of a list. */
   roomIndex?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   roomTag?: string;
   rooms?: unknown[];
   /** Two packed save fields, one for difficulty and one for state, five rooms each, lowest room first. Absent when the game did not give it. */
@@ -13422,6 +15579,59 @@ export interface ReadingKillbox_Killbox {
   x?: number;
   y?: number;
   z?: number;
+}
+
+/**
+ * Keys the Live player data read `bodystate:<steamId>` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingLive_Bodystate {
+  /** On each item of a list. */
+  at?: number;
+  changes?: unknown[];
+  /** Absent when the game did not give it. Type not readable from the source. */
+  diving?: unknown;
+  /** Absent when the game did not give it. */
+  divingDepth?: number;
+  /** On each item of a list. */
+  kind?: string;
+  /** Absent when the game did not give it. */
+  maxSpeed?: number;
+  /** Absent when the game did not give it. */
+  maxWalkSpeed?: number;
+  ms?: number;
+  polls?: number;
+  /** Absent when the game did not give it. */
+  s1?: string;
+  /** Absent when the game did not give it. */
+  s10?: string;
+  /** Absent when the game did not give it. */
+  s2?: string;
+  /** Absent when the game did not give it. */
+  s3?: string;
+  /** Absent when the game did not give it. */
+  s4?: string;
+  /** Absent when the game did not give it. */
+  s5?: string;
+  /** Absent when the game did not give it. */
+  s6?: string;
+  /** Absent when the game did not give it. */
+  s7?: string;
+  /** Absent when the game did not give it. */
+  s8?: string;
+  /** Absent when the game did not give it. */
+  s9?: string;
+  seq?: number;
+  /** On each item of a list. */
+  state?: string;
+  states?: unknown[];
+  /** Absent when the game did not give it. */
+  statesOmitted?: string;
+  /** On each item of a list. */
+  steamId?: string;
+  /** Absent when the game did not give it. */
+  visibility?: number;
+  visibilityNote?: "0 to 1, higher is easier to see; 1.0 means not computed";
+  watched?: number;
 }
 
 /**
@@ -13443,44 +15653,241 @@ export interface ReadingLive_Kills {
  * Keys the Live player data read `players` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingLive_Players {
+  /** Absent when the game did not give it. */
+  account?: number;
+  /** Absent when the game did not give it. */
+  action?: string;
+  /** Absent when the game did not give it. */
+  activelyFishing?: boolean;
+  /** Absent when the game did not give it. */
+  aerial?: string;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  alive?: unknown;
+  /** Absent when the game did not give it. */
+  aquatic?: string;
+  /** Unit: ms. Absent when the game did not give it. */
+  atMs?: number;
+  /** Absent when the game did not give it. */
+  bloodTrial?: number;
+  /** Absent when the game did not give it. */
+  bodyTemp?: number;
+  /** Absent when the game did not give it. */
+  borderPenalty?: string;
+  /** Absent when the game did not give it. */
+  bot?: boolean;
+  /** Absent when the game did not give it. */
+  busy?: boolean;
+  /** Absent when the game did not give it. */
+  carrying?: string;
+  /** Absent when the game did not give it. */
+  combat?: string;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  conscious?: unknown;
+  /** Absent when the game did not give it. */
+  cuffed?: boolean;
   /** Absent when the game did not give it. On each item of a list. */
+  data?: string;
+  /** Absent when the game did not give it. On each item of a list. */
+  dataBytes?: number;
+  /** Absent when the game did not give it. */
+  energy?: number;
+  /** Absent when the game did not give it. */
+  eventAlive?: boolean;
+  /** Absent when the game did not give it. */
+  eventCooldown?: number;
+  /** Absent when the game did not give it. */
+  eventRoundStarted?: boolean;
+  /** Absent when the game did not give it. */
+  fakeName?: string;
+  /** Absent when the game did not give it. */
+  falling?: boolean;
+  /** Absent when the game did not give it. */
+  fame?: number;
+  /** Absent when the game did not give it. */
+  fameLevel?: number;
+  /** Absent when the game did not give it. */
+  fameMultiplier?: number;
+  /** Absent when the game did not give it. */
+  fameRounded?: number;
+  /** Absent when the game did not give it. */
+  firstPerson?: boolean;
+  /** Absent when the game did not give it. */
+  fishing?: boolean;
+  /** Absent when the game did not give it. */
+  fishingMinigame?: boolean;
+  /** Absent when the game did not give it. */
+  fishingState?: string;
+  /** Absent when the game did not give it. */
   foliage?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
+  freeLook?: boolean;
+  /** Absent when the game did not give it. */
+  from?: "wstate";
+  /** Absent when the game did not give it. */
+  gamepad?: boolean;
+  /** Absent when the game did not give it. */
+  gender?: string;
+  /** Absent when the game did not give it. */
+  godMode?: boolean;
+  /** Absent when the game did not give it. */
+  gold?: number;
+  /** Absent when the game did not give it. */
+  handsUp?: boolean;
+  /** Absent when the game did not give it. */
+  health?: number;
+  /** Absent when the game did not give it. */
   hitReact?: string;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
+  hydration?: number;
+  /** Absent when the game did not give it. */
+  immortal?: boolean;
+  /** Absent when the game did not give it. */
+  inCombat?: boolean;
+  /** Absent when the game did not give it. */
+  inEvent?: boolean;
+  /** Absent when the game did not give it. */
   inHands?: string;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   inHandsEid?: number;
+  /** Absent when the game did not give it. */
+  inHandsUnread?: boolean;
+  /** Absent when the game did not give it. */
+  inactive?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
+  index?: number;
+  /** Absent when the game did not give it. */
+  infiniteAmmo?: boolean;
+  /** Absent when the game did not give it. */
+  instrument?: string;
+  /** Absent when the game did not give it. */
+  isAdmin?: boolean;
+  /** Absent when the game did not give it. */
+  joinedAt?: number;
+  /** Absent when the game did not give it. */
+  killClaimed?: boolean;
+  /** Absent when the game did not give it. */
+  lean?: number;
   /** On each item of a list. */
   level?: string;
   /** Type not readable from the source. */
   limit?: unknown;
+  /** Absent when the game did not give it. */
+  limping?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
+  location?: string;
+  /** Absent when the game did not give it. */
+  money?: number;
+  /** Absent when the game did not give it. */
+  motion?: string;
+  /** Absent when the game did not give it. */
+  movementMode?: string;
+  /** Absent when the game did not give it. */
+  name?: string;
+  /** Absent when the game did not give it. */
+  nightVision?: boolean;
   note?: "list cut at the limit; some players are missing. Report this.";
+  /** Absent when the game did not give it. */
+  pace?: string;
+  /** Absent when the game did not give it. */
+  ping?: number;
+  /** Absent when the game did not give it. */
   pitch?: number;
+  /** Absent when the game did not give it. */
+  playerId?: number;
+  /** Absent when the game did not give it. */
+  profileId?: number;
+  /** Absent when the game did not give it. */
+  profileName?: string;
+  /** Absent when the game did not give it. */
+  pushToTalk?: boolean;
+  /** Absent when the game did not give it. */
+  respawnWait?: number;
+  /** Absent when the game did not give it. */
+  resting?: string;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  restingOnBedroll?: unknown;
+  /** the game answered: this prisoner holds none right now. Absent when the game did not give it. */
+  restingRead?: "no_component" | "no_field";
+  /** Absent when the game did not give it. */
+  savedSpawn?: boolean;
+  /** Absent when the game did not give it. */
+  scoping?: string;
+  /** Absent when the game did not give it. */
+  serverProfileId?: number;
   /** On each item of a list. */
   skill?: string;
   skills?: unknown[];
+  /** Absent when the game did not give it. */
+  skinTemp?: number;
   spawnX?: number;
   spawnY?: number;
   spawnZ?: number;
+  /** Absent when the game did not give it. */
+  spectator?: boolean;
+  /** Absent when the game did not give it. */
   speed?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   squad?: string;
-  /** Absent when the game did not give it. On each item of a list. */
-  squadId?: number;
-  /** On each item of a list. */
+  /** Absent when the game did not give it. */
+  squadId?: null | number;
+  /** Absent when the game did not give it. */
+  squadInvite?: boolean;
+  /** Absent when the game did not give it. */
+  squadUnread?: boolean;
+  /** Absent when the game did not give it. */
+  stamina?: number;
+  /** Absent when the game did not give it. */
+  stance?: string;
+  /** Built whole and then added, so a read that threw in its frame leaves no half row behind. */
   steamid?: string;
+  /** Absent when the game did not give it. */
+  stomach?: number;
+  /** Absent when the game did not give it. */
+  suicideWait?: number;
+  /** Absent when the game did not give it. */
+  superJump?: boolean;
+  /** Absent when the game did not give it. */
+  swimming?: boolean;
+  /** Absent when the game did not give it. */
+  talking?: boolean;
+  /** Absent when the game did not give it. */
+  tattoos?: unknown[];
+  /** Absent when the game did not give it. */
+  teleporting?: boolean;
+  /** Absent when the game did not give it. */
+  throwAiming?: boolean;
+  /** Absent when the game did not give it. */
+  throwing?: boolean;
   truncated?: boolean;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
+  turnRate?: number;
+  /** Absent when the game did not give it. */
+  vehicleAim?: string;
+  /** Absent when the game did not give it. */
+  visibility?: number;
+  /** Absent when the game did not give it. */
   visibilityNote?: "0 to 1, higher is easier to see; 1.0 means not computed";
+  /** Unit: cm. Absent when the game did not give it. */
+  voiceRangeCm?: number;
+  /** Absent when the game did not give it. */
   vx?: number;
+  /** Absent when the game did not give it. */
   vy?: number;
+  /** Absent when the game did not give it. */
   vz?: number;
+  /** Absent when the game did not give it. */
+  weight?: number;
+  /** Absent when the game did not give it. */
+  wetness?: number;
+  /** Absent when the game did not give it. */
   x?: number;
   /** Absent when the game did not give it. On each item of a list. */
   xp?: number;
+  /** Absent when the game did not give it. */
   y?: number;
+  /** Absent when the game did not give it. */
   yaw?: number;
+  /** Absent when the game did not give it. */
   z?: number;
 }
 
@@ -13488,26 +15895,135 @@ export interface ReadingLive_Players {
  * Keys the Live player data read `server` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingLive_Server {
+  /** Absent when the game did not give it. */
+  bots?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   bunkers?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  enemyHealthBars?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  fog?: unknown;
   /** Absent when the game did not give it. Type not readable from the source. */
   killRegistry?: unknown;
   /** Absent when the game did not give it. Type not readable from the source. */
   knownPlayers?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  lockedLootContainers?: unknown;
   /** Absent when the game did not give it. */
   matchState?: string;
+  minRespawnDelay?: number;
   /** Normal for the first seconds after a restart; every figure returns once the match starts. */
-  note?: "the server is still starting; ask again in a moment.";
+  note?: string;
+  /** Absent when the game did not give it. */
+  players?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  playing?: unknown;
+  /** Absent when the game did not give it. */
+  spectators?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   squads?: unknown;
+  /** Type not readable from the source. */
+  tournament?: unknown;
+  /** Absent when the game did not give it. */
+  travelling?: number;
+  /** Unit: s. Absent when the game did not give it. */
+  uptimeSeconds?: number;
 }
 
 /**
  * Keys the Live player data read `world` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingLive_World {
+  /** Absent when the game did not give it. */
+  airTemp?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  clockRunsAnyway?: unknown;
+  /** Absent when the game did not give it. */
+  cloudBaseSpeed?: number;
+  /** Absent when the game did not give it. */
+  cloudHigh?: number;
+  /** Absent when the game did not give it. */
+  cloudHighThroughput?: number;
+  /** Absent when the game did not give it. */
+  cloudRain?: number;
+  /** Absent when the game did not give it. */
+  cloudRainThroughput?: number;
+  /** Absent when the game did not give it. */
+  cloudSpeed?: number;
+  /** Absent when the game did not give it. */
+  cloudStorm?: number;
+  /** Absent when the game did not give it. */
+  cloudStormThroughput?: number;
+  /** Absent when the game did not give it. */
+  dawnDuskAngle?: number;
+  /** Absent when the game did not give it. */
+  fog?: number;
+  /** Absent when the game did not give it. */
+  fogFalloff?: number;
+  /** Absent when the game did not give it. */
+  fogHeight?: number;
+  /** Absent when the game did not give it. */
+  fogRainMult?: number;
+  /** Absent when the game did not give it. */
+  humidity?: number;
+  /** Absent when the game did not give it. */
+  lightning?: number;
+  /** Absent when the game did not give it. */
+  lightningRange?: number;
+  /** Absent when the game did not give it. */
+  maxHeightAboveSea?: number;
+  /** Absent when the game did not give it. */
+  moonIntensity?: number;
+  /** Absent when the game did not give it. */
+  moonRotation?: number;
+  /** Absent when the game did not give it. */
+  nightDarkness?: number;
+  /** Absent when the game did not give it. */
+  nightLight?: number;
   /** Time of day, weather and temperature are separate switches, all off by default. */
   note?: "all World groups are off; turn on the ones you want." | "weather is not ready yet; ask again in a moment.";
+  /** Absent when the game did not give it. */
+  rain?: number;
+  /** Absent when the game did not give it. */
+  rainMaxMmPerHour?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  simulating?: unknown;
+  /** Absent when the game did not give it. */
+  skyAmbient?: number;
+  /** Absent when the game did not give it. */
+  snow?: number;
+  /** Absent when the game did not give it. */
+  sunAzimuth?: number;
+  /** Absent when the game did not give it. */
+  sunIntensity?: number;
+  /** Absent when the game did not give it. */
+  sunrise?: number;
+  /** Absent when the game did not give it. */
+  sunset?: number;
+  /** Absent when the game did not give it. */
+  surfaceWetSpeed?: number;
+  /** Absent when the game did not give it. */
+  tempPerHeight?: number;
+  /** Absent when the game did not give it. */
+  tempShadeDelta?: number;
+  /** Absent when the game did not give it. */
+  timeOfDay?: number;
+  /** Absent when the game did not give it. */
+  timeSpeed?: number;
+  /** Absent when the game did not give it. */
+  waterTemp?: number;
+  /** Absent when the game did not give it. */
+  waterTempPerHeight?: number;
+  /** Absent when the game did not give it. */
+  waveWind?: number;
+  /** Absent when the game did not give it. */
+  waveWindDir?: number;
+  /** Absent when the game did not give it. */
+  wind?: number;
+  /** Absent when the game did not give it. */
+  windDir?: number;
+  /** Absent when the game did not give it. */
+  windMaxKph?: number;
 }
 
 /**
@@ -13517,6 +16033,8 @@ export interface ReadingLocks_Locked {
   /** Absent when the game did not give it. */
   access?: string;
   actor?: string;
+  /** Unit: ms. */
+  ageMs?: number;
   /** Absent when the game did not give it. */
   baseElementDoorId?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
@@ -13531,13 +16049,16 @@ export interface ReadingLocks_Locked {
   cut?: boolean;
   /** Absent when the game did not give it. */
   cutWhy?: string;
-  doors?: unknown[];
+  doors?: unknown[] | number;
   /** Absent when the game did not give it. */
   entityId?: number;
+  /** Unit: ms. */
+  everyMs?: number;
   /** Absent when the game did not give it. */
   filter?: "locked";
   /** Absent when the game did not give it. On each item of a list. */
   health?: number;
+  held?: Record<string, unknown>;
   /** Absent when the game did not give it. On each item of a list. */
   i?: number;
   /** Absent when the game did not give it. */
@@ -13604,6 +16125,8 @@ export interface ReadingLocks_Locks {
   /** Absent when the game did not give it. */
   access?: string;
   actor?: string;
+  /** Unit: ms. */
+  ageMs?: number;
   /** Absent when the game did not give it. */
   baseElementDoorId?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
@@ -13618,13 +16141,16 @@ export interface ReadingLocks_Locks {
   cut?: boolean;
   /** Absent when the game did not give it. */
   cutWhy?: string;
-  doors?: unknown[];
+  doors?: unknown[] | number;
   /** Absent when the game did not give it. */
   entityId?: number;
+  /** Unit: ms. */
+  everyMs?: number;
   /** Absent when the game did not give it. */
   filter?: "locked";
   /** Absent when the game did not give it. On each item of a list. */
   health?: number;
+  held?: Record<string, unknown>;
   /** Absent when the game did not give it. On each item of a list. */
   i?: number;
   /** Absent when the game did not give it. */
@@ -13691,6 +16217,8 @@ export interface ReadingLocks_Near {
   /** Absent when the game did not give it. */
   access?: string;
   actor?: string;
+  /** Unit: ms. */
+  ageMs?: number;
   /** Absent when the game did not give it. */
   baseElementDoorId?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
@@ -13705,13 +16233,16 @@ export interface ReadingLocks_Near {
   cut?: boolean;
   /** Absent when the game did not give it. */
   cutWhy?: string;
-  doors?: unknown[];
+  doors?: unknown[] | number;
   /** Absent when the game did not give it. */
   entityId?: number;
+  /** Unit: ms. */
+  everyMs?: number;
   /** Absent when the game did not give it. */
   filter?: "locked";
   /** Absent when the game did not give it. On each item of a list. */
   health?: number;
+  held?: Record<string, unknown>;
   /** Absent when the game did not give it. On each item of a list. */
   i?: number;
   /** Absent when the game did not give it. */
@@ -13904,15 +16435,18 @@ export interface ReadingLocks_Saved {
  * Keys the Loot tables read `files` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingLoot_Files {
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   bytes?: number;
-  /** Unit: s. Absent when the game did not give it. */
+  /** Unit: s. Absent when the game did not give it. On each item of a list. */
   changedAgoSec?: number;
-  /** Type not readable from the source. */
+  /** On each item of a list. Type not readable from the source. */
   exists?: unknown;
   files?: unknown[];
+  /** On each item of a list. */
   holds?: string;
+  /** On each item of a list. */
   name?: string;
+  /** On each item of a list. */
   path?: string;
 }
 
@@ -13920,19 +16454,76 @@ export interface ReadingLoot_Files {
  * Keys the Medical state read `catalogue` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingMedical_Catalogue {
+  /** On each item of a list. */
+  addable?: boolean;
+  addableNamed?: number;
+  addableSlots?: number;
   /** Absent when the game did not give it. */
   assetManager?: boolean;
+  /** On each item of a list. */
+  class?: string;
   count?: number;
+  /** On each item of a list. */
+  curves?: Record<string, unknown>;
   effects?: unknown[];
   /** Absent when the game did not give it. */
   emptyBecause?: string;
+  /** Absent when the game did not give it. On each item of a list. */
+  external?: boolean;
   fromAssetManager?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
+  keys?: unknown[];
   /** On each item of a list. */
   kind?: string;
+  /** A player's own copy of an addable effect, with its tuning as that copy holds it (catalogue:tuning only). Absent when the game did not give it. */
+  live?: unknown[];
+  /** A player's own copy of an addable effect, with its tuning as that copy holds it (catalogue:tuning only). Absent when the game did not give it. */
+  liveOmitted?: number;
   /** On each item of a list. */
   name?: string;
   playersRead?: number;
+  /** true when the game thread did not answer in time and the online players' effects were left out; ask again. Absent when the game did not give it. */
+  playersUnread?: boolean;
+  /** Absent when the game did not give it. */
+  sideEffectTuning?: unknown[];
+  sideEffects?: unknown[];
   source?: string;
+  /** On each item of a list. */
+  steamId?: string;
+  /** Absent when the game did not give it. On each item of a list. */
+  unreadable?: boolean;
+  /** On each item of a list. */
+  values?: Record<string, unknown>;
+}
+
+/**
+ * Keys the Medical state read `changes:since:<seq>` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingMedical_Changes {
+  changes?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
+  from?: number | string;
+  /** On each item of a list. */
+  id?: number;
+  /** On each item of a list. */
+  kind?: string;
+  latest?: number;
+  /** On each item of a list. */
+  ms?: number;
+  /** On each item of a list. */
+  name?: string;
+  oldest?: number;
+  /** Unit: ms. */
+  pollMs?: number;
+  /** On each item of a list. */
+  seq?: number;
+  /** On each item of a list. */
+  steamid?: string;
+  /** Absent when the game did not give it. On each item of a list. */
+  to?: number | string;
+  /** On each item of a list. */
+  what?: string;
+  window?: number;
 }
 
 /**
@@ -13941,6 +16532,7 @@ export interface ReadingMedical_Catalogue {
 export interface ReadingMedical_Conditions {
   /** On each item of a list. */
   class?: string;
+  conditions?: unknown[];
   count?: number;
   /** Absent when the game did not give it. */
   fieldsNotUnderstood?: number;
@@ -14124,20 +16716,154 @@ export interface ReadingMedical_Lastmeta {
  * Keys the Medical state read `player:<steamid>` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingMedical_Player {
+  /** Absent when the game did not give it. */
+  abrasions?: number;
+  /** Absent when the game did not give it. */
+  abrasionsAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  absorbedEnergy?: number;
+  /** Absent when the game did not give it. */
+  absorbedNutrient?: number;
+  /** Absent when the game did not give it. */
+  alcoholAtRecovery?: number;
   bandage?: number;
   /** Absent when the game did not give it. */
+  baseBloodLossRate?: number;
+  /** Absent when the game did not give it. */
+  bleedingSource?: string;
+  /** Absent when the game did not give it. */
+  bloodLoss?: number;
+  /** Absent when the game did not give it. */
+  bloodLossAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  bloodLossRate?: number;
+  /** Absent when the game did not give it. */
+  bloodLossRateAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  bloodLossToRecover?: number;
+  /** Absent when the game did not give it. */
+  blurFalloff?: number;
+  /** Absent when the game did not give it. */
+  blurOffset?: number;
+  /** Absent when the game did not give it. */
+  bodyPart?: string;
+  /** Absent when the game did not give it. */
+  bodyTempAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  bodyTempAtStabilizing?: number;
+  /** Absent when the game did not give it. */
+  bodyTempAtUntreated?: number;
+  /** Absent when the game did not give it. */
   boundPart?: string;
+  /** Absent when the game did not give it. */
+  boundWith?: string;
+  /** Absent when the game did not give it. */
+  burnGel?: number;
+  /** Absent when the game did not give it. */
+  cloningSeverityAtStart?: number;
+  /** Absent when the game did not give it. */
+  contamination?: number;
+  /** Absent when the game did not give it. */
+  contaminationAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  contaminationChangeRate?: number;
+  /** Absent when the game did not give it. */
+  contaminationClearRate?: number;
+  /** Absent when the game did not give it. */
+  contaminationRate?: number;
+  /** Absent when the game did not give it. */
+  damage?: number;
+  /** Absent when the game did not give it. */
+  damageAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  damageToRecover?: number;
+  /** Absent when the game did not give it. */
+  diseaseActive?: boolean;
+  /** Absent when the game did not give it. */
+  disgust?: number;
+  /** Absent when the game did not give it. */
+  disgustAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  disgustAtStabilizing?: number;
+  /** Absent when the game did not give it. */
+  disinfectant?: number;
   effects?: unknown[];
+  /** Absent when the game did not give it. */
+  elapsed?: number;
+  /** Absent when the game did not give it. */
+  energyDeficit?: number;
+  /** Absent when the game did not give it. */
+  energyDeficitToRecover?: number;
+  /** Absent when the game did not give it. */
+  exhaustion?: number;
+  /** Absent when the game did not give it. */
+  exhaustionAtRecovery?: number;
+  /** Unit: s. Absent when the game did not give it. */
+  exposureSeconds?: number;
+  /** Absent when the game did not give it. */
+  fakeDamage?: number;
+  /** Absent when the game did not give it. */
+  fakeDamageAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  fakeDamageMax?: number;
   /** Absent when the game did not give it. */
   found?: boolean;
   /** Absent when the game did not give it. */
+  gasDrunkenness?: number;
+  /** Absent when the game did not give it. */
+  gasPoisonTimer?: number;
+  /** Absent when the game did not give it. */
   id?: number;
+  /** Absent when the game did not give it. */
+  immuneSuppression?: number;
+  /** Absent when the game did not give it. */
+  incubating?: number;
+  /** Absent when the game did not give it. */
+  inhaled?: number;
+  /** Absent when the game did not give it. */
+  inhaledAtRecovery?: number;
   kind?: string;
   /** Type not readable from the source. */
   lifeThreatening?: unknown;
+  /** Absent when the game did not give it. */
+  modifier?: number;
   name?: string;
   /** Absent when the game did not give it. */
+  nutrientDeficit?: number;
+  /** Absent when the game did not give it. */
+  nutrientDeficitToRecover?: number;
+  /** Absent when the game did not give it. */
+  pathogenLoad?: number;
+  /** Absent when the game did not give it. */
+  pathogenLoadAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  physicianRecoveryCut?: number;
+  /** Absent when the game did not give it. */
+  physicianStabilizeCut?: number;
+  /** Absent when the game did not give it. */
+  radiation?: number;
+  /** Absent when the game did not give it. */
+  radiationAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  radiationBleedInterval?: number;
+  /** Absent when the game did not give it. */
+  radiationBleedTimer?: number;
+  /** Absent when the game did not give it. */
+  radiationMax?: number;
+  /** Absent when the game did not give it. */
+  radiationOnThem?: number;
+  /** Absent when the game did not give it. */
+  radiationOnThemAtRecovery?: number;
+  /** Absent when the game did not give it. */
   reason?: string;
+  /** Absent when the game did not give it. */
+  recoverDizzy?: boolean;
+  /** Absent when the game did not give it. */
+  recoveryStartedAt?: number;
+  /** Absent when the game did not give it. */
+  selfBleedSuppression?: number;
+  /** Absent when the game did not give it. */
+  selfBurnSuppression?: number;
   /** Absent when the game did not give it. */
   severity?: number;
   /** The game computes it every tick and stores it nowhere readable; only #ListBodyEffects run as the player shows it. */
@@ -14146,6 +16872,12 @@ export interface ReadingMedical_Player {
   severityMax?: number;
   /** The game computes it every tick and stores it nowhere readable; only #ListBodyEffects run as the player shows it. */
   severityNote?: string;
+  /** Absent when the game did not give it. */
+  severityRatio?: number;
+  /** Absent when the game did not give it. */
+  severityRatioAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  severityRatioAtUntreated?: number;
   /** The game never wrote the replicated MAXIMUM. */
   severityScaleKnown?: boolean;
   /** The game never wrote the replicated MAXIMUM. */
@@ -14153,16 +16885,40 @@ export interface ReadingMedical_Player {
   /** Absent when the game did not give it. */
   spawned?: boolean;
   /** Absent when the game did not give it. */
+  stabilizing?: number;
+  /** Absent when the game did not give it. */
   stamina?: number;
   /** Absent when the game did not give it. */
+  staminaCeilingLost?: number;
+  /** Absent when the game did not give it. */
+  staminaLow?: number;
+  /** Absent when the game did not give it. */
+  staminaLowAtRecovery?: number;
+  /** Absent when the game did not give it. */
   staminaNote?: string;
+  /** Absent when the game did not give it. */
+  state?: string;
   steamid?: string;
   /** Absent when the game did not give it. */
   stomachFullnessByte?: number;
   /** Absent when the game did not give it. */
+  substanceAtRecovery?: number;
+  /** Absent when the game did not give it. */
   tightness?: number;
+  /** Absent when the game did not give it. */
+  timerDuration?: number;
+  /** Absent when the game did not give it. */
+  timerElapsed?: number;
+  /** Absent when the game did not give it. */
+  trenchFoot?: number;
+  /** Absent when the game did not give it. */
+  trenchFootAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  trenchFootTreated?: number;
   /** The bound is a real ceiling, not a hint, so a truncated answer says so. Absent when the game did not give it. */
   truncated?: boolean;
+  /** Absent when the game did not give it. */
+  usedPhoenixTears?: boolean;
   /** Type not readable from the source. */
   usesSeverityForLifeThreat?: unknown;
 }
@@ -14171,17 +16927,153 @@ export interface ReadingMedical_Player {
  * Keys the Medical state read `players` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingMedical_Players {
+  /** Absent when the game did not give it. */
+  abrasions?: number;
+  /** Absent when the game did not give it. */
+  abrasionsAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  absorbedEnergy?: number;
+  /** Absent when the game did not give it. */
+  absorbedNutrient?: number;
+  /** Absent when the game did not give it. */
+  alcoholAtRecovery?: number;
   bandage?: number;
   /** Absent when the game did not give it. */
+  baseBloodLossRate?: number;
+  /** Absent when the game did not give it. */
+  bleedingSource?: string;
+  /** Absent when the game did not give it. */
+  bloodLoss?: number;
+  /** Absent when the game did not give it. */
+  bloodLossAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  bloodLossRate?: number;
+  /** Absent when the game did not give it. */
+  bloodLossRateAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  bloodLossToRecover?: number;
+  /** Absent when the game did not give it. */
+  blurFalloff?: number;
+  /** Absent when the game did not give it. */
+  blurOffset?: number;
+  /** Absent when the game did not give it. */
+  bodyPart?: string;
+  /** Absent when the game did not give it. */
+  bodyTempAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  bodyTempAtStabilizing?: number;
+  /** Absent when the game did not give it. */
+  bodyTempAtUntreated?: number;
+  /** Absent when the game did not give it. */
   boundPart?: string;
+  /** Absent when the game did not give it. */
+  boundWith?: string;
+  /** Absent when the game did not give it. */
+  burnGel?: number;
+  /** Absent when the game did not give it. */
+  cloningSeverityAtStart?: number;
+  /** Absent when the game did not give it. */
+  contamination?: number;
+  /** Absent when the game did not give it. */
+  contaminationAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  contaminationChangeRate?: number;
+  /** Absent when the game did not give it. */
+  contaminationClearRate?: number;
+  /** Absent when the game did not give it. */
+  contaminationRate?: number;
+  /** Absent when the game did not give it. */
+  damage?: number;
+  /** Absent when the game did not give it. */
+  damageAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  damageToRecover?: number;
+  /** Absent when the game did not give it. */
+  diseaseActive?: boolean;
+  /** Absent when the game did not give it. */
+  disgust?: number;
+  /** Absent when the game did not give it. */
+  disgustAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  disgustAtStabilizing?: number;
+  /** Absent when the game did not give it. */
+  disinfectant?: number;
   effects?: unknown[];
+  /** Absent when the game did not give it. */
+  elapsed?: number;
+  /** Absent when the game did not give it. */
+  energyDeficit?: number;
+  /** Absent when the game did not give it. */
+  energyDeficitToRecover?: number;
+  /** Absent when the game did not give it. */
+  exhaustion?: number;
+  /** Absent when the game did not give it. */
+  exhaustionAtRecovery?: number;
+  /** Unit: s. Absent when the game did not give it. */
+  exposureSeconds?: number;
+  /** Absent when the game did not give it. */
+  fakeDamage?: number;
+  /** Absent when the game did not give it. */
+  fakeDamageAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  fakeDamageMax?: number;
   found?: boolean;
   /** Absent when the game did not give it. */
+  gasDrunkenness?: number;
+  /** Absent when the game did not give it. */
+  gasPoisonTimer?: number;
+  /** Absent when the game did not give it. */
   id?: number;
+  /** Absent when the game did not give it. */
+  immuneSuppression?: number;
+  /** Absent when the game did not give it. */
+  incubating?: number;
+  /** Absent when the game did not give it. */
+  inhaled?: number;
+  /** Absent when the game did not give it. */
+  inhaledAtRecovery?: number;
   kind?: string;
   /** Type not readable from the source. */
   lifeThreatening?: unknown;
+  /** Absent when the game did not give it. */
+  modifier?: number;
   name?: string;
+  /** Absent when the game did not give it. */
+  nutrientDeficit?: number;
+  /** Absent when the game did not give it. */
+  nutrientDeficitToRecover?: number;
+  /** Absent when the game did not give it. */
+  pathogenLoad?: number;
+  /** Absent when the game did not give it. */
+  pathogenLoadAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  physicianRecoveryCut?: number;
+  /** Absent when the game did not give it. */
+  physicianStabilizeCut?: number;
+  /** Absent when the game did not give it. */
+  radiation?: number;
+  /** Absent when the game did not give it. */
+  radiationAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  radiationBleedInterval?: number;
+  /** Absent when the game did not give it. */
+  radiationBleedTimer?: number;
+  /** Absent when the game did not give it. */
+  radiationMax?: number;
+  /** Absent when the game did not give it. */
+  radiationOnThem?: number;
+  /** Absent when the game did not give it. */
+  radiationOnThemAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  reason?: string;
+  /** Absent when the game did not give it. */
+  recoverDizzy?: boolean;
+  /** Absent when the game did not give it. */
+  recoveryStartedAt?: number;
+  /** Absent when the game did not give it. */
+  selfBleedSuppression?: number;
+  /** Absent when the game did not give it. */
+  selfBurnSuppression?: number;
   /** Absent when the game did not give it. */
   severity?: number;
   /** The game computes it every tick and stores it nowhere readable; only #ListBodyEffects run as the player shows it. */
@@ -14190,19 +17082,49 @@ export interface ReadingMedical_Players {
   severityMax?: number;
   /** The game computes it every tick and stores it nowhere readable; only #ListBodyEffects run as the player shows it. */
   severityNote?: string;
+  /** Absent when the game did not give it. */
+  severityRatio?: number;
+  /** Absent when the game did not give it. */
+  severityRatioAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  severityRatioAtUntreated?: number;
   /** The game never wrote the replicated MAXIMUM. */
   severityScaleKnown?: boolean;
   /** The game never wrote the replicated MAXIMUM. */
   severityScaleNote?: string;
   /** Absent when the game did not give it. */
   spawned?: boolean;
+  /** Absent when the game did not give it. */
+  stabilizing?: number;
+  /** Absent when the game did not give it. */
+  staminaCeilingLost?: number;
+  /** Absent when the game did not give it. */
+  staminaLow?: number;
+  /** Absent when the game did not give it. */
+  staminaLowAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  state?: string;
   steamid?: string;
   /** Absent when the game did not give it. */
   stomachFullnessByte?: number;
   /** Absent when the game did not give it. */
+  substanceAtRecovery?: number;
+  /** Absent when the game did not give it. */
   tightness?: number;
+  /** Absent when the game did not give it. */
+  timerDuration?: number;
+  /** Absent when the game did not give it. */
+  timerElapsed?: number;
+  /** Absent when the game did not give it. */
+  trenchFoot?: number;
+  /** Absent when the game did not give it. */
+  trenchFootAtRecovery?: number;
+  /** Absent when the game did not give it. */
+  trenchFootTreated?: number;
   /** The bound is a real ceiling, not a hint, so a truncated answer says so. Absent when the game did not give it. */
   truncated?: boolean;
+  /** Absent when the game did not give it. */
+  usedPhoenixTears?: boolean;
   /** Type not readable from the source. */
   usesSeverityForLifeThreat?: unknown;
 }
@@ -14211,19 +17133,23 @@ export interface ReadingMedical_Players {
  * Keys the Medical state read `severities:<steamid>` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingMedical_Severities {
-  /** On each item of a list. */
+  absorbedMg?: number;
   class?: string;
   count?: number;
+  effects?: unknown[];
   /** Absent when the game did not give it. */
   fieldsNotUnderstood?: number;
   /** Absent when the game did not give it. On each item of a list. */
   id?: number;
+  intestineMg?: number;
+  mgPerMin?: number;
   /** Absent when the game did not give it. On each item of a list. */
   modifier?: number;
-  /** On each item of a list. */
   name?: string;
   /** Absent when the game did not give it. */
   note?: "Nothing listed, which usually means the player has none.";
+  ofMg?: number;
+  percent?: number;
   /** Absent when the game did not give it. On each item of a list. */
   severity?: number;
   /** Absent when the game did not give it. On each item of a list. */
@@ -14232,12 +17158,16 @@ export interface ReadingMedical_Severities {
   /** Absent when the game did not give it. On each item of a list. */
   state?: string;
   steamId?: string;
+  stomachMg?: number;
 }
 
 /**
- * Keys the Medical state read `substances:<steamid>` can carry, at any depth. Not the object's shape.
+ * Keys the Medical state read `substances:changes:since:<seq>` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingMedical_Substances {
+  /** On each item of a list. */
+  at?: number;
+  changes?: unknown[];
   /** On each item of a list. */
   class?: string;
   count?: number;
@@ -14245,12 +17175,16 @@ export interface ReadingMedical_Substances {
   fieldsNotUnderstood?: number;
   /** Absent when the game did not give it. On each item of a list. */
   id?: number;
+  /** On each item of a list. */
+  kind?: string;
   /** Absent when the game did not give it. On each item of a list. */
   modifier?: number;
   /** On each item of a list. */
   name?: string;
   /** Absent when the game did not give it. */
   note?: "Nothing listed, which usually means the player has none.";
+  polls?: number;
+  seq?: number;
   /** Absent when the game did not give it. On each item of a list. */
   severity?: number;
   /** Absent when the game did not give it. On each item of a list. */
@@ -14259,6 +17193,10 @@ export interface ReadingMedical_Substances {
   /** Absent when the game did not give it. On each item of a list. */
   state?: string;
   steamId?: string;
+  /** On each item of a list. */
+  substance?: string;
+  substances?: unknown[];
+  watched?: number;
 }
 
 /**
@@ -14308,15 +17246,15 @@ export interface ReadingOffline_Changes {
  * Keys the Offline raid protection read `encounterBases` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingOffline_EncounterBases {
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   base?: number;
   count?: number;
   encounters?: unknown[];
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   flags?: unknown[];
-  /** The set was there and its elements could not be named. Absent when the game did not give it. On each item of a list. */
+  /** The set was there and its elements could not be named. Absent when the game did not give it. */
   flagsReadable?: boolean;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   flagsTruncated?: boolean;
   /** The only place the game relates a base to flags, one base to MANY, "the flag for this base" is not well-formed. */
   note?: "Only bases with a live encounter are listed; a base can have several flags.";
@@ -14441,13 +17379,31 @@ export interface ReadingPlace_World {
   alongMax?: number;
   /** Absent when the game did not give it. */
   alongMin?: number;
+  /** Absent when the game did not give it. */
+  biomeMap?: string;
   bounds?: Record<string, unknown>;
   /** Absent when the game did not give it. */
   boundsNote?: string;
   /** Absent when the game did not give it. */
+  distanceOcclusionExp?: number;
+  /** Absent when the game did not give it. */
+  distanceOcclusionMult?: number;
+  /** Absent when the game did not give it. */
+  eastWall?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
   elevation?: Record<string, unknown>;
   /** Absent when the game did not give it. */
+  firstSpawnAltitude?: number;
+  /** Absent when the game did not give it. */
+  foliageMaxZ?: number;
+  /** Absent when the game did not give it. */
+  foliageMinZ?: number;
+  /** Absent when the game did not give it. */
+  gerstnerWaveOcclusion?: string;
+  /** Absent when the game did not give it. */
   gerstnerWaves?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  heightMap?: string;
   /** Absent when the game did not give it. */
   islandBoundsVolume?: Record<string, unknown>;
   /** Absent when the game did not give it. */
@@ -14467,6 +17423,8 @@ export interface ReadingPlace_World {
   /** Absent when the game did not give it. */
   mapLimits?: Record<string, unknown>;
   /** Absent when the game did not give it. */
+  mapProperties?: string;
+  /** Absent when the game did not give it. */
   max?: number;
   /** Absent when the game did not give it. */
   maxX?: number;
@@ -14480,6 +17438,14 @@ export interface ReadingPlace_World {
   /** Absent when the game did not give it. */
   minY?: number;
   minZ?: number;
+  /** Absent when the game did not give it. */
+  northWall?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  oceanOpacity?: string;
+  /** Absent when the game did not give it. */
+  overallOcclusionMult?: number;
+  /** Absent when the game did not give it. */
+  respawnAltitude?: number;
   /** Absent when the game did not give it. */
   segments?: number;
   /** Absent when the game did not give it. */
@@ -14500,6 +17466,31 @@ export interface ReadingPlace_World {
 }
 
 /**
+ * Keys the Fire, power and cooking read `bunkers` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingPower_Bunkers {
+  /** Absent when the game did not give it. */
+  alarmedRooms?: unknown[];
+  bunkers?: unknown[];
+  count?: number;
+  /** Absent when the game did not give it. */
+  lamps?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  lampsUnread?: string;
+  level?: string;
+  /** A room id is the game's own number for a room of that bunker; the lamps are the whole world's, by control. */
+  note?: "Rooms are each bunker's own room ids; a lamp's control decides whether power or the alarm drives it.";
+  /** Absent when the game did not give it. */
+  otherType?: number;
+  /** Absent when the game did not give it. */
+  poweredRooms?: unknown[];
+  /** Absent when the game did not give it. */
+  read?: number;
+  /** Absent when the game did not give it. */
+  truncated?: boolean;
+}
+
+/**
  * Keys the Fire, power and cooking read `cooking` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingPower_Cooking {
@@ -14513,6 +17504,8 @@ export interface ReadingPower_Cooking {
   /** Absent when the game did not give it. */
   itemTagIndex?: number;
   progressNote?: string;
+  /** Higher is more and zero is none; the game publishes no scale for these. */
+  rawValuesNote?: string;
   /** Absent when the game did not give it. */
   recipe?: string;
   /** Absent when the game did not give it. */
@@ -14549,20 +17542,23 @@ export interface ReadingPower_Cooking {
 export interface ReadingPower_Heat {
   /** Absent when the game did not give it. */
   atWorldOrigin?: boolean;
-  /** Absent when the game did not give it. Type not readable from the source. */
+  /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
   availableForCooking?: unknown;
   burners?: unknown[];
   class?: string;
   count?: number;
   fuelMassNote?: string;
   heatSources?: unknown[];
+  /** On each item of a list. */
   kind?: string;
   /** …and the caveat `power_json` carries, which is just as true of a fire. */
   loadedOnly?: boolean;
   /** …and the caveat `power_json` carries, which is just as true of a fire. */
   loadedOnlyNote?: "only fires loaded near a player are listed; empty means none loaded, not none on the server";
+  /** Higher is more and zero is none; the game publishes no scale for these. */
+  rawValuesNote?: string;
   seen?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   temperatureRaw?: number;
   /** Absent when the game did not give it. */
   truncated?: boolean;
@@ -14617,6 +17613,8 @@ export interface ReadingPower_Power {
   on?: unknown;
   /** Absent when the game did not give it. */
   power?: number | Record<string, unknown>;
+  /** Higher is more and zero is none; the game publishes no scale for these. */
+  rawValuesNote?: string;
   /** Absent when the game did not give it. */
   resource?: string;
   /** Omitted rather than defaulted. Absent when the game did not give it. Type not readable from the source. */
@@ -14687,13 +17685,16 @@ export interface ReadingProtect_Calls {
  * Keys the Raid protection control read `changes` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingProtect_Changes {
+  /** On each item of a list. */
   active?: boolean;
-  /** Unit: s. Absent when the game did not give it. */
+  /** Unit: s. Absent when the game did not give it. On each item of a list. */
   durationSeconds?: number;
+  /** On each item of a list. */
   flag?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   forever?: boolean;
   gained?: unknown[];
+  /** On each item of a list. */
   lastChangedPacked?: number;
   lost?: unknown[];
   /** Absent when the game did not give it. */
@@ -14701,6 +17702,7 @@ export interface ReadingProtect_Changes {
   managerPresent?: boolean;
   moved?: unknown[];
   note?: string;
+  /** On each item of a list. */
   packed?: number;
   serverTimeInSyncs?: number;
   serverUtcDayAtStartup?: number;
@@ -14708,7 +17710,7 @@ export interface ReadingProtect_Changes {
   snapshotAgeMs?: number;
   snapshotCount?: number;
   snapshotServerTimeInSyncs?: number;
-  /** Unit: s. Absent when the game did not give it. */
+  /** Unit: s. Absent when the game did not give it. On each item of a list. */
   startSeconds?: number;
   /** Absent when the game did not give it. */
   truncated?: boolean;
@@ -14910,11 +17912,27 @@ export interface ReadingQuests_Areas {
   areasTruncated?: boolean;
   count?: number;
   emptyMeaning?: string;
+  /** Absent when the game did not give it. On each item of a list. */
+  endTicks?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  endUtc?: string;
   groups?: unknown[];
   /** On each item of a list. */
+  index?: number;
+  /** Absent when the game did not give it. On each item of a list. */
   name?: string;
   /** Absent when the game did not give it. On each item of a list. */
+  netIndex?: number;
+  note?: "Match quests by name; a missing title has not loaded yet." | "Times are UTC; compute with the ticks, show the date.";
+  outposts?: unknown[];
+  quests?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
   radius?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  startTicks?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  startUtc?: string;
+  timed?: unknown[];
   /** Absent when the game did not give it. */
   truncated?: boolean;
   /** Absent when the game did not give it. On each item of a list. */
@@ -14930,88 +17948,73 @@ export interface ReadingQuests_Areas {
  */
 export interface ReadingQuests_Catalogue {
   /** Absent when the game did not give it. On each item of a list. */
-  amount?: number;
+  areaCount?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  areas?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
+  areasTruncated?: boolean;
   /** Absent when the game did not give it. */
   cachedNetIndex?: number;
-  /** Absent when the game did not give it. On each item of a list. */
-  caption?: string;
-  /** Absent when the game did not give it. On each item of a list. */
-  circularArea?: string;
-  /** On each item of a list. */
-  circularAreaGroup?: string;
   class?: string;
-  /** On each item of a list. */
-  condition?: string;
   count?: number;
-  /** Absent when the game did not give it. On each item of a list. */
-  currency?: unknown[] | string;
-  /** Absent when the game did not give it. On each item of a list. */
-  currencyRaw?: number;
   /** Absent when the game did not give it. */
   descriptionSegments?: number;
+  emptyMeaning?: string;
   /** Absent when the game did not give it. On each item of a list. */
-  dialogueOnCompletion?: string;
+  endTicks?: number;
   /** Absent when the game did not give it. On each item of a list. */
-  fame?: number;
+  endUtc?: string;
   /** Absent when the game did not give it. */
   giverClass?: string;
+  groups?: unknown[];
   /** On each item of a list. */
   index?: number;
-  /** Absent when the game did not give it. On each item of a list. */
-  itemCount?: number;
-  /** Absent when the game did not give it. On each item of a list. */
-  items?: unknown[];
-  /** Absent when the game did not give it. On each item of a list. */
-  itemsTruncated?: boolean;
-  /** Absent when the game did not give it. On each item of a list. */
-  limitToAreaCount?: number;
   /** Absent when the game did not give it. */
   limitedToX?: number;
   /** Absent when the game did not give it. */
   limitedToY?: number;
   /** Absent when the game did not give it. */
   limitedToZ?: number;
-  /** Absent when the game did not give it. On each item of a list. */
-  mapMarkers?: number;
   /** Absent when the game did not give it. */
   name?: string;
+  /** Absent when the game did not give it. */
   netIndex?: number;
-  note?: "Match quests by name; a missing title has not loaded yet.";
-  objectiveList?: unknown[];
+  note?: "Match quests by name; a missing title has not loaded yet." | "Times are UTC; compute with the ticks, show the date.";
   /** Absent when the game did not give it. */
   objectives?: number;
-  /** Absent when the game did not give it. */
-  objectivesTruncated?: boolean;
-  /** On each item of a list. */
-  option?: number;
+  outposts?: unknown[];
   quests?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
+  radius?: number;
   /** Absent when the game did not give it. */
   rewardOptions?: number;
-  rewards?: unknown[];
-  rewardsNote?: "Skill experience rewards are counted only, not named or sized.";
   /** Absent when the game did not give it. On each item of a list. */
-  sequenceIndex?: number;
+  startTicks?: number;
   /** Absent when the game did not give it. On each item of a list. */
-  skillExperienceEntries?: number;
-  /** Absent when the game did not give it. On each item of a list. */
-  skillExperienceNamed?: boolean;
+  startUtc?: string;
   /** Absent when the game did not give it. */
   steamStatUnlocks?: number;
   /** Absent when the game did not give it. */
   tier?: number;
   /** Absent when the game did not give it. */
   timeLimitRaw?: number;
+  timed?: unknown[];
   /** Absent when the game did not give it. */
   title?: string;
   /** Absent when the game did not give it. */
   truncated?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
+  x?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  y?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  z?: number;
 }
 
 /**
  * Keys the Quests read `givers` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingQuests_Givers {
-  /** On each item of a list. */
   class?: string;
   count?: number;
   emptyMeaning?: string;
@@ -15022,29 +18025,33 @@ export interface ReadingQuests_Givers {
   givers?: unknown[];
   /** Absent when the game did not give it. On each item of a list. */
   netIndex?: number;
+  /** Absent when the game did not give it. */
+  ownerInstancesShareId?: boolean;
   /** Type not readable from the source. */
   playersInWorld?: unknown;
   scope?: "loaded";
   scopeNote?: "Only givers in loaded areas are listed.";
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   sectorSelection?: string;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   sectorSelectionRaw?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   sourceActorClass?: string;
   /** Absent when the game did not give it. */
   templatesSkipped?: number;
   /** Absent when the game did not give it. */
   truncated?: boolean;
-  /** A 64-bit number that JSON.parse may round; uniqueIdStr is exact. Absent when the game did not give it. On each item of a list. */
+  /** A 64-bit number that JSON.parse may round; uniqueIdStr is exact. Absent when the game did not give it. */
   uniqueId?: number;
-  /** The same id as text, which stays exact in JavaScript. Absent when the game did not give it. On each item of a list. */
+  /** The same id as text, which stays exact in JavaScript. Absent when the game did not give it. */
   uniqueIdStr?: string;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
+  uniquePerPlayer?: boolean;
+  /** Absent when the game did not give it. */
   x?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   y?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   z?: number;
 }
 
@@ -15052,11 +18059,35 @@ export interface ReadingQuests_Givers {
  * Keys the Quests read `outposts` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingQuests_Outposts {
+  /** Absent when the game did not give it. On each item of a list. */
+  areaCount?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  areas?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
+  areasTruncated?: boolean;
   count?: number;
   emptyMeaning?: string;
   /** Absent when the game did not give it. On each item of a list. */
+  endTicks?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  endUtc?: string;
+  groups?: unknown[];
+  /** On each item of a list. */
+  index?: number;
+  /** Absent when the game did not give it. On each item of a list. */
   name?: string;
+  /** Absent when the game did not give it. On each item of a list. */
+  netIndex?: number;
+  note?: "Match quests by name; a missing title has not loaded yet." | "Times are UTC; compute with the ticks, show the date.";
   outposts?: unknown[];
+  quests?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
+  radius?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  startTicks?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  startUtc?: string;
+  timed?: unknown[];
   /** Absent when the game did not give it. */
   truncated?: boolean;
   /** Absent when the game did not give it. On each item of a list. */
@@ -15113,81 +18144,67 @@ export interface ReadingQuests_Player {
  */
 export interface ReadingQuests_Quest {
   /** Absent when the game did not give it. On each item of a list. */
-  amount?: number;
+  areaCount?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  areas?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
+  areasTruncated?: boolean;
   /** Absent when the game did not give it. */
   cachedNetIndex?: number;
-  /** Absent when the game did not give it. On each item of a list. */
-  caption?: string;
-  /** Absent when the game did not give it. On each item of a list. */
-  circularArea?: string;
-  /** On each item of a list. */
-  circularAreaGroup?: string;
   class?: string;
-  /** On each item of a list. */
-  condition?: string;
   count?: number;
-  /** Absent when the game did not give it. On each item of a list. */
-  currency?: unknown[] | string;
-  /** Absent when the game did not give it. On each item of a list. */
-  currencyRaw?: number;
   /** Absent when the game did not give it. */
   descriptionSegments?: number;
+  emptyMeaning?: string;
   /** Absent when the game did not give it. On each item of a list. */
-  dialogueOnCompletion?: string;
+  endTicks?: number;
   /** Absent when the game did not give it. On each item of a list. */
-  fame?: number;
+  endUtc?: string;
   /** Absent when the game did not give it. */
   giverClass?: string;
+  groups?: unknown[];
   /** On each item of a list. */
   index?: number;
-  /** Absent when the game did not give it. On each item of a list. */
-  itemCount?: number;
-  /** Absent when the game did not give it. On each item of a list. */
-  items?: unknown[];
-  /** Absent when the game did not give it. On each item of a list. */
-  itemsTruncated?: boolean;
-  /** Absent when the game did not give it. On each item of a list. */
-  limitToAreaCount?: number;
   /** Absent when the game did not give it. */
   limitedToX?: number;
   /** Absent when the game did not give it. */
   limitedToY?: number;
   /** Absent when the game did not give it. */
   limitedToZ?: number;
-  /** Absent when the game did not give it. On each item of a list. */
-  mapMarkers?: number;
   /** Absent when the game did not give it. */
   name?: string;
+  /** Absent when the game did not give it. */
   netIndex?: number;
-  note?: "Match quests by name; a missing title has not loaded yet.";
-  objectiveList?: unknown[];
+  note?: "Match quests by name; a missing title has not loaded yet." | "Times are UTC; compute with the ticks, show the date.";
   /** Absent when the game did not give it. */
   objectives?: number;
-  /** Absent when the game did not give it. */
-  objectivesTruncated?: boolean;
-  /** On each item of a list. */
-  option?: number;
+  outposts?: unknown[];
   quests?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
+  radius?: number;
   /** Absent when the game did not give it. */
   rewardOptions?: number;
-  rewards?: unknown[];
-  rewardsNote?: "Skill experience rewards are counted only, not named or sized.";
   /** Absent when the game did not give it. On each item of a list. */
-  sequenceIndex?: number;
+  startTicks?: number;
   /** Absent when the game did not give it. On each item of a list. */
-  skillExperienceEntries?: number;
-  /** Absent when the game did not give it. On each item of a list. */
-  skillExperienceNamed?: boolean;
+  startUtc?: string;
   /** Absent when the game did not give it. */
   steamStatUnlocks?: number;
   /** Absent when the game did not give it. */
   tier?: number;
   /** Absent when the game did not give it. */
   timeLimitRaw?: number;
+  timed?: unknown[];
   /** Absent when the game did not give it. */
   title?: string;
   /** Absent when the game did not give it. */
   truncated?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
+  x?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  y?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  z?: number;
 }
 
 /**
@@ -15236,18 +18253,30 @@ export interface ReadingQuests_Quests {
  * Keys the Quests read `timed` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingQuests_Timed {
+  /** Absent when the game did not give it. On each item of a list. */
+  areaCount?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  areas?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
+  areasTruncated?: boolean;
   count?: number;
+  emptyMeaning?: string;
   /** Absent when the game did not give it. On each item of a list. */
   endTicks?: number;
   /** Absent when the game did not give it. On each item of a list. */
   endUtc?: string;
+  groups?: unknown[];
   /** On each item of a list. */
   index?: number;
   /** Absent when the game did not give it. On each item of a list. */
   name?: string;
   /** Absent when the game did not give it. On each item of a list. */
   netIndex?: number;
-  note?: "Times are UTC; compute with the ticks, show the date.";
+  note?: "Match quests by name; a missing title has not loaded yet." | "Times are UTC; compute with the ticks, show the date.";
+  outposts?: unknown[];
+  quests?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
+  radius?: number;
   /** Absent when the game did not give it. On each item of a list. */
   startTicks?: number;
   /** Absent when the game did not give it. On each item of a list. */
@@ -15255,6 +18284,12 @@ export interface ReadingQuests_Timed {
   timed?: unknown[];
   /** Absent when the game did not give it. */
   truncated?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
+  x?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  y?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  z?: number;
 }
 
 /**
@@ -15451,6 +18486,42 @@ export interface ReadingRaid_Encounters {
 }
 
 /**
+ * Keys the Raid detection read `events:since:<seq>` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingRaid_Events {
+  /** Unit: ms. On each item of a list. */
+  agoMs?: number;
+  /** On each item of a list. */
+  base?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  damage?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  declared?: boolean;
+  /** On each item of a list. */
+  destroyed?: number;
+  /** Unit: ms. On each item of a list. */
+  durationMs?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  element?: number;
+  events?: unknown[];
+  /** On each item of a list. */
+  hits?: number;
+  /** On each item of a list. */
+  kind?: string;
+  latest?: number;
+  oldest?: number;
+  /** On each item of a list. */
+  seq?: number;
+  window?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  x?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  y?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  z?: number;
+}
+
+/**
  * Keys the Raid detection read `raids` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingRaid_Raids {
@@ -15624,6 +18695,7 @@ export interface ReadingReport_Status {
  * Keys the Fuel & resource stations read `resources` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingResources_Resources {
+  amount?: "units of the resource this station holds now, as in the save.";
   /** Absent when the game did not give it. */
   blueprintAsset?: string;
   byType?: unknown[];
@@ -15648,6 +18720,7 @@ export interface ReadingResources_Resources {
   note?: string;
   /** Type not readable from the source. */
   observedOnly?: unknown;
+  proximityReplenishTimeout?: "the game's own number, shown as is; its unit is unknown.";
   /** Unit: ms. Absent when the game did not give it. */
   readAgoMs?: number;
   readEveryStation?: boolean;
@@ -15655,6 +18728,8 @@ export interface ReadingResources_Resources {
   readNote?: string;
   refillRadius?: Record<string, unknown>;
   removed?: number;
+  replenishAmount?: "units of the resource, added once per interval";
+  replenishInterval?: "real minutes between refills; 2.0 is two real minutes.";
   /** Absent when the game did not give it. */
   replenishNearPlayersWithin?: number;
   /** Absent when the game did not give it. */
@@ -15668,6 +18743,7 @@ export interface ReadingResources_Resources {
   /** On each item of a list. */
   type?: string;
   unidentified?: number;
+  units?: Record<string, unknown>;
   withCapacity?: number;
   withLevel?: number;
 }
@@ -15678,8 +18754,8 @@ export interface ReadingResources_Resources {
 export interface ReadingResources_Stations {
   /** Unit: ms. Absent when the game did not give it. On each item of a list. */
   afterMs?: number;
-  /** Absent when the game did not give it. On each item of a list. */
-  amount?: number;
+  /** Absent when the game did not give it. */
+  amount?: number | string;
   /** Unit: ms. Absent when the game did not give it. On each item of a list. */
   amountAgeMs?: number;
   /** Absent when the game did not give it. On each item of a list. */
@@ -15713,10 +18789,11 @@ export interface ReadingResources_Stations {
   proximityReplenishAmountMin?: number;
   /** Absent when the game did not give it. On each item of a list. */
   proximityReplenishChance?: number;
-  /** Absent when the game did not give it. On each item of a list. */
-  proximityReplenishTimeout?: number;
-  /** Absent when the game did not give it. On each item of a list. */
-  replenishAmount?: number;
+  /** Absent when the game did not give it. */
+  proximityReplenishTimeout?: number | string;
+  /** Absent when the game did not give it. */
+  replenishAmount?: number | string;
+  replenishInterval?: "real minutes between refills; 2.0 is two real minutes.";
   /** Unit: min. Absent when the game did not give it. On each item of a list. */
   replenishIntervalMinutes?: number;
   /** Unit: s. Absent when the game did not give it. On each item of a list. */
@@ -15729,6 +18806,7 @@ export interface ReadingResources_Stations {
   /** Absent when the game did not give it. On each item of a list. */
   type?: string;
   unidentifiedNotShown?: number;
+  units?: Record<string, unknown>;
   /** Absent when the game did not give it. On each item of a list. */
   wanted?: number;
 }
@@ -15743,6 +18821,59 @@ export interface ReadingRespawn_Timers {
   /** Absent when the game did not give it. On each item of a list. */
   secondsLeft?: number;
   steamId?: string;
+}
+
+/**
+ * Keys the Game event routes read `routes:since:<seq>` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingRoutes_Routes {
+  /** Unit: ms. On each item of a list. */
+  agoMs?: number;
+  /** On each item of a list. */
+  args?: Record<string, unknown>;
+  /** On each item of a list. */
+  by?: "bridge";
+  /** On each item of a list. */
+  capped?: number;
+  /** On each item of a list. */
+  domain?: string;
+  /** On each item of a list. */
+  dropped?: number;
+  enabled?: boolean;
+  /** On each item of a list. */
+  fired?: number;
+  /** On each item of a list. */
+  fn?: string;
+  /** On each item of a list. */
+  kind?: string;
+  latest?: number;
+  /** On each item of a list. */
+  lowCapRing?: boolean;
+  /** On each item of a list. */
+  ms?: number;
+  note?: "Resolved is not fired: a route counts only once it fired with the act done.";
+  oldest?: number;
+  /** On each item of a list. */
+  on?: string;
+  /** On each item of a list. */
+  onName?: string;
+  /** On each item of a list. */
+  owner?: string;
+  /** On each item of a list. */
+  perSecond?: number;
+  /** On each item of a list. */
+  recorded?: number;
+  /** On each item of a list. */
+  resolved?: boolean;
+  /** On each item of a list. */
+  route?: number;
+  routes?: unknown[];
+  /** On each item of a list. */
+  seq?: number;
+  /** On each item of a list. */
+  shape?: string;
+  window?: number;
+  windowLowCap?: number;
 }
 
 /**
@@ -16109,10 +19240,16 @@ export interface ReadingSpawn_Check {
   actorClass?: unknown;
   /** Type not readable from the source. */
   loaded?: unknown;
+  /** Absent when the game did not give it. */
+  nativeParent?: string;
+  /** Absent when the game did not give it. */
+  nativeParentWhy?: string;
   note?: string;
   path?: string;
   presence?: string;
   presenceFrom?: string;
+  /** Absent when the game did not give it. */
+  refusedAs?: string;
   /** Absent when the game did not give it. */
   why?: string;
 }
@@ -16134,7 +19271,7 @@ export interface ReadingSpawn_Kinds {
   persistentMaxCountByKind?: Record<string, unknown>;
   /** The game's own SpawnVehicle declares a maximum of 1, so a higher count would be silently reduced; it is refused here instead. */
   persistentMaxCountNote?: "one vehicle per command; a count above 1 is refused";
-  persistentRequest?: "persistent:<kind>:<x>,<y>,<z>:<count>:<type>";
+  persistentRequest?: "persistent:<kind>:<x>,<y>,<z>:<count>:<type>[:<lifetimeSeconds>]";
   persists?: boolean;
   request?: "spawn:<kind>:<x>,<y>,<z>:<yaw>,<pitch>,<roll>:<classPath>";
   rotationRequired?: boolean;
@@ -16176,7 +19313,7 @@ export interface ReadingSpawn_Persistence {
   propertyNames?: string;
   registrationReachable?: boolean;
   registrationReachableWhy?: "the game offers no way to register a spawned actor";
-  request?: "persistent:<kind>:<x>,<y>,<z>:<count>:<type>";
+  request?: "persistent:<kind>:<x>,<y>,<z>:<count>:<type>[:<lifetimeSeconds>]";
   rotation?: boolean;
   scumRegistered?: boolean;
   sent?: number;
@@ -16194,9 +19331,17 @@ export interface ReadingSpawnpoints_List {
   /** Absent when the game did not give it. */
   atOriginNote?: string;
   /** Absent when the game did not give it. */
+  count?: number;
+  /** Absent when the game did not give it. */
   disabled?: number;
   /** Absent when the game did not give it. */
   enabled?: number;
+  /** Absent when the game did not give it. */
+  flags?: number;
+  /** Absent when the game did not give it. */
+  index?: number;
+  /** Absent when the game did not give it. */
+  level?: string;
   /** Absent when the game did not give it. */
   missing?: string;
   /** Absent when the game did not give it. */
@@ -16207,46 +19352,127 @@ export interface ReadingSpawnpoints_List {
   /** Absent when the game did not give it. */
   talliesCoverFirst?: number;
   /** Absent when the game did not give it. */
+  total?: number;
+  /** Absent when the game did not give it. */
   truncated?: boolean;
   /** The list and EVERY count beside it describe the first N only; they are not totals. Absent when the game did not give it. */
   truncationNote?: string;
+  /** Absent when the game did not give it. */
+  typeName?: string;
   /** Absent when the game did not give it. On each item of a list. */
   types?: unknown[];
   /** Unreal units. */
   units?: "centimetres";
   /** Absent when the game did not give it. */
   unreadable?: number;
+  /** Absent when the game did not give it. */
+  x?: number;
+  /** Absent when the game did not give it. */
+  y?: number;
+  /** Absent when the game did not give it. */
+  z?: number;
 }
 
 /**
  * Keys the Spawn points read `map` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingSpawnpoints_Map {
+  /** Absent when the game did not give it. */
+  alongMax?: number;
+  /** Absent when the game did not give it. */
+  alongMin?: number;
   authored?: string;
   /** Absent when the game did not give it. */
+  boundaryMax?: number;
+  /** Absent when the game did not give it. */
+  boundaryMin?: number;
+  /** Absent when the game did not give it. */
   bounds?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  constrainsAxis?: string;
+  /** Absent when the game did not give it. */
+  eastWall?: Record<string, unknown>;
   /** Absent when the game did not give it. */
   elevation?: Record<string, unknown>;
   extentNote?: "mapLimits is the playable edge; worldBounds is larger and not playable";
   /** Absent when the game did not give it. */
+  firstSpawnAltitude?: number;
+  /** Absent when the game did not give it. */
+  key?: number;
+  /** Absent when the game did not give it. */
+  level?: string;
+  /** Absent when the game did not give it. */
   mapLimits?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  max?: number;
+  /** Absent when the game did not give it. */
+  maxX?: number;
+  /** Absent when the game did not give it. */
+  maxY?: number;
+  /** Absent when the game did not give it. */
+  maxZ?: number;
   /** Absent when the game did not give it. */
   memberNames?: unknown[];
   /** Absent when the game did not give it. */
+  min?: number;
+  /** Absent when the game did not give it. */
+  minX?: number;
+  /** Absent when the game did not give it. */
+  minY?: number;
+  /** Absent when the game did not give it. */
+  minZ?: number;
+  /** Absent when the game did not give it. */
   missing?: string;
+  /** Absent when the game did not give it. */
+  northWall?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  respawnAltitude?: number;
+  /** Absent when the game did not give it. */
+  route?: string;
   sectorId?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  segmentFieldsNote?: string;
   /** Absent when the game did not give it. */
   segments?: unknown[];
   /** Absent when the game did not give it. */
   segmentsNote?: string;
+  /** Absent when the game did not give it. */
+  southLimit?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   spawnInAir?: unknown;
+  /** Absent when the game did not give it. */
+  terrainZ?: number;
   /** Which route reached FTransform. Absent when the game did not give it. */
   typeRoute?: string;
   /** Unreal units, which is what every coordinate in this bridge is. */
   units?: "centimetres";
   /** Absent when the game did not give it. */
+  value?: number;
+  /** Absent when the game did not give it. */
+  wallNote?: string;
+  /** Absent when the game did not give it. */
+  westLimit?: number;
+  /** Absent when the game did not give it. */
   worldBounds?: Record<string, unknown>;
+}
+
+/**
+ * Keys the Spawn points read `price:<steamid>` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingSpawnpoints_Price {
+  /** Absent when the game did not give it. On each item of a list. */
+  currency?: string;
+  /** Absent when the game did not give it. On each item of a list. */
+  currencyName?: string;
+  from?: "CalculateRespawnPriceBasedOnSquadSize";
+  options?: Record<string, unknown>;
+  /** On each item of a list. */
+  price?: number;
+  /** On each item of a list. */
+  settingPrice?: number;
+  steamid?: string;
+  /** Absent when the game did not give it. On each item of a list. */
+  unread?: "its price setting did not read" | "the game did not work out its price for this player";
 }
 
 /**
@@ -16311,49 +19537,6 @@ export interface ReadingSquads_Destroyed {
 }
 
 /**
- * Keys the Live squads read `member:<profileId>` can carry, at any depth. Not the object's shape.
- */
-export interface ReadingSquads_Member {
-  alive?: boolean | number;
-  emblem?: Record<string, unknown>;
-  former?: number;
-  /** Absent when the game did not give it. */
-  formerListTruncated?: boolean;
-  formerMembers?: unknown[];
-  /** Absent when the game did not give it. */
-  id?: number;
-  inDanger?: boolean | number;
-  /** Absent when the game did not give it. */
-  information?: string;
-  /** Absent when the game did not give it. */
-  maxMembers?: number;
-  /** Absent when the game did not give it. */
-  members?: unknown[];
-  /** Absent when the game did not give it. */
-  message?: string;
-  /** Absent when the game did not give it. */
-  name?: string;
-  online?: boolean | number;
-  pending?: number;
-  /** Absent when the game did not give it. */
-  pendingListTruncated?: boolean;
-  pendingMembers?: unknown[];
-  /** On each item of a list. */
-  primary?: number;
-  /** On each item of a list. */
-  profileId?: number;
-  /** On each item of a list. */
-  rank?: string;
-  /** On each item of a list. */
-  secondary?: number;
-  /** On each item of a list. */
-  shape?: number;
-  size?: number;
-  /** On each item of a list. */
-  tertiary?: number;
-}
-
-/**
  * Keys the Live squads read `names:<squadId>` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingSquads_Names {
@@ -16376,53 +19559,12 @@ export interface ReadingSquads_Names {
 }
 
 /**
- * Keys the Live squads read `squad:<id>` can carry, at any depth. Not the object's shape.
- */
-export interface ReadingSquads_Squad {
-  alive?: boolean | number;
-  emblem?: Record<string, unknown>;
-  former?: number;
-  /** Absent when the game did not give it. */
-  formerListTruncated?: boolean;
-  formerMembers?: unknown[];
-  /** Absent when the game did not give it. */
-  id?: number;
-  inDanger?: boolean | number;
-  /** Absent when the game did not give it. */
-  information?: string;
-  /** Absent when the game did not give it. */
-  maxMembers?: number;
-  /** Absent when the game did not give it. */
-  members?: unknown[];
-  /** Absent when the game did not give it. */
-  message?: string;
-  /** Absent when the game did not give it. */
-  name?: string;
-  online?: boolean | number;
-  pending?: number;
-  /** Absent when the game did not give it. */
-  pendingListTruncated?: boolean;
-  pendingMembers?: unknown[];
-  /** On each item of a list. */
-  primary?: number;
-  /** On each item of a list. */
-  profileId?: number;
-  /** On each item of a list. */
-  rank?: string;
-  /** On each item of a list. */
-  secondary?: number;
-  /** On each item of a list. */
-  shape?: number;
-  size?: number;
-  /** On each item of a list. */
-  tertiary?: number;
-}
-
-/**
  * Keys the Live squads read `squads` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingSquads_Squads {
   alive?: boolean | number;
+  /** Absent when the game did not give it. On each item of a list. */
+  background?: Record<string, unknown>;
   /** Always, both of them. */
   count?: number;
   emblem?: Record<string, unknown>;
@@ -16461,6 +19603,8 @@ export interface ReadingSquads_Squads {
   shape?: number;
   size?: number;
   squads?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
+  symbol?: Record<string, unknown>;
   /** On each item of a list. */
   tertiary?: number;
   /** Type not readable from the source. */
@@ -16528,6 +19672,8 @@ export interface ReadingStash_Job {
   kind?: string;
   /** Absent when the game did not give it. On each item of a list. */
   newSeen?: number;
+  /** The lines that did not fill, by their place in `fill`: resend only these, never the ones that did. */
+  notFilled?: unknown[];
   /** Kept for callers that read it. */
   notes?: "fitting a lock is a player act and is not done here";
   /** On each item of a list. */
@@ -16546,6 +19692,10 @@ export interface ReadingStash_Job {
   tag?: string;
   /** Absent when the game did not give it. */
   target?: "player";
+  /** The lines that went out with no answer either way (the game may have filled them): never in `notFilled`. */
+  unconfirmed?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
+  unread?: boolean;
   /** Absent when the game did not give it. */
   via?: string;
   /** Absent when the game did not give it. On each item of a list. */
@@ -16568,56 +19718,67 @@ export interface ReadingStash_Jobs {
   added?: number;
   /** On each item of a list. */
   asked?: number;
-  /** Absent when the game did not give it. Type not readable from the source. */
+  /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
   buriableByPlayer?: unknown;
+  /** On each item of a list. */
   code?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   ehi?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   elo?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   entityId?: number;
   /** Absent when the game did not give it. On each item of a list. */
   entityIds?: unknown[];
+  /** On each item of a list. */
   fill?: unknown[];
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   gameSaid?: string;
   /** Absent when the game did not give it. On each item of a list. */
   into?: number;
   /** Absent when the game did not give it. */
   jobs?: unknown[];
+  /** On each item of a list. */
   kind?: string;
   /** Absent when the game did not give it. On each item of a list. */
   newSeen?: number;
-  /** Kept for callers that read it. */
+  /** The lines that did not fill, by their place in `fill`: resend only these, never the ones that did. On each item of a list. */
+  notFilled?: unknown[];
+  /** Kept for callers that read it. On each item of a list. */
   notes?: "fitting a lock is a player act and is not done here";
   /** On each item of a list. */
   outcome?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   reason?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   reasonCode?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   route?: string;
   /** Absent when the game did not give it. On each item of a list. */
   said?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   scumRegistered?: boolean;
+  /** On each item of a list. */
   state?: string;
+  /** On each item of a list. */
   tag?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   target?: "player";
-  /** Absent when the game did not give it. */
+  /** The lines that went out with no answer either way (the game may have filled them): never in `notFilled`. On each item of a list. */
+  unconfirmed?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
+  unread?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
   via?: string;
   /** Absent when the game did not give it. On each item of a list. */
   weightAfter?: number;
   /** Absent when the game did not give it. On each item of a list. */
   weightBefore?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   x?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   y?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   z?: number;
 }
 
@@ -16625,8 +19786,21 @@ export interface ReadingStash_Jobs {
  * Keys the Survival stats read `attributes:<steamid>:<strength>:<constitution>:<dexterity>:<intelligence>` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingStats_Attributes {
+  /** On each item of a list. */
+  at?: number;
+  /** On each item of a list. */
+  attribute?: string;
+  changes?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
+  constitution?: number | Record<string, unknown>;
+  /** Absent when the game did not give it. On each item of a list. */
+  dexterity?: number | Record<string, unknown>;
   /** Absent when the game did not give it. */
   found?: boolean;
+  /** On each item of a list. */
+  from?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  intelligence?: number | Record<string, unknown>;
   limits?: Record<string, unknown>;
   /** On each item of a list. */
   max?: number;
@@ -16634,8 +19808,17 @@ export interface ReadingStats_Attributes {
   min?: number;
   /** Asked of the game as this player (no reflected route to a live prisoner's attributes). */
   note?: "Strength and constitution drift with activity, so small changes between readings are normal.";
+  polls?: number;
   /** Absent when the game did not give it. */
   reason?: "player not in the world (offline or loading) — ask again";
+  seq?: number;
+  /** On each item of a list. */
+  steamId?: string;
+  /** Absent when the game did not give it. On each item of a list. */
+  strength?: number | Record<string, unknown>;
+  /** On each item of a list. */
+  to?: number;
+  watched?: number;
 }
 
 /**
@@ -16715,6 +19898,24 @@ export interface ReadingStats_Lastskill {
  * Keys the Survival stats read `ranking` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingStats_Ranking {
+  /** Absent when the game did not give it. On each item of a list. */
+  EventAssists?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  EventDeaths?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  EventHeadshots?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  EventKills?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  EventScore?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  EventSuicides?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  EventTeamKills?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  FameLevel?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  FamePoints?: number;
   /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
   IsBanned?: unknown;
   /** Unit: ms. */
@@ -16821,16 +20022,205 @@ export interface ReadingStats_Skills {
  * Keys the Survival stats read `stats:steam:<steamid>` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingStats_Stats {
-  /** Unit: ms. */
+  /** Absent when the game did not give it. On each item of a list. */
+  AlcoholDrank?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  AmmoCrafted?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  AnimalsKilled?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  AnimalsSkinned?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  ArcheryKills?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  ArrowsCrafted?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  BareHandedKills?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  BearsKilled?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  BoarsKilled?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  BulletsCrafted?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  ChickensKilled?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  ClothingCrafted?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  ContainersLooted?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  CrowsKilled?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  Deaths?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  DeathsByPrisoners?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  DeersKilled?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  Diarrheas?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  DistanceSailed?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  DistanceTravelledByBoat?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  DistanceTravelledByFoot?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  DistanceTravelledInVehicle?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  DistanceTravelledSwimming?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  DonkeysKilled?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  DoorsClaimed?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  DroneKills?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  EventTeamKills?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  EventsDeaths?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  EventsEnemyKills?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  EventsKillDeathRatio?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  EventsLost?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  EventsWon?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  FirearmKills?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  FishingFishCaught?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  FishingFishKept?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  FishingFishReleased?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  FishingHeaviestFishCaught?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  FishingLinesBroken?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  FishingLongestFishCaught?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  FlagCaptures?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  FoliageCut?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  FoodEaten?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  GoatsKilled?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  GunsCrafted?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  Headshots?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  HeartAttacks?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  HighestDamageTaken?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  HighestFat?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  HighestMuscleMass?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  HighestPositiveFamePoints?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  HighestWeightCarried?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  HorsesKilled?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  ItemsPickedUp?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  ItemsPutIntoContainers?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  KillDeathRatio?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  Kills?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  LastFamePointAwardConsecutiveDays?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  LightsFired?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  LiquidDrank?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  LocksPicked?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  LongestAnimalKillDistance?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  LongestKillDistance?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  LowestNegativeFamePoints?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  MeleeKills?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  MeleeWeaponAccuracy?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  MeleeWeaponHits?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  MeleeWeaponSwings?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  MeleeWeaponsCrafted?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  MinutesSurvived?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  MushroomsEaten?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  Overdose?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  PlayersKnockedOut?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  PrisonerKills?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  PuppetsKilled?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  PuppetsKnockedOut?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  RabbitsKilled?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  RangeWeaponAccuracy?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  SeagullsKilled?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  SentryKills?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  ShotsFired?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  ShotsHit?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  Starvation?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  TeethLost?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  TimesCaughtByShark?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  TimesEscapedSharkBite?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  TimesMauledByABear?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  TotalCaloriesIntake?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  TotalDefecations?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  TotalUrinations?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  Vomits?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  WolvesKilled?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  WoundsPatched?: number;
+  /** Unit: ms. On each item of a list. */
   ageMs?: number;
   cacheMax?: number;
   cached?: number;
   fields?: number;
   /** Absent when the game did not give it. */
+  found?: boolean;
+  /** Absent when the game did not give it. */
   hint?: "send command 'refresh' and read again in a moment";
   /** NOT an empty list. Absent when the game did not give it. */
   players?: unknown[] | null;
+  /** On each item of a list. */
   profileId?: number;
+  /** Absent when the game did not give it. */
+  reason?: string;
   refreshing?: boolean;
   /** NOT an empty list. Absent when the game did not give it. */
   resolved?: boolean;
@@ -16865,6 +20255,8 @@ export interface ReadingStorage_Contents {
   health?: number;
   /** Absent when the game did not give it. */
   id?: number;
+  /** 'id' is a runtime slot; 'entityId' is the save's own id. */
+  idNote?: "Keep 'entityId' - 'id' changes on a restart. Verbs take <id> or eid:<entityId>.";
   inventoryItemOwners?: unknown[];
   /** Absent when the game did not give it. */
   inventoryItemOwnersTruncated?: boolean;
@@ -16879,6 +20271,8 @@ export interface ReadingStorage_Contents {
   ownWeight?: number;
   /** Absent when the game did not give it. On each item of a list. */
   quantity?: number;
+  /** Absent when the game did not give it. */
+  readFailed?: number;
   /** Absent when the game did not give it. On each item of a list. */
   stack?: number;
   /** Absent when the game did not give it. */
@@ -16977,6 +20371,8 @@ export interface ReadingStorage_Lockboxes {
   /** Absent when the game did not give it. Type not readable from the source. */
   canBeForceUnlocked?: unknown;
   class?: string;
+  /** Absent when the game did not give it. On each item of a list. */
+  combination?: number;
   count?: number;
   /** On each item of a list. */
   data?: string;
@@ -17016,6 +20412,8 @@ export interface ReadingStorage_Lockboxes {
   playersInWorld?: unknown;
   /** Absent when the game did not give it. */
   positionUnreadable?: boolean;
+  /** Absent when the game did not give it. */
+  readFailed?: number;
   /** On each item of a list. */
   runtimeId?: string;
   scope?: "loaded";
@@ -17057,6 +20455,8 @@ export interface ReadingStorage_Storage {
   /** Absent when the game did not give it. Type not readable from the source. */
   canContainChests?: unknown;
   class?: string;
+  /** Absent when the game did not give it. On each item of a list. */
+  combination?: number;
   /** Absent when the game did not give it. */
   contentsWeight?: number;
   count?: number;
@@ -17077,10 +20477,14 @@ export interface ReadingStorage_Storage {
   entityId?: number;
   /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
   famePointsRequired?: unknown;
+  /** Absent when the game did not give it. */
+  flagId?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   hasItems?: unknown;
   /** Absent when the game did not give it. */
   id?: number;
+  /** 'id' is a runtime slot; 'entityId' is the save's own id. */
+  idNote?: "Keep 'entityId' - 'id' changes on a restart. Verbs take <id> or eid:<entityId>.";
   /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
   ignoresLockProtection?: unknown;
   /** Absent when the game did not give it. */
@@ -17100,8 +20504,12 @@ export interface ReadingStorage_Storage {
   name?: string;
   /** Absent when the game did not give it. */
   ownWeight?: number;
+  /** Absent when the game did not give it. */
+  ownerProfileId?: number;
   /** Only claimed when the walk that produced it was actually MADE. Absent when the game did not give it. */
   playersInWorld?: null | number;
+  /** Absent when the game did not give it. */
+  readFailed?: number;
   scope?: "loaded";
   scopeNote?: string;
   storage?: unknown[];
@@ -17125,30 +20533,30 @@ export interface ReadingStorage_Storage {
  * Keys the Teleport read `corpses` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingTeleport_Corpses {
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   atRest?: boolean;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   attachments?: number;
-  /** Unit: s. Absent when the game did not give it. On each item of a list. */
+  /** Unit: s. Absent when the game did not give it. */
   bodyLifetimeSeconds?: number;
-  /** Unit: cm. Absent when the game did not give it. On each item of a list. */
+  /** Unit: cm. Absent when the game did not give it. */
   bodyRemovalRadiusCm?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   carrying?: number;
   corpses?: unknown[];
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   mass?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   name?: string;
   /** Absent when the game did not give it. */
   note?: "no body is loaded right now — bodies far from every player may not be loaded";
   /** The ceiling matters to the caller: a truncated list is not the world. Absent when the game did not give it. */
   truncated?: boolean;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   x?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   y?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   z?: number;
 }
 
@@ -17164,12 +20572,19 @@ export interface ReadingTeleport_Inflight {
   alreadyThere?: boolean;
   arrivals?: unknown[];
   arrived?: boolean | number;
+  arrivedLate?: number;
   /** On each item of a list. */
   decided?: boolean;
   /** Absent when the game did not give it. On each item of a list. */
   dz?: number;
   /** On each item of a list. */
   fromYaw?: number;
+  /** Why a late arrival's way there cannot be told: no recent read, or a last read too near to tell. Absent when the game did not give it. On each item of a list. */
+  howUnknown?: string;
+  /** Absent when the game did not give it. On each item of a list. */
+  late?: boolean;
+  /** Unit: ms. */
+  lateWatchMs?: number;
   /** Unit: cm. Absent when the game did not give it. On each item of a list. */
   movedCm?: number;
   notArrived?: number;
@@ -17179,6 +20594,8 @@ export interface ReadingTeleport_Inflight {
   provesNothing?: string;
   /** On each item of a list. */
   steamId?: string;
+  /** Absent when the game did not give it. On each item of a list. */
+  teleportInProgress?: boolean;
   /** Unit: ms. */
   timeoutMs?: number;
   /** Unit: cm. */
@@ -17194,10 +20611,14 @@ export interface ReadingTeleport_Inflight {
   turnedAlreadyFacing?: number;
   /** `face:player` turns, which are the other thing this module hands to the game and cannot confirm in the same call. */
   turns?: unknown[];
+  /** Absent when the game did not give it. */
+  unconfirmed?: boolean | number;
   /** On each item of a list. */
   wantYaw?: number;
   /** Absent when the game did not give it. On each item of a list. */
   wantZ?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  watching?: boolean;
   /** Absent when the game did not give it. On each item of a list. */
   why?: string;
   /** Absent when the game did not give it. On each item of a list. */
@@ -17245,6 +20666,33 @@ export interface ReadingTeleport_Origins {
 }
 
 /**
+ * Keys the Trade outposts read `atms` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingTrade_Atms {
+  /** Absent when the game did not give it. */
+  at?: unknown[];
+  atms?: unknown[];
+  component?: string;
+  count?: number;
+  instances?: number;
+  /** Type not readable from the source. */
+  owner?: unknown;
+  periodic?: boolean;
+  /** Kept under the payload length ceiling; trade.md has the whole account. */
+  stockNote?: string;
+  templates?: number;
+  truncated?: boolean;
+  /** Type not readable from the source. */
+  type?: unknown;
+  /** Type not readable from the source. */
+  x?: unknown;
+  /** Type not readable from the source. */
+  y?: unknown;
+  /** Type not readable from the source. */
+  z?: unknown;
+}
+
+/**
  * Keys the Trade outposts read `bank` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingTrade_Bank {
@@ -17266,12 +20714,17 @@ export interface ReadingTrade_Bank {
   cards?: unknown;
   /** Absent when the game did not give it. */
   cardsUnreadable?: boolean;
+  /** Absent when the game did not give it. */
+  cashItemClass?: string;
+  cashStackMaxValue?: number;
   /** On each item of a list. Type not readable from the source. */
   chance?: unknown;
   /** Absent when the game did not give it. On each item of a list. */
   configSymbol?: string;
   /** Absent when the game did not give it. Type not readable from the source. */
   currencies?: unknown;
+  /** Absent when the game did not give it. */
+  depotItemClass?: string;
   /** On each item of a list. */
   index?: number;
   /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
@@ -17296,74 +20749,137 @@ export interface ReadingTrade_Bank {
   /** Absent when the game did not give it. On each item of a list. */
   symbol?: string;
   units?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  vehicleLockItemClass?: string;
 }
 
 /**
  * Keys the Trade outposts read `economy` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingTrade_Economy {
+  /** Unit: s. */
+  autoSaveIntervalSeconds?: "real-seconds";
+  betterPurchasePricesChance?: "percent-0-100";
+  /** Absent when the game did not give it. */
+  communicatesWithMasterServer?: boolean;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  durabilityPriceCurve?: unknown;
   /** Absent when the game did not give it. Type not readable from the source. */
   economy?: unknown;
   /** Absent when the game did not give it. */
   economyOverrideFile?: string;
+  /** Absent when the game did not give it. */
+  famePointRequirement?: boolean;
+  /** Absent when the game did not give it. */
+  goldBasePrice?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  goldPriceChangePerStep?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  goldPriceChangePercentageStep?: unknown;
+  /** Absent when the game did not give it. */
+  ignoresDatabase?: boolean;
   /** On each item of a list. */
   level?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  maxOutpostBuyingCapability?: unknown;
+  /** Absent when the game did not give it. */
+  maxOutpostGoldBuyingCapability?: number;
+  /** Absent when the game did not give it. */
+  maxPurchasePerTransaction?: number;
+  maxSaleDistance?: "centimetres";
+  /** Absent when the game did not give it. */
+  maxWithdrawPerTransaction?: number;
   /** Absent when the game did not give it. On each item of a list. */
   name?: string;
+  npcRelevancyRange?: "centimetres";
+  /** Unit: h. */
+  outpostEconomyResetHours?: "hours, real or game not settled; -1 stops the reset";
+  /** Unit: s. */
+  outpostUpdateSeconds?: "real-seconds";
   overrideTraderKey?: "traderName";
   /** Absent when the game did not give it. */
   pendingTraderPersonalities?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
+  playerCountBuyPriceCurve?: unknown;
+  /** Unit: s. */
+  playerCountPriceIntervalSeconds?: "real-seconds";
+  /** Absent when the game did not give it. Type not readable from the source. */
+  playerCountSellPriceCurve?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  playerGoldSalePriceModifier?: unknown;
+  /** Unit: h. */
+  priceRandomizationHours?: "real-hours";
+  /** Absent when the game did not give it. Type not readable from the source. */
   prosperityLevels?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  purchaseDeltaChanceCurve?: unknown;
+  stockRotationHoursMax?: "game-hours";
+  stockRotationHoursMin?: "game-hours";
+  stockRotationTimeOfDayMax?: "game-hour-of-day";
+  stockRotationTimeOfDayMin?: "game-hour-of-day";
   /** Absent when the game did not give it. On each item of a list. */
   thresholdGold?: number;
+  /** Absent when the game did not give it. */
+  tradersUnlimitedFunds?: boolean;
+  /** Absent when the game did not give it. */
+  tradersUnlimitedStock?: boolean;
+  units?: Record<string, unknown>;
 }
 
 /**
  * Keys the Trade outposts read `prices:<text>` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingTrade_Prices {
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   altCurrencyPrice?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
+  canBePurchased?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
   class?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   currency?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   currencyRaw?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   deltaPriceRaw?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  immuneToUserOverrides?: boolean;
   itemNames?: boolean;
   itemNamesNote?: "This game version does not say which item each price is for.";
   note?: "Only a trader's per-item overrides; other items sell at the economy price.";
+  /** Absent when the game did not give it. On each item of a list. */
+  onlyAfterPlayerSale?: boolean;
   overrideTraderKey?: "traderName";
   overridesOnly?: boolean;
-  /** Absent when the game did not give it. */
-  path?: string;
-  /** On each item of a list. */
-  personality?: string;
   /** Absent when the game did not give it. On each item of a list. */
+  overridesOnlyAfterPurchase?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
+  overridesPurchaseAbility?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
+  path?: string;
+  personality?: string;
+  /** Absent when the game did not give it. */
   prices?: unknown[];
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   purchasePrice?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   requiredFame?: number;
-  /** The asset is there and its array is not readable, said out loud rather than reported as a trader who overrides nothing. Absent when the game did not give it. On each item of a list. */
+  /** The asset is there and its array is not readable, said out loud rather than reported as a trader who overrides nothing. Absent when the game did not give it. */
   rows?: null | number;
   rowsReported?: number;
-  /** Absent when the game did not give it. On each item of a list. */
-  rowsTruncated?: boolean;
   /** Absent when the game did not give it. */
+  rowsTruncated?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
   sellPrice?: number;
   traderCount?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   traderName?: string;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   traderType?: string;
   traders?: unknown[];
   /** Absent when the game did not give it. */
   truncated?: boolean;
-  /** The asset is there and its array is not readable, said out loud rather than reported as a trader who overrides nothing. Absent when the game did not give it. On each item of a list. */
+  /** The asset is there and its array is not readable, said out loud rather than reported as a trader who overrides nothing. Absent when the game did not give it. */
   unreadable?: boolean;
 }
 
@@ -17373,6 +20889,9 @@ export interface ReadingTrade_Prices {
 export interface ReadingTrade_Trade {
   /** Absent when the game did not give it. */
   actor?: string;
+  /** Unit: s. */
+  autoSaveIntervalSeconds?: "real-seconds";
+  betterPurchasePricesChance?: "percent-0-100";
   /** The blueprint class is the shop's name and there is no better one: `BP_Outpost_Armory_NPCInteractionBox_C`, `BP_BarberShop_NPC_InteractionBox_C`, and so on. */
   class?: string;
   /** Absent when the game did not give it. */
@@ -17392,26 +20911,35 @@ export interface ReadingTrade_Trade {
   /** Absent when the game did not give it. On each item of a list. */
   homeZ?: number;
   /** Absent when the game did not give it. */
-  level?: number | string;
+  level?: string;
   managerCount?: number;
-  /** Absent when the game did not give it. */
+  maxSaleDistance?: "centimetres";
   name?: string;
   /** Absent when the game did not give it. */
   note?: string;
+  npcRelevancyRange?: "centimetres";
   /** Absent when the game did not give it. On each item of a list. */
   npcTag?: string;
   /** Absent when the game did not give it. */
   otherBuildings?: number;
+  /** Unit: h. */
+  outpostEconomyResetHours?: "hours, real or game not settled; -1 stops the reset";
+  /** Unit: s. */
+  outpostUpdateSeconds?: "real-seconds";
   outposts?: unknown[];
   overrideTraderKey?: "traderName";
   /** Absent when the game did not give it. */
   pendingTraderPersonalities?: number;
+  /** Unit: s. */
+  playerCountPriceIntervalSeconds?: "real-seconds";
   postCount?: number;
   posts?: unknown[];
   /** Absent when the game did not give it. */
   postsTruncated?: boolean;
   /** Absent when the game did not give it. */
   postsUnread?: boolean;
+  /** Unit: h. */
+  priceRandomizationHours?: "real-hours";
   /** Absent when the game did not give it. Type not readable from the source. */
   prosperityLevels?: unknown;
   roster?: unknown[];
@@ -17422,14 +20950,17 @@ export interface ReadingTrade_Trade {
   /** Absent when the game did not give it. */
   spawnedTraders?: number;
   startingProsperity?: string;
-  /** Absent when the game did not give it. On each item of a list. */
-  thresholdGold?: number;
+  stockRotationHoursMax?: "game-hours";
+  stockRotationHoursMin?: "game-hours";
+  stockRotationTimeOfDayMax?: "game-hour-of-day";
+  stockRotationTimeOfDayMin?: "game-hour-of-day";
   traders?: unknown[];
   /** Absent when the game did not give it. */
   tradersTruncated?: boolean;
   /** Absent when the game did not give it. */
   truncated?: boolean;
   unassignedPosts?: unknown[];
+  units?: Record<string, unknown>;
   x?: number;
   y?: number;
   z?: number;
@@ -17439,19 +20970,37 @@ export interface ReadingTrade_Trade {
  * Keys the Trade outposts read `writable` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingTrade_Writable {
+  /** Unit: s. */
+  autoSaveIntervalSeconds?: "real-seconds";
+  betterPurchasePricesChance?: "percent-0-100";
   enabled?: boolean;
   /** On each item of a list. */
   key?: string;
   keys?: unknown[];
   /** Absent when the game did not give it. On each item of a list. */
   max?: number;
+  maxSaleDistance?: "centimetres";
   /** Absent when the game did not give it. On each item of a list. */
   min?: number;
+  npcRelevancyRange?: "centimetres";
+  /** Unit: h. */
+  outpostEconomyResetHours?: "hours, real or game not settled; -1 stops the reset";
+  /** Unit: s. */
+  outpostUpdateSeconds?: "real-seconds";
   persists?: boolean;
+  /** Unit: s. */
+  playerCountPriceIntervalSeconds?: "real-seconds";
+  /** Unit: h. */
+  priceRandomizationHours?: "real-hours";
   /** On each item of a list. Type not readable from the source. */
   replicates?: unknown;
+  stockRotationHoursMax?: "game-hours";
+  stockRotationHoursMin?: "game-hours";
+  stockRotationTimeOfDayMax?: "game-hour-of-day";
+  stockRotationTimeOfDayMin?: "game-hour-of-day";
   /** On each item of a list. */
   type?: string;
+  units?: Record<string, unknown>;
   /** On each item of a list. */
   what?: string;
 }
@@ -17462,8 +21011,242 @@ export interface ReadingTrade_Writable {
 export interface ReadingVehicles_Manager {
   /** Absent when the game did not give it. */
   alwaysFunctioning?: number;
+  alwaysUseDefaultCullDistance?: boolean;
+  /** Unit: s. Absent when the game did not give it. */
+  forbiddenZoneCheckSeconds?: number;
+  /** Unit: s. Absent when the game did not give it. */
+  forbiddenZoneGraceSeconds?: number;
+  maxSpawnersPerGroup?: number;
+  /** Absent when the game did not give it. */
+  minSpawnDistanceFromPlayer?: number;
+  /** Absent when the game did not give it. */
+  preferredSameTypeSpacing?: number;
+  /** Absent when the game did not give it. */
+  preferredSpawnerSpacing?: number;
+  /** Absent when the game did not give it. */
+  saveCheckIntervalMoving?: number;
+  /** Absent when the game did not give it. */
+  saveCheckIntervalParked?: number;
+  /** Absent when the game did not give it. */
+  saveIntervalMoving?: number;
+  /** Absent when the game did not give it. */
+  saveIntervalParked?: number;
   /** Absent when the game did not give it. */
   spawnPoints?: number;
+  /** Absent when the game did not give it. */
+  spawnerKeepDays?: number;
+  /** Absent when the game did not give it. */
+  spawnerNetCullDistance?: number;
+}
+
+/**
+ * Keys the Live vehicles read `page:<start>:<count>` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingVehicles_Page {
+  /** Absent when the game did not give it. */
+  access?: string;
+  /** Absent when the game did not give it. */
+  accessName?: string;
+  /** Absent when the game did not give it. */
+  addressable?: boolean;
+  /** Absent when the game did not give it. */
+  addressableWhy?: string;
+  /** Absent when the game did not give it. */
+  adminVisible?: boolean;
+  /** Absent when the game did not give it. */
+  attachments?: number;
+  /** Absent when the game did not give it. */
+  attachmentsDescribed?: number;
+  /** Absent when the game did not give it. */
+  attachmentsRead?: boolean;
+  /** Absent when the game did not give it. */
+  attachmentsReadWhy?: string;
+  /** Absent when the game did not give it. */
+  battery?: number;
+  /** Absent when the game did not give it. */
+  batteryMax?: number;
+  /** Absent when the game did not give it. */
+  batteryRatio?: number;
+  /** Absent when the game did not give it. */
+  bcuLock?: string;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  bcuLocking?: unknown;
+  /** Absent when the game did not give it. */
+  brokenParts?: number;
+  class?: string;
+  /** Absent when the game did not give it. */
+  condition?: number;
+  /** Absent when the game did not give it. */
+  containerEHi?: number;
+  /** Absent when the game did not give it. */
+  containerELo?: number;
+  /** Absent when the game did not give it. */
+  containerEidStr?: string;
+  /** Absent when the game did not give it. */
+  containerOwner?: number;
+  /** Absent when the game did not give it. */
+  displayName?: string;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  driven?: unknown;
+  /** Absent when the game did not give it. */
+  driverLookupFailed?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
+  driverSteamId?: string;
+  /** Absent when the game did not give it. */
+  eHi?: number;
+  /** Absent when the game did not give it. */
+  eLo?: number;
+  /** Absent when the game did not give it. */
+  eidStr?: string;
+  /** Absent when the game did not give it. */
+  end?: number;
+  /** Absent when the game did not give it. */
+  engine?: string;
+  /** Absent when the game did not give it. */
+  engineName?: string;
+  /** Absent when the game did not give it. */
+  engineTemp?: number;
+  /** Which FAMILY, beside the class, see `family_of`. Absent when the game did not give it. */
+  family?: string;
+  /** Absent when the game did not give it. */
+  fuel?: number;
+  /** Absent when the game did not give it. */
+  fuelMax?: number;
+  /** Absent when the game did not give it. */
+  fuelRatio?: number;
+  /** Absent when the game did not give it. */
+  goneBeforeRead?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  inWater?: unknown;
+  /** Absent when the game did not give it. */
+  jackClass?: string;
+  /** Absent when the game did not give it. */
+  jackMode?: string;
+  /** Centimetres in, kilometres out, the game measures everything in cm and nobody wants a vehicle's odometer in them. Absent when the game did not give it. */
+  km?: number;
+  /** Absent when the game did not give it. */
+  lockAttemptsLeft?: unknown[];
+  /** Absent when the game did not give it. */
+  lockAttemptsTruncated?: boolean;
+  /** Absent when the game did not give it. */
+  lockDetail?: unknown[];
+  /** Absent when the game did not give it. */
+  lockDetailTruncated?: boolean;
+  /** Absent when the game did not give it. */
+  lockIds?: number;
+  /** Absent when the game did not give it. */
+  lockTypes?: unknown[];
+  /** Absent when the game did not give it. */
+  lockTypesTruncated?: boolean;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  lockpickable?: unknown;
+  /** Absent when the game did not give it. */
+  locks?: number;
+  /** `carry > 0.0f` already rejects a NaN and accepts an INFINITY, which is the asymmetry this module had in four places. Absent when the game did not give it. */
+  maxCarryWeight?: number;
+  /** Absent when the game did not give it. */
+  next?: string;
+  /** Absent when the game did not give it. */
+  of?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  onJack?: unknown;
+  /** Absent when the game did not give it. */
+  overturned?: boolean;
+  /** Absent when the game did not give it. */
+  page?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  parkedPitch?: number;
+  /** Absent when the game did not give it. */
+  parkedRoll?: number;
+  /** Absent when the game did not give it. */
+  parkedX?: number;
+  /** Absent when the game did not give it. */
+  parkedY?: number;
+  /** Absent when the game did not give it. */
+  parkedYaw?: number;
+  /** Absent when the game did not give it. */
+  parkedZ?: number;
+  /** Absent when the game did not give it. */
+  parts?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  physics?: unknown;
+  /** Absent when the game did not give it. */
+  pitch?: number;
+  /** Unit: cm. Absent when the game did not give it. */
+  positionDisagreesCm?: number;
+  /** Absent when the game did not give it. */
+  positionNote?: string;
+  /** Absent when the game did not give it. */
+  protectingFlag?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  quickService?: unknown;
+  /** Absent when the game did not give it. */
+  readFailed?: number;
+  /** Absent when the game did not give it. */
+  roll?: number;
+  /** Absent when the game did not give it. */
+  rpm?: number;
+  scope?: "loaded";
+  /** A vehicle nobody is near is not built here and is still in the save. */
+  scopeNote?: string;
+  /** Absent when the game did not give it. */
+  serviceComponent?: boolean;
+  /** Absent when the game did not give it. */
+  serviceInitiator?: number;
+  /** The component is here and does NOT lay out `_serviceStation`. Absent when the game did not give it. */
+  serviceStationField?: boolean;
+  /** Absent when the game did not give it. */
+  spawnGroup?: string;
+  /** Absent when the game did not give it. */
+  start?: number;
+  /** Absent when the game did not give it. */
+  truncated?: boolean;
+  vehicles?: unknown[];
+  /** Unit: s. Absent when the game did not give it. */
+  waterDestroySeconds?: number;
+  /** Absent when the game did not give it. */
+  x?: number;
+  /** Absent when the game did not give it. */
+  y?: number;
+  /** Absent when the game did not give it. */
+  yaw?: number;
+  /** Absent when the game did not give it. */
+  z?: number;
+}
+
+/**
+ * Keys the Live vehicles read `stations` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingVehicles_Stations {
+  /** Type not readable from the source. */
+  class?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  displayName?: unknown;
+  /** Absent when the game did not give it. */
+  goneBeforeRead?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  mode?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  occupied?: unknown;
+  /** Absent when the game did not give it. */
+  readFailed?: number;
+  /** Only what the game has loaded, like `vehicles`; an empty list is not "this map has no lifts". */
+  scope?: "loaded";
+  stations?: unknown[];
+  /** Absent when the game did not give it. Type not readable from the source. */
+  tradePost?: unknown;
+  /** Absent when the game did not give it. */
+  truncated?: boolean;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  vehicleClass?: unknown;
+  /** Absent when the game did not give it. */
+  vehicleEidStr?: string;
+  /** Absent when the game did not give it. */
+  x?: number;
+  /** Absent when the game did not give it. */
+  y?: number;
+  /** Absent when the game did not give it. */
+  z?: number;
 }
 
 /**
@@ -17526,6 +21309,8 @@ export interface ReadingVehicles_Vehicles {
   /** Absent when the game did not give it. */
   eidStr?: string;
   /** Absent when the game did not give it. */
+  end?: number;
+  /** Absent when the game did not give it. */
   engine?: string;
   /** Absent when the game did not give it. */
   engineName?: string;
@@ -17539,6 +21324,8 @@ export interface ReadingVehicles_Vehicles {
   fuelMax?: number;
   /** Absent when the game did not give it. */
   fuelRatio?: number;
+  /** Absent when the game did not give it. */
+  goneBeforeRead?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   inWater?: unknown;
   /** Absent when the game did not give it. */
@@ -17567,8 +21354,16 @@ export interface ReadingVehicles_Vehicles {
   locks?: number;
   /** `carry > 0.0f` already rejects a NaN and accepts an INFINITY, which is the asymmetry this module had in four places. Absent when the game did not give it. */
   maxCarryWeight?: number;
+  /** Absent when the game did not give it. */
+  next?: string;
+  /** Absent when the game did not give it. */
+  of?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   onJack?: unknown;
+  /** Absent when the game did not give it. */
+  overturned?: boolean;
+  /** Absent when the game did not give it. */
+  page?: Record<string, unknown>;
   /** Absent when the game did not give it. */
   parkedPitch?: number;
   /** Absent when the game did not give it. */
@@ -17596,6 +21391,8 @@ export interface ReadingVehicles_Vehicles {
   /** Absent when the game did not give it. Type not readable from the source. */
   quickService?: unknown;
   /** Absent when the game did not give it. */
+  readFailed?: number;
+  /** Absent when the game did not give it. */
   roll?: number;
   /** Absent when the game did not give it. */
   rpm?: number;
@@ -17610,6 +21407,8 @@ export interface ReadingVehicles_Vehicles {
   serviceStationField?: boolean;
   /** Absent when the game did not give it. */
   spawnGroup?: string;
+  /** Absent when the game did not give it. */
+  start?: number;
   /** Absent when the game did not give it. */
   truncated?: boolean;
   vehicles?: unknown[];
@@ -17642,6 +21441,12 @@ export interface ReadingVirtual_Containers {
   forceUnlockRadius?: number;
   /** Unit: s. Absent when the game did not give it. */
   forceUnlockSeconds?: number;
+  /** Absent when the game did not give it. */
+  forceUnlockable?: boolean;
+  /** Absent when the game did not give it. */
+  ignoresSaves?: boolean;
+  /** Absent when the game did not give it. */
+  ignoresServerSettings?: boolean;
   lockCount?: number;
   locks?: unknown[];
   /** Absent when the game did not give it. */
@@ -17680,6 +21485,9 @@ export interface ReadingVirtual_Containers {
  * Keys the Owners of mines, bedrolls and trader depots read `owners` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingVirtual_Owners {
+  /** Absent when the game did not give it. On each item of a list. */
+  attemptsLeftPerLock?: unknown[];
+  /** The two measurements behind the note below, kept off the wire. */
   count?: number;
   /** Absent when the game did not give it. On each item of a list. */
   cratePaths?: unknown[];
@@ -17688,22 +21496,6 @@ export interface ReadingVirtual_Owners {
   /** Absent when the game did not give it. On each item of a list. */
   crates?: number;
   emptyMeans?: string;
-  owners?: unknown[];
-  pairs?: number;
-  /** On each item of a list. */
-  profileId?: number;
-  truncated?: boolean;
-  valueStructConfirmed?: boolean;
-}
-
-/**
- * Keys the Owners of mines, bedrolls and trader depots read `repdata` can carry, at any depth. Not the object's shape.
- */
-export interface ReadingVirtual_Repdata {
-  /** Absent when the game did not give it. On each item of a list. */
-  attemptsLeftPerLock?: unknown[];
-  /** The two measurements behind the note below, kept off the wire. */
-  count?: number;
   /** The two measurements behind the note below, kept off the wire. */
   entries?: unknown[];
   joinUnavailable?: boolean;
@@ -17720,6 +21512,51 @@ export interface ReadingVirtual_Repdata {
   locksOmitted?: boolean;
   locksOmittedNote?: string;
   note?: string;
+  owners?: unknown[];
+  pairs?: number;
+  /** On each item of a list. */
+  profileId?: number;
+  /** On each item of a list. */
+  runtimeId?: string;
+  truncated?: boolean;
+  valueStructConfirmed?: boolean;
+}
+
+/**
+ * Keys the Owners of mines, bedrolls and trader depots read `repdata` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingVirtual_Repdata {
+  /** Absent when the game did not give it. On each item of a list. */
+  attemptsLeftPerLock?: unknown[];
+  /** The two measurements behind the note below, kept off the wire. */
+  count?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  cratePaths?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
+  cratePathsTruncated?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
+  crates?: number;
+  emptyMeans?: string;
+  /** The two measurements behind the note below, kept off the wire. */
+  entries?: unknown[];
+  joinUnavailable?: boolean;
+  joinUnavailableNote?: string;
+  /** Absent when the game did not give it. On each item of a list. */
+  lockClassPaths?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
+  lockClasses?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
+  lockClassesTruncated?: boolean;
+  /** Absent when the game did not give it. On each item of a list. */
+  lockCount?: number;
+  lockDisagreementNote?: string;
+  locksOmitted?: boolean;
+  locksOmittedNote?: string;
+  note?: string;
+  owners?: unknown[];
+  pairs?: number;
+  /** On each item of a list. */
+  profileId?: number;
   /** On each item of a list. */
   runtimeId?: string;
   truncated?: boolean;
@@ -17771,17 +21608,27 @@ export interface ReadingVirtual_Survey {
  */
 export interface ReadingVirtual_Virtualized {
   class?: string;
+  /** Absent when the game did not give it. */
+  clearContentsOnLoad?: boolean;
   count?: number;
   coverageNote?: "only owned mines, bedrolls and depots; not every stored item";
   /** emptyMeans, in full: the walk RAN and no record on this server names that profile. */
   emptyMeans?: string;
+  /** Absent when the game did not give it. */
+  occupantProfileId?: number;
   overlapNote?: "some of these traps also appear in the items report; do not add them";
+  /** Absent when the game did not give it. */
+  ownerDirty?: boolean;
+  /** Absent when the game did not give it. */
+  ownerProfileId?: number;
   /** Absent when the game did not give it. */
   path?: string;
   /** Absent when the game did not give it. */
   profileId?: number;
   records?: unknown[];
   scanned?: number;
+  /** Absent when the game did not give it. */
+  shouldLoad?: boolean;
   /** Unit: s. Absent when the game did not give it. */
   timerSeconds?: number;
   /** Absent when the game did not give it. */
@@ -17806,20 +21653,26 @@ export interface ReadingVirtual_Virtualized {
 export interface ReadingVote_Tournament {
   /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
   alive?: unknown;
+  /** Absent when the game did not give it. */
+  deaths?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   ended?: unknown;
-  /** Absent when the game did not give it. */
+  /** An ANSWER, not a refusal: "there is no tournament object at all" is whether one runs. Absent when the game did not give it. */
   everStarted?: boolean;
+  /** Absent when the game did not give it. */
+  fame?: number;
+  /** Absent when the game did not give it. */
+  kills?: number;
   /** Absent when the game did not give it. On each item of a list. */
   name?: string;
   /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
   online?: unknown;
   players?: unknown[];
-  /** Absent when the game did not give it. */
+  /** An ANSWER, not a refusal: "there is no tournament object at all" is whether one runs. Absent when the game did not give it. */
   running?: boolean;
   /** Absent when the game did not give it. Type not readable from the source. */
   suddenDeath?: unknown;
-  /** Absent when the game did not give it. */
+  /** An ANSWER, not a refusal: "there is no tournament object at all" is whether one runs. Absent when the game did not give it. */
   tournament?: Record<string, unknown>;
 }
 
@@ -17843,25 +21696,33 @@ export interface ReadingVote_Vote {
  * Keys the Far from players read `near:<x>,<y>,<z>:<radius cm up to 200000>` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingWake_Near {
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   class?: string;
   /** On each item of a list. */
   count?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   ehi?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   eid?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  items?: unknown;
   /** Absent when the game did not give it. On each item of a list. */
   list?: unknown[];
+  /** Absent when the game did not give it. Type not readable from the source. */
+  prisoners?: unknown;
   /** Absent when the game did not give it. On each item of a list. */
   truncated?: boolean;
   /** Absent when the game did not give it. On each item of a list. */
   unreadable?: string;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. Type not readable from the source. */
+  vehicles?: unknown;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  visitors?: unknown;
+  /** Absent when the game did not give it. */
   x?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   y?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   z?: number;
 }
 
@@ -17937,7 +21798,7 @@ export interface ReadingWake_Visitors {
  * Keys the Wildlife population read `biomes` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingWildlife_Biomes {
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   asset?: string;
   /** Absent when the game did not give it. */
   available?: boolean;
@@ -17956,9 +21817,9 @@ export interface ReadingWildlife_Biomes {
   packMax?: number;
   /** Absent when the game did not give it. On each item of a list. */
   packMin?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   population?: unknown[];
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   populationSlots?: number;
   /** Absent when the game did not give it. On each item of a list. */
   prevalence?: number;
@@ -17984,7 +21845,7 @@ export interface ReadingWildlife_Biomes {
   speciesMix?: Record<string, unknown>;
   /** Absent when the game did not give it. On each item of a list. */
   speciesTruncated?: boolean;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   tag?: string;
   /** Absent when the game did not give it. */
   truncated?: boolean;
@@ -18013,6 +21874,8 @@ export interface ReadingWildlife_Census {
   byRole?: Record<string, unknown>;
   bySpecies?: Record<string, unknown>;
   /** Absent when the game did not give it. */
+  byState?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
   ceiling?: number;
   /** Absent when the game did not give it. */
   displayNameGameSaid?: Record<string, unknown>;
@@ -18027,6 +21890,8 @@ export interface ReadingWildlife_Census {
   /** Absent when the game did not give it. */
   fishMin?: number;
   fishSchools?: Record<string, unknown>;
+  /** Animals and schools the index listed that were gone by the frame that read them (additive). Absent when the game did not give it. */
+  goneWhileRead?: number;
   sharks?: Record<string, unknown>;
   /** Absent when the game did not give it. */
   sized?: number;
@@ -18037,6 +21902,8 @@ export interface ReadingWildlife_Census {
   unreadableRole?: number;
   /** Absent when the game did not give it. */
   unreadableSpecies?: number;
+  /** Absent when the game did not give it. */
+  unreadableState?: number;
 }
 
 /**
@@ -18065,7 +21932,7 @@ export interface ReadingWildlife_Feeders {
   baitsUnreadable?: boolean;
   /** Absent when the game did not give it. */
   baitsUnreadableWhy?: string;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   class?: string;
   /** entityLo is the save's entity id, the same one the items module reports for every item. Absent when the game did not give it. */
   contentsNote?: string;
@@ -18075,15 +21942,15 @@ export interface ReadingWildlife_Feeders {
   count?: number;
   /** Absent when the game did not give it. */
   damageOnLure?: number;
-  /** The whole entity id as text, which stays exact in JavaScript. Absent when the game did not give it. On each item of a list. */
+  /** The whole entity id as text, which stays exact in JavaScript. Absent when the game did not give it. */
   eidStr?: string;
   /** Absent when the game did not give it. */
   emptyNote?: string;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   entityHi?: number;
-  /** Unsafe in JavaScript, since JSON.parse rounds it above 2^53; read eidStr or entityLo instead. Absent when the game did not give it. On each item of a list. */
+  /** Unsafe in JavaScript, since JSON.parse rounds it above 2^53; read eidStr or entityLo instead. Absent when the game did not give it. */
   entityId?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   entityLo?: number;
   /** The sweep failing and the world holding none are opposite advice, and this module spells the difference out everywhere else it walks. Absent when the game did not give it. */
   feedersUnreadable?: boolean;
@@ -18097,7 +21964,7 @@ export interface ReadingWildlife_Feeders {
   spawnDistanceMax?: number;
   /** Absent when the game did not give it. */
   spawnDistanceMin?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   state?: number;
   /** Absent when the game did not give it. */
   stateNote?: string;
@@ -18107,11 +21974,11 @@ export interface ReadingWildlife_Feeders {
   tuningNote?: string;
   /** The sweep failing and the world holding none are opposite advice, and this module spells the difference out everywhere else it walks. Absent when the game did not give it. */
   why?: string;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   x?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   y?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   z?: number;
 }
 
@@ -18119,14 +21986,22 @@ export interface ReadingWildlife_Feeders {
  * Keys the Wildlife population read `fish` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingWildlife_Fish {
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   asset?: string;
-  /** Absent when the game did not give it. On each item of a list. */
   chance?: number;
-  /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
+  /** Absent when the game did not give it. */
+  maxDepth?: number;
+  /** Absent when the game did not give it. */
+  maxLength?: number;
+  /** Absent when the game did not give it. */
+  maxMass?: number;
+  /** Absent when the game did not give it. */
+  minDepth?: number;
+  /** Absent when the game did not give it. */
+  minMass?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
   predator?: unknown;
   presets?: unknown[];
-  /** On each item of a list. */
   rows?: unknown[];
   /** Absent when the game did not give it. */
   spawningPresets?: unknown[];
@@ -18136,7 +22011,7 @@ export interface ReadingWildlife_Fish {
   species?: unknown[] | string;
   /** Absent when the game did not give it. */
   speciesTruncated?: boolean;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   waterType?: string;
   /** That is the game's own value, not a failed read: the C++ ships None and no asset in this build overrides it. Absent when the game did not give it. */
   waterTypeNote?: string;
@@ -18193,6 +22068,72 @@ export interface ReadingWildlife_Limits {
 }
 
 /**
+ * Keys the Wildlife population read `schools:near:<steamId>:<metres>` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingWildlife_Schools {
+  /** Absent when the game did not give it. On each item of a list. */
+  behavior?: string;
+  /** Unit: m. Absent when the game did not give it. On each item of a list. */
+  distanceM?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  fishMax?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  fishMin?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  health?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  id?: string;
+  listed?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  maxHealth?: number;
+  schools?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
+  state?: string;
+  total?: number;
+  /** Absent when the game did not give it. */
+  truncated?: boolean;
+  /** On each item of a list. */
+  x?: number;
+  /** On each item of a list. */
+  y?: number;
+  /** On each item of a list. */
+  z?: number;
+}
+
+/**
+ * Keys the Wildlife population read `sharks[:near:<steamId>:<metres>]` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingWildlife_Sharks {
+  /** Absent when the game did not give it. On each item of a list. */
+  behavior?: string;
+  /** Unit: m. Absent when the game did not give it. On each item of a list. */
+  distanceM?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  fishMax?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  fishMin?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  health?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  id?: string;
+  listed?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  maxHealth?: number;
+  sharks?: unknown[];
+  /** Absent when the game did not give it. On each item of a list. */
+  state?: string;
+  total?: number;
+  /** Absent when the game did not give it. */
+  truncated?: boolean;
+  /** On each item of a list. */
+  x?: number;
+  /** On each item of a list. */
+  y?: number;
+  /** On each item of a list. */
+  z?: number;
+}
+
+/**
  * Keys the Wildlife population read `water` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingWildlife_Water {
@@ -18200,8 +22141,12 @@ export interface ReadingWildlife_Water {
   asset?: string;
   /** Absent when the game did not give it. */
   count?: number;
+  /** Absent when the game did not give it. */
+  fishingPrecision?: number;
   /** Absent when the game did not give it. On each item of a list. */
   id?: string;
+  /** Absent when the game did not give it. */
+  immersionThreshold?: number;
   /** Absent when the game did not give it. */
   list?: unknown[];
   /** Absent when the game did not give it. */
@@ -18213,15 +22158,33 @@ export interface ReadingWildlife_Water {
   /** Absent when the game did not give it. On each item of a list. */
   maxSchools?: number;
   /** Absent when the game did not give it. */
+  maxSharks?: number;
+  /** Absent when the game did not give it. */
   presetNamesUnreadable?: boolean;
   /** Absent when the game did not give it. */
   presetNamesUnreadableWhy?: string;
   /** Absent when the game did not give it. On each item of a list. */
   requiredDepth?: number;
   /** Absent when the game did not give it. */
+  schoolManagerSpacing?: number;
+  /** Absent when the game did not give it. */
+  schoolRelevancyRange?: number;
+  /** Absent when the game did not give it. */
+  sharkBleedTime?: number;
+  /** Absent when the game did not give it. */
+  sharkSpacing?: number;
+  /** Absent when the game did not give it. */
+  sharkSpawnMax?: number;
+  /** Absent when the game did not give it. */
+  sharkSpawnMin?: number;
+  /** Absent when the game did not give it. */
   sharkSpecies?: unknown[];
   /** Absent when the game did not give it. */
   sharkSpeciesUnreadable?: boolean;
+  /** Absent when the game did not give it. */
+  sharkWaterTime?: number;
+  /** Absent when the game did not give it. */
+  sharkZoneReset?: number;
   /** Absent when the game did not give it. On each item of a list. */
   specialTag?: string;
   /** The aquatic manager keeps a tenth of the tagged volumes hot at a time and rotates them. Absent when the game did not give it. */
@@ -18266,11 +22229,16 @@ export interface ReadingWorld_Distant {
  * Keys the Levels and streaming read `find:<text>` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingWorld_Find {
+  /** Unit: ms. */
+  ageMs?: number;
   /** Matches on exact text, not similarity; both the package path and the loaded level's own name are searched. */
   emptyReason?: "every level is already loaded; this is normal." | "no level is loaded; spawns and placements will do nothing." | "no level name contains that text; try a shorter fragment." | "the level list is still being built; ask again in a moment.";
+  /** Unit: ms. */
+  everyMs?: number;
   filter?: string;
   /** Absent when the game did not give it. */
   find?: string;
+  held?: Record<string, unknown>;
   /** Absent when the game did not give it. On each item of a list. */
   level?: string;
   /** Type not readable from the source. */
@@ -18307,7 +22275,11 @@ export interface ReadingWorld_Level {
   actors?: number;
   asked?: string;
   /** Absent when the game did not give it. */
+  blockOnLoad?: boolean;
+  /** Absent when the game did not give it. */
   contents?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  distanceStreamingDisabled?: boolean;
   /** Absent when the game did not give it. */
   extentNote?: "for the map's edges ask place world or zones border.";
   /** Absent when the game did not give it. Type not readable from the source. */
@@ -18317,11 +22289,17 @@ export interface ReadingWorld_Level {
   /** Absent when the game did not give it. */
   hint?: "use find: to list the levels this map really has";
   /** Absent when the game did not give it. */
+  isStatic?: boolean;
+  /** Absent when the game did not give it. */
   known?: boolean;
   /** Absent when the game did not give it. */
   level?: string;
   /** Absent when the game did not give it. */
   loaded?: boolean;
+  /** Absent when the game did not give it. */
+  locked?: boolean;
+  /** Absent when the game did not give it. */
+  lod?: number;
   /** Absent when the game did not give it. */
   lodPackages?: number;
   /** Absent when the game did not give it. */
@@ -18329,9 +22307,13 @@ export interface ReadingWorld_Level {
   /** Absent when the game did not give it. */
   packageToLoad?: string;
   /** Absent when the game did not give it. */
+  pending?: boolean;
+  /** Absent when the game did not give it. */
   pendingUnload?: boolean;
   /** Absent when the game did not give it. */
   persistent?: boolean;
+  /** Absent when the game did not give it. */
+  priority?: number;
   /** The call itself could not be made. Absent when the game did not give it. */
   reason?: "lookup_unavailable";
   /** Absent when the game did not give it. Type not readable from the source. */
@@ -18341,7 +22323,11 @@ export interface ReadingWorld_Level {
   /** Absent when the game did not give it. Type not readable from the source. */
   shouldBeLoadedFlag?: unknown;
   /** Absent when the game did not give it. */
+  shouldBeVisible?: boolean;
+  /** Absent when the game did not give it. */
   streamingEntry?: boolean;
+  /** Absent when the game did not give it. */
+  unloadRequested?: boolean;
   /** Absent when the game did not give it. Type not readable from the source. */
   visible?: unknown;
   /** Absent when the game did not give it. */
@@ -18356,11 +22342,16 @@ export interface ReadingWorld_Level {
  * Keys the Levels and streaming read `levels` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingWorld_Levels {
+  /** Unit: ms. */
+  ageMs?: number;
   /** Matches on exact text, not similarity; both the package path and the loaded level's own name are searched. */
   emptyReason?: "every level is already loaded; this is normal." | "no level is loaded; spawns and placements will do nothing." | "no level name contains that text; try a shorter fragment." | "the level list is still being built; ask again in a moment.";
+  /** Unit: ms. */
+  everyMs?: number;
   filter?: string;
   /** Absent when the game did not give it. */
   find?: string;
+  held?: Record<string, unknown>;
   /** Absent when the game did not give it. On each item of a list. */
   level?: string;
   /** Type not readable from the source. */
@@ -18395,26 +22386,74 @@ export interface ReadingWorld_Levels {
 export interface ReadingWorld_Managers {
   /** Absent when the game did not give it. */
   absentReason?: string;
-  buildingManager?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  bodySetups?: number;
+  /** Type not readable from the source. */
+  buildingManager?: unknown;
   buildings?: number;
+  /** Unit: cm. Absent when the game did not give it. */
+  cameraMoveThresholdCm?: number;
   /** Absent when the game did not give it. */
   cleared?: number;
+  /** Unit: cm. Absent when the game did not give it. */
+  collisionUnloadDistanceCm?: number;
   /** Absent when the game did not give it. */
   descriptions?: number;
-  distantLevelManager?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  destroyed?: boolean;
+  /** Type not readable from the source. */
+  distantLevelManager?: unknown;
   /** Not a count of the island's bases: the map ships this table empty and it fills while the server runs. */
   emptyReason?: "no persistent collision held; normal when every level is loaded." | "this table is empty; for standing bases use the bases module.";
   /** Absent when the game did not give it. */
+  landscapeComponents?: number;
+  /** Absent when the game did not give it. */
+  maxStreamedCollisionMeshes?: number;
+  /** Absent when the game did not give it. */
+  maxStreamedMeshLODs?: number;
+  /** Unit: cm. Absent when the game did not give it. */
+  meshPreloadDistanceCm?: number;
+  /** Absent when the game did not give it. */
   noClearedFlag?: boolean;
-  persistentCollisionManager?: Record<string, unknown>;
+  /** Type not readable from the source. */
+  persistentCollisionManager?: unknown;
+  /** Absent when the game did not give it. */
+  physicalMaterials?: number;
+  /** Absent when the game did not give it. */
+  preloadNeverCulledLOD?: number;
   /** there, and its table could not be read. Absent when the game did not give it. */
   present?: boolean;
   /** Absent when the game did not give it. */
   recentlyUsedMeshes?: number;
+  /** Unit: s. Absent when the game did not give it. */
+  releaseRecentlyUsedSeconds?: number;
   /** Absent when the game did not give it. */
   sample?: unknown[];
   /** Absent when the game did not give it. */
   sampleOf?: number;
+  /** Absent when the game did not give it. */
+  staticMeshComponents?: number;
+  /** Absent when the game did not give it. */
+  truncated?: boolean;
+}
+
+/**
+ * Keys the Levels and streaming read `radio` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingWorld_Radio {
+  count?: number;
+  /** Absent when the game did not give it. */
+  currentIndex?: number;
+  /** Unit: s. Absent when the game did not give it. */
+  elapsedSeconds?: number;
+  name?: string;
+  /** Absent when the game did not give it. */
+  playlist?: unknown[];
+  /** Absent when the game did not give it. */
+  programs?: number;
+  /** Absent when the game did not give it. */
+  queued?: number;
+  stations?: unknown[];
   /** Absent when the game did not give it. */
   truncated?: boolean;
 }
@@ -18423,7 +22462,12 @@ export interface ReadingWorld_Managers {
  * Keys the Levels and streaming read `summary` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingWorld_Summary {
+  /** Unit: ms. */
+  ageMs?: number;
   emptyReason?: "the level list is still being built; ask again in a moment.";
+  /** Unit: ms. */
+  everyMs?: number;
+  held?: Record<string, unknown>;
   loaded?: number;
   loadedNotVisible?: number;
   /** Absent when the game did not give it. */
@@ -18445,6 +22489,79 @@ export interface ReadingWorld_Summary {
   wantLoaded?: number;
   wantVisible?: number;
   worldSource?: string;
+}
+
+/**
+ * Keys the Live world events read `ambient` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingWorldevents_Ambient {
+  /** Absent when the game did not give it. */
+  biomeData?: string;
+  birdFlocks?: unknown[];
+  /** Absent when the game did not give it. */
+  birdsDestroyed?: number;
+  /** Absent when the game did not give it. */
+  blend?: number;
+  /** Absent when the game did not give it. */
+  droneCheckForNearbyPlayerDistance?: number;
+  /** Absent when the game did not give it. */
+  droneDispatchersNow?: number;
+  /** Absent when the game did not give it. */
+  droneSpawnDistance?: number;
+  /** Absent when the game did not give it. */
+  droneSpawnHeight?: number;
+  /** Absent when the game did not give it. */
+  droneTargets?: number;
+  /** Absent when the game did not give it. */
+  droneVisitClusterRadius?: number;
+  droneVisitHistory?: unknown[];
+  drones?: unknown[];
+  /** Absent when the game did not give it. */
+  elapsed?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  enabled?: unknown;
+  /** The event transports: `AGameEventTransport`, present only while an event carries players. */
+  eventTransports?: unknown[];
+  /** Absent when the game did not give it. */
+  flockData?: string;
+  /** Absent when the game did not give it. */
+  giftSpawnTime?: number;
+  /** Absent when the game did not give it. */
+  health?: number;
+  index?: number;
+  /** Absent when the game did not give it. */
+  initialVisit?: unknown[];
+  /** Absent when the game did not give it. */
+  maxAllowedDrones?: number;
+  /** Type not readable from the source. */
+  mechanoids?: unknown;
+  name?: string;
+  /** Absent when the game did not give it. */
+  possibleGifts?: number;
+  /** Absent when the game did not give it. */
+  present?: boolean;
+  /** Absent when the game did not give it. */
+  priority?: number;
+  queued?: number;
+  radioStations?: unknown[];
+  /** Absent when the game did not give it. */
+  settings?: string;
+  /** Absent when the game did not give it. */
+  state?: string;
+  /** None: unset. Absent when the game did not give it. */
+  station?: string;
+  /** On each item of a list. */
+  target?: string;
+  timedGifts?: unknown[];
+  /** Absent when the game did not give it. */
+  track?: string;
+  /** On each item of a list. */
+  value?: number;
+  visitBySighting?: unknown[];
+  weatherVolumes?: unknown[];
+  x?: number;
+  y?: number;
+  z?: number;
 }
 
 /**
@@ -18491,6 +22608,7 @@ export interface ReadingWorldevents_Borders {
   /** Absent when the game did not give it. */
   note?: string;
   persistence?: Record<string, unknown>;
+  radius?: number;
   /** Absent when the game did not give it. */
   recreateFailed?: number;
   /** Absent when the game did not give it. */
@@ -18501,6 +22619,7 @@ export interface ReadingWorldevents_Borders {
   state?: string;
   /** Absent when the game did not give it. Type not readable from the source. */
   survivedRestart?: unknown;
+  targetRadius?: number;
   /** Absent when the game did not give it. */
   unowned?: number;
   /** Absent when the game did not give it. */
@@ -18512,6 +22631,35 @@ export interface ReadingWorldevents_Borders {
   /** Absent when the game did not give it. */
   y?: number;
   /** Absent when the game did not give it. */
+  z?: number;
+}
+
+/**
+ * Keys the Live world events read `bunkerparts` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingWorldevents_Bunkerparts {
+  bcuTerminals?: unknown[];
+  /** Absent when the game did not give it. */
+  combinationLength?: number;
+  dialPads?: unknown[];
+  /** Absent when the game did not give it. */
+  disabledSwitches?: unknown[];
+  /** Absent when the game did not give it. */
+  door?: string;
+  /** Type not readable from the source. */
+  fuseAttached?: unknown;
+  /** Absent when the game did not give it. */
+  lastDownloadTime?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  master?: unknown;
+  name?: string;
+  /** Absent when the game did not give it. */
+  switchStates?: unknown[];
+  switchboards?: unknown[];
+  /** Absent when the game did not give it. */
+  wornButtons?: unknown[];
+  x?: number;
+  y?: number;
   z?: number;
 }
 
@@ -18529,12 +22677,18 @@ export interface ReadingWorldevents_Events {
   actorY?: number;
   /** Absent when the game did not give it. */
   actorZ?: number;
-  /** The derived fact, stated once here rather than re-derived by every consumer. Absent when the game did not give it. On each item of a list. Type not readable from the source. */
+  /** The derived fact, stated once here rather than re-derived by every consumer. Absent when the game did not give it. Type not readable from the source. */
   alarm?: unknown;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
+  alarmDuration?: number;
+  /** Absent when the game did not give it. */
   alarmedRooms?: number;
   /** Absent when the game did not give it. */
   announced?: number;
+  /** Absent when the game did not give it. */
+  assists?: number;
+  /** Absent when the game did not give it. */
+  border?: Record<string, unknown>;
   /** Absent when the game did not give it. */
   bunkerClock?: string;
   /** Absent when the game did not give it. */
@@ -18542,15 +22696,40 @@ export interface ReadingWorldevents_Events {
   /** Absent when the game did not give it. */
   bunkersEmptyReason?: "Bunkers are not loaded yet. Ask again in a minute.";
   /** Absent when the game did not give it. */
+  canSchedule?: boolean;
+  /** Absent when the game did not give it. */
+  canStart?: boolean;
+  /** Absent when the game did not give it. */
+  cancelTimeLeft?: number;
+  /** Absent when the game did not give it. */
+  captureProgress?: number;
+  /** Absent when the game did not give it. */
+  capturingTeam?: number;
+  /** Absent when the game did not give it. */
   cargo?: unknown[];
-  /** On each item of a list. */
   class?: string;
   /** Absent when the game did not give it. */
+  ctf?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
   current?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
+  deathmatch?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  deaths?: number;
+  /** Absent when the game did not give it. */
+  delayDuration?: number;
+  /** Absent when the game did not give it. */
   detonatesIn?: number;
   /** Absent when the game did not give it. */
+  detonationCountdown?: number;
+  /** Absent when the game did not give it. */
+  detonationTime?: number;
+  /** Absent when the game did not give it. */
+  dropZone?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
   ended?: number;
+  /** Unit: s. Absent when the game did not give it. */
+  endsInSeconds?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   eventLists?: unknown;
   /** Type not readable from the source. */
@@ -18561,84 +22740,135 @@ export interface ReadingWorldevents_Events {
   events?: unknown;
   /** Absent when the game did not give it. */
   eventsEmptyReason?: "Events are not set up yet. Ask again in a minute.";
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
+  fallDuration?: number;
+  /** Absent when the game did not give it. */
   fallingSpeed?: number;
-  /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
+  /** Absent when the game did not give it. Type not readable from the source. */
   flare?: unknown;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   floors?: number;
+  /** Absent when the game did not give it. */
+  headshots?: number;
   /** Omitted when it did not read, never defaulted: a limit of 0 would say the game keeps no history at all. Absent when the game did not give it. */
   historyLimit?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   id?: string;
+  /** Absent when the game did not give it. */
+  key?: Record<string, unknown>;
   /** Absent when the game did not give it. Type not readable from the source. */
   keyCarried?: unknown;
   /** Absent when the game did not give it. */
   keyCarrier?: string;
-  /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
+  /** Absent when the game did not give it. */
+  kills?: number;
+  /** Unit: s. Absent when the game did not give it. */
+  knockoutSeconds?: number;
+  /** Absent when the game did not give it. Type not readable from the source. */
   landed?: unknown;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   listedAs?: string;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   locationName?: string;
   lockers?: number;
   /** Absent when the game did not give it. */
   lockersTruncated?: boolean;
+  /** Absent when the game did not give it. */
+  maxDurationLeft?: number;
   /** Unit: min. Absent when the game did not give it. */
   maxMinutes?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   maxParticipants?: number;
   /** Unit: min. Absent when the game did not give it. */
   minMinutes?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   minParticipants?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   name?: string;
+  /** Absent when the game did not give it. */
+  noise?: number;
   /** Absent when the game did not give it. */
   note?: "'Announced' only means the location exists; 'running' means it is on.";
   overridden?: boolean;
   overrideEnd?: number;
   overrideStart?: number;
   /** Absent when the game did not give it. */
+  participants?: number;
+  /** Absent when the game did not give it. */
   phase?: string;
   /** The event manager does not list it as current, so 'phase' is a zeroed byte. */
   phaseNote?: "Not running; the phase shown means nothing until it starts.";
+  /** Absent when the game did not give it. */
+  phaseTimeLeft?: number;
   players?: unknown[];
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   positionKnown?: boolean;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   poweredRooms?: number;
   previousActivationEnd?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   radius?: number;
-  /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
+  /** Absent when the game did not give it. Type not readable from the source. */
   randomPickable?: unknown;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
+  rankings?: unknown[];
+  /** Unit: s. Absent when the game did not give it. */
+  reducedKeycardSeconds?: number;
+  /** Absent when the game did not give it. */
   registered?: number;
   /** This is not a statement about what is in the world. Absent when the game did not give it. */
   reportsNothing?: string;
-  /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
+  /** Absent when the game did not give it. */
+  resetMinutesWhenEmpty?: number;
+  /** Absent when the game did not give it. */
+  round?: number;
+  /** Absent when the game did not give it. */
+  roundTimeLeft?: number;
+  /** Absent when the game did not give it. */
+  roundWinners?: unknown[];
+  /** Absent when the game did not give it. Type not readable from the source. */
   running?: unknown;
   /** The game's #ListActiveSecretBunkers calls this 'waiting for next activation info'. */
   scheduleNote?: "No activation window yet; the times shown are placeholders.";
   scheduled?: boolean;
   score?: number;
-  /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
+  scoreLimit?: number;
+  /** Absent when the game did not give it. */
+  scores?: unknown[];
+  /** Absent when the game did not give it. Type not readable from the source. */
   secret?: unknown;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** Absent when the game did not give it. */
   selector?: string;
+  /** Unit: s. Absent when the game did not give it. */
+  startsInSeconds?: number;
   /** Absent when the game did not give it. */
   state?: string;
+  /** Absent when the game did not give it. */
+  statusTime?: number;
+  /** Absent when the game did not give it. */
+  suicides?: number;
+  /** Absent when the game did not give it. */
+  targetRadius?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   targetSet?: unknown;
   /** Absent when the game did not give it. On each item of a list. */
   team?: number;
+  /** Absent when the game did not give it. */
+  teamDeathmatch?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  teamKills?: number;
+  /** Absent when the game did not give it. */
+  teamSizes?: unknown[];
+  /** Absent when the game did not give it. */
+  teams?: number;
   /** Absent when the game did not give it. */
   truncated?: boolean;
   /** Absent when the game did not give it. */
   unit?: "minutes";
   /** The events themselves, beside the crates they produce. Absent when the game did not give it. */
   worldEvents?: unknown[];
+  /** Absent when the game did not give it. */
+  worldTime?: number;
   /** Absent when the game did not give it. */
   x?: number;
   /** Absent when the game did not give it. */
@@ -18700,8 +22930,12 @@ export interface ReadingWorldevents_Ledger {
   /** Absent when the game did not give it. On each item of a list. */
   removed?: boolean;
   /** Absent when the game did not give it. */
+  round?: number;
+  roundTimeLeft?: number;
+  /** Absent when the game did not give it. */
   run?: number;
   runs?: unknown[];
+  scores?: unknown[];
   /** Absent when the game did not give it. On each item of a list. */
   started?: number;
   /** Absent when the game did not give it. */
@@ -18710,6 +22944,8 @@ export interface ReadingWorldevents_Ledger {
   steamId?: string;
   /** Absent when the game did not give it. On each item of a list. */
   team?: number;
+  /** Absent when the game did not give it. */
+  teams?: number;
   /** Absent when the game did not give it. On each item of a list. */
   type?: string;
   unit?: "times are epoch milliseconds; inPlay is the first and last poll in play";
@@ -18722,11 +22958,29 @@ export interface ReadingWorldevents_Ledger {
 }
 
 /**
+ * Keys the World state read `follow:<parts>[:<seconds>]` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingWstate_Follow {
+  /** Absent when the game did not give it. On each item of a list. */
+  code?: "switched_off" | "unknown_part";
+  families?: Record<string, unknown>;
+  /** On each item of a list. */
+  family?: string;
+  /** Absent when the game did not give it. */
+  following?: boolean;
+  /** On each item of a list. */
+  part?: string;
+  parts?: unknown[];
+}
+
+/**
  * Keys the Custom zones read `border` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingZones_Border {
   /** Absent when the game did not give it. Type not readable from the source. */
   active?: unknown;
+  /** Absent when the game did not give it. */
+  map?: Record<string, unknown>;
   maxX?: number;
   maxY?: number;
   minX?: number;
@@ -18735,6 +22989,8 @@ export interface ReadingZones_Border {
   set?: boolean;
   /** Absent when the game did not give it. */
   tournamentCompletion?: number;
+  /** Absent when the game did not give it. */
+  tournamentFinal?: Record<string, unknown>;
   /** Absent when the game did not give it. Type not readable from the source. */
   tournamentMode?: unknown;
 }
@@ -18846,30 +23102,59 @@ export interface ReadingZones_Global {
 }
 
 /**
- * Keys the Custom zones read `guarded` can carry, at any depth. Not the object's shape.
+ * Keys the Custom zones read `guarded:entries:since:<seq>` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingZones_Guarded {
-  /** Absent when the game did not give it. */
+  agoS?: number;
+  /** On each item of a list. */
+  at?: number;
+  entries?: unknown[];
   fields?: unknown[];
+  file?: number;
   /** Absent when the game did not give it. */
+  fileIgnored?: boolean;
+  game?: number;
+  gameBuild?: string;
   global?: Record<string, unknown>;
   /** Absent when the game did not give it. On each item of a list. */
   key?: string;
+  /** On each item of a list. */
+  kind?: string;
+  lastRead?: Record<string, unknown>;
   /** Absent when the game did not give it. */
   level?: string;
-  /** Absent when the game did not give it. On each item of a list. */
+  levelsFrom?: Record<string, unknown>;
+  managers?: number;
+  /** On each item of a list. */
   max?: number;
+  members?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  name?: string;
+  paks?: number;
+  placed?: number;
+  posts?: number;
+  postsBuild?: string;
+  postsConfirmed?: number;
+  postsFrom?: string;
+  postsStale?: boolean;
+  sentriesStanding?: number;
   /** Absent when the game did not give it. */
   sentrySpawners?: number;
+  seq?: number;
+  spawners?: number;
+  /** On each item of a list. */
+  steamId?: string;
   /** A bucket that filled exactly may have overflowed, and a short list of defended places looks exactly like a complete one. Absent when the game did not give it. */
   truncated?: boolean;
   /** Absent when the game did not give it. On each item of a list. */
   type?: "float" | "int";
   /** Absent when the game did not give it. On each item of a list. */
   value?: number;
-  /** Absent when the game did not give it. On each item of a list. */
+  /** On each item of a list. */
   what?: string;
   /** Absent when the game did not give it. On each item of a list. */
+  why?: "gone";
+  /** On each item of a list. */
   writable?: boolean;
   /** Absent when the game did not give it. */
   x?: number;
@@ -18877,8 +23162,10 @@ export interface ReadingZones_Guarded {
   y?: number;
   /** Absent when the game did not give it. */
   z?: number;
+  /** On each item of a list. */
+  zone?: string;
   /** Absent when the game did not give it. */
-  zones?: unknown[];
+  zones?: unknown[] | number;
   /** Absent when the game did not give it. */
   zonesUnreadable?: boolean;
   /** Normal on a server up a while: these actors exist while it starts and are gone later, like the sentry posts. Absent when the game did not give it. */
@@ -18889,21 +23176,23 @@ export interface ReadingZones_Guarded {
  * Keys the Custom zones read `spawners:<x>:<y>:<radius>` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingZones_Spawners {
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   activationDistance?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   activationVaries?: boolean;
   /** Absent when the game did not give it. */
   found?: number;
+  /** On each item of a list. */
   level?: string;
   /** Absent when the game did not give it. */
   levels?: unknown[];
   /** Posts are identified by LEVEL (no readable position). Absent when the game did not give it. */
   note?: "Levels of sentries standing in the circle now. Ask without a circle for every level." | "Posts show only shortly after a server start. Nothing here stops a place making sentries.";
+  /** On each item of a list. */
   posts?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   respawnRead?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   respawning?: number;
   sentriesStanding?: number;
 }
@@ -18957,35 +23246,50 @@ export interface ReadingZones_Zone {
 export interface ReadingZones_Zones {
   /** Unit: ms. */
   ageMs?: number;
+  /** On each item of a list. */
   config?: number;
   configCount?: number;
   configLimit?: number;
   configs?: unknown[];
+  /** On each item of a list. */
   damageRules?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   defaultState?: number;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   gameDefault?: boolean;
+  /** On each item of a list. */
   height?: number;
   /** Absent when the game did not give it. */
   hint?: "send command 'refresh' and read again in a moment";
+  /** On each item of a list. */
   index?: number;
   /** NOT an empty list. Absent when the game did not give it. */
   known?: boolean;
+  /** On each item of a list. */
   name?: string;
-  /** Absent when the game did not give it. */
+  /** Absent when the game did not give it. On each item of a list. */
   order?: number;
   orderMatters?: string;
+  /** On each item of a list. */
   setting?: string;
+  /** On each item of a list. */
   settingBits?: boolean;
+  /** On each item of a list. */
   settingNote?: "Several are on. Send them joined with '|', or send settingRaw back, to keep all.";
+  /** On each item of a list. */
   settingRaw?: number;
+  /** On each item of a list. */
   shape?: string;
+  /** On each item of a list. */
   state?: string;
+  /** On each item of a list. */
   usedBy?: number;
+  /** On each item of a list. */
   width?: number;
   writable?: boolean;
+  /** On each item of a list. */
   x?: number;
+  /** On each item of a list. */
   y?: number;
   zoneCount?: number;
   zoneLimit?: number;
@@ -19020,6 +23324,7 @@ export interface ModuleReadings {
     "bases": ReadingBuild_Bases;
     "build": ReadingBuild_Build;
     "elements": ReadingBuild_Elements;
+    "interactions": ReadingBuild_Interactions;
   };
   "climate": {
     "curves": ReadingClimate_Curves;
@@ -19082,6 +23387,7 @@ export interface ModuleReadings {
     "near": ReadingFortifications_Near;
     "openings": ReadingFortifications_Openings;
     "owner": ReadingFortifications_Owner;
+    "turrets": ReadingFortifications_Turrets;
   };
   "give": {
     "last": ReadingGive_Last;
@@ -19095,6 +23401,9 @@ export interface ModuleReadings {
     "state": ReadingHazard_State;
     "zones": ReadingHazard_Zones;
   };
+  "interact": {
+    "offers": ReadingInteract_Offers;
+  };
   "items": {
     "attachjob": ReadingItems_Attachjob;
     "attachments": ReadingItems_Attachments;
@@ -19102,6 +23411,7 @@ export interface ModuleReadings {
     "inventory": ReadingItems_Inventory;
     "last": ReadingItems_Last;
     "near": ReadingItems_Near;
+    "state": ReadingItems_State;
     "traps": ReadingItems_Traps;
     "where": ReadingItems_Where;
   };
@@ -19110,6 +23420,7 @@ export interface ModuleReadings {
     "killbox": ReadingKillbox_Killbox;
   };
   "live": {
+    "bodystate": ReadingLive_Bodystate;
     "kills": ReadingLive_Kills;
     "players": ReadingLive_Players;
     "server": ReadingLive_Server;
@@ -19127,6 +23438,7 @@ export interface ModuleReadings {
   };
   "medical": {
     "catalogue": ReadingMedical_Catalogue;
+    "changes": ReadingMedical_Changes;
     "conditions": ReadingMedical_Conditions;
     "deaths": ReadingMedical_Deaths;
     "fields": ReadingMedical_Fields;
@@ -19154,6 +23466,7 @@ export interface ModuleReadings {
     "world": ReadingPlace_World;
   };
   "power": {
+    "bunkers": ReadingPower_Bunkers;
     "cooking": ReadingPower_Cooking;
     "heat": ReadingPower_Heat;
     "power": ReadingPower_Power;
@@ -19184,6 +23497,7 @@ export interface ModuleReadings {
     "base": ReadingRaid_Base;
     "bases": ReadingRaid_Bases;
     "encounters": ReadingRaid_Encounters;
+    "events": ReadingRaid_Events;
     "raids": ReadingRaid_Raids;
     "reasons": ReadingRaid_Reasons;
   };
@@ -19199,6 +23513,9 @@ export interface ModuleReadings {
   };
   "respawn": {
     "timers": ReadingRespawn_Timers;
+  };
+  "routes": {
+    "routes": ReadingRoutes_Routes;
   };
   "rules": {
     "refused": ReadingRules_Refused;
@@ -19224,14 +23541,13 @@ export interface ModuleReadings {
   "spawnpoints": {
     "list": ReadingSpawnpoints_List;
     "map": ReadingSpawnpoints_Map;
+    "price": ReadingSpawnpoints_Price;
     "respawn": ReadingSpawnpoints_Respawn;
   };
   "squads": {
     "board": ReadingSquads_Board;
     "destroyed": ReadingSquads_Destroyed;
-    "member": ReadingSquads_Member;
     "names": ReadingSquads_Names;
-    "squad": ReadingSquads_Squad;
     "squads": ReadingSquads_Squads;
   };
   "stash": {
@@ -19264,6 +23580,7 @@ export interface ModuleReadings {
     "origins": ReadingTeleport_Origins;
   };
   "trade": {
+    "atms": ReadingTrade_Atms;
     "bank": ReadingTrade_Bank;
     "economy": ReadingTrade_Economy;
     "prices": ReadingTrade_Prices;
@@ -19272,6 +23589,8 @@ export interface ModuleReadings {
   };
   "vehicles": {
     "manager": ReadingVehicles_Manager;
+    "page": ReadingVehicles_Page;
+    "stations": ReadingVehicles_Stations;
     "vehicles": ReadingVehicles_Vehicles;
   };
   "virtual": {
@@ -19296,6 +23615,8 @@ export interface ModuleReadings {
     "feeders": ReadingWildlife_Feeders;
     "fish": ReadingWildlife_Fish;
     "limits": ReadingWildlife_Limits;
+    "schools": ReadingWildlife_Schools;
+    "sharks": ReadingWildlife_Sharks;
     "water": ReadingWildlife_Water;
   };
   "world": {
@@ -19304,13 +23625,19 @@ export interface ModuleReadings {
     "level": ReadingWorld_Level;
     "levels": ReadingWorld_Levels;
     "managers": ReadingWorld_Managers;
+    "radio": ReadingWorld_Radio;
     "summary": ReadingWorld_Summary;
   };
   "worldevents": {
+    "ambient": ReadingWorldevents_Ambient;
     "borderclass": ReadingWorldevents_Borderclass;
     "borders": ReadingWorldevents_Borders;
+    "bunkerparts": ReadingWorldevents_Bunkerparts;
     "events": ReadingWorldevents_Events;
     "ledger": ReadingWorldevents_Ledger;
+  };
+  "wstate": {
+    "follow": ReadingWstate_Follow;
   };
   "zones": {
     "border": ReadingZones_Border;
@@ -19350,7 +23677,8 @@ export interface ModuleReadPairs {
   "build":
     | [BuildRead_Bases, ReadingBuild_Bases]
     | [BuildRead_Build, ReadingBuild_Build]
-    | [BuildRead_Elements, ReadingBuild_Elements];
+    | [BuildRead_Elements, ReadingBuild_Elements]
+    | [BuildRead_Interactions, ReadingBuild_Interactions];
   "climate":
     | [ClimateRead_Curves, ReadingClimate_Curves]
     | [ClimateRead_Get, ReadingClimate_Get]
@@ -19402,7 +23730,8 @@ export interface ModuleReadPairs {
     | [FortificationsRead_Ledger, ReadingFortifications_Ledger]
     | [FortificationsRead_Near, ReadingFortifications_Near]
     | [FortificationsRead_Openings, ReadingFortifications_Openings]
-    | [FortificationsRead_Owner, ReadingFortifications_Owner];
+    | [FortificationsRead_Owner, ReadingFortifications_Owner]
+    | [FortificationsRead_Turrets, ReadingFortifications_Turrets];
   "give":
     | [GiveRead_Last, ReadingGive_Last];
   "hazard":
@@ -19413,6 +23742,8 @@ export interface ModuleReadPairs {
     | [HazardRead_Measure, ReadingHazard_Measure]
     | [HazardRead_State, ReadingHazard_State]
     | [HazardRead_Zones, ReadingHazard_Zones];
+  "interact":
+    | [InteractRead_Offers, ReadingInteract_Offers];
   "items":
     | [ItemsRead_Attachjob, ReadingItems_Attachjob]
     | [ItemsRead_Attachments, ReadingItems_Attachments]
@@ -19420,12 +23751,14 @@ export interface ModuleReadPairs {
     | [ItemsRead_Inventory, ReadingItems_Inventory]
     | [ItemsRead_Last, ReadingItems_Last]
     | [ItemsRead_Near, ReadingItems_Near]
+    | [ItemsRead_State, ReadingItems_State]
     | [ItemsRead_Traps, ReadingItems_Traps]
     | [ItemsRead_Where, ReadingItems_Where];
   "killbox":
     | [KillboxRead_Apex, ReadingKillbox_Apex]
     | [KillboxRead_Killbox, ReadingKillbox_Killbox];
   "live":
+    | [LiveRead_Bodystate, ReadingLive_Bodystate]
     | [LiveRead_Kills, ReadingLive_Kills]
     | [LiveRead_Players, ReadingLive_Players]
     | [LiveRead_Server, ReadingLive_Server]
@@ -19440,6 +23773,7 @@ export interface ModuleReadPairs {
     | [LootRead_Files, ReadingLoot_Files];
   "medical":
     | [MedicalRead_Catalogue, ReadingMedical_Catalogue]
+    | [MedicalRead_Changes, ReadingMedical_Changes]
     | [MedicalRead_Conditions, ReadingMedical_Conditions]
     | [MedicalRead_Deaths, ReadingMedical_Deaths]
     | [MedicalRead_Fields, ReadingMedical_Fields]
@@ -19463,6 +23797,7 @@ export interface ModuleReadPairs {
   "place":
     | [PlaceRead_World, ReadingPlace_World];
   "power":
+    | [PowerRead_Bunkers, ReadingPower_Bunkers]
     | [PowerRead_Cooking, ReadingPower_Cooking]
     | [PowerRead_Heat, ReadingPower_Heat]
     | [PowerRead_Power, ReadingPower_Power];
@@ -19490,6 +23825,7 @@ export interface ModuleReadPairs {
     | [RaidRead_Base, ReadingRaid_Base]
     | [RaidRead_Bases, ReadingRaid_Bases]
     | [RaidRead_Encounters, ReadingRaid_Encounters]
+    | [RaidRead_Events, ReadingRaid_Events]
     | [RaidRead_Raids, ReadingRaid_Raids]
     | [RaidRead_Reasons, ReadingRaid_Reasons];
   "repair":
@@ -19501,6 +23837,8 @@ export interface ModuleReadPairs {
     | [ResourcesRead_Stations, ReadingResources_Stations];
   "respawn":
     | [RespawnRead_Timers, ReadingRespawn_Timers];
+  "routes":
+    | [RoutesRead_Routes, ReadingRoutes_Routes];
   "rules":
     | [RulesRead_Refused, ReadingRules_Refused]
     | [RulesRead_Rules, ReadingRules_Rules]
@@ -19522,13 +23860,12 @@ export interface ModuleReadPairs {
   "spawnpoints":
     | [SpawnpointsRead_List, ReadingSpawnpoints_List]
     | [SpawnpointsRead_Map, ReadingSpawnpoints_Map]
+    | [SpawnpointsRead_Price, ReadingSpawnpoints_Price]
     | [SpawnpointsRead_Respawn, ReadingSpawnpoints_Respawn];
   "squads":
     | [SquadsRead_Board, ReadingSquads_Board]
     | [SquadsRead_Destroyed, ReadingSquads_Destroyed]
-    | [SquadsRead_Member, ReadingSquads_Member]
     | [SquadsRead_Names, ReadingSquads_Names]
-    | [SquadsRead_Squad, ReadingSquads_Squad]
     | [SquadsRead_Squads, ReadingSquads_Squads];
   "stash":
     | [StashRead_Check, ReadingStash_Check]
@@ -19556,6 +23893,7 @@ export interface ModuleReadPairs {
     | [TeleportRead_Origin, ReadingTeleport_Origin]
     | [TeleportRead_Origins, ReadingTeleport_Origins];
   "trade":
+    | [TradeRead_Atms, ReadingTrade_Atms]
     | [TradeRead_Bank, ReadingTrade_Bank]
     | [TradeRead_Economy, ReadingTrade_Economy]
     | [TradeRead_Prices, ReadingTrade_Prices]
@@ -19563,6 +23901,8 @@ export interface ModuleReadPairs {
     | [TradeRead_Writable, ReadingTrade_Writable];
   "vehicles":
     | [VehiclesRead_Manager, ReadingVehicles_Manager]
+    | [VehiclesRead_Page, ReadingVehicles_Page]
+    | [VehiclesRead_Stations, ReadingVehicles_Stations]
     | [VehiclesRead_Vehicles, ReadingVehicles_Vehicles];
   "virtual":
     | [VirtualRead_Containers, ReadingVirtual_Containers]
@@ -19583,6 +23923,8 @@ export interface ModuleReadPairs {
     | [WildlifeRead_Feeders, ReadingWildlife_Feeders]
     | [WildlifeRead_Fish, ReadingWildlife_Fish]
     | [WildlifeRead_Limits, ReadingWildlife_Limits]
+    | [WildlifeRead_Schools, ReadingWildlife_Schools]
+    | [WildlifeRead_Sharks, ReadingWildlife_Sharks]
     | [WildlifeRead_Water, ReadingWildlife_Water];
   "world":
     | [WorldRead_Distant, ReadingWorld_Distant]
@@ -19590,12 +23932,17 @@ export interface ModuleReadPairs {
     | [WorldRead_Level, ReadingWorld_Level]
     | [WorldRead_Levels, ReadingWorld_Levels]
     | [WorldRead_Managers, ReadingWorld_Managers]
+    | [WorldRead_Radio, ReadingWorld_Radio]
     | [WorldRead_Summary, ReadingWorld_Summary];
   "worldevents":
+    | [WorldeventsRead_Ambient, ReadingWorldevents_Ambient]
     | [WorldeventsRead_Borderclass, ReadingWorldevents_Borderclass]
     | [WorldeventsRead_Borders, ReadingWorldevents_Borders]
+    | [WorldeventsRead_Bunkerparts, ReadingWorldevents_Bunkerparts]
     | [WorldeventsRead_Events, ReadingWorldevents_Events]
     | [WorldeventsRead_Ledger, ReadingWorldevents_Ledger];
+  "wstate":
+    | [WstateRead_Follow, ReadingWstate_Follow];
   "zones":
     | [ZonesRead_Border, ReadingZones_Border]
     | [ZonesRead_Config, ReadingZones_Config]
@@ -19642,9 +23989,9 @@ export type VerbNeeds = "no-player" | "loaded-target" | "player-channel" | "play
  * Whether what a write changes is still there after the server restarts. Only `survives` and
  * `lost` are measurements.
  *
- * - `survives`: Survives. Measured to be in the save after a restart.
- * - `lost`: Lost. Measured to revert, or never saved.
- * - `unmeasured`: Not measured. Nobody has measured whether it survives a restart.
+ * - `survives`: Survives. Tested: it is in the save after a restart.
+ * - `lost`: Lost. Tested: it reverts, or the game never saves it.
+ * - `unmeasured`: Not tested yet. Nobody has tested yet whether it survives a restart.
  * - `n-a`: Does not apply. Changes nothing that a restart could keep, such as a message or a read.
  */
 export type VerbPersistence = "survives" | "lost" | "unmeasured" | "n-a";
@@ -19655,7 +24002,7 @@ export type VerbPersistence = "survives" | "lost" | "unmeasured" | "n-a";
  *
  * - `none`: Nothing. Creates nothing new in the world.
  * - `registered`: Registered. Made through the game's own route and kept in the game's own records, an entity id and a save row for an item, so the game brings it back after a restart.
- * - `game-route`: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row was not measured here.
+ * - `game-route`: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row has not been tested.
  * - `unregistered`: Not registered. No route in the game registers it: it has no entity id and no save row, and the reply says so.
  */
 export type VerbCreates = "none" | "registered" | "game-route" | "unregistered";
@@ -19667,7 +24014,14 @@ export type VerbCreates = "none" | "registered" | "game-route" | "unregistered";
  */
 export interface ModuleWriteNeeds {
   "actions": {
+    "aerialpose": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "ammo": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: true };
+    "bloodtrial": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "carrying": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "climb": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "climbwindow": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "combat": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "combatrelease": { needs: "player-target"; persists: "lost"; creates: "none"; persistable: false };
     "cough": { needs: "player-target"; persists: "n-a"; creates: "none" };
     "crouch": { needs: "player-target"; persists: "lost"; creates: "none"; persistable: false };
     "cuff": { needs: "player-target"; persists: "survives"; creates: "none" };
@@ -19680,28 +24034,39 @@ export interface ModuleWriteNeeds {
     "dbmoney": { needs: "admin-command"; persists: "survives"; creates: "none" };
     "dbmoneyadd": { needs: "admin-command"; persists: "survives"; creates: "none" };
     "defecate": { needs: "player-target"; persists: "n-a"; creates: "none" };
+    "deluxe": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: true };
     "detonate": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "disarm": { needs: "player-target"; persists: "survives"; creates: "none" };
+    "diving": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "fade": { needs: "player-target"; persists: "n-a"; creates: "none" };
     "fakename": { needs: "player-target"; persists: "lost"; creates: "none"; persistable: true };
     "fame": { needs: "player-target"; persists: "survives"; creates: "none" };
+    "fishreset": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "fishstate": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "freelook": { needs: "player-target"; persists: "lost"; creates: "none"; persistable: true };
     "gender": { needs: "player-target"; persists: "survives"; creates: "none" };
     "godmode": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: true };
     "gold": { needs: "player-target"; persists: "lost"; creates: "none"; persistable: false };
+    "holdbreath": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "hud": { needs: "player-target"; persists: "n-a"; creates: "none" };
     "immortal": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: true };
+    "instrument": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "intro": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "kick": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "killfeed": { needs: "player-target"; persists: "n-a"; creates: "none" };
+    "ladderjump": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "ladderoff": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "limp": { needs: "player-target"; persists: "lost"; creates: "none"; persistable: true };
     "limpclear": { needs: "player-target"; persists: "n-a"; creates: "none" };
     "load": { needs: "player-target"; persists: "n-a"; creates: "none" };
     "money": { needs: "player-target"; persists: "lost"; creates: "none"; persistable: false };
     "nightvision": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: true };
     "pace": { needs: "player-target"; persists: "lost"; creates: "none"; persistable: true };
+    "quickheal": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "repossess": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "revive": { needs: "player-target"; persists: "survives"; creates: "none" };
     "save": { needs: "player-target"; persists: "survives"; creates: "none" };
+    "scoping": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "silence": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "sneeze": { needs: "player-target"; persists: "n-a"; creates: "none" };
     "spawnscreen": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
@@ -19716,17 +24081,25 @@ export interface ModuleWriteNeeds {
     "suicide": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "suicidetime": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "superjump": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: true };
+    "tattoo": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "throw": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "uncuff": { needs: "player-target"; persists: "survives"; creates: "none" };
     "unmount": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "unsilence": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "urinate": { needs: "player-target"; persists: "n-a"; creates: "none" };
+    "voicerange": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "vomit": { needs: "player-target"; persists: "n-a"; creates: "none" };
     "wetness": { needs: "player-target"; persists: "survives"; creates: "none" };
   };
   "ai": {
+    "alert": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
+    "charge": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
     "health": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
     "hostile": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
+    "intimidate": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
+    "mode": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
     "move": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
+    "pace": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
     "remove": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
     "set": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
     "stance": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
@@ -19736,9 +24109,11 @@ export interface ModuleWriteNeeds {
     "catalogue": { needs: "own-records"; persists: "n-a"; creates: "none" };
     "chown": { needs: "no-player"; persists: "survives"; creates: "none" };
     "clearowner": { needs: "no-player"; persists: "survives"; creates: "none" };
+    "confirm": { needs: "player-target"; persists: "unmeasured"; creates: "game-route"; persistable: false };
     "demolish": { needs: "no-player"; persists: "survives"; creates: "none" };
     "destroy": { needs: "no-player"; persists: "survives"; creates: "none" };
     "fill": { needs: "player-channel"; persists: "unmeasured"; creates: "game-route"; persistable: false };
+    "interact": { needs: "no-player"; persists: "survives"; creates: "none" };
     "learn": { needs: "own-records"; persists: "n-a"; creates: "none" };
     "overtake": { needs: "no-player"; persists: "survives"; creates: "none" };
     "place": { needs: "player-target"; persists: "lost"; creates: "game-route"; persistable: false };
@@ -19774,8 +24149,12 @@ export interface ModuleWriteNeeds {
     "unseal": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
   };
   "encounters": {
+    "animal": { needs: "admin-command"; persists: "unmeasured"; creates: "game-route"; persistable: false };
     "bb": { needs: "admin-command"; persists: "unmeasured"; creates: "game-route"; persistable: false };
+    "clear": { needs: "admin-command"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "cooldowns": { needs: "admin-command"; persists: "n-a"; creates: "none" };
     "draw": { needs: "admin-command"; persists: "n-a"; creates: "game-route" };
+    "dropship": { needs: "admin-command"; persists: "unmeasured"; creates: "game-route"; persistable: false };
     "dump": { needs: "admin-command"; persists: "survives"; creates: "none" };
     "zone": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: true };
     "zonerestore": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
@@ -19814,12 +24193,21 @@ export interface ModuleWriteNeeds {
     "set": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: true };
     "zone": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: true };
   };
+  "interact": {
+    "do": { needs: "player-channel"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "use": { needs: "player-channel"; persists: "survives"; creates: "none" };
+  };
   "items": {
     "attach": { needs: "loaded-target"; persists: "survives"; creates: "registered" };
     "condition": { needs: "loaded-target"; persists: "survives"; creates: "none" };
     "destroy": { needs: "loaded-target"; persists: "survives"; creates: "none" };
     "detach": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
     "drop": { needs: "player-channel"; persists: "lost"; creates: "none"; persistable: false };
+    "explode": { needs: "loaded-target"; persists: "n-a"; creates: "none" };
+    "holster": { needs: "loaded-target"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "round": { needs: "loaded-target"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "set": { needs: "loaded-target"; persists: "survives"; creates: "none" };
+    "throw": { needs: "loaded-target"; persists: "unmeasured"; creates: "none"; persistable: false };
   };
   "killbox": {
     "activated": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: true };
@@ -19831,12 +24219,14 @@ export interface ModuleWriteNeeds {
   "locks": {
     "access": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
     "attach": { needs: "player-channel"; persists: "survives"; creates: "none" };
+    "charge": { needs: "loaded-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "close": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
-    "code": { needs: "loaded-target"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "code": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
     "detach": { needs: "player-channel"; persists: "survives"; creates: "none" };
-    "hp": { needs: "player-channel"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "hp": { needs: "player-channel"; persists: "lost"; creates: "none"; persistable: false };
     "lock": { needs: "no-player"; persists: "unmeasured"; creates: "none"; persistable: false };
     "open": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
+    "owner": { needs: "loaded-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "tries": { needs: "player-channel"; persists: "unmeasured"; creates: "none"; persistable: false };
     "unlock": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
   };
@@ -19861,6 +24251,10 @@ export interface ModuleWriteNeeds {
     "set": { needs: "player-target"; persists: "lost"; creates: "none"; persistable: false };
     "severity": { needs: "player-target"; persists: "lost"; creates: "none"; persistable: false };
     "stamina": { needs: "player-target"; persists: "lost"; creates: "none"; persistable: false };
+    "treat": { needs: "player-target"; persists: "survives"; creates: "none" };
+    "treatments": { needs: "player-target"; persists: "n-a"; creates: "none" };
+    "tune": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: true };
+    "tunereset": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
     "wellbeing": { needs: "player-target"; persists: "survives"; creates: "none" };
   };
   "notify": {
@@ -19888,6 +24282,7 @@ export interface ModuleWriteNeeds {
     "grant": { needs: "no-player"; persists: "survives"; creates: "none" };
     "postpone": { needs: "no-player"; persists: "survives"; creates: "none" };
     "reset": { needs: "player-channel"; persists: "n-a"; creates: "none" };
+    "revoke": { needs: "no-player"; persists: "unmeasured"; creates: "none"; persistable: false };
     "set": { needs: "no-player"; persists: "survives"; creates: "none" };
     "snapshot": { needs: "own-records"; persists: "n-a"; creates: "none" };
   };
@@ -19979,6 +24374,7 @@ export interface ModuleWriteNeeds {
   "trade": {
     "economy": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: true };
     "randomizeprices": { needs: "admin-command"; persists: "survives"; creates: "none" };
+    "resetbanklimits": { needs: "no-player"; persists: "survives"; creates: "none" };
     "reseteconomy": { needs: "admin-command"; persists: "survives"; creates: "none" };
   };
   "vote": {
@@ -20007,20 +24403,29 @@ export interface ModuleWriteNeeds {
     "bordercreate": { needs: "condition"; persists: "unmeasured"; creates: "unregistered"; persistable: false };
     "borderremove": { needs: "loaded-target"; persists: "n-a"; creates: "none" };
     "borderstate": { needs: "loaded-target"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "bunkeroverride": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
     "cancel": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
     "cancelforce": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
     "cargodetonate": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
     "cargodrop": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
     "clearscores": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
     "cooldown": { needs: "player-target"; persists: "lost"; creates: "none"; persistable: false };
+    "dronevisit": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
     "eventmove": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: true };
     "eventradius": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: true };
+    "giftspawn": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
     "join": { needs: "player-target"; persists: "n-a"; creates: "none" };
     "kick": { needs: "player-target"; persists: "n-a"; creates: "none" };
     "leave": { needs: "player-target"; persists: "n-a"; creates: "none" };
     "minparticipants": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: true };
+    "radioskip": { needs: "no-player"; persists: "n-a"; creates: "none" };
     "resetarea": { needs: "no-player"; persists: "lost"; creates: "none"; persistable: false };
     "schedule": { needs: "no-player"; persists: "n-a"; creates: "none" };
+    "transport": { needs: "no-player"; persists: "n-a"; creates: "none" };
+  };
+  "wstate": {
+    "detail": { needs: "own-records"; persists: "n-a"; creates: "none" };
+    "record": { needs: "own-records"; persists: "n-a"; creates: "none" };
   };
   "zones": {
     "assign": { needs: "player-channel"; persists: "survives"; creates: "none" };
