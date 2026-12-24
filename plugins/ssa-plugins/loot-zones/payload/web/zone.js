@@ -464,7 +464,7 @@
     if (!myName) {
       zoneNotes.push(note('wait', T('pl.loot-zones.zone.noName',
         'No name: players see only "{prefix}". Type a name at the top.',
-        { prefix: (c.zone || {}).namePrefix || '' })));
+        { prefix: String((c.zone || {}).namePrefix || '').trim() })));
     } else if (twinName) {
       zoneNotes.push(note('bad', T('pl.loot-zones.zone.twinName',
         'Another zone is also called "{name}". Both on would clash in game; rename one.', { name: myName })));
