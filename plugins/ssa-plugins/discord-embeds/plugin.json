@@ -24,7 +24,7 @@
         "type": "toggle",
         "label": "Discord Embeds",
         "labelKey": "pl.discord-embeds.set.enabled",
-        "help": "Off: nothing is sent, booked messages and live embeds wait, and the manager's embeds go out unstyled. Your messages and settings are kept.",
+        "help": "Off: nothing is sent, scheduled messages and live embeds wait, and the manager's embeds go out unstyled. Your messages and settings stay.",
         "helpKey": "pl.discord-embeds.set.enabledHint",
         "default": true
       }
