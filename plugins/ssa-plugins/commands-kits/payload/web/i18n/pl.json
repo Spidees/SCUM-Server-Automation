@@ -573,7 +573,7 @@
   "pl.commands-kits.vote.err.key": "scumsa.com odrzucił ten klucz. Skopiuj go ponownie ze strony swojego serwera.",
   "pl.commands-kits.vote.err.rate": "Za dużo żądań. Spróbuj ponownie za minutę.",
   "pl.commands-kits.vote.err.net": "Nie udało się połączyć z scumsa.com.",
-  "pl.commands-kits.vote.err.site": "scumsa.com odpowiedział błędem (HTTP {http}).",
+  "pl.commands-kits.vote.err.site": "scumsa.com nie mógł sprawdzić klucza. Spróbuj ponownie później.",
   "pl.commands-kits.vote.src.own": "twój własny adres",
   "pl.commands-kits.vote.src.manager": "z managera",
   "pl.commands-kits.vote.src.key": "z twojego klucza do głosowania",

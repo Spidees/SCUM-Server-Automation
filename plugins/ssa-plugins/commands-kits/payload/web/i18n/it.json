@@ -571,7 +571,7 @@
   "pl.commands-kits.vote.err.key": "scumsa.com ha rifiutato questa chiave. Copiala di nuovo dalla pagina del tuo server.",
   "pl.commands-kits.vote.err.rate": "Troppe richieste. Riprova tra un minuto.",
   "pl.commands-kits.vote.err.net": "scumsa.com non è raggiungibile.",
-  "pl.commands-kits.vote.err.site": "scumsa.com ha risposto con un errore (HTTP {http}).",
+  "pl.commands-kits.vote.err.site": "scumsa.com non è riuscito a verificare la chiave. Riprova più tardi.",
   "pl.commands-kits.vote.src.own": "il tuo indirizzo",
   "pl.commands-kits.vote.src.manager": "dal manager",
   "pl.commands-kits.vote.src.key": "dalla tua chiave di voto",

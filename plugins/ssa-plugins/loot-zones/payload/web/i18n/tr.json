@@ -1162,7 +1162,7 @@
   "pl.loot-zones.stat.swSetOn": "açık olarak ayarlı",
   "pl.loot-zones.bridge.setOnChecked": "Bu sayfanın kullandığı her şey açık olarak ayarlı. Sunucu çalışınca denetlenir.",
   "pl.loot-zones.sets.missingTitle": "Henüz ganimet seti klasörü yok",
-  "pl.loot-zones.sets.missing": "Ganimet setlerini {path} içine koyun: her bölge için bir klasör, her birinde #ExportItemSpawnerPresetsInZone'un yazdığı Zones.json. Klasör henüz yok.",
+  "pl.loot-zones.sets.missing": "Ganimet setlerini {path} içine koyun: her bölge için bir klasör, her birinde #ExportItemSpawnerPresetsInZone'un yazdığı Zones.json.",
   "pl.loot-zones.c.serverStopped": "Oyun sunucusu çalışmıyor, bu yüzden bridge'e sorulamıyor. Sunucuyu başlat.",
   "pl.loot-zones.c.unserved": "Bridge bir scumsa.com hesabı bekliyor ve henüz hiçbir şey sunmuyor.",
   "pl.loot-zones.c.protocol": "Bu SSA Bridge bu manager için çok eski. Bridge'i güncelle.",

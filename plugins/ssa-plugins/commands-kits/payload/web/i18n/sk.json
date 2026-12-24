@@ -572,7 +572,7 @@
   "pl.commands-kits.vote.err.key": "scumsa.com tento kľúč odmietol. Skopíruj ho znova zo stránky svojho servera.",
   "pl.commands-kits.vote.err.rate": "Príliš veľa požiadaviek. Skús to o minútu.",
   "pl.commands-kits.vote.err.net": "scumsa.com nie je dostupný.",
-  "pl.commands-kits.vote.err.site": "scumsa.com odpovedal chybou (HTTP {http}).",
+  "pl.commands-kits.vote.err.site": "scumsa.com nemohol kľúč overiť. Skús to neskôr.",
   "pl.commands-kits.vote.src.own": "tvoja vlastná adresa",
   "pl.commands-kits.vote.src.manager": "z managera",
   "pl.commands-kits.vote.src.key": "z tvojho kľúča na hlasovanie",

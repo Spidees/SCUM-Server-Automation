@@ -202,7 +202,7 @@
     // says where the sets go. (A manager that gives the plugin no data folder is older than its minimum.)
     var setsText = (state.sets && state.sets.readable === false && state.sets.missing === true)
       ? T('pl.loot-zones.sets.missing',
-        'Put your loot sets in {path}: one folder per zone, each with the Zones.json that #ExportItemSpawnerPresetsInZone writes. The folder does not exist yet.',
+        'Put your loot sets in {path}: one folder per zone, each with the Zones.json that #ExportItemSpawnerPresetsInZone writes.',
         { path: state.sets.root || '' }) : null;
     if (env.KIT) {
       env.KIT.notice('sets', (c.zones || []).length ? 'warn' : 'info', setsText,

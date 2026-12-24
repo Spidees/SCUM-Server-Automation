@@ -571,7 +571,7 @@
   "pl.commands-kits.vote.err.key": "scumsa.com 拒绝了这个密钥。请从你的服务器页面重新复制。",
   "pl.commands-kits.vote.err.rate": "请求太多。请一分钟后再试。",
   "pl.commands-kits.vote.err.net": "无法连接到 scumsa.com。",
-  "pl.commands-kits.vote.err.site": "scumsa.com 返回了错误（HTTP {http}）。",
+  "pl.commands-kits.vote.err.site": "scumsa.com 无法测试这个密钥。请稍后再试。",
   "pl.commands-kits.vote.src.own": "你自己的网址",
   "pl.commands-kits.vote.src.manager": "来自管理器",
   "pl.commands-kits.vote.src.key": "来自你的投票密钥",

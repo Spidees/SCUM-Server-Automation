@@ -571,7 +571,7 @@
   "pl.commands-kits.vote.err.key": "A scumsa.com elutasította ezt a kulcsot. Másold ki újra a szervered oldaláról.",
   "pl.commands-kits.vote.err.rate": "Túl sok kérés. Próbáld újra egy perc múlva.",
   "pl.commands-kits.vote.err.net": "A scumsa.com nem érhető el.",
-  "pl.commands-kits.vote.err.site": "A scumsa.com hibával válaszolt (HTTP {http}).",
+  "pl.commands-kits.vote.err.site": "A scumsa.com nem tudta ellenőrizni a kulcsot. Próbáld újra később.",
   "pl.commands-kits.vote.src.own": "a saját címed",
   "pl.commands-kits.vote.src.manager": "a managertől",
   "pl.commands-kits.vote.src.key": "a szavazási kulcsodból",

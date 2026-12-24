@@ -571,7 +571,7 @@
   "pl.commands-kits.vote.err.key": "scumsa.com bu anahtarı reddetti. Sunucunun sayfasından yeniden kopyala.",
   "pl.commands-kits.vote.err.rate": "Çok fazla istek. Bir dakika sonra tekrar dene.",
   "pl.commands-kits.vote.err.net": "scumsa.com'a ulaşılamadı.",
-  "pl.commands-kits.vote.err.site": "scumsa.com bir hatayla yanıt verdi (HTTP {http}).",
+  "pl.commands-kits.vote.err.site": "scumsa.com anahtarı test edemedi. Daha sonra tekrar dene.",
   "pl.commands-kits.vote.src.own": "kendi adresin",
   "pl.commands-kits.vote.src.manager": "manager'dan",
   "pl.commands-kits.vote.src.key": "oy anahtarından",

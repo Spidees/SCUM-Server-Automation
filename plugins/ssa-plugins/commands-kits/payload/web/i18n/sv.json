@@ -571,7 +571,7 @@
   "pl.commands-kits.vote.err.key": "scumsa.com nekade den här nyckeln. Kopiera den igen från din servers sida.",
   "pl.commands-kits.vote.err.rate": "För många förfrågningar. Försök igen om en minut.",
   "pl.commands-kits.vote.err.net": "scumsa.com kunde inte nås.",
-  "pl.commands-kits.vote.err.site": "scumsa.com svarade med ett fel (HTTP {http}).",
+  "pl.commands-kits.vote.err.site": "scumsa.com kunde inte testa nyckeln. Försök igen senare.",
   "pl.commands-kits.vote.src.own": "din egen adress",
   "pl.commands-kits.vote.src.manager": "från managern",
   "pl.commands-kits.vote.src.key": "från din röstnyckel",

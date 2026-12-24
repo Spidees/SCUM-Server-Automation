@@ -571,7 +571,7 @@
   "pl.commands-kits.vote.err.key": "scumsa.com rechazó esta clave. Cópiala de nuevo desde la página de tu servidor.",
   "pl.commands-kits.vote.err.rate": "Demasiadas solicitudes. Inténtalo de nuevo en un minuto.",
   "pl.commands-kits.vote.err.net": "No se pudo conectar con scumsa.com.",
-  "pl.commands-kits.vote.err.site": "scumsa.com respondió con un error (HTTP {http}).",
+  "pl.commands-kits.vote.err.site": "scumsa.com no pudo probar la clave. Inténtalo más tarde.",
   "pl.commands-kits.vote.src.own": "tu propia dirección",
   "pl.commands-kits.vote.src.manager": "del manager",
   "pl.commands-kits.vote.src.key": "de tu clave de voto",

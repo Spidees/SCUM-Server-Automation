@@ -1162,7 +1162,7 @@
   "pl.loot-zones.stat.swSetOn": "ตั้งให้เปิด",
   "pl.loot-zones.bridge.setOnChecked": "ทุกอย่างที่หน้านี้ใช้ตั้งให้เปิดไว้แล้ว จะตรวจสอบเมื่อเซิร์ฟเวอร์ทำงาน",
   "pl.loot-zones.sets.missingTitle": "ยังไม่มีโฟลเดอร์ชุดของ",
-  "pl.loot-zones.sets.missing": "วางชุดของไว้ที่ {path}: หนึ่งโฟลเดอร์ต่อโซน แต่ละโฟลเดอร์มี Zones.json ที่ #ExportItemSpawnerPresetsInZone เขียนไว้ ยังไม่มีโฟลเดอร์นี้",
+  "pl.loot-zones.sets.missing": "วางชุดของไว้ที่ {path}: หนึ่งโฟลเดอร์ต่อโซน แต่ละโฟลเดอร์มี Zones.json ที่ #ExportItemSpawnerPresetsInZone เขียนไว้",
   "pl.loot-zones.c.serverStopped": "เซิร์ฟเวอร์เกมไม่ได้ทำงาน จึงถามบริดจ์ไม่ได้ เริ่มเซิร์ฟเวอร์ก่อน",
   "pl.loot-zones.c.unserved": "บริดจ์รอบัญชี scumsa.com และยังไม่ให้บริการอะไร",
   "pl.loot-zones.c.protocol": "SSA Bridge นี้เก่าเกินไปสำหรับแมเนเจอร์นี้ อัปเดตบริดจ์",

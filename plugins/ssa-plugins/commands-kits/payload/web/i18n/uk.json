@@ -573,7 +573,7 @@
   "pl.commands-kits.vote.err.key": "scumsa.com відхилив цей ключ. Скопіюй його знову зі сторінки свого сервера.",
   "pl.commands-kits.vote.err.rate": "Забагато запитів. Спробуй знову за хвилину.",
   "pl.commands-kits.vote.err.net": "Не вдалося зв'язатися зі scumsa.com.",
-  "pl.commands-kits.vote.err.site": "scumsa.com відповів помилкою (HTTP {http}).",
+  "pl.commands-kits.vote.err.site": "scumsa.com не зміг перевірити ключ. Спробуй пізніше.",
   "pl.commands-kits.vote.src.own": "твоя власна адреса",
   "pl.commands-kits.vote.src.manager": "з менеджера",
   "pl.commands-kits.vote.src.key": "з твого ключа голосування",

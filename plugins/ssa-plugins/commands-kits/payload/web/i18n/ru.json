@@ -573,7 +573,7 @@
   "pl.commands-kits.vote.err.key": "scumsa.com отклонил этот ключ. Скопируй его заново со страницы своего сервера.",
   "pl.commands-kits.vote.err.rate": "Слишком много запросов. Попробуй снова через минуту.",
   "pl.commands-kits.vote.err.net": "Не удалось связаться с scumsa.com.",
-  "pl.commands-kits.vote.err.site": "scumsa.com ответил ошибкой (HTTP {http}).",
+  "pl.commands-kits.vote.err.site": "scumsa.com не смог проверить ключ. Попробуй позже.",
   "pl.commands-kits.vote.src.own": "твой собственный адрес",
   "pl.commands-kits.vote.src.manager": "из менеджера",
   "pl.commands-kits.vote.src.key": "из твоего ключа голосования",

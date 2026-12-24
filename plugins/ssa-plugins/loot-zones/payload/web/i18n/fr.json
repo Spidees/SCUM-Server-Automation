@@ -1162,7 +1162,7 @@
   "pl.loot-zones.stat.swSetOn": "réglé sur activé",
   "pl.loot-zones.bridge.setOnChecked": "Tout ce que cette page utilise est réglé sur activé. C'est vérifié quand le serveur tourne.",
   "pl.loot-zones.sets.missingTitle": "Pas encore de dossier de sets de loot",
-  "pl.loot-zones.sets.missing": "Placez vos sets de loot dans {path} : un dossier par zone, chacun avec le Zones.json écrit par #ExportItemSpawnerPresetsInZone. Le dossier n'existe pas encore.",
+  "pl.loot-zones.sets.missing": "Placez vos sets de loot dans {path} : un dossier par zone, chacun avec le Zones.json écrit par #ExportItemSpawnerPresetsInZone.",
   "pl.loot-zones.c.serverStopped": "Le serveur de jeu ne tourne pas, le bridge ne peut donc pas être interrogé. Démarre le serveur.",
   "pl.loot-zones.c.unserved": "Le bridge attend un compte scumsa.com et ne sert encore rien.",
   "pl.loot-zones.c.protocol": "Ce SSA Bridge est trop ancien pour ce manager. Mets le bridge à jour.",

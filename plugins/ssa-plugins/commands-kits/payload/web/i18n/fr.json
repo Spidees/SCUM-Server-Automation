@@ -571,7 +571,7 @@
   "pl.commands-kits.vote.err.key": "scumsa.com a refusé cette clé. Copie-la à nouveau depuis la page de ton serveur.",
   "pl.commands-kits.vote.err.rate": "Trop de requêtes. Réessaie dans une minute.",
   "pl.commands-kits.vote.err.net": "scumsa.com est injoignable.",
-  "pl.commands-kits.vote.err.site": "scumsa.com a répondu par une erreur (HTTP {http}).",
+  "pl.commands-kits.vote.err.site": "scumsa.com n'a pas pu tester la clé. Réessaie plus tard.",
   "pl.commands-kits.vote.src.own": "ta propre adresse",
   "pl.commands-kits.vote.src.manager": "du manager",
   "pl.commands-kits.vote.src.key": "de ta clé de vote",

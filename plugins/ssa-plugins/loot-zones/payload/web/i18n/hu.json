@@ -1162,7 +1162,7 @@
   "pl.loot-zones.stat.swSetOn": "bekapcsolásra állítva",
   "pl.loot-zones.bridge.setOnChecked": "Minden, amit ez az oldal használ, bekapcsolásra van állítva. Ellenőrzés akkor lesz, amikor a szerver fut.",
   "pl.loot-zones.sets.missingTitle": "Még nincs mappa a loot készleteknek",
-  "pl.loot-zones.sets.missing": "A loot készleteket tedd ide: {path}. Zónánként egy mappa, mindben a Zones.json, amit a #ExportItemSpawnerPresetsInZone ír. A mappa még nem létezik.",
+  "pl.loot-zones.sets.missing": "A loot készleteket tedd ide: {path}. Zónánként egy mappa, mindben a Zones.json, amit a #ExportItemSpawnerPresetsInZone ír.",
   "pl.loot-zones.c.serverStopped": "A játékszerver nem fut, így a bridge nem kérdezhető. Indítsd el a szervert.",
   "pl.loot-zones.c.unserved": "A bridge scumsa.com fiókra vár, és még nem szolgál ki semmit.",
   "pl.loot-zones.c.protocol": "Ez az SSA Bridge túl régi ehhez a managerhez. Frissítsd a bridge-et.",

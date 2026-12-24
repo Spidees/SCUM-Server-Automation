@@ -25,7 +25,7 @@
     if (e === 'key') return { warn: true, text: T('pl.commands-kits.vote.err.key', 'scumsa.com refused this key. Copy it again from your server\'s page.') };
     if (e === 'rate') return { warn: true, text: T('pl.commands-kits.vote.err.rate', 'Too many requests. Try again in a minute.') };
     if (e === 'net') return { warn: true, text: T('pl.commands-kits.vote.err.net', 'scumsa.com could not be reached.') };
-    return { warn: true, text: T('pl.commands-kits.vote.err.site', 'scumsa.com answered with an error (HTTP {http}).', { http: (r && r.http) || '?' }) };
+    return { warn: true, text: T('pl.commands-kits.vote.err.site', 'scumsa.com could not test the key. Try again later.') };
   }
 
   /** Where the link came from, in the owner's words. */
@@ -143,7 +143,7 @@
       if (!s) { keyLine.textContent = T('pl.commands-kits.loading', 'Loading…'); return; }
       if (s.failed) { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.stateFailed', 'The vote settings could not be read: {why}', { why: s.failed }); return; }
       if (!s.credentials) { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.err.old', 'This manager is too old for vote rewards. They need manager 7.0.3 or newer.'); return; }
-      if (!s.keySet) { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.keyMissing', 'No vote API key yet. Find it on scumsa.com, in your server\'s settings, tab Votes & API, and paste it here.'); return; }
+      if (!s.keySet) { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.keyMissing', 'No vote API key yet. Copy it from the Votes & API tab of your server on scumsa.com.'); return; }
       if (s.key === 'rejected') { keyLine.className = 'ck-warn'; keyLine.textContent = T('pl.commands-kits.vote.keyRejected', 'The key is saved, but scumsa.com refused it the last time it was used.'); return; }
       keyLine.textContent = s.key === 'ok' ? T('pl.commands-kits.vote.keyOk', 'The key is saved and scumsa.com accepted it.') : T('pl.commands-kits.vote.keySet', 'The key is saved. Test it to see the server it belongs to.');
     }
@@ -224,7 +224,7 @@
 
     var el = h('div', { class: 'card ck-card ck-open-card ck-vcard' }, [
       h('h3', { class: 'ck-card-t set-card-h' }, T('pl.commands-kits.vote.section', 'Vote rewards')),
-      h('p', { class: 'ck-card-sub' }, T('pl.commands-kits.vote.sectionSub', 'Players vote for your server on scumsa.com, then take a kit once per vote with a command in game or a button in Discord.')),
+      h('p', { class: 'ck-card-sub' }, T('pl.commands-kits.vote.sectionSub', 'Players vote for your server on scumsa.com, then claim a kit per vote in game or in Discord.')),
       keyRow,
       testOut,
       keyLine,
@@ -314,7 +314,7 @@
     P().panelsInfo(ctx).then(function (x) { info = x; redraw(); P().postedLine(ctx, x && x.vote.posted, posted); });
     var el = h('div', { class: 'card ck-card ck-open-card' }, [
       h('h3', { class: 'ck-card-t set-card-h' }, T('pl.commands-kits.vote.panel.section', 'Discord vote panel')),
-      h('p', { class: 'ck-card-sub' }, T('pl.commands-kits.vote.panel.sectionSub', 'A message with a Vote button that opens your server\'s page on scumsa.com, and a Claim reward button while a vote kit is on.')),
+      h('p', { class: 'ck-card-sub' }, T('pl.commands-kits.vote.panel.sectionSub', 'Posts a Vote button for your scumsa.com page, and a Claim reward button while a vote kit is on.')),
       h('div', { class: 'ck-dpanel' }, [edit, prev.el]),
     ]);
     return { el: el, show: function (s) { vs = s; redraw(); } };

@@ -1162,7 +1162,7 @@
   "pl.loot-zones.stat.swSetOn": "inställt som på",
   "pl.loot-zones.bridge.setOnChecked": "Allt den här sidan använder är inställt på. Det kontrolleras när servern körs.",
   "pl.loot-zones.sets.missingTitle": "Ingen mapp för lootset ännu",
-  "pl.loot-zones.sets.missing": "Lägg dina lootset i {path}: en mapp per zon, var och en med den Zones.json som #ExportItemSpawnerPresetsInZone skriver. Mappen finns inte än.",
+  "pl.loot-zones.sets.missing": "Lägg dina lootset i {path}: en mapp per zon, var och en med den Zones.json som #ExportItemSpawnerPresetsInZone skriver.",
   "pl.loot-zones.c.serverStopped": "Spelservern körs inte, så bridgen kan inte tillfrågas. Starta servern.",
   "pl.loot-zones.c.unserved": "Bridgen väntar på ett scumsa.com-konto och levererar inget än.",
   "pl.loot-zones.c.protocol": "Den här SSA Bridge är för gammal för den här managern. Uppdatera bridgen.",

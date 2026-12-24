@@ -1202,7 +1202,7 @@
   "pl.loot-zones.stat.swSetOn": "ustawione na włączone",
   "pl.loot-zones.bridge.setOnChecked": "Wszystko, czego używa ta strona, jest ustawione jako włączone. Sprawdzimy to, gdy serwer działa.",
   "pl.loot-zones.sets.missingTitle": "Nie ma jeszcze folderu zestawów lootu",
-  "pl.loot-zones.sets.missing": "Umieść zestawy lootu w {path}: jeden folder na strefę, każdy z Zones.json zapisanym przez #ExportItemSpawnerPresetsInZone. Folder jeszcze nie istnieje.",
+  "pl.loot-zones.sets.missing": "Umieść zestawy lootu w {path}: jeden folder na strefę, każdy z Zones.json zapisanym przez #ExportItemSpawnerPresetsInZone.",
   "pl.loot-zones.c.serverStopped": "Serwer gry nie działa, więc nie można zapytać bridge'a. Uruchom serwer.",
   "pl.loot-zones.c.unserved": "Bridge czeka na konto scumsa.com i jeszcze niczego nie obsługuje.",
   "pl.loot-zones.c.protocol": "Ten SSA Bridge jest za stary dla tego managera. Zaktualizuj bridge.",

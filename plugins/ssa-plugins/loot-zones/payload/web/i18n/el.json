@@ -1162,7 +1162,7 @@
   "pl.loot-zones.stat.swSetOn": "ορισμένο ενεργό",
   "pl.loot-zones.bridge.setOnChecked": "Ό,τι χρησιμοποιεί αυτή η σελίδα έχει οριστεί ενεργό. Ελέγχεται όταν τρέχει ο server.",
   "pl.loot-zones.sets.missingTitle": "Δεν υπάρχει ακόμη φάκελος σετ loot",
-  "pl.loot-zones.sets.missing": "Βάλε τα σετ loot στο {path}: ένας φάκελος ανά ζώνη, καθένας με το Zones.json που γράφει το #ExportItemSpawnerPresetsInZone. Ο φάκελος δεν υπάρχει ακόμη.",
+  "pl.loot-zones.sets.missing": "Βάλε τα σετ loot στο {path}: ένας φάκελος ανά ζώνη, καθένας με το Zones.json που γράφει το #ExportItemSpawnerPresetsInZone.",
   "pl.loot-zones.c.serverStopped": "Ο διακομιστής παιχνιδιού δεν τρέχει, οπότε η γέφυρα δεν μπορεί να ερωτηθεί. Ξεκίνησε τον διακομιστή.",
   "pl.loot-zones.c.unserved": "Η γέφυρα περιμένει λογαριασμό scumsa.com και δεν εξυπηρετεί τίποτα ακόμη.",
   "pl.loot-zones.c.protocol": "Αυτή η SSA Bridge είναι πολύ παλιά για αυτόν τον manager. Ενημέρωσε τη γέφυρα.",

@@ -164,7 +164,7 @@
       case 'area_no_size':
         return T('pl.loot-zones.c.areaNoSize', 'Both rectangle sizes are needed: half the span, in centimetres (400 m across is 20000).');
       case 'area_too_large':
-        return T('pl.loot-zones.c.areaTooLarge', 'A {w} m by {h} m rectangle is larger than the island. Each size is half the span in centimetres: 400 m is 20000.', { w: v.w, h: v.h });
+        return T('pl.loot-zones.c.areaTooLarge', '{w} by {h} m is larger than the island. Each size is half the span in centimetres: 400 m is 20000.', { w: v.w, h: v.h });
       case 'area_none':
         return T('pl.loot-zones.c.areaNone', 'The zone has no area yet.');
       case 'places_unreadable':

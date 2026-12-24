@@ -1182,7 +1182,7 @@
   "pl.loot-zones.stat.swSetOn": "postavljeno na uključeno",
   "pl.loot-zones.bridge.setOnChecked": "Sve što ova stranica koristi postavljeno je kao uključeno. Provjerava se kad server radi.",
   "pl.loot-zones.sets.missingTitle": "Još nema mape sa setovima plijena",
-  "pl.loot-zones.sets.missing": "Stavi setove plijena u {path}: jedna mapa po zoni, svaka sa Zones.json koji piše #ExportItemSpawnerPresetsInZone. Mapa još ne postoji.",
+  "pl.loot-zones.sets.missing": "Stavi setove plijena u {path}: jedna mapa po zoni, svaka sa Zones.json koji piše #ExportItemSpawnerPresetsInZone.",
   "pl.loot-zones.c.serverStopped": "Poslužitelj igre ne radi, pa se bridge ne može pitati. Pokreni poslužitelj.",
   "pl.loot-zones.c.unserved": "Bridge čeka račun na scumsa.com i još ništa ne poslužuje.",
   "pl.loot-zones.c.protocol": "Ovaj SSA Bridge je prestar za ovaj manager. Ažuriraj bridge.",

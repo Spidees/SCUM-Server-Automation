@@ -1162,7 +1162,7 @@
   "pl.loot-zones.stat.swSetOn": "definido como ligado",
   "pl.loot-zones.bridge.setOnChecked": "Tudo o que esta página usa está definido como ligado. É verificado quando o servidor estiver a correr.",
   "pl.loot-zones.sets.missingTitle": "Ainda não há pasta de conjuntos de loot",
-  "pl.loot-zones.sets.missing": "Coloque os seus conjuntos de loot em {path}: uma pasta por zona, cada uma com o Zones.json escrito por #ExportItemSpawnerPresetsInZone. A pasta ainda não existe.",
+  "pl.loot-zones.sets.missing": "Coloque os seus conjuntos de loot em {path}: uma pasta por zona, cada uma com o Zones.json escrito por #ExportItemSpawnerPresetsInZone.",
   "pl.loot-zones.c.serverStopped": "O servidor do jogo não está em execução, por isso o bridge não pode ser consultado. Inicia o servidor.",
   "pl.loot-zones.c.unserved": "O bridge aguarda uma conta scumsa.com e ainda não serve nada.",
   "pl.loot-zones.c.protocol": "Este SSA Bridge é demasiado antigo para este manager. Atualiza o bridge.",

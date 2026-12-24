@@ -571,7 +571,7 @@
   "pl.commands-kits.vote.err.key": "scumsa.com hat diesen Schlüssel abgelehnt. Kopiere ihn erneut von der Seite deines Servers.",
   "pl.commands-kits.vote.err.rate": "Zu viele Anfragen. Versuch es in einer Minute noch einmal.",
   "pl.commands-kits.vote.err.net": "scumsa.com war nicht erreichbar.",
-  "pl.commands-kits.vote.err.site": "scumsa.com hat mit einem Fehler geantwortet (HTTP {http}).",
+  "pl.commands-kits.vote.err.site": "scumsa.com konnte den Schlüssel nicht prüfen. Versuch es später noch einmal.",
   "pl.commands-kits.vote.src.own": "deine eigene Adresse",
   "pl.commands-kits.vote.src.manager": "vom Manager",
   "pl.commands-kits.vote.src.key": "aus deinem Abstimmungsschlüssel",

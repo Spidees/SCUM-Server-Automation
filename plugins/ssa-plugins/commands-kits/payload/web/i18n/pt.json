@@ -571,7 +571,7 @@
   "pl.commands-kits.vote.err.key": "O scumsa.com recusou esta chave. Copia-a de novo a partir da página do teu servidor.",
   "pl.commands-kits.vote.err.rate": "Demasiados pedidos. Tenta de novo dentro de um minuto.",
   "pl.commands-kits.vote.err.net": "Não foi possível contactar o scumsa.com.",
-  "pl.commands-kits.vote.err.site": "O scumsa.com respondeu com um erro (HTTP {http}).",
+  "pl.commands-kits.vote.err.site": "O scumsa.com não conseguiu testar a chave. Tenta de novo mais tarde.",
   "pl.commands-kits.vote.src.own": "o teu próprio endereço",
   "pl.commands-kits.vote.src.manager": "do manager",
   "pl.commands-kits.vote.src.key": "da tua chave de voto",

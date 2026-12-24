@@ -1202,7 +1202,7 @@
   "pl.loot-zones.stat.swSetOn": "задано: увімкнено",
   "pl.loot-zones.bridge.setOnChecked": "Усе, чим користується ця сторінка, задано увімкненим. Перевірка буде, коли сервер запущено.",
   "pl.loot-zones.sets.missingTitle": "Теки наборів луту поки немає",
-  "pl.loot-zones.sets.missing": "Покладіть набори луту в {path}: по теці на зону, у кожній Zones.json, який пише #ExportItemSpawnerPresetsInZone. Теки поки немає.",
+  "pl.loot-zones.sets.missing": "Покладіть набори луту в {path}: по теці на зону, у кожній Zones.json, який пише #ExportItemSpawnerPresetsInZone.",
   "pl.loot-zones.c.serverStopped": "Ігровий сервер не запущено, тому bridge не можна опитати. Запусти сервер.",
   "pl.loot-zones.c.unserved": "Bridge чекає на акаунт scumsa.com і поки нічого не обслуговує.",
   "pl.loot-zones.c.protocol": "Цей SSA Bridge застарий для цього менеджера. Онови bridge.",

@@ -571,7 +571,7 @@
   "pl.commands-kits.vote.err.key": "scumsa.com 拒絕了這組金鑰。請從你的伺服器頁面重新複製。",
   "pl.commands-kits.vote.err.rate": "請求太多。請一分鐘後再試。",
   "pl.commands-kits.vote.err.net": "無法連線到 scumsa.com。",
-  "pl.commands-kits.vote.err.site": "scumsa.com 回應了錯誤（HTTP {http}）。",
+  "pl.commands-kits.vote.err.site": "scumsa.com 無法測試這個金鑰。請稍後再試。",
   "pl.commands-kits.vote.src.own": "你自己的網址",
   "pl.commands-kits.vote.src.manager": "來自管理器",
   "pl.commands-kits.vote.src.key": "來自你的投票金鑰",

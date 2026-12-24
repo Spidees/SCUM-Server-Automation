@@ -571,7 +571,7 @@
   "pl.commands-kits.vote.err.key": "Το scumsa.com απέρριψε αυτό το κλειδί. Αντίγραψέ το ξανά από τη σελίδα του server σου.",
   "pl.commands-kits.vote.err.rate": "Πάρα πολλά αιτήματα. Δοκίμασε ξανά σε ένα λεπτό.",
   "pl.commands-kits.vote.err.net": "Δεν ήταν δυνατή η σύνδεση με το scumsa.com.",
-  "pl.commands-kits.vote.err.site": "Το scumsa.com απάντησε με σφάλμα (HTTP {http}).",
+  "pl.commands-kits.vote.err.site": "Το scumsa.com δεν μπόρεσε να ελέγξει το κλειδί. Δοκίμασε ξανά αργότερα.",
   "pl.commands-kits.vote.src.own": "η δική σου διεύθυνση",
   "pl.commands-kits.vote.src.manager": "από τον manager",
   "pl.commands-kits.vote.src.key": "από το κλειδί ψήφου σου",

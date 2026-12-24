@@ -571,7 +571,7 @@
   "pl.commands-kits.vote.err.key": "scumsa.com ปฏิเสธคีย์นี้ คัดลอกใหม่จากหน้าเซิร์ฟเวอร์ของคุณ",
   "pl.commands-kits.vote.err.rate": "คำขอมากเกินไป ลองอีกครั้งในอีกหนึ่งนาที",
   "pl.commands-kits.vote.err.net": "เชื่อมต่อ scumsa.com ไม่ได้",
-  "pl.commands-kits.vote.err.site": "scumsa.com ตอบกลับด้วยข้อผิดพลาด (HTTP {http})",
+  "pl.commands-kits.vote.err.site": "scumsa.com ทดสอบคีย์ไม่ได้ ลองใหม่ภายหลัง",
   "pl.commands-kits.vote.src.own": "ที่อยู่ของคุณเอง",
   "pl.commands-kits.vote.src.manager": "จาก manager",
   "pl.commands-kits.vote.src.key": "จากคีย์โหวตของคุณ",

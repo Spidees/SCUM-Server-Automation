@@ -572,7 +572,7 @@
   "pl.commands-kits.vote.err.key": "scumsa.com je odbio ovaj ključ. Ponovno ga kopiraj sa stranice svog servera.",
   "pl.commands-kits.vote.err.rate": "Previše zahtjeva. Pokušaj ponovno za minutu.",
   "pl.commands-kits.vote.err.net": "scumsa.com nije dostupan.",
-  "pl.commands-kits.vote.err.site": "scumsa.com je odgovorio pogreškom (HTTP {http}).",
+  "pl.commands-kits.vote.err.site": "scumsa.com nije mogao provjeriti ključ. Pokušaj ponovno kasnije.",
   "pl.commands-kits.vote.src.own": "tvoja vlastita adresa",
   "pl.commands-kits.vote.src.manager": "iz managera",
   "pl.commands-kits.vote.src.key": "iz tvog ključa za glasanje",

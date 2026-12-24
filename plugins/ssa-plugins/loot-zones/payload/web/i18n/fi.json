@@ -1162,7 +1162,7 @@
   "pl.loot-zones.stat.swSetOn": "asetettu päälle",
   "pl.loot-zones.bridge.setOnChecked": "Kaikki mitä tämä sivu käyttää on asetettu päälle. Se tarkistetaan, kun palvelin on käynnissä.",
   "pl.loot-zones.sets.missingTitle": "Loot-settien kansiota ei vielä ole",
-  "pl.loot-zones.sets.missing": "Laita loot-setit kansioon {path}: yksi kansio per alue, kussakin #ExportItemSpawnerPresetsInZone-komennon kirjoittama Zones.json. Kansiota ei vielä ole.",
+  "pl.loot-zones.sets.missing": "Laita loot-setit kansioon {path}: yksi kansio per alue, kussakin #ExportItemSpawnerPresetsInZone-komennon kirjoittama Zones.json.",
   "pl.loot-zones.c.serverStopped": "Pelipalvelin ei ole käynnissä, joten bridgeltä ei voi kysyä. Käynnistä palvelin.",
   "pl.loot-zones.c.unserved": "Bridge odottaa scumsa.com-tiliä eikä palvele vielä mitään.",
   "pl.loot-zones.c.protocol": "Tämä SSA Bridge on liian vanha tälle managerille. Päivitä bridge.",

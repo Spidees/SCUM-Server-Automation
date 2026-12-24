@@ -1162,7 +1162,7 @@
   "pl.loot-zones.stat.swSetOn": "已设为开启",
   "pl.loot-zones.bridge.setOnChecked": "本页用到的一切都已设为开启。服务器运行时会再确认。",
   "pl.loot-zones.sets.missingTitle": "尚无战利品组合文件夹",
-  "pl.loot-zones.sets.missing": "请把战利品组合放到 {path}：每个区域一个文件夹，各含 #ExportItemSpawnerPresetsInZone 写出的 Zones.json。这个文件夹尚不存在。",
+  "pl.loot-zones.sets.missing": "请把战利品组合放到 {path}：每个区域一个文件夹，各含 #ExportItemSpawnerPresetsInZone 写出的 Zones.json。",
   "pl.loot-zones.c.serverStopped": "游戏服务器未运行，因此无法询问 bridge。请启动服务器。",
   "pl.loot-zones.c.unserved": "bridge 正在等待 scumsa.com 账户，目前不提供任何服务。",
   "pl.loot-zones.c.protocol": "此 SSA Bridge 对这个管理器来说太旧了。请更新 bridge。",

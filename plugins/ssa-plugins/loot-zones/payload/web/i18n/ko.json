@@ -1162,7 +1162,7 @@
   "pl.loot-zones.stat.swSetOn": "켜기로 설정됨",
   "pl.loot-zones.bridge.setOnChecked": "이 페이지가 사용하는 모든 항목이 켜기로 설정되어 있습니다. 서버가 실행되면 확인합니다.",
   "pl.loot-zones.sets.missingTitle": "아직 전리품 세트 폴더가 없습니다",
-  "pl.loot-zones.sets.missing": "전리품 세트를 {path}에 넣으세요. 존마다 폴더 하나, 각각 #ExportItemSpawnerPresetsInZone이 쓰는 Zones.json이 있어야 합니다. 폴더는 아직 없습니다.",
+  "pl.loot-zones.sets.missing": "전리품 세트를 {path}에 넣으세요. 존마다 폴더 하나, 각각 #ExportItemSpawnerPresetsInZone이 쓰는 Zones.json이 있어야 합니다.",
   "pl.loot-zones.c.serverStopped": "게임 서버가 실행 중이 아니라서 브리지에 물어볼 수 없습니다. 서버를 시작하세요.",
   "pl.loot-zones.c.unserved": "브리지가 scumsa.com 계정을 기다리고 있으며 아직 아무것도 제공하지 않습니다.",
   "pl.loot-zones.c.protocol": "이 SSA Bridge는 이 매니저에 비해 너무 오래되었습니다. 브리지를 업데이트하세요.",

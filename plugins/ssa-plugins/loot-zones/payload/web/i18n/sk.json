@@ -1182,7 +1182,7 @@
   "pl.loot-zones.stat.swSetOn": "nastavené na zapnuté",
   "pl.loot-zones.bridge.setOnChecked": "Všetko, čo táto stránka používa, je nastavené ako zapnuté. Overí sa, keď server pobeží.",
   "pl.loot-zones.sets.missingTitle": "Priečinok so sadami lootu zatiaľ nie je",
-  "pl.loot-zones.sets.missing": "Sady lootu daj do {path}: jeden priečinok na zónu, v každom Zones.json, ktorý zapíše #ExportItemSpawnerPresetsInZone. Priečinok zatiaľ neexistuje.",
+  "pl.loot-zones.sets.missing": "Sady lootu daj do {path}: jeden priečinok na zónu, v každom Zones.json, ktorý zapíše #ExportItemSpawnerPresetsInZone.",
   "pl.loot-zones.c.serverStopped": "Herný server nebeží, takže bridge sa nedá opýtať. Spusti server.",
   "pl.loot-zones.c.unserved": "Bridge čaká na účet scumsa.com a zatiaľ nič neobsluhuje.",
   "pl.loot-zones.c.protocol": "Tento SSA Bridge je na tento manager príliš starý. Aktualizuj bridge.",
