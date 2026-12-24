@@ -621,7 +621,7 @@
   "pl.commands-kits.vote.panel.claimLabel": "Etichetta del pulsante Riscatta",
   "pl.commands-kits.vote.panel.section": "Pannello di voto su Discord",
   "pl.commands-kits.vote.panel.sectionSub": "Un messaggio con un pulsante Vota che apre la pagina del tuo server su scumsa.com e un pulsante Riscatta ricompensa finché un kit di voto è attivo.",
-  "pl.commands-kits.description": "I tuoi comandi di chat in gioco e kit ricompensa. I giocatori scrivono un comando e ricevono una risposta, un'azione da admin o un kit di oggetti, veicoli e contenitori. Un kit può avere varianti, così dà qualcosa di diverso ogni volta, a caso o a turno. Gratis o a pagamento in denaro, oro o fama, con tempi di attesa, limiti di ritiro e fasce orarie sull'orologio del server e su quello del gioco, e non si paga nulla per una consegna che non è avvenuta.",
+  "pl.commands-kits.description": "I tuoi comandi di chat e kit ricompensa. Il giocatore scrive un comando e riceve una risposta, un'azione admin o un kit, gratis o a pagamento.",
   "pl.commands-kits.partsMissing": "Una parte di questa schermata non si è caricata. Ricarica la pagina e riprova.",
   "pl.commands-kits.notify.spawn-refused.title": "Il kit non ha consegnato nulla",
   "pl.commands-kits.notify.spawn-refused.describe": "Il gioco ha rifiutato ogni spawn del kit; nessuno ha pagato.",

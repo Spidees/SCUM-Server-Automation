@@ -1147,7 +1147,7 @@
   "pl.loot-zones.warn.twin_set": "Jiná zóna v rotaci používá sadu lootu „{set}“.",
   "pl.loot-zones.ovr.add": "Dát tomuhle strážnému vlastní hodnotu pro…",
   "pl.loot-zones.warn.overlaps.few": "Oblast se překrývá s jinými zónami ({n}).",
-  "pl.loot-zones.description": "Střídej loot po celém ostrově. Každá zóna je obdélník s vlastním lootem, nakreslený na mapě hráčů a hned živý na zemi. Přepínej zóny ručně, podle rozvrhu nebo jednou za restart serveru, oznam to hráčům vlastními slovy a drž sentry a zombie venku, nebo postav vlastní stráže. Obrazovka Aktivita ukazuje každé přepnutí, stráž i odmítnutí, jak se dějí.",
+  "pl.loot-zones.description": "Střídání lootu po ostrově: zóny jsou obdélníky s vlastním lootem, nakreslené na mapě hráčů a přepínané ručně, podle rozvrhu nebo za restart.",
   "pl.loot-zones.intro": "Každá zóna je obdélník s vlastním lootem, nakreslený na mapě hráčů. Přepínej zóny ručně, podle rozvrhu nebo jednou za restart.",
   "pl.loot-zones.ed.sections": "Části této zóny",
   "pl.loot-zones.for.draw": "Kreslení zóny na mapu",

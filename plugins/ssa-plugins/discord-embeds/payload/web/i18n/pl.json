@@ -523,7 +523,7 @@
   "pl.discord-embeds.set.messagesSub": "Widzi je tylko klikający, w swoim języku. Pusta karta języka używa wbudowanego tekstu.",
   "pl.discord-embeds.set.saved": "Zapisano ✓. Działa od teraz.",
   "pl.discord-embeds.reply.actionsOff": "⏸ Ten przycisk jest na razie wyłączony.",
-  "pl.discord-embeds.description": "Pisz, wysyłaj i później edytuj wiadomości na Discordzie z panelu, z podglądem na żywo, który pokazuje prawdziwy markdown, emoji twojego serwera i dane serwera na żywo. Zmień wygląd embedów samego managera, buduj własne embedy, które same się aktualizują, i zobacz na ekranie Aktywność, co zostało wysłane gdzie i dlaczego coś się nie udało.",
+  "pl.discord-embeds.description": "Pisz i wysyłaj wiadomości na Discordzie z panelu z podglądem na żywo, zmieniaj wygląd embedów managera i utrzymuj aktualne embedy na żywo.",
   "pl.discord-embeds.intro": "Pisz i wysyłaj wiadomości na Discordzie, zmieniaj wygląd embedów managera i utrzymuj embedy na żywo aktualne.",
   "pl.discord-embeds.page.label": "Widok"
 }

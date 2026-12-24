@@ -380,5 +380,5 @@
   "pl.better-squads.live.readsquads.hint": "Odlučuje tko čuje redak. Treba karticu bridgea Live squads u {where}.",
   "pl.better-squads.bulk.unmuteticked": "Ukini utišavanje označenih",
   "pl.better-squads.field.roster.short": "Provjera popisa članova",
-  "pl.better-squads.description": "Daje svakom squadu vlastiti privatni chat: obavijesti kad se član squada spoji, pogine ili mu netko napada bazu, plus naredbe u igri koje igrači sami pokreću. Svaki redak sročiš po svom i može svakom članu reći koliko je događaj daleko od mjesta gdje stoji. Nitko izvan squada ništa od toga ne vidi."
+  "pl.better-squads.description": "Privatni chat za svaki squad: obavijesti kad se član spoji, pogine ili mu netko napada bazu, te naredbe kojima se pronalaze."
 }

@@ -1147,7 +1147,7 @@
   "pl.loot-zones.warn.twin_set": "Druga zona u rotaciji koristi skup plijena „{set}“.",
   "pl.loot-zones.ovr.add": "Daj ovom stražaru vlastitu vrijednost za…",
   "pl.loot-zones.warn.overlaps.few": "Područje se preklapa s drugim zonama ({n}).",
-  "pl.loot-zones.description": "Izmjenjuj loot po cijelom otoku. Svaka zona je pravokutnik s vlastitim lootom, ucrtan na karti igrača i odmah aktivan na terenu. Mijenjaj zone ručno, po rasporedu ili jednom po restartu servera, javi igračima vlastitim riječima i drži sentryje i zombije podalje ili postavi vlastite stražare. Zaslon Aktivnost prikazuje svaku zamjenu, stražara i odbijanje čim se dogode.",
+  "pl.loot-zones.description": "Izmjenjive loot zone: pravokutnici s vlastitim lootom, ucrtani na karti igrača i mijenjani ručno, po rasporedu ili pri svakom restartu.",
   "pl.loot-zones.intro": "Svaka zona je pravokutnik s vlastitim lootom, ucrtan na karti igrača. Mijenjaj zone ručno, po rasporedu ili jednom po restartu.",
   "pl.loot-zones.ed.sections": "Dijelovi ove zone",
   "pl.loot-zones.for.draw": "Crtanje zone na karti",

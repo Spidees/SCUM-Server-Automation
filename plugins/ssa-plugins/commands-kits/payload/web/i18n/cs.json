@@ -622,7 +622,7 @@
   "pl.commands-kits.vote.panel.claimLabel": "Popisek tlačítka vyzvednutí",
   "pl.commands-kits.vote.panel.section": "Panel hlasování na Discordu",
   "pl.commands-kits.vote.panel.sectionSub": "Zpráva s tlačítkem Hlasovat, které otevře stránku tvého serveru na scumsa.com, a s tlačítkem Vyzvednout odměnu, dokud je nějaká sada za hlas zapnutá.",
-  "pl.commands-kits.description": "Vlastní příkazy do herního chatu a odměnové sady. Hráč napíše příkaz a dostane odpověď, adminskou akci nebo sadu předmětů, vozidel a kontejnerů. Sada může mít varianty, takže pokaždé dá něco jiného, náhodou nebo popořadě. Zdarma nebo za peníze, zlato či slávu, s odpočty, limity vyzvednutí a časovými okny podle hodin serveru i hry, a za doručení, které neproběhlo, se nic neplatí.",
+  "pl.commands-kits.description": "Vlastní příkazy do herního chatu a odměnové sady. Hráč napíše příkaz a dostane odpověď, adminskou akci nebo sadu, zdarma či za cenu.",
   "pl.commands-kits.partsMissing": "Část téhle obrazovky se nenačetla. Obnov stránku a zkus to znovu.",
   "pl.commands-kits.notify.spawn-refused.title": "Sada nic nedoručila",
   "pl.commands-kits.notify.spawn-refused.describe": "Hra odmítla každý spawn v sadě; nikomu se nic nestrhlo.",

@@ -1130,7 +1130,7 @@
   "pl.loot-zones.warn.twin_name": "Başka bir bölgenin adı da “{name}”; ikisi açıkken oyunda çakışırlar.",
   "pl.loot-zones.warn.twin_set": "Rotasyondaki başka bir bölge “{set}” ganimet setini kullanıyor.",
   "pl.loot-zones.ovr.add": "Bu muhafıza kendi değerini ver…",
-  "pl.loot-zones.description": "Ganimeti ada boyunca döndür. Her bölge kendi ganimeti olan bir dikdörtgendir, oyuncuların haritasına çizilir ve hemen sahada geçerli olur. Bölgeleri elle, bir programla ya da sunucu yeniden başlatması başına bir kez değiştir, oyunculara kendi sözlerinle haber ver ve sentry'leri ve zombileri uzak tut ya da kendi muhafızlarını yerleştir. Etkinlik ekranı her geçişi, muhafızı ve reddi olduğu anda gösterir.",
+  "pl.loot-zones.description": "Dönen ganimet bölgeleri: oyuncuların haritasına çizilmiş, kendi ganimeti olan dikdörtgenler; elle, programla ya da her yeniden başlatmada değişir.",
   "pl.loot-zones.intro": "Her bölge kendi ganimeti olan bir dikdörtgendir, oyuncuların haritasına çizilir. Bölgeleri elle, bir programla ya da yeniden başlatma başına bir kez değiştir.",
   "pl.loot-zones.ed.sections": "Bu bölgenin kısımları",
   "pl.loot-zones.for.draw": "Bölgeyi haritaya çizmek",

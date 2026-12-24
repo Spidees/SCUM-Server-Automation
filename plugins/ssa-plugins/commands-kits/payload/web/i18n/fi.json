@@ -621,7 +621,7 @@
   "pl.commands-kits.vote.panel.claimLabel": "Lunastuspainikkeen teksti",
   "pl.commands-kits.vote.panel.section": "Discordin äänestyspaneeli",
   "pl.commands-kits.vote.panel.sectionSub": "Viesti, jossa on Äänestä-painike, joka avaa palvelimesi sivun scumsa.comissa, sekä Lunasta palkinto -painike, kun äänestyspaketti on päällä.",
-  "pl.commands-kits.description": "Omat chat-komennot peliin ja palkintopaketit. Pelaaja kirjoittaa komennon ja saa vastauksen, ylläpitäjän toiminnon tai paketin esineitä, ajoneuvoja ja säiliöitä. Paketilla voi olla muunnelmia, jolloin se antaa joka kerta jotain muuta, sattumalta tai vuorotellen. Ilmainen tai hinnoiteltu rahassa, kullassa tai maineessa, odotusajoilla, lunastusrajoilla ja aikaikkunoilla sekä palvelimen että pelin kellon mukaan, eikä toimituksesta, jota ei tapahtunut, veloiteta mitään.",
+  "pl.commands-kits.description": "Omat chat-komennot ja palkintopaketit. Pelaaja kirjoittaa komennon ja saa vastauksen, ylläpitäjän toiminnon tai paketin, ilmaiseksi tai maksua vastaan.",
   "pl.commands-kits.partsMissing": "Osa tästä näkymästä ei latautunut. Lataa sivu uudelleen ja yritä uudestaan.",
   "pl.commands-kits.notify.spawn-refused.title": "Paketti ei toimittanut mitään",
   "pl.commands-kits.notify.spawn-refused.describe": "Peli hylkäsi paketin jokaisen spawnin; keneltäkään ei veloitettu mitään.",

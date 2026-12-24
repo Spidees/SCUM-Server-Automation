@@ -621,7 +621,7 @@
   "pl.commands-kits.vote.panel.claimLabel": "Beschriftung des Abholen-Buttons",
   "pl.commands-kits.vote.panel.section": "Discord-Abstimmungspanel",
   "pl.commands-kits.vote.panel.sectionSub": "Eine Nachricht mit einem Button „Abstimmen“, der die Seite deines Servers auf scumsa.com öffnet, und einem Button „Belohnung abholen“, solange ein Abstimmungs-Kit aktiv ist.",
-  "pl.commands-kits.description": "Eigene Chatbefehle im Spiel und Belohnungs-Kits. Spieler tippen einen Befehl und bekommen eine Antwort, eine Admin-Aktion oder ein Kit aus Gegenständen, Fahrzeugen und Behältern. Ein Kit kann Varianten haben und gibt dann jedes Mal etwas anderes, per Zufall oder der Reihe nach. Kostenlos oder gegen Geld, Gold oder Ruhm, mit Abklingzeiten, Abholgrenzen und Zeitfenstern nach Server- und Spieluhr, und für eine Lieferung, die nicht stattfand, wird nichts berechnet.",
+  "pl.commands-kits.description": "Eigene Chatbefehle im Spiel und Belohnungs-Kits. Spieler tippen einen Befehl und bekommen eine Antwort, eine Admin-Aktion oder ein Kit, gratis oder gegen Bezahlung.",
   "pl.commands-kits.partsMissing": "Ein Teil dieser Seite wurde nicht geladen. Lade die Seite neu und versuche es noch einmal.",
   "pl.commands-kits.notify.spawn-refused.title": "Kit hat nichts geliefert",
   "pl.commands-kits.notify.spawn-refused.describe": "Das Spiel hat jeden Spawn eines Kits abgelehnt; niemandem wurde etwas berechnet.",

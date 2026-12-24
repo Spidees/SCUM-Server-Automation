@@ -379,5 +379,5 @@
   "pl.better-squads.live.readsquads.hint": "Ratkaisee, kuka rivin kuulee. Vaatii bridgen Live squads -kortin kohdassa {where}.",
   "pl.better-squads.bulk.unmuteticked": "Poista valittujen mykistys",
   "pl.better-squads.field.roster.short": "Listan tarkistus",
-  "pl.better-squads.description": "Antaa jokaiselle squadille oman yksityisen chatin: ilmoitukset, kun squadin jäsen liittyy, kuolee tai hänen tukikohtaansa ryöstetään, sekä pelin sisäiset komennot, joita pelaajat käyttävät itse. Jokaisen rivin kirjoitat omin sanoin, ja se voi kertoa jokaiselle jäsenelle, kuinka kaukana tapahtuma on hänestä. Kukaan squadin ulkopuolella ei näe mitään tästä."
+  "pl.better-squads.description": "Yksityinen chat jokaiselle squadille: ilmoitukset, kun jäsen liittyy, kuolee tai hänen tukikohtaansa ryöstetään, sekä komennot toistensa löytämiseen."
 }

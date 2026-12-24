@@ -621,7 +621,7 @@
   "pl.commands-kits.vote.panel.claimLabel": "Libellé du bouton de réclamation",
   "pl.commands-kits.vote.panel.section": "Panneau de vote Discord",
   "pl.commands-kits.vote.panel.sectionSub": "Un message avec un bouton Voter qui ouvre la page de ton serveur sur scumsa.com, et un bouton Réclamer la récompense tant qu'un kit de vote est activé.",
-  "pl.commands-kits.description": "Tes propres commandes de chat en jeu et kits de récompense. Les joueurs tapent une commande et reçoivent une réponse, une action d'administration ou un kit d'objets, de véhicules et de conteneurs. Un kit peut avoir des variantes et donner ainsi quelque chose de différent à chaque fois, au hasard ou à tour de rôle. Gratuit ou payant en argent, en or ou en renommée, avec délais, limites de retrait et créneaux selon l'horloge du serveur et celle du jeu, et rien n'est facturé pour une livraison qui n'a pas eu lieu.",
+  "pl.commands-kits.description": "Tes propres commandes de chat et kits de récompense. Le joueur tape une commande et reçoit une réponse, une action admin ou un kit, gratuit ou payant.",
   "pl.commands-kits.partsMissing": "Une partie de cet écran ne s'est pas chargée. Recharge la page et réessaie.",
   "pl.commands-kits.notify.spawn-refused.title": "Le kit n'a rien livré",
   "pl.commands-kits.notify.spawn-refused.describe": "Le jeu a refusé chaque apparition du kit ; personne n'a été débité.",

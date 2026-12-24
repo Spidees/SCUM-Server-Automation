@@ -381,5 +381,5 @@
   "pl.better-squads.live.readsquads.hint": "Decyduje, kto słyszy linię. Wymaga karty Live squads w bridge’u w {where}.",
   "pl.better-squads.bulk.unmuteticked": "Zdejmij wyciszenie z zaznaczonych",
   "pl.better-squads.field.roster.short": "Sprawdzanie składu",
-  "pl.better-squads.description": "Daje każdemu oddziałowi własny prywatny czat: powiadomienia, gdy członek oddziału się połączy, zginie lub ktoś napadnie jego bazę, a do tego komendy w grze, których gracze używają sami. Każdą linijkę układasz po swojemu i może ona powiedzieć każdemu członkowi, jak daleko od niego to się stało. Nikt spoza oddziału nic z tego nie widzi."
+  "pl.better-squads.description": "Prywatny czat dla każdego oddziału: powiadomienia, gdy członek się połączy, zginie lub ktoś napada jego bazę, i komendy, by się odnaleźć."
 }

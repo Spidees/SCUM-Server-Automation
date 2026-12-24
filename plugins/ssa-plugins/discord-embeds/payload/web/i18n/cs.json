@@ -523,7 +523,7 @@
   "pl.discord-embeds.set.messagesSub": "Vidí je jen ten, kdo klikl, ve svém jazyce. Prázdná záložka jazyka použije vestavěný text.",
   "pl.discord-embeds.set.saved": "Uloženo ✓. Platí hned.",
   "pl.discord-embeds.reply.actionsOff": "⏸ Tohle tlačítko je teď vypnuté.",
-  "pl.discord-embeds.description": "Piš, posílej a později upravuj zprávy na Discordu přímo z panelu, s živým náhledem, který vykreslí skutečný markdown, emoji tvého serveru a živá data ze serveru. Změň vzhled embedů samotného manageru, postav vlastní embedy, které se samy aktualizují, a na obrazovce Aktivita uvidíš, co se kam poslalo a proč něco selhalo.",
+  "pl.discord-embeds.description": "Piš a posílej zprávy na Discord z panelu s živým náhledem, měň vzhled embedů manageru a udržuj živé embedy aktuální.",
   "pl.discord-embeds.intro": "Piš a posílej zprávy na Discord, měň vzhled embedů manageru a udržuj živé embedy aktuální.",
   "pl.discord-embeds.page.label": "Zobrazení"
 }

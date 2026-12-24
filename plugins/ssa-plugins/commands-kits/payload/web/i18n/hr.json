@@ -622,7 +622,7 @@
   "pl.commands-kits.vote.panel.claimLabel": "Natpis gumba za preuzimanje",
   "pl.commands-kits.vote.panel.section": "Discord panel glasanja",
   "pl.commands-kits.vote.panel.sectionSub": "Poruka s gumbom Glasaj koji otvara stranicu tvog servera na scumsa.com i gumbom Preuzmi nagradu dok je uključen komplet za glasanje.",
-  "pl.commands-kits.description": "Vlastite chat naredbe u igri i kompleti nagrada. Igrač upiše naredbu i dobije odgovor, admin radnju ili komplet predmeta, vozila i spremnika. Komplet može imati varijante, pa svaki put daje nešto drugo, nasumično ili redom. Besplatno ili uz cijenu u novcu, zlatu ili slavi, s čekanjima, ograničenjima preuzimanja i vremenskim prozorima po satu servera i igre, a za isporuku koje nije bilo ništa se ne naplaćuje.",
+  "pl.commands-kits.description": "Vlastite chat naredbe i kompleti nagrada. Igrač upiše naredbu i dobije odgovor, admin radnju ili komplet, besplatno ili uz cijenu.",
   "pl.commands-kits.partsMissing": "Dio ovog zaslona nije se učitao. Ponovno učitaj stranicu i pokušaj opet.",
   "pl.commands-kits.notify.spawn-refused.title": "Komplet nije ništa isporučio",
   "pl.commands-kits.notify.spawn-refused.describe": "Igra je odbila svaki spawn u kompletu; nikome ništa nije naplaćeno.",

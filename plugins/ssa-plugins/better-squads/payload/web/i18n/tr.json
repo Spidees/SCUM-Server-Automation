@@ -379,5 +379,5 @@
   "pl.better-squads.live.readsquads.hint": "Bir satırı kimin duyacağını belirler. {where} içinde bridge'in Live squads kartı gerekir.",
   "pl.better-squads.bulk.unmuteticked": "İşaretlilerin susturmasını kaldır",
   "pl.better-squads.field.roster.short": "Kadro denetimi",
-  "pl.better-squads.description": "Her takıma kendi özel sohbetini verir: bir takım arkadaşı bağlandığında, öldüğünde ya da üssü basıldığında bildirim, artı oyuncuların kendilerinin çalıştırdığı oyun içi komutlar. Her satırı sen yazarsın ve her üyeye olayın durduğu yerden ne kadar uzakta olduğunu söyleyebilir. Takım dışından kimse bunların hiçbirini görmez."
+  "pl.better-squads.description": "Her takım için özel bir sohbet: bir arkadaş bağlandığında, öldüğünde ya da üssü basıldığında bildirim, ayrıca birbirinizi bulmak için komutlar."
 }

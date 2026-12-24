@@ -1130,7 +1130,7 @@
   "pl.loot-zones.warn.twin_name": "Otra zona también se llama «{name}»; ambas activas chocarían en el juego.",
   "pl.loot-zones.warn.twin_set": "Otra zona en rotación usa el conjunto de botín «{set}».",
   "pl.loot-zones.ovr.add": "Dar a este guardia un valor propio para…",
-  "pl.loot-zones.description": "Haz rotar el botín por la isla. Cada zona es un rectángulo con su propio botín, dibujado en el mapa de los jugadores y activo en el terreno al instante. Cambia las zonas a mano, con un horario o una vez por reinicio del servidor, avisa a los jugadores con tus propias palabras y mantén fuera a los centinelas y los títeres o pon guardias propios. La pantalla Actividad muestra cada cambio, guardia y rechazo en el momento en que ocurre.",
+  "pl.loot-zones.description": "Zonas de botín rotativas: rectángulos con su propio botín, dibujados en el mapa de los jugadores y cambiados a mano, por horario o en cada reinicio.",
   "pl.loot-zones.intro": "Cada zona es un rectángulo con su propio botín, dibujado en el mapa de los jugadores. Cambia las zonas a mano, con un horario o una vez por reinicio.",
   "pl.loot-zones.ed.sections": "Secciones de esta zona",
   "pl.loot-zones.for.draw": "Dibujar la zona en el mapa",

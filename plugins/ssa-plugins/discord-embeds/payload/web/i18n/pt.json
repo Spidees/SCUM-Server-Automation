@@ -523,7 +523,7 @@
   "pl.discord-embeds.set.messagesSub": "Só quem clicou as vê, no seu idioma. Uma aba de idioma vazia usa o texto integrado.",
   "pl.discord-embeds.set.saved": "Salvo ✓. Vale a partir de agora.",
   "pl.discord-embeds.reply.actionsOff": "⏸ Este botão está desligado por enquanto.",
-  "pl.discord-embeds.description": "Escreve, envia e edita mais tarde mensagens do Discord a partir do painel, com uma pré-visualização ao vivo que mostra markdown real, os emojis do teu servidor e dados do servidor ao vivo. Muda o estilo dos embeds do próprio manager, cria embeds personalizados que se atualizam sozinhos e vê no ecrã Atividade o que foi publicado onde e porque algo falhou.",
+  "pl.discord-embeds.description": "Escreve e envia mensagens do Discord a partir do painel com pré-visualização ao vivo, muda o estilo dos embeds do manager e mantém os embeds ao vivo atualizados.",
   "pl.discord-embeds.intro": "Escreve e envia mensagens do Discord, muda o estilo dos embeds do manager e mantém os embeds ao vivo atualizados.",
   "pl.discord-embeds.page.label": "Vista"
 }

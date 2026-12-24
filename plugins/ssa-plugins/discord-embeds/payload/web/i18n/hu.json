@@ -523,7 +523,7 @@
   "pl.discord-embeds.set.messagesSub": "Csak a kattintó látja ezeket, a saját nyelvén. Az üres nyelvi fül a beépített szöveget használja.",
   "pl.discord-embeds.set.saved": "Mentve ✓. Azonnal érvényes.",
   "pl.discord-embeds.reply.actionsOff": "⏸ Ez a gomb jelenleg ki van kapcsolva.",
-  "pl.discord-embeds.description": "Írj, küldj és később szerkessz Discord-üzeneteket a panelről, élő előnézettel, amely valódi markdownt, a szervered emojijait és élő szerveradatokat mutat. Alakítsd át a manager saját embedjeit, készíts saját embedeket, amelyek maguktól frissülnek, és a Tevékenység képernyőn lásd, mi hová került és miért hiúsult meg valami.",
+  "pl.discord-embeds.description": "Írj és küldj Discord-üzeneteket a panelről élő előnézettel, alakítsd át a manager embedjeit, és tartsd naprakészen az élő embedeket.",
   "pl.discord-embeds.intro": "Írj és küldj Discord-üzeneteket, alakítsd át a manager embedjeit, és tartsd naprakészen az élő embedeket.",
   "pl.discord-embeds.page.label": "Nézet"
 }

@@ -523,7 +523,7 @@
   "pl.discord-embeds.set.messagesSub": "Le vede solo chi clicca, nella sua lingua. Una scheda lingua vuota usa il testo integrato.",
   "pl.discord-embeds.set.saved": "Salvato ✓. Vale da subito.",
   "pl.discord-embeds.reply.actionsOff": "⏸ Questo pulsante per ora è disattivato.",
-  "pl.discord-embeds.description": "Scrivi, invia e modifica in seguito messaggi Discord dal pannello, con un'anteprima dal vivo che mostra il vero markdown, le emoji del tuo server e i dati del server in tempo reale. Cambia lo stile degli embed del manager, crea embed personalizzati che si aggiornano da soli e guarda nella schermata Attività cosa è stato pubblicato dove e perché qualcosa non è riuscito.",
+  "pl.discord-embeds.description": "Scrivi e invia messaggi Discord dal pannello con un'anteprima dal vivo, cambia lo stile degli embed del manager e tieni aggiornati gli embed dal vivo.",
   "pl.discord-embeds.intro": "Scrivi e invia messaggi Discord, cambia lo stile degli embed del manager e tieni aggiornati gli embed dal vivo.",
   "pl.discord-embeds.page.label": "Vista"
 }

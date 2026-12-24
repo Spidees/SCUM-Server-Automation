@@ -621,7 +621,7 @@
   "pl.commands-kits.vote.panel.claimLabel": "Text på hämtaknappen",
   "pl.commands-kits.vote.panel.section": "Discords röstpanel",
   "pl.commands-kits.vote.panel.sectionSub": "Ett meddelande med en Rösta-knapp som öppnar din servers sida på scumsa.com, och en Hämta belöning-knapp medan ett röstkit är på.",
-  "pl.commands-kits.description": "Egna chattkommandon i spelet och belöningskit. Spelare skriver ett kommando och får ett svar, en adminåtgärd eller ett kit med föremål, fordon och behållare. Ett kit kan ha varianter och ger då något annat varje gång, slumpvis eller i tur och ordning. Gratis eller prissatt i pengar, guld eller berömmelse, med väntetider, uttagsgränser och tidsfönster efter både serverns och spelets klocka, och inget debiteras för en leverans som inte blev av.",
+  "pl.commands-kits.description": "Egna chattkommandon och belöningskit. Spelaren skriver ett kommando och får ett svar, en adminåtgärd eller ett kit, gratis eller mot betalning.",
   "pl.commands-kits.partsMissing": "En del av den här skärmen laddades inte. Ladda om sidan och försök igen.",
   "pl.commands-kits.notify.spawn-refused.title": "Kitet levererade ingenting",
   "pl.commands-kits.notify.spawn-refused.describe": "Spelet nekade varje spawn i kitet; ingen debiterades.",

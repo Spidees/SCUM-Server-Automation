@@ -379,5 +379,5 @@
   "pl.better-squads.live.readsquads.hint": "Ez dönti el, ki kapja meg a sort. Kell hozzá a bridge Live squads kártyája itt: {where}.",
   "pl.better-squads.bulk.unmuteticked": "Bejelöltek némításának feloldása",
   "pl.better-squads.field.roster.short": "Névsor-ellenőrzés",
-  "pl.better-squads.description": "Minden squadnak saját privát chatet ad: értesítést, amikor egy squadtag csatlakozik, meghal vagy kifosztják a bázisát, és játékbeli parancsokat, amelyeket a játékosok maguk futtatnak. Minden sort te fogalmazol meg, és megmondhatja minden tagnak, milyen messze történt az esemény attól, ahol áll. A squadon kívül senki nem lát belőle semmit."
+  "pl.better-squads.description": "Privát chat minden squadnak: értesítés, amikor egy tag csatlakozik, meghal vagy kifosztják a bázisát, és parancsok, hogy megtalálják egymást."
 }

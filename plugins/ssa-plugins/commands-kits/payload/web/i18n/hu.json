@@ -621,7 +621,7 @@
   "pl.commands-kits.vote.panel.claimLabel": "Az átvétel gomb felirata",
   "pl.commands-kits.vote.panel.section": "Discord szavazási panel",
   "pl.commands-kits.vote.panel.sectionSub": "Egy üzenet Szavazás gombbal, amely megnyitja a szervered oldalát a scumsa.com-on, és Jutalom átvétele gombbal, amíg egy szavazási készlet be van kapcsolva.",
-  "pl.commands-kits.description": "Saját chatparancsok a játékban és jutalomkészletek. A játékos beír egy parancsot, és választ, admin műveletet vagy tárgyakból, járművekből és tárolókból álló készletet kap. Egy készletnek lehetnek változatai, így minden alkalommal mást ad, véletlenszerűen vagy sorban. Ingyen vagy pénzért, aranyért vagy hírnévért, várakozási idővel, felvételi korláttal és idősávokkal a szerver és a játék órája szerint, és a meg nem történt kézbesítésért semmit sem vonunk le.",
+  "pl.commands-kits.description": "Saját chatparancsok és jutalomkészletek. A játékos beír egy parancsot, és választ, admin műveletet vagy készletet kap, ingyen vagy pénzért.",
   "pl.commands-kits.partsMissing": "A képernyő egy része nem töltődött be. Töltsd újra az oldalt, és próbáld újra.",
   "pl.commands-kits.notify.spawn-refused.title": "A készlet semmit sem adott",
   "pl.commands-kits.notify.spawn-refused.describe": "A játék a készlet minden spawnját elutasította; senkitől nem vontunk le semmit.",

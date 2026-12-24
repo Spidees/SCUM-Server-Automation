@@ -523,7 +523,7 @@
   "pl.discord-embeds.set.messagesSub": "Bara den som klickar ser dem, på sitt språk. En tom språkflik använder den inbyggda texten.",
   "pl.discord-embeds.set.saved": "Sparat ✓. Gäller nu.",
   "pl.discord-embeds.reply.actionsOff": "⏸ Den här knappen är avstängd tills vidare.",
-  "pl.discord-embeds.description": "Skriv, skicka och redigera senare Discord-meddelanden från panelen, med en liveförhandsvisning som visar riktig markdown, din servers emojier och serverdata live. Ändra stil på managerns egna embeds, bygg egna embeds som håller sig uppdaterade själva, och se på skärmen Aktivitet vad som postades var och varför något misslyckades.",
+  "pl.discord-embeds.description": "Skriv och skicka Discord-meddelanden från panelen med liveförhandsvisning, ändra stil på managerns embeds och håll live-embeds uppdaterade.",
   "pl.discord-embeds.intro": "Skriv och skicka Discord-meddelanden, ändra stil på managerns embeds och håll live-embeds uppdaterade.",
   "pl.discord-embeds.page.label": "Vy"
 }

@@ -390,12 +390,14 @@ module.exports = {
     function kindsFromManager(list) {
       // The group is sent as its ID and the panel names it in the reader's language
       // (`pl.discord-embeds.group.<id>`); an English label here was drawn untranslated.
+      // The registry is read once per answer, not once per kind (82 kinds made /config take 1.4 s).
+      const registry = globalTokenCatalog();
       return list.map((k) => {
         const own = (k.tokens || []).map((tk) => ({ t: tk.t, label: tk.label || tk.t, sample: tk.value, group: EMBED_GROUP }));
         const seen = {}; own.forEach((tk) => { seen[tk.t] = 1; });
         // The manager's registry already carries the whole {stat_*} set, so there is nothing to
         // prepend here — a local copy would only shadow it with the same names.
-        const extra = globalTokenCatalog().filter((tk) => { if (seen[tk.t]) return false; seen[tk.t] = 1; return true; });
+        const extra = registry.filter((tk) => { if (seen[tk.t]) return false; seen[tk.t] = 1; return true; });
         // Reverse-mapped from THIS embed's own tokens only. The global catalog is not used here on
         // purpose: a server-wide value that happens to coincide with a word in the text would turn
         // that word into a token that means something else entirely.
@@ -429,6 +431,7 @@ module.exports = {
       if (real) return kindsFromManager(real);
       // Fallback for a manager without the introspection API: the local descriptions below. Less
       // accurate by construction — kept only so the tab still works rather than going blank.
+      const registry = globalTokenCatalog();
       return KIND_META.map((k) => {
         const c = CATALOG[k.key] || {};
         let tokens = c.tokens || [];
@@ -448,7 +451,7 @@ module.exports = {
         const seen = {}; evtToks.forEach((tk) => { seen[tk.t] = 1; });
         // The per-player stat set ({stat_*}) comes from the manager's registry along with
         // everything else, so every kind gets it without a list here.
-        const extra = globalTokenCatalog();
+        const extra = registry;
         const allToks = evtToks.concat(extra.filter((tk) => { if (seen[tk.t]) return false; seen[tk.t] = 1; return true; }));
         return { key: k.key, label: k.label, group: k.group, tokens: allToks, defaults: defaults, description: c.description || null, title: c.title || null, styleOnly: false };
       });

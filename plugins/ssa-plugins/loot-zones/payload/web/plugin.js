@@ -7218,7 +7218,7 @@
     var L = navLabels();
     kitCount = null;
     KIT = SSA.page(container, {
-      intro: T('pl.loot-zones.intro', 'Each zone is a rectangle with its own loot, drawn on the players\' map. Switch zones by hand, on a schedule or once per restart.'),
+      intro: T('pl.loot-zones.intro', 'Each zone is a rectangle of loot on the players\' map, switched by hand, on a schedule or each restart.'),
       tabs: [
         { id: 'zones', label: L.zones, icon: 'list' },
         { id: 'messages', label: L.messages, icon: 'chat' },

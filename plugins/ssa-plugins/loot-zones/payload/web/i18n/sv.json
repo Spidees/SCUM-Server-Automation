@@ -1130,7 +1130,7 @@
   "pl.loot-zones.warn.twin_name": "En annan zon heter också ”{name}”; båda påslagna skulle krocka i spelet.",
   "pl.loot-zones.warn.twin_set": "En annan zon i rotationen använder bytesuppsättningen ”{set}”.",
   "pl.loot-zones.ovr.add": "Ge den här vakten ett eget värde för…",
-  "pl.loot-zones.description": "Låt lootet rotera över ön. Varje zon är en rektangel med eget loot, ritad på spelarnas karta och aktiv på marken direkt. Byt zoner för hand, enligt schema eller en gång per serveromstart, berätta för spelarna med dina egna ord, och håll sentries och zombier borta eller ställ ut egna vakter. Skärmen Aktivitet visar varje byte, vakt och nekande medan det händer.",
+  "pl.loot-zones.description": "Roterande lootzoner: rektanglar med eget loot, ritade på spelarnas karta och bytta för hand, enligt schema eller vid varje omstart.",
   "pl.loot-zones.intro": "Varje zon är en rektangel med eget loot, ritad på spelarnas karta. Byt zoner för hand, enligt schema eller en gång per omstart.",
   "pl.loot-zones.ed.sections": "Delar av den här zonen",
   "pl.loot-zones.for.draw": "Rita zonen på kartan",

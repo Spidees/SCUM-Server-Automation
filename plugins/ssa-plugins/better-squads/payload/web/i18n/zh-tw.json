@@ -379,5 +379,5 @@
   "pl.better-squads.live.readsquads.hint": "決定誰會收到訊息。需要在 {where} 中開啟 Bridge 的 Live squads 卡片。",
   "pl.better-squads.bulk.unmuteticked": "為勾選項目解除靜音",
   "pl.better-squads.field.roster.short": "名單檢查",
-  "pl.better-squads.description": "讓每個小隊都有自己的私人聊天：小隊成員連線、死亡或基地遭到突襲時發出提醒，另有玩家自己就能使用的遊戲內指令。每一行都由你撰寫，還能告訴每位成員事件發生在離他們多遠的地方。小隊以外的人什麼都看不到。"
+  "pl.better-squads.description": "每個小隊專屬的私人聊天：成員連線、死亡或基地遭突襲時發出提醒，另有互相尋找的指令。"
 }

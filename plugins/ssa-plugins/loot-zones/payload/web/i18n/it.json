@@ -1130,7 +1130,7 @@
   "pl.loot-zones.warn.twin_name": "Un'altra zona si chiama anche «{name}»; entrambe attive entrerebbero in conflitto nel gioco.",
   "pl.loot-zones.warn.twin_set": "Un'altra zona in rotazione usa il set di bottino «{set}».",
   "pl.loot-zones.ovr.add": "Dai a questa guardia un valore proprio per…",
-  "pl.loot-zones.description": "Fai ruotare il loot per l'isola. Ogni zona è un rettangolo con il suo loot, disegnato sulla mappa dei giocatori e subito attivo sul terreno. Cambia zona a mano, con un orario o una volta per riavvio del server, avvisa i giocatori con parole tue e tieni fuori le sentinelle e gli zombie o metti guardie tue. La schermata Attività mostra ogni cambio, guardia e rifiuto nel momento in cui avviene.",
+  "pl.loot-zones.description": "Zone di loot a rotazione: rettangoli con il loro loot, disegnati sulla mappa dei giocatori e cambiati a mano, a orario o a ogni riavvio.",
   "pl.loot-zones.intro": "Ogni zona è un rettangolo con il suo loot, disegnato sulla mappa dei giocatori. Cambia zona a mano, con un orario o una volta per riavvio.",
   "pl.loot-zones.ed.sections": "Sezioni di questa zona",
   "pl.loot-zones.for.draw": "Disegnare la zona sulla mappa",

@@ -379,5 +379,5 @@
   "pl.better-squads.live.readsquads.hint": "Decide quem ouve uma linha. Precisa do cartão Live squads do bridge em {where}.",
   "pl.better-squads.bulk.unmuteticked": "Remover silêncio dos marcados",
   "pl.better-squads.field.roster.short": "Verificação da lista",
-  "pl.better-squads.description": "Dá a cada esquadrão o seu próprio chat privado: avisos quando um colega se conecta, morre ou tem a base invadida, além de comandos no jogo que os próprios jogadores usam. Cada linha é escrita por ti e pode dizer a cada membro a que distância dele o evento aconteceu. Ninguém fora do esquadrão vê nada disto."
+  "pl.better-squads.description": "Um chat privado para cada esquadrão: avisos quando um colega se conecta, morre ou tem a base invadida, e comandos para se encontrarem."
 }

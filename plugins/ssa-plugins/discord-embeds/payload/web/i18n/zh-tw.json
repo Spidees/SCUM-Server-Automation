@@ -523,7 +523,7 @@
   "pl.discord-embeds.set.messagesSub": "只有點擊的人會看到，並以其語言顯示。空白的語言分頁使用內建文字。",
   "pl.discord-embeds.set.saved": "已儲存 ✓。立即生效。",
   "pl.discord-embeds.reply.actionsOff": "⏸ 此按鈕暫時已關閉。",
-  "pl.discord-embeds.description": "在面板中撰寫、傳送並在之後編輯 Discord 訊息，即時預覽會呈現真正的 markdown、你伺服器的表情符號與即時伺服器資料。重新設計 manager 自己的嵌入訊息，建立會自動更新的自訂嵌入訊息，並在「活動」畫面查看什麼被發到哪裡、為什麼有東西失敗。",
+  "pl.discord-embeds.description": "在面板中以即時預覽撰寫並傳送 Discord 訊息，重新設計 manager 的嵌入訊息，並讓即時嵌入訊息保持最新。",
   "pl.discord-embeds.intro": "撰寫並傳送 Discord 訊息，重新設計 manager 的嵌入訊息，並讓即時嵌入訊息保持最新。",
   "pl.discord-embeds.page.label": "檢視"
 }
