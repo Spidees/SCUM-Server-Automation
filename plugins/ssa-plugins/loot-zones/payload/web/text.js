@@ -143,6 +143,8 @@
       // A loot set or a zone's area that cannot be used. The set is named; the zone is the row's own.
       case 'set_no_root':
         return T('pl.loot-zones.c.setNoRoot', 'This manager gives the plugin no data folder to read loot sets from.');
+      case 'set_none':
+        return T('pl.loot-zones.zone.noSet', 'No loot set chosen yet, so this zone cannot be switched on.');
       case 'set_bad_name':
         return T('pl.loot-zones.c.setBadName', 'The loot set "{set}" is not a plain folder name. Rename the folder and pick it again.', { set: v.set || '' });
       case 'set_unreadable':

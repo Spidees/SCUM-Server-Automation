@@ -881,6 +881,8 @@ module.exports = {
     function readRect(setName) {
       const root = setsRoot();
       const set = String(setName == null ? '' : setName);
+      // Nothing chosen is said as nothing chosen, never as a bad folder name.
+      if (!set.trim()) return { ok: false, why: saidFixed('set_none', {}, 'No loot set chosen yet, so this zone cannot be switched on.') };
       if (!root) return { ok: false, why: coded('set_no_root', { set }, `${setName}: this manager gave the plugin no data folder to read loot sets from`) };
       const dir = setDirOf(setName);
       if (!dir) return { ok: false, why: coded('set_bad_name', { set }, `${setName}: ${NOT_A_SET_NAME}`) };
@@ -9189,7 +9191,16 @@ module.exports = {
      * or the table could not be read; no rule is judged then, and the screen says it could not be.
      */
     function placeOf(entry) {
-      const r = zoneRects(entry);
+      let r = zoneRects(entry);
+      // An area of the owner's own numbers is placed by those numbers even while the loot set is
+      // missing or unreadable: the set's trouble is said beside the set, never as the area's.
+      if (!r.ok && r.source === 'file' && areaOf(entry)) {
+        const c = customRect(entry);
+        const inner = c.ok ? null : codeOf(c.why);
+        const why = c.ok ? null : `${entry.name || entry.set || 'this zone'}: ${c.why}`;
+        r = c.ok ? { ok: true, rects: [c.rect], count: 1, source: 'custom' }
+          : { ok: false, why: inner ? coded(inner.code, inner.vars, why) : why, source: 'custom' };
+      }
       if (!r.ok) return { known: false, why: r.why || saidFixed('area_none', {}, 'the zone has no area yet') };
       const sp = sentryPlaces();
       if (sp.why) return { known: false, why: sp.why };
@@ -10761,14 +10772,15 @@ module.exports = {
       const b = (req.body && typeof req.body === 'object') ? req.body : {};
       const set = String(b.set == null ? '' : b.set);
       const entry = { name: String(b.name || set || 'this zone'), set, area: b.area };
-      const from = set ? readRect(set) : null;
+      const from = set.trim() ? readRect(set) : null;
       const c = customRect(entry);
       if (!c) {
+        const why = from ? (from.ok ? null : from.why) : readRect('').why;
         return res.json({
           ok: !!(from && from.ok),
           source: 'file',
-          why: from ? (from.ok ? null : from.why) : 'no loot set was named, so there are no corners to read',
-          whyCode: (from && !from.ok) ? codeOf(from.why) : null,
+          why,
+          whyCode: why ? codeOf(why) : null,
           rects: (from && from.ok) ? from.rects.map((r) => ({ shape: 'rectangle', x: r.x, y: r.y, sizeX: r.width / 2, sizeY: r.height / 2 })) : [],
           unit: 'cm-half-width',
           onMap: null,
@@ -10803,6 +10815,7 @@ module.exports = {
         drawnSquareMetres: Math.round(drawnArea / 10000),
         lootRects: (from && from.ok) ? from.rects.length : null,
         lootWhy: from ? (from.ok ? null : from.why) : null,
+        lootWhyCode: (from && !from.ok) ? codeOf(from.why) : null,
       });
     };
     host.routes.get('/area-check', viaQuery(readAreaCheck));

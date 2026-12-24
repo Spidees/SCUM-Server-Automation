@@ -151,14 +151,15 @@
      * circle with the same loot in one corner of it, and the owner should meet that here rather
      * than on the map.
      */
-    if (said.drawnSquareMetres != null) {
+    // With no loot set named there is no loot to compare with, and the area says nothing about one.
+    if (said.drawnSquareMetres != null && (said.lootSquareMetres != null || said.lootWhy)) {
       out.push(note('', said.lootSquareMetres != null
         ? T('pl.loot-zones.area.check.loot',
           'Drawn: {drawn} m². The loot set covers {loot} m²; the rest gets ordinary loot.',
           { drawn: sqm(said.drawnSquareMetres), loot: sqm(said.lootSquareMetres) })
         : T('pl.loot-zones.area.check.lootUnknown',
           'You have drawn {drawn} m². How much ground the loot itself covers could not be read. {why}',
-          { drawn: sqm(said.drawnSquareMetres), why: said.lootWhy ? String(said.lootWhy) : '' })));
+          { drawn: sqm(said.drawnSquareMetres), why: codedText(said.lootWhyCode, String(said.lootWhy)) })));
     }
     return out;
   }

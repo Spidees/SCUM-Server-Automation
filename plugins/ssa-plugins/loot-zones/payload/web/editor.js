@@ -237,6 +237,15 @@
   function areaExtras(z, set) {
     var o = ovOf(z);
     var out = [];
+    // No set chosen: nothing here may talk about a set's box. The centre's own hint above says what is missing.
+    var hasSet = !!String(z.set || '').trim();
+    var noCentre = !!(o && !o.area && o.placeWhyCode && o.placeWhyCode.code === 'area_no_centre');
+    if (hasSet) out = out.concat(fromSetRows(z, set));
+    if (!hasSet && noCentre) return out;
+    return out.concat(whereRows(o));
+  }
+  function fromSetRows(z, set) {
+    var out = [];
     out.push(h('h4', { class: 'lz-group' }, T('pl.loot-zones.area.fromSetTitle', 'From the loot set\'s own box')));
     out.push(row(T('pl.loot-zones.area.fromSet', 'Take the box from Zones.json, grown by'), h('div', { class: 'lz-routes' }, [
       numIn(env.areaMargin, function (v) { env.areaMargin = Math.max(0, v); }, 0, 500, T('pl.loot-zones.unit.metres', 'm')),
@@ -257,6 +266,10 @@
         },
       }, [icon('download'), T('pl.loot-zones.area.fromSetButton', 'Take it')]),
     ]), T('pl.loot-zones.area.fromSet.hint', 'Replaces the numbers above with the set\'s own box plus this margin. The loot still covers only the set\'s box.')));
+    return out;
+  }
+  function whereRows(o) {
+    var out = [];
     out.push(h('h4', { class: 'lz-group' }, T('pl.loot-zones.area.whereTitle', 'Where that is')));
     var lines = [];
     if (!o) lines.push(T('pl.loot-zones.area.working', 'Working out where this is…'));
