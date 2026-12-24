@@ -10645,7 +10645,7 @@ export interface ModuleSettingsMap {
     messages?: boolean;
     /** Gender, pace, tattoos and voice range. Changes a prisoner's gender, walk, jog or sprint pace, one tattoo, or how far their voice carries. */
     body?: boolean;
-    /** Grant DLC packs. Grants or takes away a DLC pack (or all of them) for one player or everyone online, through the game's own grant. The game re-reads what a player owns when he logs in, so keep the request to have it applied again at every join. */
+    /** Grant DLC packs. Grants or removes DLC packs for one player or everyone online. Keep the request to reapply it at every login. */
     deluxe?: boolean;
     /** Crouch depth. Sets how deep a player crouches, from 0 upright to 1 deepest. */
     stance?: boolean;
@@ -11289,7 +11289,7 @@ export interface ModuleSettingsMap {
   "resources": {
     /** Watch fuel and resource stations. Lists refillable sources and their last announced level, once the game mentions each one. (default false) */
     enabled?: boolean;
-    /** Read every station's level from the game. Not available on this build: the game keeps station levels in a list it does not expose, so only announced levels are shown. (default false, applies when `enabled`) */
+    /** Read every station's level from the game. Not available on this build: the game does not expose station levels, so only announced levels are shown. (default false, applies when `enabled`) */
     read?: boolean;
     /** Allow the game's own refill command around a player. Runs SCUM's own refill admin command around a named player, filling everything refillable within the radius below. (default false, applies when `enabled`) */
     near?: boolean;
