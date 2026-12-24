@@ -443,6 +443,7 @@
   "pl.loot-zones.live.on": "Включено: {list}",
   "pl.loot-zones.live.onAtStart": "Заработают при запуске сервера: {list}",
   "pl.loot-zones.live.onHeld": "Loot Zones выключен. Эти зоны снова заработают, когда он включится: {list}",
+  "pl.loot-zones.live.onGone": "Всё ещё включены, но их больше нет в списке зон: {list}. «{button}» в разделе {screen} выключит их.",
   "pl.loot-zones.live.on.waiting": "{name} (только лут — прямоугольник ждёт)",
   "pl.loot-zones.live.on.save": "{name} (прямоугольник записан в сохранение — будет виден при запуске сервера)",
   "pl.loot-zones.live.none": "Ни одна зона лута не включена.",

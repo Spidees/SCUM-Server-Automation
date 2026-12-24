@@ -421,6 +421,7 @@
   "pl.loot-zones.live.on": "Ανοιχτές: {list}",
   "pl.loot-zones.live.onAtStart": "Ενεργές μόλις ξεκινήσει ο διακομιστής: {list}",
   "pl.loot-zones.live.onHeld": "Το Loot Zones είναι απενεργοποιημένο. Αυτές οι ζώνες ενεργοποιούνται ξανά μόλις ανοίξει: {list}",
+  "pl.loot-zones.live.onGone": "Ακόμα ανοιχτές αλλά όχι πια στη λίστα ζωνών: {list}. Το «{button}» στο {screen} τις κλείνει.",
   "pl.loot-zones.live.on.waiting": "{name} (μόνο το loot — το ορθογώνιο περιμένει)",
   "pl.loot-zones.live.on.save": "{name} (το ορθογώνιο γράφτηκε στην αποθήκευση — φαίνεται όταν ξεκινήσει ο διακομιστής)",
   "pl.loot-zones.live.none": "Καμία ζώνη loot δεν είναι ανοιχτή.",

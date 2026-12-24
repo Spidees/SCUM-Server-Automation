@@ -81,7 +81,8 @@ module.exports = {
       res.json({ supported: true, text: t.describe(w), open: !!state.open, why: state.why, errors: v.errors });
     };
     host.routes.get('/clock/preview', viaQuery(readClockPreview));
-    host.routes.post('/clock/preview', readClockPreview);
+    // `readOnly`: the manager keeps a served read out of the admin trail (older hosts ignore it).
+    host.routes.post('/clock/preview', readClockPreview, { readOnly: true });
     // A body laid over what is stored, one level deep, so a body naming one key does not reset every
     // other section. By key presence, never truthiness; an array replaces rather than merging.
     function overlay(stored, body) {

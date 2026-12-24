@@ -9971,7 +9971,8 @@ module.exports = {
       }
     };
     host.routes.get('/overview', viaQuery(readOverview));
-    host.routes.post('/overview', readOverview);
+    // `readOnly`: the manager keeps a served read out of the admin trail (older hosts ignore it).
+    host.routes.post('/overview', readOverview, { readOnly: true });
     // `{ zones: [...], presets?: [keys], mix?: true, count?: 3..5, seed? }` -> variants per zone.
     host.routes.post('/variants/build', (req, res) => {
       const b = req.body || {};
@@ -9985,7 +9986,7 @@ module.exports = {
         results[String(z.id)] = buildVariantsFor(z, { presets: b.presets, mix: !!b.mix, count: b.count, seed: b.seed });
       }
       res.json({ ok: true, results });
-    });
+    }, { readOnly: true });
     // `{ set, marginM, shape }` -> the set's own box grown by the margin, as an area of the zone's own.
     const readAreaFromSet = (req, res) => {
       const b = req.body || {};
@@ -9993,7 +9994,7 @@ module.exports = {
       res.json(areaFromSet(String(b.set), b.marginM, String(b.shape || 'rect')));
     };
     host.routes.get('/area-from-set', viaQuery(readAreaFromSet));
-    host.routes.post('/area-from-set', readAreaFromSet);
+    host.routes.post('/area-from-set', readAreaFromSet, { readOnly: true });
     /**
      * `{ sets: [names], marginM, shape, mix?, count?, presets?, seed? }` -> one new zone per set,
      * each with its area grown out of the set's own Zones.json and, if asked, its variants. A set a
@@ -10032,7 +10033,7 @@ module.exports = {
         zones.push(z);
       }
       res.json({ ok: true, zones, skipped });
-    });
+    }, { readOnly: true });
     /**
      * `{ id }`, `{ ids: [...] }` or `{ all: true }` -> a new variant for that zone (or those, or every zone that has variants)
      * NOW, with the old variant's own guards taken away. Answers what changed per zone.
@@ -10117,7 +10118,7 @@ module.exports = {
       });
     };
     host.routes.get('/check-spot', viaQuery(readCheckSpot));
-    host.routes.post('/check-spot', readCheckSpot);
+    host.routes.post('/check-spot', readCheckSpot, { readOnly: true });
 
     /**
      * ── WHERE EVERYBODY IS STANDING, WITH THEIR NAMES ────────────────────────────────────────────
@@ -10805,7 +10806,7 @@ module.exports = {
       });
     };
     host.routes.get('/area-check', viaQuery(readAreaCheck));
-    host.routes.post('/area-check', readAreaCheck);
+    host.routes.post('/area-check', readAreaCheck, { readOnly: true });
 
     /** What the bridge will remove, and what of it is really inside the rectangle. Removes nothing. */
     const readGuardPreview = async (req, res) => {
@@ -10868,7 +10869,7 @@ module.exports = {
       });
     };
     host.routes.get('/guard-preview', viaQuery(readGuardPreview));
-    host.routes.post('/guard-preview', readGuardPreview);
+    host.routes.post('/guard-preview', readGuardPreview, { readOnly: true });
 
     log.info('loot zones ready');
   },

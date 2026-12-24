@@ -421,6 +421,7 @@
   "pl.loot-zones.live.on": "已開啟：{list}",
   "pl.loot-zones.live.onAtStart": "伺服器啟動後生效：{list}",
   "pl.loot-zones.live.onHeld": "Loot Zones 已關閉。重新開啟後這些區域會再次生效：{list}",
+  "pl.loot-zones.live.onGone": "仍在開啟，但已不在區域清單中：{list}。用 {screen} 裡的「{button}」關掉。",
   "pl.loot-zones.live.on.waiting": "{name}（只有戰利品——矩形還在等）",
   "pl.loot-zones.live.on.save": "{name}（矩形已寫進存檔——伺服器啟動後才看得到）",
   "pl.loot-zones.live.none": "沒有任何戰利品區塊是開啟的。",

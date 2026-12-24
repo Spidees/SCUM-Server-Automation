@@ -20,6 +20,15 @@
    * switches are named by the bridge's own captions (the words on its card), each with the state the
    * bridge reports; the full list stays on the Bridge card under Zones.
    */
+  /** The live zones split by whether the zone list still has them: the zones count and the held line read this. */
+  function heldSplit(c, st) {
+    var ids = {};
+    (c.zones || []).forEach(function (z) { if (z) ids[String(z.id)] = true; });
+    var out = { listed: [], gone: [] };
+    (st.active || []).forEach(function (a) { if (a) (ids[String(a.id)] ? out.listed : out.gone).push(a); });
+    return out;
+  }
+
   function statHeader(c, st) {
     var held = 0; var postsAll = 0; var guardsUp = 0;
     Object.keys(st.patrols || {}).forEach(function (k) {
@@ -392,8 +401,17 @@
           ? codedText(st.zonesUnknownCode, String(st.zonesUnknownWhy))
           : T('pl.loot-zones.live.noZoneList', 'The game has not sent its zone list yet; nothing to draw.')));
       }
-      if (st.active && st.active.length) {
-        var onList = st.active.map(function (a) {
+      // The head counts the zone list, so a live zone the list no longer has is said apart from it:
+      // "0 zones" above "Switched on: A2 Cheese Factory" read as two pages disagreeing.
+      var held = heldSplit(c, st);
+      if (held.gone.length) {
+        live.push(note('wait', T('pl.loot-zones.live.onGone',
+          'Still switched on but no longer in the zone list: {list}. "{button}" under {screen} takes it off.',
+          { list: held.gone.map(function (a) { return a.name || a.set || String(a.id); }).join(', '),
+            button: T('pl.loot-zones.act.off', 'Switch everything off'), screen: navLabels().settings })));
+      }
+      if (held.listed.length) {
+        var onList = held.listed.map(function (a) {
             // Which of the two routes drew it, because "players can see this now" and "players will see
             // this when the server starts" are different facts and a rectangle looks the same either way.
             if (a.drawn === false) {
@@ -410,7 +428,7 @@
           ? T('pl.loot-zones.live.onHeld', 'Loot Zones is off. These zones go live again once it is on: {list}', { list: onList })
           : notUp ? T('pl.loot-zones.live.onAtStart', 'Live once the server starts: {list}', { list: onList })
             : T('pl.loot-zones.live.on', 'Switched on: {list}', { list: onList })));
-      } else if (st.zonesKnown && !down && c.enabled !== false) {
+      } else if (!held.gone.length && st.zonesKnown && !down && c.enabled !== false) {
         live.push(note('', T('pl.loot-zones.live.none', 'No loot zone is switched on.')));
       }
 

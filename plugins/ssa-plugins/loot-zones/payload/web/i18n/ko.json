@@ -421,6 +421,7 @@
   "pl.loot-zones.live.on": "켜짐: {list}",
   "pl.loot-zones.live.onAtStart": "서버가 시작되면 활성화: {list}",
   "pl.loot-zones.live.onHeld": "Loot Zones가 꺼져 있습니다. 켜면 이 구역들이 다시 활성화됩니다: {list}",
+  "pl.loot-zones.live.onGone": "아직 켜져 있지만 구역 목록에는 더 이상 없음: {list}. {screen}의 \"{button}\"(으)로 끌 수 있습니다.",
   "pl.loot-zones.live.on.waiting": "{name} (전리품만 — 사각형은 대기 중)",
   "pl.loot-zones.live.on.save": "{name} (사각형이 세이브에 기록됨 — 서버가 시작되면 표시됨)",
   "pl.loot-zones.live.none": "켜진 전리품 존이 없습니다.",

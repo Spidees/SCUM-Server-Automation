@@ -421,6 +421,7 @@
   "pl.loot-zones.live.on": "Accese: {list}",
   "pl.loot-zones.live.onAtStart": "Attive appena il server si avvia: {list}",
   "pl.loot-zones.live.onHeld": "Loot Zones è spento. Queste zone tornano attive appena lo riaccendi: {list}",
+  "pl.loot-zones.live.onGone": "Ancora accese ma non più nell’elenco delle zone: {list}. «{button}» in {screen} le spegne.",
   "pl.loot-zones.live.on.waiting": "{name} (solo il bottino — il rettangolo è in attesa)",
   "pl.loot-zones.live.on.save": "{name} (rettangolo scritto nel salvataggio — visibile quando il server parte)",
   "pl.loot-zones.live.none": "Nessuna zona di bottino è accesa.",

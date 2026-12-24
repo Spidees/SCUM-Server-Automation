@@ -74,7 +74,8 @@ module.exports = {
       res.json({ supported: true, text: t.describe(w), open: !!state.open, why: state.why, errors: v.errors });
     };
     host.routes.get('/clock/preview', viaQuery(readClockPreview));
-    host.routes.post('/clock/preview', readClockPreview);
+    // `readOnly`: the manager keeps a served read out of the admin trail (older hosts ignore it).
+    host.routes.post('/clock/preview', readClockPreview, { readOnly: true });
     host.routes.post('/config', function (req, res) {
       // A window nobody can read must not reach a price. `validate()` is the same rule `isOpen()`
       // applies, asked before the save rather than after, so the panel can refuse with the reason
@@ -194,7 +195,7 @@ module.exports = {
     host.routes.post('/activity/since', function (req, res) {
       const b = (req && req.body) || {};
       res.json({ rows: actRows(b.limit || 1000, b.after || 0), keep: ACT_KEEP, stored: !!shared.actIns });
-    });
+    }, { readOnly: true });
     host.routes.post('/activity/clear', function (req, res) {
       try {
         if (shared.actIns) db.exec('DELETE FROM activity');

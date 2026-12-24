@@ -421,6 +421,7 @@
   "pl.loot-zones.live.on": "Påslagna: {list}",
   "pl.loot-zones.live.onAtStart": "Aktiva när servern startar: {list}",
   "pl.loot-zones.live.onHeld": "Loot Zones är av. De här zonerna blir aktiva igen när det slås på: {list}",
+  "pl.loot-zones.live.onGone": "Fortfarande påslagna men inte längre i zonlistan: {list}. ”{button}” under {screen} slår av dem.",
   "pl.loot-zones.live.on.waiting": "{name} (bara loot — rektangeln väntar)",
   "pl.loot-zones.live.on.save": "{name} (rektangeln skriven i det sparade läget — syns när servern startar)",
   "pl.loot-zones.live.none": "Ingen lootzon är påslagen.",

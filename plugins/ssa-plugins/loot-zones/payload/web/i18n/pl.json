@@ -443,6 +443,7 @@
   "pl.loot-zones.live.on": "Włączone: {list}",
   "pl.loot-zones.live.onAtStart": "Zadziałają, gdy serwer wystartuje: {list}",
   "pl.loot-zones.live.onHeld": "Loot Zones jest wyłączony. Te strefy znów zadziałają, gdy go włączysz: {list}",
+  "pl.loot-zones.live.onGone": "Nadal włączone, ale już nie na liście stref: {list}. „{button}” w {screen} je wyłącza.",
   "pl.loot-zones.live.on.waiting": "{name} (sam loot — prostokąt czeka)",
   "pl.loot-zones.live.on.save": "{name} (prostokąt zapisany do zapisu gry — widoczny, gdy serwer wystartuje)",
   "pl.loot-zones.live.none": "Żadna strefa lootu nie jest włączona.",

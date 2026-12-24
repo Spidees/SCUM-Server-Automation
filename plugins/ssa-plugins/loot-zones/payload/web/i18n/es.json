@@ -421,6 +421,7 @@
   "pl.loot-zones.live.on": "Encendidas: {list}",
   "pl.loot-zones.live.onAtStart": "Activas cuando arranque el servidor: {list}",
   "pl.loot-zones.live.onHeld": "Loot Zones está apagado. Estas zonas vuelven a estar activas cuando se encienda: {list}",
+  "pl.loot-zones.live.onGone": "Siguen encendidas pero ya no están en la lista de zonas: {list}. «{button}» en {screen} las apaga.",
   "pl.loot-zones.live.on.waiting": "{name} (solo el botín — el rectángulo está esperando)",
   "pl.loot-zones.live.on.save": "{name} (rectángulo escrito en el guardado — se ve cuando arranque el servidor)",
   "pl.loot-zones.live.none": "No hay ninguna zona de botín encendida.",
