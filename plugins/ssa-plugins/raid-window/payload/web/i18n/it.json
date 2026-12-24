@@ -307,5 +307,6 @@
   "pl.raid-window.card.players": "Giocatori e orari",
   "pl.raid-window.players.none": "Questo plugin non invia messaggi ai giocatori. Sposta solo l'inizio della protezione offline di una base sotto raid.",
   "pl.raid-window.time.zone": "Gli orari in questa scheda sono nel tuo fuso orario: {zone}.",
-  "pl.raid-window.time.lengths": "Il plugin conta solo durate, quindi la mezzanotte o un cambio d'ora non accorciano mai un raid."
+  "pl.raid-window.time.lengths": "Il plugin conta solo durate, quindi la mezzanotte o un cambio d'ora non accorciano mai un raid.",
+  "pl.raid-window.description": "I difensori non chiudono un raid disconnettendosi: finché una base subisce danni reali da raid, la sua protezione offline resta spenta."
 }

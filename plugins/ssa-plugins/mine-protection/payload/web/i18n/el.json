@@ -305,5 +305,8 @@
   "pl.mine-protection.f.filters": "Φίλτρα",
   "pl.mine-protection.confirm.removeTitle": "Αφαίρεση ναρκών",
   "pl.mine-protection.act.resetConfirm": "Μηδενισμός των προειδοποιήσεων κάθε παίκτη; Η επόμενη παράβασή τους μετράει ως πρώτη.",
-  "pl.mine-protection.act.recentClearConfirm": "Εκκαθάριση της λίστας πρόσφατων ενεργειών; Οι προειδοποιήσεις που μετρήθηκαν μένουν."
+  "pl.mine-protection.act.recentClearConfirm": "Εκκαθάριση της λίστας πρόσφατων ενεργειών; Οι προειδοποιήσεις που μετρήθηκαν μένουν.",
+  "pl.mine-protection.description": "Τιμωρεί νάρκες και παγίδες που οπλίζονται έξω από τη σημαία του παίκτη ή της ομάδας του και καθαρίζει όσες αφήνει πίσω μια πεσμένη σημαία.",
+  "pl.mine-protection.notify.mines-removed.title": "Νάρκες αφαιρέθηκαν",
+  "pl.mine-protection.notify.mines-removed.describe": "Νάρκες που αφαιρέθηκαν έξω από κάθε σημαία ή έμειναν σε πεσμένη σημαία."
 }

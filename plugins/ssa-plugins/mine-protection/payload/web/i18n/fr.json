@@ -305,5 +305,8 @@
   "pl.mine-protection.f.filters": "Filtres",
   "pl.mine-protection.confirm.removeTitle": "Retirer les mines",
   "pl.mine-protection.act.resetConfirm": "Remettre à zéro les avertissements de tous les joueurs ? Leur prochaine infraction compte comme la première.",
-  "pl.mine-protection.act.recentClearConfirm": "Vider la liste des actions récentes ? Les avertissements déjà comptés restent."
+  "pl.mine-protection.act.recentClearConfirm": "Vider la liste des actions récentes ? Les avertissements déjà comptés restent.",
+  "pl.mine-protection.description": "Punit les mines et pièges armés hors du drapeau du joueur ou de son escouade, et retire ceux qu’un drapeau tombé laisse derrière lui.",
+  "pl.mine-protection.notify.mines-removed.title": "Mines retirées",
+  "pl.mine-protection.notify.mines-removed.describe": "Mines retirées hors de tout drapeau ou laissées près d’un drapeau tombé."
 }

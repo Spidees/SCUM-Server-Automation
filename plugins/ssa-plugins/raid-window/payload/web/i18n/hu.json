@@ -307,5 +307,6 @@
   "pl.raid-window.card.players": "Játékosok és idő",
   "pl.raid-window.players.none": "Ez a plugin nem küld üzenetet a játékosoknak. Csak a raid alatt álló bázis offline védelmének kezdetét tolja ki.",
   "pl.raid-window.time.zone": "Ezen a lapon az idők a te időzónádban vannak: {zone}.",
-  "pl.raid-window.time.lengths": "A plugin csak időtartamokat számol, így az éjfél vagy az óraátállítás sosem rövidít meg egy raidet."
+  "pl.raid-window.time.lengths": "A plugin csak időtartamokat számol, így az éjfél vagy az óraátállítás sosem rövidít meg egy raidet.",
+  "pl.raid-window.description": "A védők nem vethetnek véget a raidnek kilépéssel: amíg a bázis valódi raidsebzést kap, az offline védelme kikapcsolva marad."
 }

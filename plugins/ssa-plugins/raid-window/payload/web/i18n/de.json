@@ -307,5 +307,6 @@
   "pl.raid-window.card.players": "Spieler und Zeit",
   "pl.raid-window.players.none": "Dieses Plugin schickt Spielern keine Nachricht. Es verschiebt nur den Beginn des Offline-Schutzes einer Basis im Raid.",
   "pl.raid-window.time.zone": "Die Zeiten auf diesem Tab stehen in deiner Zeitzone: {zone}.",
-  "pl.raid-window.time.lengths": "Das Plugin zählt nur Zeitspannen, also verkürzen Mitternacht oder eine Zeitumstellung nie einen Raid."
+  "pl.raid-window.time.lengths": "Das Plugin zählt nur Zeitspannen, also verkürzen Mitternacht oder eine Zeitumstellung nie einen Raid.",
+  "pl.raid-window.description": "Verteidiger beenden einen Raid nicht durch Ausloggen: Solange eine Basis echten Raid-Schaden nimmt, bleibt ihr Offline-Schutz aus."
 }

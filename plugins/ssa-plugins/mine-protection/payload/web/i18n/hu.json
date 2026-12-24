@@ -305,5 +305,8 @@
   "pl.mine-protection.f.filters": "Szűrők",
   "pl.mine-protection.confirm.removeTitle": "Aknák eltávolítása",
   "pl.mine-protection.act.resetConfirm": "Minden játékos figyelmeztetéseit nullázod? A következő szabálysértésük számít elsőnek.",
-  "pl.mine-protection.act.recentClearConfirm": "Törlöd a legutóbbi műveletek listáját? A már számolt figyelmeztetések megmaradnak."
+  "pl.mine-protection.act.recentClearConfirm": "Törlöd a legutóbbi műveletek listáját? A már számolt figyelmeztetések megmaradnak.",
+  "pl.mine-protection.description": "Bünteti a játékos saját vagy osztaga zászlaján kívül élesített aknákat és csapdákat, és eltakarítja, amit egy elesett zászló hátrahagy.",
+  "pl.mine-protection.notify.mines-removed.title": "Aknák eltávolítva",
+  "pl.mine-protection.notify.mines-removed.describe": "Minden zászlón kívül vagy elesett zászlónál hagyott, eltávolított aknák."
 }

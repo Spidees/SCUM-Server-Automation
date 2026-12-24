@@ -286,5 +286,7 @@
   "pl.more-chat-messages.bulk.shownOff": "표시된 항목 모두 끄기",
   "pl.more-chat-messages.trig.always": "항상",
   "pl.more-chat-messages.trig.summary": "{total}줄 중 {n}줄 켜짐",
-  "pl.more-chat-messages.set.every.short": "모두 다음으로 설정"
+  "pl.more-chat-messages.set.every.short": "모두 다음으로 설정",
+  "pl.more-chat-messages.description": "킬, 접속, 퇴장, 카고 드롭, 게임 이벤트, 벙커, 레이드를 게임 채팅에 알리며, 각각 따로 켜고 끌 수 있습니다.",
+  "pl.more-chat-messages.live.stoppedSub": "지금 모두 설정하세요. 서버가 시작되면 작동합니다."
 }

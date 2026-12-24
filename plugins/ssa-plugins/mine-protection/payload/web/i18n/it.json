@@ -305,5 +305,8 @@
   "pl.mine-protection.f.filters": "Filtri",
   "pl.mine-protection.confirm.removeTitle": "Rimuovi le mine",
   "pl.mine-protection.act.resetConfirm": "Azzerare gli avvisi di ogni giocatore? La loro prossima infrazione conta come la prima.",
-  "pl.mine-protection.act.recentClearConfirm": "Svuotare l'elenco delle azioni recenti? Gli avvisi già contati restano."
+  "pl.mine-protection.act.recentClearConfirm": "Svuotare l'elenco delle azioni recenti? Gli avvisi già contati restano.",
+  "pl.mine-protection.description": "Punisce mine e trappole armate fuori dalla bandiera del giocatore o della sua squadra e rimuove quelle lasciate da una bandiera caduta.",
+  "pl.mine-protection.notify.mines-removed.title": "Mine rimosse",
+  "pl.mine-protection.notify.mines-removed.describe": "Mine rimosse fuori da ogni bandiera o lasciate presso una bandiera caduta."
 }

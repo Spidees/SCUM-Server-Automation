@@ -286,5 +286,7 @@
   "pl.more-chat-messages.bulk.shownOff": "Slå av alla som visas",
   "pl.more-chat-messages.trig.always": "Alltid",
   "pl.more-chat-messages.trig.summary": "{n} av {total} rader på",
-  "pl.more-chat-messages.set.every.short": "Sätt alla till"
+  "pl.more-chat-messages.set.every.short": "Sätt alla till",
+  "pl.more-chat-messages.description": "Meddelar i spelets chatt dödanden, anslutningar, avhopp, cargo drops, spelhändelser, bunkrar och räder, var och en med egen brytare.",
+  "pl.more-chat-messages.live.stoppedSub": "Ställ in allt nu; det blir aktivt när den startar."
 }

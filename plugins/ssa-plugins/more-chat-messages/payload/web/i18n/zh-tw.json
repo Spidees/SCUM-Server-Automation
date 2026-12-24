@@ -286,5 +286,7 @@
   "pl.more-chat-messages.bulk.shownOff": "全部關閉（目前顯示）",
   "pl.more-chat-messages.trig.always": "始終",
   "pl.more-chat-messages.trig.summary": "已開啟 {n}/{total} 行",
-  "pl.more-chat-messages.set.every.short": "全部設為"
+  "pl.more-chat-messages.set.every.short": "全部設為",
+  "pl.more-chat-messages.description": "在遊戲聊天中公告擊殺、加入、離開、空投、遊戲事件、地堡和突襲，每項都有自己的開關。",
+  "pl.more-chat-messages.live.stoppedSub": "現在就能全部設定好，啟動後即生效。"
 }

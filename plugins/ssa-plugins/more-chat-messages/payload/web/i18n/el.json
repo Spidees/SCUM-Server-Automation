@@ -286,5 +286,7 @@
   "pl.more-chat-messages.bulk.shownOff": "Απενεργοποίηση όλων των εμφανιζόμενων",
   "pl.more-chat-messages.trig.always": "Πάντα",
   "pl.more-chat-messages.trig.summary": "{n} από {total} γραμμές ενεργές",
-  "pl.more-chat-messages.set.every.short": "Ορισμός όλων σε"
+  "pl.more-chat-messages.set.every.short": "Ορισμός όλων σε",
+  "pl.more-chat-messages.description": "Ανακοινώνει στη συνομιλία του παιχνιδιού φόνους, εισόδους, αποχωρήσεις, cargo drops, γεγονότα, bunkers και raids, το καθένα με δικό του διακόπτη.",
+  "pl.more-chat-messages.live.stoppedSub": "Ρύθμισε τα πάντα τώρα· ενεργοποιούνται μόλις ξεκινήσει."
 }

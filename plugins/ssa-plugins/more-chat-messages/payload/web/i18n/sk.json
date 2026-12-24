@@ -288,5 +288,7 @@
   "pl.more-chat-messages.bulk.shownOff": "Vypnúť všetky zobrazené",
   "pl.more-chat-messages.trig.always": "Vždy",
   "pl.more-chat-messages.trig.summary": "Zapnuté riadky: {n} z {total}",
-  "pl.more-chat-messages.set.every.short": "Nastaviť všetko na"
+  "pl.more-chat-messages.set.every.short": "Nastaviť všetko na",
+  "pl.more-chat-messages.description": "Oznamuje v hernom chate zabitia, príchody, odchody, cargo dropy, herné udalosti, bunkre a raidy, každé s vlastným prepínačom.",
+  "pl.more-chat-messages.live.stoppedSub": "Nastav všetko už teraz; naživo to bude po spustení."
 }

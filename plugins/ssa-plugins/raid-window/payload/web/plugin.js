@@ -88,6 +88,15 @@
   }
   function icon(n) { return SSA.icon ? SSA.icon(n) : h('span', {}); }
   function toast(m, kind) { if (SSA.toast) SSA.toast(m, kind); }
+  // The panel's own "server not running" line, placed before `before`; null on a manager without it.
+  function kitStatus(before, opts) {
+    var mk = SSA.ui && typeof SSA.ui.status === 'function' ? SSA.ui.status : (typeof SSA.statusBlock === 'function' ? SSA.statusBlock : null);
+    if (!mk || !before || !before.parentNode) return null;
+    var st = mk(opts);
+    if (!st || !st.el) return null;
+    before.parentNode.insertBefore(st.el, before);
+    return st;
+  }
   function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
   function sentence(s) { s = cap(s).trim(); return s && !/[.!?]$/.test(s) ? s + '.' : s; }
   function confirmAsk(text, okLabel) {
@@ -378,25 +387,40 @@
     el.innerHTML = '';
     var root = h('div', { class: 'rw' });
     el.appendChild(root);
-    root.appendChild(h('p', { class: 'rw-lead' },
-      T('pl.raid-window.lead',
-        'While a base takes raid damage, this keeps pushing its offline protection back.')));
-    var firstRun = h('div', { class: 'rw-firstrun' });
-    var nav = h('div', { class: 'rw-nav', role: 'tablist' });
-    var dirtyTag = h('span', { class: 'rw-dirty' });
-    var top = h('div', { class: 'rw-top' }, [nav, dirtyTag]);
-    var figs = h('div', { class: 'rw-figs' });
-    var figNote = h('div', { class: 'rw-notes' });
-    var body = h('div', { class: 'rw-view' });
-    [firstRun, top, figs, figNote, body].forEach(function (x) { root.appendChild(x); });
-    body.appendChild(h('p', { class: 'rw-empty' }, T('pl.raid-window.loading', 'Loading…')));
-
-    // ── the screens ───────────────────────────────────────────────────────────────────────────────
+    var lead = T('pl.raid-window.lead', 'While a base takes raid damage, this keeps pushing its offline protection back.');
     function viewFromRoute() {
       var s = route ? String(route.get() || '').split('/')[0] : '';
       return VIEWS.indexOf(s) >= 0 ? s : null;
     }
     view = viewFromRoute() || 'raids';
+    var firstRun = h('div', { class: 'rw-firstrun' });
+    var nav = h('div', { class: 'rw-nav', role: 'tablist' });
+    var dirtyTag = h('span', { class: 'rw-dirty' });
+    var figs = h('div', { class: 'rw-figs' });
+    var figNote = h('div', { class: 'rw-notes' });
+    var body = h('div', { class: 'rw-view' });
+    // The panel's page (7.0.3 on): its tabs, its status row, its notices and its save bar.
+    var pg = null, srv = null;
+    if (SSA.page) {
+      var L0 = navLabels();
+      pg = SSA.page(root, {
+        intro: lead,
+        tabs: VIEWS.map(function (v) { return { id: v, label: L0[v], icon: VIEW_ICON[v], readOnly: v === 'raids' || v === 'activity' }; }),
+        active: view,
+        href: route && typeof route.href === 'function' ? function (id) { return route.href(id === 'raids' ? '' : id); } : undefined,
+        onTab: function (id) { go(id); },
+        save: { run: function () { return save(); }, discard: function () { cfg = JSON.parse(JSON.stringify(saved)); render(); } },
+      });
+      srv = kitStatus(pg.body, { needs: ['server'], text: { server: T('pl.raid-window.stat.stoppedText', 'Everything here can be set now. Raids, pushes and these figures need a running game.') } });
+      pg.body.appendChild(body);
+    } else {
+      root.appendChild(h('p', { class: 'rw-lead' }, lead));
+      var top = h('div', { class: 'rw-top' }, [nav, dirtyTag]);
+      [firstRun, top, figs, figNote, body].forEach(function (x) { root.appendChild(x); });
+    }
+    body.appendChild(h('p', { class: 'rw-empty' }, T('pl.raid-window.loading', 'Loading…')));
+
+    // ── the screens ───────────────────────────────────────────────────────────────────────────────
     if (route) route.onChange(function () { var v = viewFromRoute() || 'raids'; if (v !== view) { view = v; paintNav(); render(); } });
 
     function go(v) {
@@ -409,6 +433,7 @@
       if (v === 'protect') loadNames();
     }
     function paintNav() {
+      if (pg) { pg.tab(view); return; }
       nav.innerHTML = '';
       var L = navLabels();
       VIEWS.forEach(function (v) {
@@ -434,6 +459,11 @@
         if (view === 'protect') loadNames();
       }).catch(function (err) {
         body.innerHTML = '';
+        if (pg) {
+          pg.notice('load', 'bad', why(err), { title: T('pl.raid-window.load.failed', 'This tab could not load its settings. ').trim(),
+            action: { label: T('pl.raid-window.tryAgain', 'Try again'), run: function () { pg.notice('load', null, null); load(); } } });
+          return;
+        }
         body.appendChild(h('div', { class: 'rw-note bad' }, [
           h('strong', {}, T('pl.raid-window.load.failed', 'This tab could not load its settings. ')), why(err),
           h('div', { class: 'rw-actions' }, [h('button', { type: 'button', class: 'secondary', onclick: load },
@@ -472,15 +502,15 @@
     function renderFirstRun() {
       var kids = [];
       var empty = status && !(status.open || []).length && !(status.recent || []).length && !(status.historyTotal || (status.history || []).length);
+      var words = null;
       if (empty) {
         var L = navLabels();
-        kids.push(h('div', { class: 'rw-note flat' }, [
-          h('strong', {}, T('pl.raid-window.first.title', 'New here? ')),
-          T('pl.raid-window.first.settings', 'On {screen}, the Bridge box lists what to switch on.', { screen: L.settings }) + ' ',
-          T('pl.raid-window.first.protect', 'On {screen}, choose how long a raid holds protection back.', { screen: L.protect }) + ' ',
-          T('pl.raid-window.first.activity', '{screen} then lists everything the plugin does.', { screen: L.activity }),
-        ]));
+        words = T('pl.raid-window.first.settings', 'On {screen}, the Bridge box lists what to switch on.', { screen: L.settings }) + ' ' +
+          T('pl.raid-window.first.protect', 'On {screen}, choose how long a raid holds protection back.', { screen: L.protect }) + ' ' +
+          T('pl.raid-window.first.activity', '{screen} then lists everything the plugin does.', { screen: L.activity });
+        if (!pg) kids.push(h('div', { class: 'rw-note flat' }, [h('strong', {}, T('pl.raid-window.first.title', 'New here? ')), words]));
       }
+      if (pg) { pg.notice('first', 'info', words, { title: T('pl.raid-window.first.title', 'New here? ').trim(), rank: 1 }); return; }
       swap(firstRun, kids);
     }
     function fig(cls, value, label) {
@@ -498,6 +528,22 @@
       var next = status && status.enabled !== false && status.nextPassAt
         ? (status.nextPassAt <= serverNow() ? T('pl.raid-window.fig.now', 'now') : dur((status.nextPassAt - serverNow()) / 1000))
         : T('pl.raid-window.fig.never', '—');
+      if (pg) {
+        var nb = function (s) { return String(s).replace(/(\d) (?=\S)/g, '$1 '); };
+        // The plugin's own switch sits above the page and the next look has its own line on Raids: neither repeats here.
+        pg.status([
+          { value: open, label: T('pl.raid-window.fig.underRaidNow', 'under raid now'), tone: open ? 'warn' : null },
+          { value: day.pushes + plus, label: nb(T('pl.raid-window.fig.pushesDay', 'pushes, 24 h')) },
+          { value: day.refusals + plus, label: nb(T('pl.raid-window.fig.refusedDay', 'refused, 24 h')), tone: day.refusals ? 'bad' : null },
+        ]);
+        pg.notice('statusErr', 'bad', statusErr || null, { title: T('pl.raid-window.stat.errTitle', 'These figures have stopped updating. ').trim() });
+        if (!srv) {
+          var stopped = status && status.serverRunning === false && status.save !== 'unreadable';
+          pg.notice('stopped', 'warn', stopped ? T('pl.raid-window.stat.stoppedText', 'Everything here can be set now. Raids, pushes and these figures need a running game.') : null,
+            { title: T('pl.raid-window.stat.stoppedTitle', 'The server is not running. ').trim() });
+        }
+        return;
+      }
       swap(figs, [
         fig(on ? 'good' : '', on ? T('pl.raid-window.fig.on', 'On') : T('pl.raid-window.fig.off', 'Off'), T('pl.raid-window.fig.plugin', 'plugin')),
         fig(open ? 'wait' : '', open, T('pl.raid-window.fig.underRaidNow', 'under raid now')),
@@ -509,7 +555,7 @@
       // Everything on the four screens can be set with the server stopped; only the figures above,
       // the raid list and Activity wait for a running game. Said out loud, because zeroes and an
       // empty list otherwise read as "it has not started working yet".
-      if (status && status.serverRunning === false && status.save !== 'unreadable') {
+      if (!srv && status && status.serverRunning === false && status.save !== 'unreadable') {
         notes.push(h('div', { class: 'rw-note flat' }, [
           h('strong', {}, T('pl.raid-window.stat.stoppedTitle', 'The server is not running. ')),
           T('pl.raid-window.stat.stoppedText', 'Everything here can be set now. Raids, pushes and these figures need a running game.'),
@@ -565,6 +611,7 @@
     // ── settings controls ─────────────────────────────────────────────────────────────────────────
     function isDirty() { return !!(cfg && saved && JSON.stringify(cfg) !== JSON.stringify(saved)); }
     function changed() { renderHead(); saveState(); }
+    function markDirty() { if (pg) pg.dirty(isDirty()); }
     function toggle(key) {
       var b = h('input', { type: 'checkbox' });
       b.checked = cfg[key] === true;
@@ -612,6 +659,7 @@
 
     var saveMsg = null, saveBtn = null, reapplyWarn = null, capHint = null;
     function saveState() {
+      markDirty();
       if (!saveMsg) return;
       var d = isDirty();
       saveMsg.textContent = d ? T('pl.raid-window.save.unsaved', 'Unsaved changes') : T('pl.raid-window.save.allSaved', 'All changes saved');
@@ -631,13 +679,14 @@
       }
     }
     function saveBar() {
+      if (pg) return null;   // the page's own bar
       saveBtn = h('button', { type: 'button', onclick: function () { save(); } }, [icon('check'), T('pl.raid-window.save.button', 'Save')]);
       saveMsg = h('span', { class: 'rw-dirty' });
       var undo = h('button', { type: 'button', class: 'secondary', onclick: function () {
         cfg = JSON.parse(JSON.stringify(saved));
         render();
       } }, [icon('refresh'), T('pl.raid-window.save.undo', 'Undo changes')]);
-      var bar = h('div', { class: 'rw-save' }, [saveBtn, undo, saveMsg]);
+      var bar = h('div', { class: 'rw-save' }, [saveMsg, undo, saveBtn]);
       setTimeout(saveState, 0);
       return bar;
     }
@@ -657,7 +706,7 @@
           else Object.keys(body).forEach(function (k) { cfg[k] = JSON.parse(JSON.stringify(saved[k])); });
           var ignored = (r.ignored && r.ignored.length)
             ? T('pl.raid-window.save.notKept', ' (not kept: {list})', { list: r.ignored.join(', ') }) : '';
-          toast(T('pl.raid-window.save.saved', 'Saved') + ignored);
+          if (!pg || !whole || ignored) toast(T('pl.raid-window.save.saved', 'Saved') + ignored);
           if (then) then();
           render();
           refreshBridge();
@@ -668,11 +717,13 @@
           ? r.invalid.map(invalidText).join(' ')
           : sentence((r && (r.reason || r.error)) || T('pl.raid-window.save.noReason', 'the manager did not say why'));
         var msg = T('pl.raid-window.save.notSaved', 'Not saved. {why}', { why: w });
+        if (pg && whole) return { ok: false, error: w };
         if (saveMsg) { saveMsg.textContent = msg; saveMsg.className = 'rw-dirty unsaved'; }
         toast(msg, 'error');
         return false;
       }).catch(function (err) {
         if (saveBtn) saveBtn.disabled = false;
+        if (pg && whole) return { ok: false, error: why(err) };
         var msg = T('pl.raid-window.save.notSaved', 'Not saved. {why}', { why: why(err) });
         if (saveMsg) { saveMsg.textContent = msg; saveMsg.className = 'rw-dirty unsaved'; }
         toast(msg, 'error');
@@ -692,6 +743,7 @@
       else if (view === 'protect') renderProtect();
       else if (view === 'activity') renderActivity();
       else renderSettings();
+      markDirty();
     }
 
     // ── Raids ─────────────────────────────────────────────────────────────────────────────────────
@@ -711,6 +763,8 @@
         out.push(note('wait', [T('pl.raid-window.note.saveUnreadable', 'The save cannot be read right now (the server is stopping, starting or restarting).'),
           T('pl.raid-window.note.stillPushed', ' A raid that is already being pushed is not ended because of this.')]));
       }
+      // A stopped server is said once, above the tabs; "nobody is online" would say it again.
+      if (status.serverRunning === false) return out;
       if (status.idle && (status.idle.code || status.idle.text)) {
         var idleSaid = status.idle.code === 'nobody_online'
           ? T('pl.raid-window.idle.nobodyOnline', 'nobody is online, so nobody can be raiding. It starts again when somebody connects.')
@@ -910,13 +964,7 @@
       var fixed = cfg.durationSeconds != null;
       var hours = num('durationSeconds', 3600, T('pl.raid-window.unit.hours', 'hours'), 0.1, 168);
       hours.hidden = !fixed;
-      var s = h('select', { class: 'rw-in' }, [
-        h('option', { value: 'own' }, T('pl.raid-window.length.own', 'Keep each base\'s own length')),
-        h('option', { value: 'fixed' }, T('pl.raid-window.length.fixed', 'Use a fixed length')),
-      ]);
-      s.value = fixed ? 'fixed' : 'own';
-      s.addEventListener('change', function () {
-        var f = s.value === 'fixed';
+      function pick(f) {
         if (f && cfg.durationSeconds == null) {
           cfg.durationSeconds = 86400;
           hours.querySelector('input').value = '24';
@@ -924,7 +972,23 @@
         if (!f) cfg.durationSeconds = null;
         hours.hidden = !f;
         changed();
-      });
+      }
+      if (SSA.ui && typeof SSA.ui.segmented === 'function') {
+        var seg = SSA.ui.segmented({
+          label: labelOf('durationSeconds'),
+          options: [{ value: 'own', label: T('pl.raid-window.length.own', 'Keep each base\'s own length') },
+            { value: 'fixed', label: T('pl.raid-window.length.fixed', 'Use a fixed length') }],
+          value: fixed ? 'fixed' : 'own',
+          onChange: function (v) { pick(v === 'fixed'); },
+        });
+        return h('div', { class: 'rw-stack' }, [seg.el, hours]);
+      }
+      var s = h('select', { class: 'rw-in' }, [
+        h('option', { value: 'own' }, T('pl.raid-window.length.own', 'Keep each base\'s own length')),
+        h('option', { value: 'fixed' }, T('pl.raid-window.length.fixed', 'Use a fixed length')),
+      ]);
+      s.value = fixed ? 'fixed' : 'own';
+      s.addEventListener('change', function () { pick(s.value === 'fixed'); });
       return h('div', { class: 'rw-stack' }, [s, hours]);
     }
 
@@ -1065,7 +1129,7 @@
         sub(labelOf('exemptBaseIds')), idList('exemptBaseIds', 'base'),
         sub(labelOf('exemptFlagIds')), idList('exemptFlagIds', 'flag'),
       ], 'never', T('pl.raid-window.card.never.sub', 'A base or flag here is never pushed. Every base under raid shows its id on {screen}.', { screen: navLabels().raids })));
-      body.appendChild(saveBar());
+      var bar = saveBar(); if (bar) body.appendChild(bar);
       hints();
     }
 
@@ -1314,7 +1378,7 @@
         h('p', { class: 'rw-small' }, T('pl.raid-window.time.zone', 'Times on this tab are in your time zone: {zone}.', { zone: zoneText() })),
         h('p', { class: 'rw-small' }, T('pl.raid-window.time.lengths', 'The plugin counts only lengths of time, so midnight or a clock change never shortens a raid.')),
       ], 'players'));
-      body.appendChild(saveBar());
+      var bar = saveBar(); if (bar) body.appendChild(bar);
     }
 
     load();

@@ -307,5 +307,6 @@
   "pl.raid-window.card.players": "Joueurs et heures",
   "pl.raid-window.players.none": "Ce plugin n'envoie aucun message aux joueurs. Il change seulement le début de la protection hors ligne d'une base attaquée.",
   "pl.raid-window.time.zone": "Les heures de cet onglet sont dans votre fuseau horaire : {zone}.",
-  "pl.raid-window.time.lengths": "Le plugin ne compte que des durées : minuit ou un changement d'heure ne raccourcit jamais un raid."
+  "pl.raid-window.time.lengths": "Le plugin ne compte que des durées : minuit ou un changement d'heure ne raccourcit jamais un raid.",
+  "pl.raid-window.description": "Les défenseurs ne mettent pas fin à un raid en se déconnectant : tant qu’une base subit de vrais dégâts de raid, sa protection hors ligne reste coupée."
 }

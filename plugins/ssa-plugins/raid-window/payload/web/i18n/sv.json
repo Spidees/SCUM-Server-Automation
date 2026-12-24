@@ -307,5 +307,6 @@
   "pl.raid-window.card.players": "Spelare och tid",
   "pl.raid-window.players.none": "Det här pluginet skickar inga meddelanden till spelare. Det flyttar bara när offlineskyddet börjar, på en bas under raid.",
   "pl.raid-window.time.zone": "Tiderna på den här fliken visas i din tidszon: {zone}.",
-  "pl.raid-window.time.lengths": "Pluginet räknar bara tidslängder, så midnatt eller ett tidsbyte förkortar aldrig en raid."
+  "pl.raid-window.time.lengths": "Pluginet räknar bara tidslängder, så midnatt eller ett tidsbyte förkortar aldrig en raid.",
+  "pl.raid-window.description": "Försvarare kan inte avsluta en räd genom att logga ut: medan en bas tar verklig rädskada förblir dess offlineskydd avstängt."
 }

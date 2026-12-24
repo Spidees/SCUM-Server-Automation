@@ -217,14 +217,16 @@
 .rw-kind { width: auto; max-width: 100%; }
 
 /* ── the Activity table ────────────────────────────────────────────────────────────────────────
-   A time is one value and a word is one word: the table scrolls sideways in its own wrap on a
-   phone rather than cutting either in half. */
+   A time is one value and a word is one word; on a phone the text wraps between words. */
 .rw-when { white-space: nowrap; }
 .data-table .rw-h-t { display: inline-block; min-width: 12rem; overflow-wrap: normal; }
 
 /* A long figure label (German "Verschiebungen") fits a phone's half-width cell in lower case. */
 @media (max-width: 480px) {
   .rw-fig span { text-transform: none; letter-spacing: 0; }
+  .data-table .rw-h-t { display: inline; min-width: 0; }
+  .rw-save { justify-content: flex-end; }
+  .rw-save .rw-dirty { flex: 1 0 100%; }
 }
 
 /* ── a thumb, at 320px ────────────────────────────────────────────────────────────────────────

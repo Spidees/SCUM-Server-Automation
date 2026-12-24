@@ -305,5 +305,8 @@
   "pl.mine-protection.f.filters": "Filtry",
   "pl.mine-protection.confirm.removeTitle": "Usuń miny",
   "pl.mine-protection.act.resetConfirm": "Wyzerować liczbę ostrzeżeń wszystkich graczy? Ich następne wykroczenie liczy się jako pierwsze.",
-  "pl.mine-protection.act.recentClearConfirm": "Wyczyścić listę ostatnich działań? Policzone już ostrzeżenia zostają."
+  "pl.mine-protection.act.recentClearConfirm": "Wyczyścić listę ostatnich działań? Policzone już ostrzeżenia zostają.",
+  "pl.mine-protection.description": "Karze za miny i pułapki uzbrojone poza flagą gracza lub jego oddziału i usuwa te, które zostawia upadła flaga.",
+  "pl.mine-protection.notify.mines-removed.title": "Usunięte miny",
+  "pl.mine-protection.notify.mines-removed.describe": "Miny usunięte poza wszystkimi flagami lub pozostawione przy upadłej fladze."
 }

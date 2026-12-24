@@ -286,5 +286,7 @@
   "pl.more-chat-messages.bulk.shownOff": "Desactivar todas las mostradas",
   "pl.more-chat-messages.trig.always": "Siempre",
   "pl.more-chat-messages.trig.summary": "{n} de {total} líneas activas",
-  "pl.more-chat-messages.set.every.short": "Poner todas en"
+  "pl.more-chat-messages.set.every.short": "Poner todas en",
+  "pl.more-chat-messages.description": "Anuncia en el chat del juego muertes, entradas, salidas, cargo drops, eventos, búnkeres y raids, cada uno con su propio interruptor.",
+  "pl.more-chat-messages.live.stoppedSub": "Configúralo todo ahora; se activa al arrancar."
 }

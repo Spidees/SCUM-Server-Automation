@@ -305,5 +305,8 @@
   "pl.mine-protection.f.filters": "ตัวกรอง",
   "pl.mine-protection.confirm.removeTitle": "นำกับระเบิดออก",
   "pl.mine-protection.act.resetConfirm": "รีเซ็ตจำนวนคำเตือนของผู้เล่นทุกคนหรือไม่ การกระทำผิดครั้งถัดไปจะนับเป็นครั้งแรก",
-  "pl.mine-protection.act.recentClearConfirm": "ล้างรายการการกระทำล่าสุดหรือไม่ คำเตือนที่นับแล้วยังคงอยู่"
+  "pl.mine-protection.act.recentClearConfirm": "ล้างรายการการกระทำล่าสุดหรือไม่ คำเตือนที่นับแล้วยังคงอยู่",
+  "pl.mine-protection.description": "ลงโทษทุ่นระเบิดและกับดักที่วางนอกพื้นที่ธงของผู้เล่นเองหรือของสควอด และเก็บกวาดสิ่งที่ธงที่ถูกทำลายทิ้งไว้",
+  "pl.mine-protection.notify.mines-removed.title": "ลบทุ่นระเบิดแล้ว",
+  "pl.mine-protection.notify.mines-removed.describe": "ทุ่นระเบิดที่ถูกลบนอกพื้นที่ธงทุกผืน หรือที่เหลืออยู่ที่ธงที่ถูกทำลาย"
 }

@@ -305,5 +305,8 @@
   "pl.mine-protection.f.filters": "Filter",
   "pl.mine-protection.confirm.removeTitle": "Ta bort minor",
   "pl.mine-protection.act.resetConfirm": "Nollställa alla spelares varningar? Nästa förseelse räknas som den första.",
-  "pl.mine-protection.act.recentClearConfirm": "Rensa listan över senaste åtgärder? Redan räknade varningar ligger kvar."
+  "pl.mine-protection.act.recentClearConfirm": "Rensa listan över senaste åtgärder? Redan räknade varningar ligger kvar.",
+  "pl.mine-protection.description": "Bestraffar minor och fällor som gillras utanför spelarens egen eller truppens flagga, och röjer dem en fallen flagga lämnar efter sig.",
+  "pl.mine-protection.notify.mines-removed.title": "Minor borttagna",
+  "pl.mine-protection.notify.mines-removed.describe": "Minor borttagna utanför alla flaggor eller kvar vid en fallen flagga."
 }

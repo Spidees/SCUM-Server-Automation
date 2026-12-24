@@ -307,5 +307,6 @@
   "pl.raid-window.card.players": "Pelaajat ja aika",
   "pl.raid-window.players.none": "Tämä laajennus ei lähetä pelaajille viestejä. Se muuttaa vain sitä, milloin raidin kohteena olevan tukikohdan offline-suojaus alkaa.",
   "pl.raid-window.time.zone": "Tämän välilehden ajat ovat omalla aikavyöhykkeelläsi: {zone}.",
-  "pl.raid-window.time.lengths": "Laajennus laskee vain aikojen pituuksia, joten keskiyö tai kellonsiirto ei koskaan lyhennä raidia."
+  "pl.raid-window.time.lengths": "Laajennus laskee vain aikojen pituuksia, joten keskiyö tai kellonsiirto ei koskaan lyhennä raidia.",
+  "pl.raid-window.description": "Puolustajat eivät lopeta raidia kirjautumalla ulos: kun tukikohta ottaa oikeaa raidivahinkoa, sen offline-suojaus pysyy pois päältä."
 }
