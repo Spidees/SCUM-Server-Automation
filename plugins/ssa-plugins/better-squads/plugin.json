@@ -6,7 +6,7 @@
   "updated": "2026-12-24",
   "author": "SCUMSA",
   "website": "https://scumsa.com/plugins.php?p=better-squads",
-  "description": "Gives every squad its own private chat: alerts when a squadmate connects, dies or has their base raided, plus in-game commands players run themselves. Each line is yours to word, and can tell every member how far the event is from where they are standing. Nobody outside the squad sees any of it.",
+  "description": "A private chat for every squad: alerts when a member connects, dies or has their base raided, and commands to find each other.",
   "image": "icon.png",
   "readme": "README.md",
   "apiVersion": 1,
@@ -23,7 +23,7 @@
       {
         "key": "enabled",
         "type": "toggle",
-        "label": "Plugin on",
+        "label": "Better Squads",
         "labelKey": "pl.better-squads.master.label",
         "default": true
       }

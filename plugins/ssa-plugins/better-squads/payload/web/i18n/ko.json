@@ -263,7 +263,7 @@
   "pl.better-squads.nav.label": "Better Squads 섹션",
   "pl.better-squads.save": "저장",
   "pl.better-squads.unsaved": "저장되지 않은 변경 사항",
-  "pl.better-squads.master.label": "플러그인 켜짐",
+  "pl.better-squads.master.label": "Better Squads",
   "pl.better-squads.first.title": "처음이신가요? 세 화면부터 시작하세요.",
   "pl.better-squads.first.on": " 먼저 ",
   "pl.better-squads.first.alerts.v2": " 화면에서 스쿼드에 알릴 내용을 고르고 각 줄을 작성하세요. ",
@@ -379,5 +379,6 @@
   "pl.better-squads.live.readsquads.hint": "누가 줄을 받을지 정합니다. {where}에서 bridge의 Live squads 카드가 필요합니다.",
   "pl.better-squads.bulk.unmuteticked": "체크한 항목 음소거 해제",
   "pl.better-squads.field.roster.short": "명단 확인",
-  "pl.better-squads.description": "스쿼드마다 전용 비공개 채팅. 스쿼드원이 접속하거나 죽거나 기지가 습격당하면 알림이 오고, 서로를 찾는 명령어도 있습니다."
+  "pl.better-squads.description": "스쿼드마다 전용 비공개 채팅. 스쿼드원이 접속하거나 죽거나 기지가 습격당하면 알림이 오고, 서로를 찾는 명령어도 있습니다.",
+  "pl.better-squads.live.rosterpluginoff": "실행 안 됨: Better Squads가 꺼져 있습니다"
 }

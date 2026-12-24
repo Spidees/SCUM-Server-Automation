@@ -525,5 +525,6 @@
   "pl.discord-embeds.reply.actionsOff": "⏸ Ten przycisk jest na razie wyłączony.",
   "pl.discord-embeds.description": "Pisz i wysyłaj wiadomości na Discordzie z panelu z podglądem na żywo, zmieniaj wygląd embedów managera i utrzymuj aktualne embedy na żywo.",
   "pl.discord-embeds.intro": "Pisz i wysyłaj wiadomości na Discordzie, zmieniaj wygląd embedów managera i utrzymuj embedy na żywo aktualne.",
-  "pl.discord-embeds.page.label": "Widok"
+  "pl.discord-embeds.page.label": "Widok",
+  "pl.discord-embeds.partsMissing": "Część tego ekranu się nie wczytała. Odśwież stronę i spróbuj ponownie."
 }

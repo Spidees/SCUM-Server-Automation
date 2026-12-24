@@ -1947,6 +1947,18 @@ module.exports = {
      * of those two it says the read was refused rather than inventing a third answer.
      */
     async function whyNoAnswer(moduleId, what) {
+      // A manager with reach() names the one cause: a stopped server, a silent bridge, no account, an old wire.
+      if (host.bridge && typeof host.bridge.reach === 'function') {
+        const r = await Promise.resolve(host.bridge.reach(moduleId)).catch(() => null);
+        const code = r && r.code;
+        if (code === 'server_stopped') return coded('server_stopped', {}, r.reason || 'the game server is not running, so the bridge cannot be asked. Start the server.');
+        if (code === 'bridge_silent') return coded('bridge_silent', {}, r.reason || 'the bridge is not answering. Check it is installed, running and switched on.');
+        if (code === 'unserved') return coded('unserved', {}, r.reason || 'the bridge waits for a scumsa.com account and serves nothing yet.');
+        if (code === 'protocol') return coded('protocol', {}, r.reason || 'this SSA Bridge is too old for this manager. Update the bridge.');
+        if (code === 'module_missing') return coded('module_missing', { module: moduleId }, r.reason || `this SSA Bridge has no "${moduleId}" module. Update the bridge.`);
+        if (code === 'module_off') return coded('module_off', { module: moduleId }, `the bridge's "${moduleId}" module is switched off, so ${what} is unknown. Turn it on.`);
+        if (code === 'ready') return coded('module_refused', { module: moduleId }, `the bridge's "${moduleId}" module refused this read; the manager's log says why`);
+      }
       const on = await bx('moduleEnabled', moduleId);
       // Coded, so the tab can say it in the reader's language (`codedText`); the English stays the
       // fallback for a tab older than the code.
@@ -10221,7 +10233,7 @@ module.exports = {
 
     host.routes.get('/sets', (req, res) => {
       const l = listSets();
-      res.json({ root: l.root, readable: l.readable, sets: l.sets, overrideDir, serverConfigured: !!serverDir });
+      res.json({ root: l.root, readable: l.readable, missing: l.missing, why: l.why, sets: l.sets, overrideDir, serverConfigured: !!serverDir });
     });
 
     /**
@@ -10713,8 +10725,10 @@ module.exports = {
         if (m.alert) add('On-screen messages', ['notify.sound']);
         if (m.killFeed) add('On-screen messages', ['notify.killfeed']);
       }
+      // The switch labels in the reader's language; a manager older than that option ignores it.
+      const lang = typeof req.query.lang === 'string' ? req.query.lang.slice(0, 12) : '';
       const r = (host.bridge && typeof host.bridge.needs === 'function')
-        ? await Promise.resolve(host.bridge.needs()).catch(() => null) : null;
+        ? await Promise.resolve(host.bridge.needs(lang ? { lang } : undefined)).catch(() => null) : null;
       const found = new Map();
       for (const g of ((r && r.groups) || [])) {
         for (const sw of (g.switches || [])) {
@@ -10742,11 +10756,21 @@ module.exports = {
           label: hit.sw.label || key,
           moduleName: hit.g.moduleName || module,
           state: hit.sw.state,
+          // `settings` while the bridge does not answer: what it will start with, not what it runs.
+          source: hit.sw.source || (r.online ? 'running' : 'settings'),
           ownerMay: !!hit.sw.ownerMay,
           danger: hit.sw.tierFamily === 'danger',
         };
       }));
-      res.json({ known: !!(r && r.declared), online: r ? r.online !== false : null, items });
+      // Why the bridge cannot be asked, in the host's codes (`server_stopped`, `bridge_silent`...);
+      // read from the health reading on a manager whose `needs()` does not carry it yet.
+      let reach = (r && typeof r.reach === 'string') ? r.reach : null;
+      if (!reach && host.bridge && typeof host.bridge.health === 'function') {
+        const hh = await Promise.resolve(host.bridge.health()).catch(() => null);
+        if (hh && typeof hh.reach === 'string') reach = hh.reach;
+      }
+      const online = r ? r.online !== false : null;
+      res.json({ known: !!(r && r.declared), online, source: online === true ? 'running' : 'settings', reach, items });
     });
 
     /** Send one of the four messages to the game as players would get it, so wording can be tried out. */

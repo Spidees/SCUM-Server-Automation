@@ -525,5 +525,6 @@
   "pl.discord-embeds.reply.actionsOff": "⏸ Ez a gomb jelenleg ki van kapcsolva.",
   "pl.discord-embeds.description": "Írj és küldj Discord-üzeneteket a panelről élő előnézettel, alakítsd át a manager embedjeit, és tartsd naprakészen az élő embedeket.",
   "pl.discord-embeds.intro": "Írj és küldj Discord-üzeneteket, alakítsd át a manager embedjeit, és tartsd naprakészen az élő embedeket.",
-  "pl.discord-embeds.page.label": "Nézet"
+  "pl.discord-embeds.page.label": "Nézet",
+  "pl.discord-embeds.partsMissing": "A képernyő egy része nem töltődött be. Töltsd újra az oldalt, és próbáld újra."
 }

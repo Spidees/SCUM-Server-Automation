@@ -6,7 +6,7 @@
   "updated": "2026-12-24",
   "author": "SCUMSA",
   "website": "https://scumsa.com/plugins.php?p=discord-embeds",
-  "description": "Write, send and later edit Discord messages from the panel, with a live preview that renders real markdown, your server's emoji and live server data. Restyle the manager's own embeds, build custom embeds that keep themselves updated, and see on an Activity screen what was posted where and why anything failed.",
+  "description": "Write and send Discord messages from the panel with a live preview, restyle the manager's embeds and keep live embeds up to date.",
   "image": "icon.png",
   "readme": "README.md",
   "apiVersion": 1,

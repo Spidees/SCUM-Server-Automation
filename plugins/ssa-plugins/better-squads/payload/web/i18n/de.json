@@ -263,7 +263,7 @@
   "pl.better-squads.nav.label": "Bereiche von Better Squads",
   "pl.better-squads.save": "Speichern",
   "pl.better-squads.unsaved": "Ungespeicherte Änderungen",
-  "pl.better-squads.master.label": "Plugin an",
+  "pl.better-squads.master.label": "Better Squads",
   "pl.better-squads.first.title": "Neu hier? Drei Bereiche für den Anfang.",
   "pl.better-squads.first.on": " Unter ",
   "pl.better-squads.first.alerts.v2": " wählst du, was Squads gemeldet wird, und formulierst jede Zeile. Unter ",
@@ -379,5 +379,6 @@
   "pl.better-squads.live.readsquads.hint": "Entscheidet, wer eine Zeile hört. Braucht die Bridge-Karte Live squads unter {where}.",
   "pl.better-squads.bulk.unmuteticked": "Stummschaltung der Angehakten aufheben",
   "pl.better-squads.field.roster.short": "Listenprüfung",
-  "pl.better-squads.description": "Ein privater Chat für jeden Squad: Meldungen, wenn ein Mitglied sich verbindet, stirbt oder seine Basis überfallen wird, dazu Befehle, um sich zu finden."
+  "pl.better-squads.description": "Ein privater Chat für jeden Squad: Meldungen, wenn ein Mitglied sich verbindet, stirbt oder seine Basis überfallen wird, dazu Befehle, um sich zu finden.",
+  "pl.better-squads.live.rosterpluginoff": "Läuft nicht: Better Squads ist ausgeschaltet"
 }

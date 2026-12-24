@@ -525,5 +525,6 @@
   "pl.discord-embeds.reply.actionsOff": "⏸ Dieser Button ist gerade ausgeschaltet.",
   "pl.discord-embeds.description": "Schreibe und sende Discord-Nachrichten im Panel mit Live-Vorschau, gestalte die Embeds des Managers um und halte Live-Embeds aktuell.",
   "pl.discord-embeds.intro": "Discord-Nachrichten schreiben und senden, die Embeds des Managers umgestalten und Live-Embeds aktuell halten.",
-  "pl.discord-embeds.page.label": "Ansicht"
+  "pl.discord-embeds.page.label": "Ansicht",
+  "pl.discord-embeds.partsMissing": "Ein Teil dieser Seite wurde nicht geladen. Lade die Seite neu und versuche es noch einmal."
 }

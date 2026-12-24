@@ -525,5 +525,6 @@
   "pl.discord-embeds.reply.actionsOff": "⏸ Este botão está desligado por enquanto.",
   "pl.discord-embeds.description": "Escreve e envia mensagens do Discord a partir do painel com pré-visualização ao vivo, muda o estilo dos embeds do manager e mantém os embeds ao vivo atualizados.",
   "pl.discord-embeds.intro": "Escreve e envia mensagens do Discord, muda o estilo dos embeds do manager e mantém os embeds ao vivo atualizados.",
-  "pl.discord-embeds.page.label": "Vista"
+  "pl.discord-embeds.page.label": "Vista",
+  "pl.discord-embeds.partsMissing": "Parte deste ecrã não carregou. Recarrega a página e tenta de novo."
 }

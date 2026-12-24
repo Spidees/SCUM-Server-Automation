@@ -263,7 +263,7 @@
   "pl.better-squads.nav.label": "ส่วนต่างๆ ของ Better Squads",
   "pl.better-squads.save": "บันทึก",
   "pl.better-squads.unsaved": "มีการเปลี่ยนแปลงที่ยังไม่บันทึก",
-  "pl.better-squads.master.label": "เปิดปลั๊กอิน",
+  "pl.better-squads.master.label": "Better Squads",
   "pl.better-squads.first.title": "เพิ่งเริ่มใช้? เริ่มจากสามหน้าจอนี้",
   "pl.better-squads.first.on": " ที่หน้า ",
   "pl.better-squads.first.alerts.v2": " เลือกว่าจะแจ้งอะไรให้หมู่รบ และเขียนแต่ละบรรทัด ที่หน้า ",
@@ -379,5 +379,6 @@
   "pl.better-squads.live.readsquads.hint": "ใช้ตัดสินว่าใครได้รับข้อความ ต้องเปิดการ์ด Live squads ของบริดจ์ใน {where}",
   "pl.better-squads.bulk.unmuteticked": "เลิกปิดเสียงที่เลือก",
   "pl.better-squads.field.roster.short": "ตรวจรายชื่อ",
-  "pl.better-squads.description": "แชทส่วนตัวสำหรับแต่ละสควอด แจ้งเตือนเมื่อเพื่อนในสควอดเชื่อมต่อ ตาย หรือฐานถูกบุก พร้อมคำสั่งสำหรับตามหากัน"
+  "pl.better-squads.description": "แชทส่วนตัวสำหรับแต่ละสควอด แจ้งเตือนเมื่อเพื่อนในสควอดเชื่อมต่อ ตาย หรือฐานถูกบุก พร้อมคำสั่งสำหรับตามหากัน",
+  "pl.better-squads.live.rosterpluginoff": "ไม่ทำงาน: Better Squads ปิดอยู่"
 }

@@ -263,7 +263,7 @@
   "pl.better-squads.nav.label": "Better Squads-avsnitt",
   "pl.better-squads.save": "Spara",
   "pl.better-squads.unsaved": "Osparade ändringar",
-  "pl.better-squads.master.label": "Plugin på",
+  "pl.better-squads.master.label": "Better Squads",
   "pl.better-squads.first.title": "Ny här? Börja med tre skärmar.",
   "pl.better-squads.first.on": " På ",
   "pl.better-squads.first.alerts.v2": " väljer du vad squads får veta och formulerar varje rad. På ",
@@ -379,5 +379,6 @@
   "pl.better-squads.live.readsquads.hint": "Avgör vem som hör en rad. Kräver bridgens kort Live squads under {where}.",
   "pl.better-squads.bulk.unmuteticked": "Häv tystning för de markerade",
   "pl.better-squads.field.roster.short": "Kontroll av medlemslistan",
-  "pl.better-squads.description": "En privat chatt för varje squad: aviseringar när en medlem ansluter, dör eller får sin bas plundrad, och kommandon för att hitta varandra."
+  "pl.better-squads.description": "En privat chatt för varje squad: aviseringar när en medlem ansluter, dör eller får sin bas plundrad, och kommandon för att hitta varandra.",
+  "pl.better-squads.live.rosterpluginoff": "Körs inte: Better Squads är avslaget"
 }

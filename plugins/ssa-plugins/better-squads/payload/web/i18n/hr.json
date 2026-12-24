@@ -264,7 +264,7 @@
   "pl.better-squads.nav.label": "Odjeljci Better Squads",
   "pl.better-squads.save": "Spremi",
   "pl.better-squads.unsaved": "Nespremljene promjene",
-  "pl.better-squads.master.label": "Dodatak uključen",
+  "pl.better-squads.master.label": "Better Squads",
   "pl.better-squads.first.title": "Prvi put ovdje? Počni s tri zaslona.",
   "pl.better-squads.first.on": " Na zaslonu ",
   "pl.better-squads.first.alerts.v2": " odaberi što se javlja odredima i oblikuj svaki redak. Na zaslonu ",
@@ -380,5 +380,6 @@
   "pl.better-squads.live.readsquads.hint": "Odlučuje tko čuje redak. Treba karticu bridgea Live squads u {where}.",
   "pl.better-squads.bulk.unmuteticked": "Ukini utišavanje označenih",
   "pl.better-squads.field.roster.short": "Provjera popisa članova",
-  "pl.better-squads.description": "Privatni chat za svaki squad: obavijesti kad se član spoji, pogine ili mu netko napada bazu, te naredbe kojima se pronalaze."
+  "pl.better-squads.description": "Privatni chat za svaki squad: obavijesti kad se član spoji, pogine ili mu netko napada bazu, te naredbe kojima se pronalaze.",
+  "pl.better-squads.live.rosterpluginoff": "Ne radi: Better Squads je isključen"
 }

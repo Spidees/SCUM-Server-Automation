@@ -263,7 +263,7 @@
   "pl.better-squads.nav.label": "Sections de Better Squads",
   "pl.better-squads.save": "Enregistrer",
   "pl.better-squads.unsaved": "Modifications non enregistrées",
-  "pl.better-squads.master.label": "Plugin activé",
+  "pl.better-squads.master.label": "Better Squads",
   "pl.better-squads.first.title": "Nouveau ici ? Trois écrans pour commencer.",
   "pl.better-squads.first.on": " Dans ",
   "pl.better-squads.first.alerts.v2": " choisissez ce qui est annoncé aux escouades et rédigez chaque ligne. Dans ",
@@ -379,5 +379,6 @@
   "pl.better-squads.live.readsquads.hint": "Décide qui reçoit une ligne. Nécessite la carte Live squads du bridge dans {where}.",
   "pl.better-squads.bulk.unmuteticked": "Rétablir les cochés",
   "pl.better-squads.field.roster.short": "Vérification des membres",
-  "pl.better-squads.description": "Un chat privé pour chaque escouade : des alertes quand un coéquipier se connecte, meurt ou se fait piller sa base, et des commandes pour se retrouver."
+  "pl.better-squads.description": "Un chat privé pour chaque escouade : des alertes quand un coéquipier se connecte, meurt ou se fait piller sa base, et des commandes pour se retrouver.",
+  "pl.better-squads.live.rosterpluginoff": "Ne tourne pas : Better Squads est désactivé"
 }

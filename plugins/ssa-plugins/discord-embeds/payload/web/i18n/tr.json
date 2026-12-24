@@ -525,5 +525,6 @@
   "pl.discord-embeds.reply.actionsOff": "⏸ Bu düğme şimdilik kapalı.",
   "pl.discord-embeds.description": "Discord mesajlarını canlı önizlemeyle panelden yaz ve gönder, manager'ın embed'lerinin stilini değiştir ve canlı embed'leri güncel tut.",
   "pl.discord-embeds.intro": "Discord mesajları yaz ve gönder, manager'ın embed'lerinin stilini değiştir ve canlı embed'leri güncel tut.",
-  "pl.discord-embeds.page.label": "Görünüm"
+  "pl.discord-embeds.page.label": "Görünüm",
+  "pl.discord-embeds.partsMissing": "Bu ekranın bir kısmı yüklenmedi. Sayfayı yenile ve tekrar dene."
 }

@@ -525,5 +525,6 @@
   "pl.discord-embeds.reply.actionsOff": "⏸ Эта кнопка пока выключена.",
   "pl.discord-embeds.description": "Пиши и отправляй сообщения Discord из панели с живым предпросмотром, меняй оформление embed-сообщений менеджера и держи живые embed-сообщения актуальными.",
   "pl.discord-embeds.intro": "Пиши и отправляй сообщения Discord, меняй оформление embed-сообщений менеджера и держи живые embed-сообщения актуальными.",
-  "pl.discord-embeds.page.label": "Вид"
+  "pl.discord-embeds.page.label": "Вид",
+  "pl.discord-embeds.partsMissing": "Часть этого экрана не загрузилась. Обнови страницу и попробуй ещё раз."
 }
