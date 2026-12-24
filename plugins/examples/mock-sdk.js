@@ -842,6 +842,10 @@ const SURFACE = {
     "actions.entity": 2,
     "el": 3,
     "toast": 2,
+    "saved": 1,
+    "notSaved": 1,
+    "statusBlock": 1,
+    "needsGame": 2,
     "modal": 1,
     "confirm": 2,
     "menu": 3,
@@ -857,7 +861,7 @@ const SURFACE = {
     "api": 2,
     "apiClient": 0,
     "route": "object",
-    "route.client": 0,
+    "route.client": 1,
     "apiError": 2,
     "on": 2,
     "emit": 2,
@@ -871,8 +875,8 @@ const SURFACE = {
     "refreshGates": 0,
     "icon": 2,
     "cell": "object",
-    "cell.player": 2,
-    "cell.location": 3,
+    "cell.player": 3,
+    "cell.location": 4,
     "cell.item": 2,
     "cell.tag": 2,
     "table": 1,
@@ -886,8 +890,11 @@ const SURFACE = {
     "pickItem": 1,
     "pickVehicle": 1,
     "pickPlayer": 1,
+    "pickBase": 1,
+    "pickChannel": 1,
     "locText": 1,
     "page": 2,
+    "onMaster": 2,
     "ui": "object",
     "ui.section": 1,
     "ui.row": 1,
@@ -898,6 +905,21 @@ const SURFACE = {
     "ui.bulkBar": 1,
     "ui.date": 2,
     "ui.dateText": 2,
+    "ui.duration": 1,
+    "ui.age": 2,
+    "ui.dash": 0,
+    "ui.card": 1,
+    "ui.master": 1,
+    "ui.dateTime": 1,
+    "ui.timeZone": 1,
+    "ui.schedule": 1,
+    "ui.sectors": 1,
+    "ui.channel": 1,
+    "ui.list": 1,
+    "ui.segmented": 1,
+    "ui.tabs": 1,
+    "ui.gate": 2,
+    "ui.status": 1,
     "imageField": 1,
     "pickOnMap": 1,
     "onlinePlayers": 0,
@@ -1032,7 +1054,9 @@ function createMockSDK(opts) {
     gameCommands: (o.gameCommands || []).map((c) => String(c && c.name ? c.name : c).replace(/^#/, '').toLowerCase()),
     mapVerdicts: o.mapVerdicts || {}, hosts: Object.assign({ openPlayer: true, openPlayerAdmin: true, openEntityAdmin: true,
       openPlayerOnMap: true, glItemPreview: true, openItemPicker: true, openRecordCard: true, openMapPicker: true, map: true, showTab: true, settingsForm: true }, o.hosts || {}),
-    answers: Object.assign({ confirm: true, pickItem: null, pickVehicle: null, pickPlayer: null, pickOnMap: null }, o.answers || {}),
+    answers: Object.assign({ confirm: true, pickItem: null, pickVehicle: null, pickPlayer: null, pickOnMap: null, pickBase: null, pickChannel: null }, o.answers || {}),
+    // What the plugin kit's status block and game gate read: the server and the bridge, both up unless a test says not.
+    game: Object.assign({ server: true, bridge: true }, o.game || {}),
   };
   const S = { o, fx, lang: o.locale || o.lang || 'en', calls: [], fetchLog: [], unanswered: [], logs: [], warnings: [], errors: [],
     thrown: [], generic: [], stale: [], meta: {}, locales: {} };
@@ -1296,7 +1320,7 @@ function openConfirm(S, P, msg, o, pre, labels) {
   return new Promise((resolve) => {
     const m = openModal(S, P, { title: o.title || labels.title, body: '<p>' + escHtml(msg) + '</p>', onClose: () => resolve(false),
       actions: [{ label: o.cancelLabel || labels.cancel, run: () => { resolve(false); } },
-        { label: o.okLabel || labels.ok, primary: true, run: () => { resolve(true); } }] });
+        { label: o.okLabel || labels.ok, primary: true, run: () => { resolve(true); } }] }, pre);
     const want = typeof S.fx.answers.confirm === 'function' ? S.fx.answers.confirm(msg, o) : S.fx.answers.confirm;
     if (want === true || want === false) {
       queueMicrotask(() => { const btns = m.el.querySelectorAll('.' + pre + '-dlg-ft button'); const b = btns[want ? 1 : 0]; if (b) b.click(); });
@@ -1629,6 +1653,18 @@ function ssaImpl(S, P) {
     pickItem: (o) => pick(S, P, 'pickItem', o || {}),
     pickVehicle: (o) => pick(S, P, 'pickVehicle', Object.assign({ domain: 'vehicles' }, o || {})),
     pickPlayer: (o) => answer(S, P, 'pickPlayer', o || {}, 'openPlayer'),
+    // The plugin kit (panel/sdk/kit.js): its save toasts, the status block and the game gate read `fx.game`.
+    saved: (detail) => { R.toasts.push({ plugin: P.active, msg: T('sdk.saved', 'Saved'), kind: 'ok', detail: detail ? String(detail) : '' }); },
+    notSaved: (why) => {
+      const w = why && typeof why === 'object' ? ssaApiError(why) : String(why || '');
+      R.toasts.push({ plugin: P.active, msg: T('set.notSaved', 'Not saved. {why}', { why: w }).trim(), kind: 'err' });
+    },
+    statusBlock: (o) => kitStatus(S, P, o || {}),
+    needsGame: (ctrl, o) => kitGate(S, P, ctrl, o || {}),
+    pickBase: (o) => { S.reg.SSA.pickers.push({ plugin: P.active, kind: 'pickBase', opts: o || {} }); return answerOf(S, 'pickBase', o || {}).then((v) => (v == null ? null : v)); },
+    // The Discord picker in a dialog: the mock has no bot, so `answers.pickChannel` is what the owner chose (null: closed).
+    pickChannel: (o) => { S.reg.SSA.pickers.push({ plugin: P.active, kind: 'pickChannel', opts: o || {} }); return answerOf(S, 'pickChannel', o || {}).then((v) => (v == null ? null : v)); },
+    onMaster: (node, fn) => masterListen(P, node, fn),
     locText: (o) => locTextEditor(S, P, o || {}),
     imageField: (o) => imageField(P, o || {}),
     pickOnMap: (o) => answer(S, P, 'pickOnMap', o || {}, 'openMapPicker'),
@@ -1673,6 +1709,52 @@ function needs(S, P, id, only) {
   return getJson(P, url + '/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ only: only || null }) });
 }
 function answerOf(S, kind, o) { const a = S.fx.answers[kind]; return Promise.resolve(typeof a === 'function' ? a(o) : a); }
+// SSA.onMaster as panel/sdk/page.js has it: fn(on) when the master switch of the plugin owning `node` flips, heard as the
+// page's `ssa:master` event (a test sends it: document.dispatchEvent(new CustomEvent('ssa:master', { detail: { plugin, on } }))).
+function masterListen(P, node, fn) {
+  if (typeof fn !== 'function') return () => {};
+  let id = P.active;
+  const h = (e) => {
+    const d = (e && e.detail) || {};
+    if (node && node.isConnected === false) { P.doc.removeEventListener('ssa:master', h); return; }
+    const w = node && node.closest ? node.closest('[data-ssa-plugin]') : null;
+    if (w) id = w.getAttribute('data-ssa-plugin') || id;
+    if (d.plugin !== id) return;
+    try { fn(!!d.on); } catch (err) { P.console.error('[SSA] plugin "' + id + '": its master listener threw:', err); }
+  };
+  P.doc.addEventListener('ssa:master', h);
+  return () => { P.doc.removeEventListener('ssa:master', h); };
+}
+// The first fact the kit would name for `needs`, from the mock's `game` option (the server first, as the panel says it).
+function kitFact(S, P, needs) {
+  const g = S.fx.game;
+  if (needs.includes('server') && !g.server) return { kind: 'warn', key: 'server', title: P.t('bridge.reach.stoppedTitle', 'The game server is not running'), sub: P.t('sdk.st.serverSub', 'Start it on the Dashboard.') };
+  if (needs.includes('bridge') && !g.bridge) return { kind: 'err', key: 'bridge', title: P.t('bridge.offlineTitle', 'SSA Bridge is offline'), sub: '' };
+  return null;
+}
+function kitStatus(S, P, o) {
+  const needs = Array.isArray(o.needs) ? o.needs.map(String) : ['bridge'];
+  const box = o.el || P.el('div', { class: 'ssa-status' });
+  let state = null;
+  const refresh = () => {
+    state = kitFact(S, P, needs);
+    box.textContent = state ? `${state.title}${state.sub ? ' ' + state.sub : ''}` : '';
+    if (state) box.removeAttribute('hidden'); else box.setAttribute('hidden', '');
+    return Promise.resolve(state);
+  };
+  refresh();
+  return { el: box, refresh, state: () => state, stop: () => {} };
+}
+function kitGate(S, P, ctrl, o) {
+  if (!ctrl) return { refresh: () => {}, stop: () => {} };
+  const refresh = () => {
+    const f = kitFact(S, P, o.need === 'server' ? ['server'] : ['server', 'bridge']);
+    const why = f ? (f.sub || f.title) : '';
+    ctrl.disabled = !!why; ctrl.title = why;
+  };
+  refresh();
+  return { refresh, stop: () => {} };
+}
 function answer(S, P, kind, o, host) {
   S.reg.SSA.pickers.push({ plugin: P.active, kind, opts: o });
   if (!S.fx.hosts[host]) return Promise.resolve(null);
@@ -1763,8 +1845,8 @@ function nativeTable(P, opts) {
     thead.appendChild(el('tr', {}, cols.map((c) => {
       if (!c.sort && !c.sortVal) return el('th', { class: c.thClass || null }, String(c.label || ''));
       const on = st.sort && st.sort.key === c.key;
-      return el('th', { class: 'th-sort' + (on ? ' active' : ''), 'data-sortkey': c.key, role: 'button', tabindex: '0' },
-        [el('span', { class: 'th-sort-in' }, [String(c.label || ''), el('span', { class: 'th-arrow' }, on && st.sort.dir === 'desc' ? '▼' : '▲')])]);
+      return el('th', { class: 'th-sort' + (on ? ' active' : ''), 'data-sortkey': c.key, 'aria-sort': on ? (st.sort.dir === 'desc' ? 'descending' : 'ascending') : 'none' },
+        [el('button', { type: 'button', class: 'th-sort-btn' }, [el('span', { class: 'th-sort-in' }, [String(c.label || ''), el('span', { class: 'th-arrow', 'aria-hidden': 'true' }, on && st.sort.dir === 'desc' ? '▼' : '▲')])])]);
     })));
   }
   function rows() {
@@ -2453,7 +2535,289 @@ function pageImpl(S, P) {
     page: (root, o) => pageSkeleton(S, P, { el, T, kids, uiSwitch, uiNotice, toast }, root, o || {}),
     'ui.section': uiSection, 'ui.row': uiRow, 'ui.switch': uiSwitch, 'ui.notice': uiNotice, 'ui.empty': uiEmpty,
     'ui.depends': uiDepends, 'ui.bulkBar': uiBulkBar, 'ui.date': uiDate, 'ui.dateText': dateText,
+    'ui.status': (o) => kitStatus(S, P, o || {}),
+    ...kitUi(S, P, { el, T, uiSection, uiSwitch, toMs, dateText }),
   };
+}
+
+// ── SSA.ui's formatters and the plugin kit's controls (panel/sdk/ui.js, page.js, kit.js), on the mock page ──
+function kitUi(S, P, H) {
+  const { el, T } = H;
+  const TV = (k, fb, v) => P.t(k, fb, v);
+  const lang = () => S.lang || 'en';
+  const unit = (v, u) => { try { return new Intl.NumberFormat(lang(), { style: 'unit', unit: u, unitDisplay: 'short' }).format(v).replace(/[ \u202f]/g, '\u00a0'); } catch (e) { return v + '\u00a0' + u.charAt(0); } };
+  function duration(sec) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    const d = Math.floor(s / 86400); const h = Math.floor((s % 86400) / 3600); const m = Math.floor((s % 3600) / 60); const r = s % 60;
+    if (d) return h ? `${unit(d, 'day')} ${unit(h, 'hour')}` : unit(d, 'day');
+    if (h) return m ? `${unit(h, 'hour')} ${unit(m, 'minute')}` : unit(h, 'hour');
+    if (m) return r ? `${unit(m, 'minute')} ${unit(r, 'second')}` : unit(m, 'minute');
+    return unit(r, 'second');
+  }
+  function age(ts, now) {
+    const t = H.toMs(ts); if (!isFinite(t)) return '\u2014';
+    const s = Math.round(((now || Date.now()) - t) / 1000); const a = Math.abs(s);
+    if (a < 45) return T('time.justNow', 'just now');
+    const vu = a < 3600 ? [s / 60, 'minute'] : a < 86400 ? [s / 3600, 'hour'] : a < 86400 * 45 ? [s / 86400, 'day'] : a < 86400 * 365 ? [s / 2592000, 'month'] : [s / 31536000, 'year'];
+    try { return new Intl.RelativeTimeFormat(lang(), { numeric: 'always', style: 'short' }).format(-Math.round(vu[0]), vu[1]); } catch (e) { return H.dateText(t); }
+  }
+  function master(o) {
+    o = o || {};
+    const lbl = String(o.label || T('sdk.pageEnabled', 'Plugin enabled'));
+    const row = el('div', { class: 'master-row' + (o.on ? '' : ' is-off') });
+    row.appendChild(el('div', { class: 'master-txt' }, [el('span', { class: 'master-l', text: lbl }),
+      el('p', { class: 'master-d', text: String(o.hint || T('sdk.pageEnabledHint', 'Off stops everything this plugin does. Its settings are kept.')) })]));
+    row.appendChild(H.uiSwitch({ checked: !!o.on, title: lbl, disabled: o.disabled, onChange: (v, input) => { row.classList.toggle('is-off', !v); if (typeof o.onChange === 'function') o.onChange(v, input); } }));
+    return row;
+  }
+  function timeZone(o) {
+    o = o || {};
+    const sel = el('select', { class: 'ssa-tz', 'aria-label': o.label || T('sdk.tz', 'Time zone') });
+    const want = o.value || 'UTC';
+    const zones = new Set();
+    const add = (z) => { if (!zones.has(z)) { zones.add(z); sel.appendChild(el('option', { value: z, text: z })); } };
+    add(want); add('UTC');
+    sel.value = want;
+    if (typeof o.onChange === 'function') sel.addEventListener('change', () => o.onChange(sel.value));
+    return { el: sel, value: () => sel.value, set: (z) => { add(z); sel.value = z; } };
+  }
+  function schedule(o) {
+    o = o || {};
+    let v = Object.assign({ days: [], time: '04:00', tz: '' }, o.value || {});
+    v.days = v.days.slice();
+    const wrap = el('div', { class: 'ssa-sched ui-fgrid' });
+    const sum = el('p', { class: 'ui-field-help ssa-sched-sum ui-wide' });
+    const btns = [1, 2, 3, 4, 5, 6, 7].map((n) => {
+      const b = el('button', { type: 'button', class: 'ssa-chip', 'aria-pressed': 'false', text: String(n) });
+      b.addEventListener('click', () => { const i = v.days.indexOf(n); if (i >= 0) v.days.splice(i, 1); else v.days.push(n); v.days.sort(); paint(); fire(); });
+      wrap.appendChild(b); return { n, b };
+    });
+    const timeIn = el('input', { type: 'time', class: 'ssa-sched-time', value: v.time });
+    timeIn.addEventListener('change', () => { v.time = timeIn.value; paint(); fire(); });
+    wrap.appendChild(timeIn);
+    const tz = o.zone !== false ? timeZone({ value: v.tz || undefined, onChange: (z) => { v.tz = z; paint(); fire(); } }) : null;
+    if (tz) { v.tz = tz.value(); wrap.appendChild(tz.el); }
+    wrap.appendChild(sum);
+    function paint() {
+      btns.forEach((x) => { const on = v.days.includes(x.n); x.b.classList.toggle('on', on); x.b.setAttribute('aria-pressed', String(on)); });
+      const which = v.days.length === 0 || v.days.length === 7 ? T('sdk.schedEvery', 'Every day') : v.days.join(', ');
+      sum.textContent = TV('sdk.schedSum', '{dayList} at {time}', { dayList: which, time: v.time || '\u2014' }) + (v.tz ? ` (${v.tz})` : '');
+    }
+    const api = { el: wrap, value: () => ({ days: v.days.slice(), time: v.time, tz: v.tz }),
+      set: (nv) => { v = Object.assign({ days: [], time: '04:00', tz: v.tz }, nv || {}); v.days = v.days.slice(); timeIn.value = v.time; if (tz && v.tz) tz.set(v.tz); paint(); } };
+    function fire() { if (typeof o.onChange === 'function') o.onChange(api.value()); }
+    paint();
+    return api;
+  }
+  // The live map's 5x5 grid, D4 top left to Z0 bottom right, as the panel orders it.
+  const ROWS = ['D', 'C', 'B', 'A', 'Z']; const COLS = ['4', '3', '2', '1', '0'];
+  const sortSec = (list) => list.slice().sort((a, b) => (ROWS.indexOf(a[0]) * 5 + COLS.indexOf(a[1])) - (ROWS.indexOf(b[0]) * 5 + COLS.indexOf(b[1])));
+  function sectors(o) {
+    o = o || {};
+    const multi = o.multi !== false;
+    let chosen = (Array.isArray(o.value) ? o.value : (o.value ? [o.value] : [])).map((s) => String(s).toUpperCase());
+    const grid = el('div', { class: 'ssa-secgrid', role: 'group', 'aria-label': o.label || T('sdk.sectors', 'Sectors') });
+    const sum = el('p', { class: 'ui-field-help ssa-secgrid-sum' });
+    const cells = [];
+    for (const r of ROWS) for (const c of COLS) {
+      const id = r + c;
+      const b = el('button', { type: 'button', class: 'ssa-sec-cell', 'aria-pressed': 'false', text: id });
+      b.addEventListener('click', () => { const i = chosen.indexOf(id); if (i >= 0) chosen.splice(i, 1); else { if (!multi) chosen = []; chosen.push(id); } paint(); if (typeof o.onChange === 'function') o.onChange(api.value()); });
+      cells.push({ id, b }); grid.appendChild(b);
+    }
+    function paint() {
+      cells.forEach((x) => { const on = chosen.includes(x.id); x.b.classList.toggle('on', on); x.b.setAttribute('aria-pressed', String(on)); });
+      sum.textContent = chosen.length ? TV('sdk.sectorsSum', 'Chosen: {list}', { list: sortSec(chosen).join(', ') }) : T('sdk.sectorsNone', 'No sector chosen');
+    }
+    const api = { el: el('div', { class: 'ssa-secpick' }, [grid, sum]), value: () => sortSec(chosen),
+      set: (list) => { chosen = (Array.isArray(list) ? list : []).map((s) => String(s).toUpperCase()); paint(); } };
+    paint();
+    return api;
+  }
+  // The Discord picker: the mock has no bot, so the id box is open for a paste, as the panel's is with the bot offline.
+  function channel(o) {
+    o = o || {};
+    const input = el('input', { type: 'text', class: 'dp-id', inputmode: 'numeric', 'aria-label': T('sdk.channelId', 'Channel id') });
+    input.value = o.value == null ? '' : String(Array.isArray(o.value) ? o.value.join(',') : o.value);
+    const note = el('p', { class: 'ui-field-help ssa-dp-off', text: T('dp.offline', 'The Discord bot is not connected. Start it, or paste the id by hand.') });
+    const api = { el: el('div', { class: 'ssa-dp-wrap' }, [el('div', { class: 'dp-box ssa-dp' }, [input]), note]), input,
+      value: () => { const s = String(input.value || '').trim(); return o.multi ? s.split(/[\n,]/).map((x) => x.trim()).filter(Boolean) : s; },
+      set: (val) => { input.value = val == null ? '' : String(Array.isArray(val) ? val.join(',') : val); } };
+    input.addEventListener('change', () => { if (typeof o.onChange === 'function') o.onChange(api.value()); });
+    return api;
+  }
+  return {
+    'ui.duration': duration, 'ui.age': age, 'ui.dash': () => el('span', { class: 'dim ui-dash', text: '\u2014' }),
+    'ui.card': (o) => H.uiSection(Object.assign({}, o || {}, { card: true })), 'ui.master': master,
+    'ui.dateTime': (ts) => { const t = H.toMs(ts); return isFinite(t) ? H.dateText(t, { absolute: true }) : '\u2014'; },
+    'ui.timeZone': timeZone, 'ui.schedule': schedule, 'ui.sectors': sectors, 'ui.channel': channel,
+    'ui.gate': (ctrl, why) => { if (!ctrl) return; ctrl.disabled = !!why; ctrl.title = why || ''; },
+    ...kitChoices(S, P, H),
+  };
+}
+
+// ── SSA.ui.segmented, SSA.ui.tabs and SSA.ui.list (panel/sdk/kit.js), on the mock page: same classes, same events ──
+function kitChoices(S, P, H) {
+  const { el, T } = H;
+  const tell = (fn, v) => { if (typeof fn === 'function') { try { fn(v); } catch (e) { P.console.error(e); } } };
+  const swap = (node, list) => { node.replaceChildren(...list); };
+  function segmented(o) {
+    o = o || {};
+    const opts = (o.options || []).map((x) => (x && typeof x === 'object' ? x : { value: x, label: String(x) }));
+    let cur = o.value;
+    const root = el('div', { class: 'cs-seg ssa-seg', role: 'radiogroup', 'aria-label': o.label ? String(o.label) : null });
+    const btns = opts.map((x) => {
+      const b = el('button', { type: 'button', class: 'cs-seg-b', role: 'radio', title: x.title ? String(x.title) : null, text: String(x.label == null ? x.value : x.label) });
+      if (x.disabled) b.disabled = true;
+      b.addEventListener('click', () => pick(x.value, true));
+      root.appendChild(b);
+      return b;
+    });
+    function paint() {
+      const at = opts.findIndex((x) => x.value === cur);
+      const stop = at >= 0 ? at : opts.findIndex((x) => !x.disabled);
+      btns.forEach((b, i) => { b.setAttribute('aria-checked', i === at ? 'true' : 'false'); b.tabIndex = i === stop ? 0 : -1; });
+    }
+    function pick(v, say) { if (v === cur) return; cur = v; paint(); if (say) tell(o.onChange, v); }
+    root.addEventListener('keydown', (e) => {
+      const i = btns.indexOf(P.doc.activeElement); if (i < 0) return;
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      const n = btns.length; let to = -1;
+      if (step) { for (let k = 1; k <= n; k++) { const j = (i + step * k + n * k) % n; if (!btns[j].disabled) { to = j; break; } } }
+      else if (e.key === 'Home' || e.key === 'End') {
+        const order = btns.map((b, j) => j); if (e.key === 'End') order.reverse();
+        const f = order.find((j) => !btns[j].disabled); to = f == null ? -1 : f;
+      } else return;
+      e.preventDefault();
+      if (to < 0) return;
+      btns[to].focus(); pick(opts[to].value, true);
+    });
+    paint();
+    return { el: root, get: () => cur, set: (v) => { cur = v; paint(); } };
+  }
+  function tabs(o) {
+    o = o || {};
+    const list = (o.tabs || []).filter((t) => t && t.id != null);
+    let cur = o.active != null ? String(o.active) : (list[0] ? String(list[0].id) : '');
+    const root = el('div', { class: 'ui-subtabs scroll-strip ssa-tabs', role: 'tablist', 'aria-label': o.label ? String(o.label) : null });
+    const btns = list.map((t) => {
+      const id = String(t.id);
+      const href = typeof o.href === 'function' ? o.href(t.id) : null;
+      const b = el(href ? 'a' : 'button', { class: 'ui-subtab', role: 'tab', href: href || null, type: href ? null : 'button', title: t.title ? String(t.title) : null, 'data-tab': id });
+      if (t.icon) b.appendChild(el('span', { class: 'ssa-ic', 'aria-hidden': 'true', text: String(t.icon) }));
+      b.appendChild(el('span', { text: String(t.label == null ? t.id : t.label) }));
+      if (t.count != null && t.count !== '') b.appendChild(el('span', { class: 'ui-subtab-n', text: String(t.count) }));
+      if (t.disabled) { if (href) b.setAttribute('aria-disabled', 'true'); else b.disabled = true; }
+      b.addEventListener('click', (e) => {
+        if (href && (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1)) return;
+        e.preventDefault();
+        if (!t.disabled) pick(id, true);
+      });
+      root.appendChild(b);
+      return b;
+    });
+    function paint() {
+      btns.forEach((b) => { const on = b.getAttribute('data-tab') === cur; b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
+    }
+    function pick(id, say) { if (id === cur) return; cur = id; paint(); if (say) tell(o.onChange, id); }
+    root.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+      const row = btns.filter((b) => !b.disabled && b.getAttribute('aria-disabled') !== 'true');
+      const i = row.indexOf(P.doc.activeElement);
+      if (i < 0 || !row.length) return;
+      e.preventDefault();
+      const fwd = (e.key === 'ArrowRight') !== (P.doc.documentElement.getAttribute('dir') === 'rtl');
+      const j = e.key === 'Home' ? 0 : e.key === 'End' ? row.length - 1 : (i + (fwd ? 1 : -1) + row.length) % row.length;
+      row[j].focus(); pick(row[j].getAttribute('data-tab'), true);
+    });
+    paint();
+    return { el: root, get: () => cur, set: (id) => { cur = id == null ? '' : String(id); paint(); } };
+  }
+  function rowsList(o) {
+    o = o || {};
+    let items = Array.isArray(o.items) ? o.items.slice() : [];
+    let openAt = -1;
+    const root = el('div', { class: 'ssa-elist' });
+    const rows = el('div', { class: 'ssa-el-rows', role: 'list' });
+    const empty = el('div', { class: 'ssa-el-empty' });
+    root.appendChild(rows); root.appendChild(empty);
+    const told = () => tell(o.onChange, items.slice());
+    const summary = (item, i) => {
+      const s = typeof o.render === 'function' ? o.render(item, i) : String(item == null ? '' : item);
+      return s && s.nodeType ? s : el('span', { class: 'ssa-el-sum-t', text: String(s == null ? '' : s) });
+    };
+    const ib = (cls, label, glyph, run, off) => {
+      const b = el('button', { type: 'button', class: 'secondary btn-icon ssa-el-b ' + cls, title: label, 'aria-label': label }, [el('span', { 'aria-hidden': 'true', text: glyph })]);
+      if (off) b.disabled = true;
+      b.addEventListener('click', run);
+      return b;
+    };
+    function move(i, by) {
+      const j = i + by;
+      if (j < 0 || j >= items.length) return;
+      const t = items[i]; items[i] = items[j]; items[j] = t;
+      if (openAt === i) openAt = j; else if (openAt === j) openAt = i;
+      draw(); told();
+    }
+    function remove(i) {
+      const go = () => { items.splice(i, 1); if (openAt === i) openAt = -1; else if (openAt > i) openAt--; draw(); told(); };
+      if (!o.confirmRemove) return go();
+      const q = typeof o.confirmRemove === 'string' ? o.confirmRemove : T('sdk.listRemoveAsk', 'Remove this row?');
+      openConfirm(S, P, q, { act: 'remove', okLabel: T('common.remove', 'Remove') }, 'ssa',
+        { title: T('dlg.confirmTitle', 'Confirm'), cancel: T('dlg.cancel', 'Cancel'), ok: T('dlg.ok', 'OK') }).then((ok) => { if (ok) go(); });
+    }
+    function draw() {
+      swap(rows, items.map((item, i) => {
+        const r = el('div', { class: 'ssa-el-row' + (openAt === i ? ' is-open' : ''), role: 'listitem' });
+        const head = el('div', { class: 'ssa-el-hd' });
+        const sum = el(o.edit ? 'button' : 'div', { class: 'ssa-el-sum' }, [summary(item, i)]);
+        if (o.edit) {
+          sum.setAttribute('type', 'button');
+          sum.setAttribute('aria-expanded', String(openAt === i));
+          sum.addEventListener('click', () => { openAt = openAt === i ? -1 : i; draw(); });
+        }
+        head.appendChild(sum);
+        const acts = el('div', { class: 'ssa-el-acts' });
+        if (o.reorder !== false) {
+          acts.appendChild(ib('ssa-el-up', T('sdk.listUp', 'Move up'), '\u25b2', () => move(i, -1), i === 0));
+          acts.appendChild(ib('ssa-el-down', T('sdk.listDown', 'Move down'), '\u25bc', () => move(i, 1), i === items.length - 1));
+        }
+        if (o.edit) acts.appendChild(ib('ssa-el-edit', T('sdk.listEdit', 'Edit'), '\u270e', () => { openAt = openAt === i ? -1 : i; draw(); }));
+        acts.appendChild(ib('ssa-el-del', T('common.remove', 'Remove'), '\u2715', () => remove(i)));
+        head.appendChild(acts);
+        r.appendChild(head);
+        if (o.edit && openAt === i) {
+          const change = (patch) => {
+            if (patch && typeof patch === 'object' && items[i] && typeof items[i] === 'object') Object.assign(items[i], patch);
+            else if (patch !== undefined) items[i] = patch;
+            swap(sum, [summary(items[i], i)]);
+            told();
+          };
+          const ed = o.edit(item, change, i);
+          if (ed) r.appendChild(el('div', { class: 'ssa-el-ed' }, [ed.nodeType ? ed : el('div', { html: String(ed) })]));
+        }
+        return r;
+      }));
+      empty.textContent = items.length ? '' : (o.empty || T('sdk.listEmpty', 'Nothing here yet.'));
+      empty.hidden = !!items.length;
+    }
+    if (typeof o.add === 'function') {
+      root.appendChild(el('div', { class: 'ssa-el-foot' }, [el('button', { type: 'button', class: 'secondary', text: o.addLabel || T('sdk.listAdd', 'Add'), onclick: () => {
+        Promise.resolve(o.add()).then((it) => {
+          if (it === undefined || it === null) return;
+          items.push(it); openAt = o.edit ? items.length - 1 : -1; draw(); told();
+        });
+      } })]));
+    }
+    draw();
+    return {
+      el: root,
+      items: () => items.slice(),
+      set: (list) => { items = Array.isArray(list) ? list.slice() : []; openAt = -1; draw(); },
+      open: (i) => { openAt = i == null ? -1 : i; draw(); },
+    };
+  }
+  return { 'ui.segmented': segmented, 'ui.tabs': tabs, 'ui.list': rowsList };
 }
 
 // The page itself: header switch, tabs, status line, keyed notices, body and the save bar.

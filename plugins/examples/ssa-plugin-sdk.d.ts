@@ -6082,11 +6082,17 @@ export interface RouteApi {
   /** @since 5.0.3 */
   get(path: string, handler: (req: any, res: any) => void): void;
   /** @since 5.0.3 */
-  post(path: string, handler: (req: any, res: any) => void): void;
+  post(path: string, handler: (req: any, res: any) => void, opts?: RouteOptions): void;
   /** @since 5.0.3 */
-  put(path: string, handler: (req: any, res: any) => void): void;
+  put(path: string, handler: (req: any, res: any) => void, opts?: RouteOptions): void;
   /** @since 5.0.3 */
-  delete(path: string, handler: (req: any, res: any) => void): void;
+  delete(path: string, handler: (req: any, res: any) => void, opts?: RouteOptions): void;
+}
+
+/** The third argument of a route (after 7.0.6; an older manager ignores it, so passing it is safe anywhere). */
+export interface RouteOptions {
+  /** The route only reads (a preview, a filtered list sent as a POST body): the admin activity log leaves it out once it answered. A refused request is still recorded. */
+  readOnly?: boolean;
 }
 
 export type ChatChannel = 'local' | 'global' | 'squad' | 'admin' | 'server';

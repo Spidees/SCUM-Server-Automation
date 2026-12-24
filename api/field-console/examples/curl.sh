@@ -4,7 +4,7 @@
 #   FC_URL=https://your-manager.example FC_KEY=fcapi_your_key sh curl.sh
 #
 # It reads the server status, reads the first page of players online and asks for the status again
-# with the ETag it got, which the server answers with 304 while nothing changed. The API is read-only.
+# with the ETag it got, which the server answers with 304 while nothing changed. It only reads.
 set -eu
 BASE="${FC_URL:-https://your-manager.example}/api/v1"
 KEY="${FC_KEY:-fcapi_your_key}"

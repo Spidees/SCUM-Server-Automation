@@ -4,7 +4,7 @@
 //   FC_URL=https://your-manager.example FC_KEY=fcapi_your_key node example.js
 //
 // It reads the server status, pages through the players online and asks for the status again with
-// the ETag it got, which the server answers with 304 while nothing changed. The API is read-only.
+// the ETag it got, which the server answers with 304 while nothing changed. It only reads.
 'use strict';
 
 const BASE = (process.env.FC_URL || 'https://your-manager.example').replace(/\/+$/, '') + '/api/v1';

@@ -22,17 +22,34 @@ export type ErrorCode =
   | 'api_error'
   | 'api_off'
   | 'bad_cursor'
+  | 'bad_id'
+  | 'bad_json'
+  | 'bad_period'
+  | 'bad_span'
+  | 'bad_types'
+  | 'body_too_large'
+  | 'disabled'
   | 'key_in_url'
   | 'key_invalid'
   | 'key_missing'
   | 'key_revoked'
+  | 'leaderboards_unavailable'
   | 'licence_locked'
   | 'method_not_allowed'
   | 'no_route'
   | 'no_such_page'
   | 'not_found'
   | 'origin_not_allowed'
+  | 'period_unavailable'
   | 'rate_limited'
+  | 'stream_limit'
+  | 'token_expired'
+  | 'token_in_url'
+  | 'token_invalid'
+  | 'token_missing'
+  | 'token_rate_limited'
+  | 'token_scope_missing'
+  | 'unreadable'
   | 'upstream_not_json'
   | 'upstream_timeout';
 
@@ -41,7 +58,7 @@ export interface ApiError {
   reason?: string | null;
 }
 
-/** Every path; all are GET. */
+/** Every path; all answer GET. */
 export type Path =
   | '/'
   | '/openapi.json'
@@ -54,8 +71,11 @@ export type Path =
   | '/game-stats'
   | '/player-history'
   | '/players'
+  | '/players/new'
+  | '/avatars'
   | '/stat-catalog'
   | '/leaderboards'
+  | '/leaderboards/periods'
   | '/leaderboards/{category}'
   | '/events'
   | '/squads'
@@ -63,6 +83,7 @@ export type Path =
   | '/killfeed'
   | '/chat'
   | '/banlist'
+  | '/banlookup'
   | '/economy'
   | '/economy/traders'
   | '/economy/traders/{id}/offer'
@@ -72,11 +93,19 @@ export type Path =
   | '/items'
   | '/items/{id}'
   | '/item-categories'
+  | '/db-domains'
   | '/site'
   | '/site/pages/{id}'
   | '/posts'
   | '/posts/{slug}'
   | '/calendar'
   | '/discord'
+  | '/vote'
+  | '/layout'
   | '/plugins'
   | '/plugins/{id}/{path}';
+
+/** Every write, as "METHOD /path". */
+export type WriteCall =
+  | 'POST /plugins/{id}/{path}'
+  | 'POST /forms/{id}';
