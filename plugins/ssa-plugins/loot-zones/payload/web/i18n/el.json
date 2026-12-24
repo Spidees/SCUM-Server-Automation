@@ -780,7 +780,7 @@
   "pl.loot-zones.c.areaNoSize": "Χρειάζονται και τα δύο μεγέθη του ορθογωνίου: το μισό του ανοίγματος σε εκατοστά (400 m πλάτος είναι 20000).",
   "pl.loot-zones.c.areaTooLarge": "Ένα ορθογώνιο {w} m × {h} m είναι μεγαλύτερο από το νησί. Κάθε μέγεθος είναι το μισό του ανοίγματος σε εκατοστά: 400 m είναι 20000.",
   "pl.loot-zones.c.areaNone": "Η ζώνη δεν έχει ακόμη περιοχή.",
-  "pl.loot-zones.c.placesUnreadable": "Το sentry-places.json του πρόσθετου δεν διαβάστηκε ({detail}).",
+  "pl.loot-zones.c.placesUnreadable": "Το {file} του πρόσθετου δεν διαβάστηκε ({detail}).",
   "pl.loot-zones.default.activate": "Στη ζώνη {zone} τα λάφυρα είναι τώρα διαφορετικά. Θα μείνει έτσι για λίγο.",
   "pl.loot-zones.default.deactivate": "Η ζώνη {zone} γύρισε στα κανονικά της λάφυρα.",
   "pl.loot-zones.default.join": "Αυτή τη στιγμή τα πλουσιότερα λάφυρα είναι εδώ: {zones}.",

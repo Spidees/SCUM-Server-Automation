@@ -780,7 +780,7 @@
   "pl.loot-zones.c.areaNoSize": "Les deux tailles du rectangle sont nécessaires : la moitié de l’étendue, en centimètres (400 m de large font 20000).",
   "pl.loot-zones.c.areaTooLarge": "Un rectangle de {w} m sur {h} m est plus grand que l’île. Chaque taille est la moitié de l’étendue en centimètres : 400 m font 20000.",
   "pl.loot-zones.c.areaNone": "La zone n’a pas encore de surface.",
-  "pl.loot-zones.c.placesUnreadable": "Le sentry-places.json du plugin n’a pas pu être lu ({detail}).",
+  "pl.loot-zones.c.placesUnreadable": "Le {file} du plugin n’a pas pu être lu ({detail}).",
   "pl.loot-zones.default.activate": "{zone} a maintenant un butin différent. Ça va durer un moment.",
   "pl.loot-zones.default.deactivate": "{zone} retrouve son butin normal.",
   "pl.loot-zones.default.join": "En ce moment, le meilleur butin se trouve ici : {zones}.",

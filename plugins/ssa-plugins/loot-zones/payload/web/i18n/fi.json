@@ -780,7 +780,7 @@
   "pl.loot-zones.c.areaNoSize": "Suorakulmion molemmat koot tarvitaan: puolet leveydestä senttimetreinä (400 m leveys on 20000).",
   "pl.loot-zones.c.areaTooLarge": "{w} m × {h} m suorakulmio on saarta suurempi. Kumpikin koko on puolet leveydestä senttimetreinä: 400 m on 20000.",
   "pl.loot-zones.c.areaNone": "Vyöhykkeellä ei ole vielä aluetta.",
-  "pl.loot-zones.c.placesUnreadable": "Lisäosan sentry-places.json-tiedostoa ei voitu lukea ({detail}).",
+  "pl.loot-zones.c.placesUnreadable": "Lisäosan {file}-tiedostoa ei voitu lukea ({detail}).",
   "pl.loot-zones.default.activate": "Tässä paikassa on nyt erilainen loot: {zone}. Se pysyy niin jonkin aikaa.",
   "pl.loot-zones.default.deactivate": "Loot on taas normaali: {zone}.",
   "pl.loot-zones.default.join": "Parempi loot on juuri nyt täällä: {zones}.",

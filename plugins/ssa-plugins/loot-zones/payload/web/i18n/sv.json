@@ -780,7 +780,7 @@
   "pl.loot-zones.c.areaNoSize": "Båda rektangelns storlekar behövs: halva spännvidden i centimeter (400 m tvärs över är 20000).",
   "pl.loot-zones.c.areaTooLarge": "En rektangel på {w} m × {h} m är större än ön. Varje storlek är halva spännvidden i centimeter: 400 m är 20000.",
   "pl.loot-zones.c.areaNone": "Zonen har ingen yta ännu.",
-  "pl.loot-zones.c.placesUnreadable": "Pluginets sentry-places.json kunde inte läsas ({detail}).",
+  "pl.loot-zones.c.placesUnreadable": "Pluginets {file} kunde inte läsas ({detail}).",
   "pl.loot-zones.default.activate": "{zone} har annan loot nu. Det håller i sig ett tag.",
   "pl.loot-zones.default.deactivate": "{zone} har vanlig loot igen.",
   "pl.loot-zones.default.join": "Just nu finns den bättre looten här: {zones}.",

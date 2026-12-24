@@ -780,7 +780,7 @@
   "pl.loot-zones.c.areaNoSize": "Hacen falta los dos tamaños del rectángulo: la mitad del ancho, en centímetros (400 m de ancho son 20000).",
   "pl.loot-zones.c.areaTooLarge": "Un rectángulo de {w} m por {h} m es más grande que la isla. Cada tamaño es la mitad del ancho en centímetros: 400 m son 20000.",
   "pl.loot-zones.c.areaNone": "La zona aún no tiene área.",
-  "pl.loot-zones.c.placesUnreadable": "No se pudo leer el sentry-places.json del plugin ({detail}).",
+  "pl.loot-zones.c.placesUnreadable": "No se pudo leer el {file} del plugin ({detail}).",
   "pl.loot-zones.default.activate": "{zone} tiene ahora otro botín. Seguirá así un buen rato.",
   "pl.loot-zones.default.deactivate": "{zone} vuelve a tener su botín normal.",
   "pl.loot-zones.default.join": "Ahora mismo el mejor botín está en: {zones}.",

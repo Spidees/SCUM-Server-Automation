@@ -794,7 +794,7 @@
   "pl.loot-zones.c.areaNoSize": "Potrebne su obje veličine pravokutnika: pola raspona u centimetrima (400 m širine je 20000).",
   "pl.loot-zones.c.areaTooLarge": "Pravokutnik od {w} m × {h} m veći je od otoka. Svaka veličina je pola raspona u centimetrima: 400 m je 20000.",
   "pl.loot-zones.c.areaNone": "Zona još nema područje.",
-  "pl.loot-zones.c.placesUnreadable": "sentry-places.json dodatka nije se mogao pročitati ({detail}).",
+  "pl.loot-zones.c.placesUnreadable": "{file} dodatka nije se mogao pročitati ({detail}).",
   "pl.loot-zones.default.activate": "{zone} sada ima drukčiji loot. Tako ostaje neko vrijeme.",
   "pl.loot-zones.default.deactivate": "{zone} opet ima uobičajeni loot.",
   "pl.loot-zones.default.join": "Bolji loot je trenutno ovdje: {zones}.",

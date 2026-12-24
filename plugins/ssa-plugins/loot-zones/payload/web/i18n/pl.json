@@ -808,7 +808,7 @@
   "pl.loot-zones.c.areaNoSize": "Potrzebne są oba rozmiary prostokąta: połowa rozpiętości w centymetrach (400 m szerokości to 20000).",
   "pl.loot-zones.c.areaTooLarge": "Prostokąt {w} m na {h} m jest większy niż wyspa. Każdy rozmiar to połowa rozpiętości w centymetrach: 400 m to 20000.",
   "pl.loot-zones.c.areaNone": "Strefa nie ma jeszcze obszaru.",
-  "pl.loot-zones.c.placesUnreadable": "Nie udało się odczytać pliku sentry-places.json wtyczki ({detail}).",
+  "pl.loot-zones.c.placesUnreadable": "Nie udało się odczytać pliku {file} wtyczki ({detail}).",
   "pl.loot-zones.default.activate": "{zone} ma teraz inny loot. Zostanie tak przez jakiś czas.",
   "pl.loot-zones.default.deactivate": "{zone} ma znowu zwykły loot.",
   "pl.loot-zones.default.join": "Lepszy loot jest teraz tutaj: {zones}.",

@@ -780,7 +780,7 @@
   "pl.loot-zones.c.areaNoSize": "A téglalap mindkét mérete kell: a fesztáv fele centiméterben (400 m szélesség = 20000).",
   "pl.loot-zones.c.areaTooLarge": "Egy {w} m × {h} m-es téglalap nagyobb a szigetnél. Minden méret a fesztáv fele centiméterben: 400 m = 20000.",
   "pl.loot-zones.c.areaNone": "A zónának még nincs területe.",
-  "pl.loot-zones.c.placesUnreadable": "A plugin sentry-places.json fájlja nem olvasható ({detail}).",
+  "pl.loot-zones.c.placesUnreadable": "A plugin {file} fájlja nem olvasható ({detail}).",
   "pl.loot-zones.default.activate": "Itt most más a loot: {zone}. Egy darabig így is marad.",
   "pl.loot-zones.default.deactivate": "Újra a szokásos a loot itt: {zone}.",
   "pl.loot-zones.default.join": "A jobb loot most itt van: {zones}.",

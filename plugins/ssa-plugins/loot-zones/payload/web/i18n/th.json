@@ -780,7 +780,7 @@
   "pl.loot-zones.c.areaNoSize": "ต้องมีขนาดทั้งสองด้านของสี่เหลี่ยม: ครึ่งหนึ่งของช่วงกว้าง เป็นเซนติเมตร (กว้าง 400 ม. คือ 20000)",
   "pl.loot-zones.c.areaTooLarge": "สี่เหลี่ยมขนาด {w} ม. × {h} ม. ใหญ่กว่าเกาะ แต่ละขนาดคือครึ่งหนึ่งของช่วงกว้างเป็นเซนติเมตร: 400 ม. คือ 20000",
   "pl.loot-zones.c.areaNone": "โซนยังไม่มีพื้นที่",
-  "pl.loot-zones.c.placesUnreadable": "อ่าน sentry-places.json ของปลั๊กอินไม่ได้ ({detail})",
+  "pl.loot-zones.c.placesUnreadable": "อ่าน {file} ของปลั๊กอินไม่ได้ ({detail})",
   "pl.loot-zones.default.activate": "{zone} มีของที่ต่างไปจากเดิมแล้ว และจะเป็นแบบนี้ไปสักพัก",
   "pl.loot-zones.default.deactivate": "{zone} กลับมามีของแบบปกติแล้ว",
   "pl.loot-zones.default.join": "ตอนนี้ของดีกว่าอยู่ที่: {zones}",

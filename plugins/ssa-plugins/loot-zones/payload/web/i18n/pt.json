@@ -780,7 +780,7 @@
   "pl.loot-zones.c.areaNoSize": "Os dois tamanhos do retângulo são necessários: metade da extensão, em centímetros (400 m de largura são 20000).",
   "pl.loot-zones.c.areaTooLarge": "Um retângulo de {w} m por {h} m é maior que a ilha. Cada tamanho é metade da extensão em centímetros: 400 m são 20000.",
   "pl.loot-zones.c.areaNone": "A zona ainda não tem área.",
-  "pl.loot-zones.c.placesUnreadable": "Não foi possível ler o sentry-places.json do plugin ({detail}).",
+  "pl.loot-zones.c.placesUnreadable": "Não foi possível ler o {file} do plugin ({detail}).",
   "pl.loot-zones.default.activate": "{zone} está com um loot diferente agora. Vai ficar assim por um tempo.",
   "pl.loot-zones.default.deactivate": "{zone} voltou ao loot normal.",
   "pl.loot-zones.default.join": "Agora o loot melhor está em: {zones}.",

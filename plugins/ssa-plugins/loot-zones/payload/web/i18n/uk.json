@@ -808,7 +808,7 @@
   "pl.loot-zones.c.areaNoSize": "Потрібні обидва розміри прямокутника: половина ширини в сантиметрах (400 м упоперек — це 20000).",
   "pl.loot-zones.c.areaTooLarge": "Прямокутник {w} м на {h} м більший за острів. Кожен розмір — половина ширини в сантиметрах: 400 м — це 20000.",
   "pl.loot-zones.c.areaNone": "Зона ще не має області.",
-  "pl.loot-zones.c.placesUnreadable": "Не вдалося прочитати sentry-places.json плагіна ({detail}).",
+  "pl.loot-zones.c.placesUnreadable": "Не вдалося прочитати {file} плагіна ({detail}).",
   "pl.loot-zones.default.activate": "У зоні {zone} тепер інший лут. Так буде ще якийсь час.",
   "pl.loot-zones.default.deactivate": "У зоні {zone} знову звичайний лут.",
   "pl.loot-zones.default.join": "Зараз багатший лут тут: {zones}.",

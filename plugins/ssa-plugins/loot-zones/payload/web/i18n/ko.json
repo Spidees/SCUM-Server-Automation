@@ -780,7 +780,7 @@
   "pl.loot-zones.c.areaNoSize": "사각형 크기 두 개가 모두 필요합니다: 폭의 절반, 센티미터 단위(가로 400 m는 20000).",
   "pl.loot-zones.c.areaTooLarge": "{w} m × {h} m 사각형은 섬보다 큽니다. 각 크기는 폭의 절반을 센티미터로 적습니다: 400 m는 20000입니다.",
   "pl.loot-zones.c.areaNone": "존에 아직 영역이 없습니다.",
-  "pl.loot-zones.c.placesUnreadable": "플러그인의 sentry-places.json을 읽을 수 없습니다({detail}).",
+  "pl.loot-zones.c.placesUnreadable": "플러그인의 {file}을 읽을 수 없습니다({detail}).",
   "pl.loot-zones.default.activate": "{zone}의 전리품이 바뀌었습니다. 한동안 이대로 유지됩니다.",
   "pl.loot-zones.default.deactivate": "{zone}의 전리품이 원래대로 돌아왔습니다.",
   "pl.loot-zones.default.join": "지금 더 좋은 전리품이 있는 곳: {zones}",

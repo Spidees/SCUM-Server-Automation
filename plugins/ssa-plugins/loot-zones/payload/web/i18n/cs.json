@@ -794,7 +794,7 @@
   "pl.loot-zones.c.areaNoSize": "Jsou potřeba obě velikosti obdélníku: polovina rozpětí v centimetrech (400 m napříč je 20000).",
   "pl.loot-zones.c.areaTooLarge": "Obdélník {w} m × {h} m je větší než ostrov. Každá velikost je polovina rozpětí v centimetrech: 400 m je 20000.",
   "pl.loot-zones.c.areaNone": "Zóna zatím nemá žádnou oblast.",
-  "pl.loot-zones.c.placesUnreadable": "Soubor sentry-places.json pluginu nešel přečíst ({detail}).",
+  "pl.loot-zones.c.placesUnreadable": "Soubor {file} pluginu nešel přečíst ({detail}).",
   "pl.loot-zones.default.activate": "{zone} má teď jiný loot. Chvíli to tak zůstane.",
   "pl.loot-zones.default.deactivate": "{zone} má zase normální loot.",
   "pl.loot-zones.default.join": "Lepší loot je teď tady: {zones}.",

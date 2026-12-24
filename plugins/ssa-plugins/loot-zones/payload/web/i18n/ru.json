@@ -808,7 +808,7 @@
   "pl.loot-zones.c.areaNoSize": "Нужны оба размера прямоугольника: половина ширины в сантиметрах (400 м в поперечнике — это 20000).",
   "pl.loot-zones.c.areaTooLarge": "Прямоугольник {w} м на {h} м больше острова. Каждый размер — половина ширины в сантиметрах: 400 м — это 20000.",
   "pl.loot-zones.c.areaNone": "У зоны пока нет области.",
-  "pl.loot-zones.c.placesUnreadable": "Не удалось прочитать sentry-places.json плагина ({detail}).",
+  "pl.loot-zones.c.placesUnreadable": "Не удалось прочитать {file} плагина ({detail}).",
   "pl.loot-zones.default.activate": "В зоне {zone} теперь другой лут. Так будет ещё какое-то время.",
   "pl.loot-zones.default.deactivate": "В зоне {zone} снова обычный лут.",
   "pl.loot-zones.default.join": "Сейчас лут богаче здесь: {zones}.",

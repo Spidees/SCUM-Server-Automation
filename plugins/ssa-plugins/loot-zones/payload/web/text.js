@@ -168,7 +168,7 @@
       case 'area_none':
         return T('pl.loot-zones.c.areaNone', 'The zone has no area yet.');
       case 'places_unreadable':
-        return T('pl.loot-zones.c.placesUnreadable', 'The plugin\'s sentry-places.json could not be read ({detail}).', { detail: v.detail || '' });
+        return T('pl.loot-zones.c.placesUnreadable', 'The plugin\'s {file} could not be read ({detail}).', { file: 'sentry-places.json', detail: v.detail || '' });
       case 'config_unreadable':
         return T('pl.loot-zones.c.configUnreadable',
           'Nothing was saved: the plugin\'s config.json could not be read. Try again; if it repeats, check nothing holds it open.');

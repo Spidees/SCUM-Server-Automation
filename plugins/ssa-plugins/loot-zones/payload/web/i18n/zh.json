@@ -780,7 +780,7 @@
   "pl.loot-zones.c.areaNoSize": "矩形需要两个尺寸：跨度的一半，以厘米为单位（宽 400 米是 20000）。",
   "pl.loot-zones.c.areaTooLarge": "{w} 米 × {h} 米的矩形比整座岛还大。每个尺寸都是跨度的一半，以厘米为单位：400 米是 20000。",
   "pl.loot-zones.c.areaNone": "此区域还没有范围。",
-  "pl.loot-zones.c.placesUnreadable": "无法读取插件的 sentry-places.json（{detail}）。",
+  "pl.loot-zones.c.placesUnreadable": "无法读取插件的 {file}（{detail}）。",
   "pl.loot-zones.default.activate": "{zone} 的战利品现在不一样了，会持续一段时间。",
   "pl.loot-zones.default.deactivate": "{zone} 的战利品已恢复正常。",
   "pl.loot-zones.default.join": "现在更丰富的战利品在：{zones}。",
