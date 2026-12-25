@@ -299,6 +299,7 @@ export type ReadPath =
   | '/map/outfits'
   | '/map/live/world'
   | '/map/live/look/{sid}'
+  | '/map/live/pos'
   | '/map/scene/status'
   | '/map/detail/status'
   | '/audit'

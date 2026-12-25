@@ -51,7 +51,7 @@ permissions takes either; a change that names two with "and" needs both.
 | `players:read`, `players:write` | Players | Screens | 21 | 9 | 1 |
 | `chat:read`, `chat:write` | Chat | Screens | 1 | 2 | 2 |
 | `game-logs:read`, `game-logs:write` | Log Viewer | Screens | 9 | 0 | 0 |
-| `map:read`, `map:write` | Live Map | Screens | 16 | 0 | 0 |
+| `map:read`, `map:write` | Live Map | Screens | 17 | 0 | 0 |
 | `plugins:read`, `plugins:write` | Plugins | Screens | 15 | 17 | 13 |
 | `premium:read`, `premium:write` | Account | Screens | 5 | 2 | 0 |
 | `admins:read`, `admins:write` | Admins | Screens | 2 | 0 | 0 |
@@ -429,6 +429,7 @@ Grouped by the permission that reads or changes it. `openapi.json` has the param
 | `GET /map/outfits` | `map:read` (needs the game save) | read | What every saved prisoner wears and holds, for the 3D view |
 | `GET /map/live/world` | `map:read` | read | The live layer's changes since a cursor, or its whole state on a reset |
 | `GET /map/live/look/{sid}` | `map:read` | read | What one player wears and is, live from the bridge |
+| `GET /map/live/pos` | `map:read` | read | Where the players and live entities are now, positions only |
 | `GET /map/scene/status` | `map:read` | read | Whether the 3D view's scene and model library are installed |
 | `GET /map/detail/status` | `map:read` | read | Where the detailed map view comes from and whether it is in use |
 
@@ -735,6 +736,12 @@ every one under `x-never-by-key`.
 | `PUT /ai/settings` | The AI provider, models and budget sit beside its key: a credential, session only. |
 | `POST /ai/key`, `DELETE /ai/key`, `POST /ai/key/test` | The AI provider key: a credential, session only. |
 | `POST /ai/hello` | The dev preview's AI test call: a credential's use, session only. |
+| `POST /ai/chat` | The panel chat answers the signed-in admin who asks, on the owner's plan or key: session only. |
+| `POST /ai/chat/stop` | The panel chat answers the signed-in admin who asks: session only. |
+| `POST /ai/chat/confirm` | An Allow or Deny card is the signed-in admin's own answer: session only. |
+| `DELETE /ai/chat/sessions/{id}` | The panel chat's conversations belong to the signed-in admin: session only. |
+| `POST /ai/claude/login` | Opens Claude Code's own sign-in window on the manager's computer: session only. |
+| `POST /ai/claude/logout` | Signs Claude Code on the manager's computer out: session only. |
 | `POST /plugins/mods/link`, `POST /plugins/mods/link/forget` | Links the manager to a mod library account. |
 | `POST /plugins/install` | A plugin from a file is unsigned code; a key installs from the catalogue only. |
 | `POST /plugins/{id}/config` | A plugin's raw config can hold credentials. |

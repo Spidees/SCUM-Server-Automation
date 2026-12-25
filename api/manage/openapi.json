@@ -7348,6 +7348,98 @@
         }
       }
     },
+    "/map/live/pos": {
+      "get": {
+        "summary": "Where the players and live entities are now, positions only",
+        "tags": [
+          "map"
+        ],
+        "parameters": [],
+        "description": "Scope: map:read.",
+        "responses": {
+          "200": {
+            "description": "`data` is what the panel reads",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no key, an unknown key or a revoked key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "this part needs the server's licence, as in the panel",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "the API is off, the key lacks the scope, or its address is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate limited; see Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "the game save or the running game is not readable now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/map/scene/status": {
       "get": {
         "summary": "Whether the 3D view's scene and model library are installed",
@@ -35486,6 +35578,36 @@
       "method": "POST",
       "path": "/ai/hello",
       "reason": "The dev preview's AI test call: a credential's use, session only."
+    },
+    {
+      "method": "POST",
+      "path": "/ai/chat",
+      "reason": "The panel chat answers the signed-in admin who asks, on the owner's plan or key: session only."
+    },
+    {
+      "method": "POST",
+      "path": "/ai/chat/stop",
+      "reason": "The panel chat answers the signed-in admin who asks: session only."
+    },
+    {
+      "method": "POST",
+      "path": "/ai/chat/confirm",
+      "reason": "An Allow or Deny card is the signed-in admin's own answer: session only."
+    },
+    {
+      "method": "DELETE",
+      "path": "/ai/chat/sessions/{id}",
+      "reason": "The panel chat's conversations belong to the signed-in admin: session only."
+    },
+    {
+      "method": "POST",
+      "path": "/ai/claude/login",
+      "reason": "Opens Claude Code's own sign-in window on the manager's computer: session only."
+    },
+    {
+      "method": "POST",
+      "path": "/ai/claude/logout",
+      "reason": "Signs Claude Code on the manager's computer out: session only."
     },
     {
       "method": "POST",
