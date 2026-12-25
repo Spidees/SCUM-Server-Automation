@@ -430,7 +430,7 @@ Grouped by the permission that reads or changes it. `openapi.json` has the param
 | `GET /map/live/world` | `map:read` | read | The live layer's changes since a cursor, or its whole state on a reset |
 | `GET /map/live/look/{sid}` | `map:read` | read | What one player wears and is, live from the bridge |
 | `GET /map/live/pos` | `map:read` | read | Where the players and live entities are now, positions only |
-| `GET /map/scene/status` | `map:read` | read | Whether the 3D view's scene and model library are installed |
+| `GET /map/scene/status` | `map:read` | read | Whether the 3D view's scene and model library are there, on disk or from scumsa.com |
 | `GET /map/detail/status` | `map:read` | read | Where the detailed map view comes from and whether it is in use |
 
 ### Plugins (`plugins`)
@@ -748,7 +748,7 @@ every one under `x-never-by-key`.
 | `POST /plugins/{id}/settings/credential` | A plugin credential. |
 | `POST /plugins/state-notice/dismiss` | A notice for the owner reading the Plugins page. |
 | `POST /bridge/ui` | The in-game kill switch stays with a signed-in admin. |
-| `POST /map/scene/delivery/{op}` | The 3D view's scene download: binaries, not data, started and paused from Settings; GET /map/scene/status says whether they are there. |
+| `POST /map/scene/cache/clear` | The 3D view's scene cache: binaries, not data, emptied from Settings; GET /map/scene/status says whether the scene is there. |
 | `PUT /account`, `POST /account/password`, `DELETE /account/discord`, `DELETE /account/sessions/{key}`, `POST /account/sessions/end-others` | The signed-in admin's own account; a key has none. |
 | `POST /admins`, `PUT /admins/{id}`, `POST /admins/{id}/password`, `POST /admins/{id}/sessions/end`, `DELETE /admins/{id}`, `POST /admins/default` | Admin accounts. |
 | `POST /roles`, `PUT /roles/{key}`, `DELETE /roles/{key}` | Admin roles: what each panel account may see and do. |

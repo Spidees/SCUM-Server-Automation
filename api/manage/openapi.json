@@ -7442,7 +7442,7 @@
     },
     "/map/scene/status": {
       "get": {
-        "summary": "Whether the 3D view's scene and model library are installed",
+        "summary": "Whether the 3D view's scene and model library are there, on disk or from scumsa.com",
         "tags": [
           "map"
         ],
@@ -35646,8 +35646,8 @@
     },
     {
       "method": "POST",
-      "path": "/map/scene/delivery/{op}",
-      "reason": "The 3D view's scene download: binaries, not data, started and paused from Settings; GET /map/scene/status says whether they are there."
+      "path": "/map/scene/cache/clear",
+      "reason": "The 3D view's scene cache: binaries, not data, emptied from Settings; GET /map/scene/status says whether the scene is there."
     },
     {
       "method": "PUT",
