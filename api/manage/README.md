@@ -51,7 +51,7 @@ permissions takes either; a change that names two with "and" needs both.
 | `players:read`, `players:write` | Players | Screens | 21 | 9 | 1 |
 | `chat:read`, `chat:write` | Chat | Screens | 1 | 2 | 2 |
 | `game-logs:read`, `game-logs:write` | Log Viewer | Screens | 9 | 0 | 0 |
-| `map:read`, `map:write` | Live Map | Screens | 15 | 0 | 0 |
+| `map:read`, `map:write` | Live Map | Screens | 16 | 0 | 0 |
 | `plugins:read`, `plugins:write` | Plugins | Screens | 15 | 17 | 13 |
 | `premium:read`, `premium:write` | Account | Screens | 5 | 2 | 0 |
 | `admins:read`, `admins:write` | Admins | Screens | 2 | 0 | 0 |
@@ -430,6 +430,7 @@ Grouped by the permission that reads or changes it. `openapi.json` has the param
 | `GET /map/live/world` | `map:read` | read | The live layer's changes since a cursor, or its whole state on a reset |
 | `GET /map/live/look/{sid}` | `map:read` | read | What one player wears and is, live from the bridge |
 | `GET /map/scene/status` | `map:read` | read | Whether the 3D view's scene and model library are installed |
+| `GET /map/detail/status` | `map:read` | read | Where the detailed map view comes from and whether it is in use |
 
 ### Plugins (`plugins`)
 

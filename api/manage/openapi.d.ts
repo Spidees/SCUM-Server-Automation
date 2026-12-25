@@ -300,6 +300,7 @@ export type ReadPath =
   | '/map/live/world'
   | '/map/live/look/{sid}'
   | '/map/scene/status'
+  | '/map/detail/status'
   | '/audit'
   | '/audit/actors'
   | '/chat-history'
