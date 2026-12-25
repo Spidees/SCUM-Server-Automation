@@ -15358,6 +15358,107 @@
         }
       }
     },
+    "/bridge/far/{job}": {
+      "get": {
+        "summary": "One far action's job: where it stands and what the action answered",
+        "tags": [
+          "bridge"
+        ],
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Scope: bridge:read.",
+        "responses": {
+          "200": {
+            "description": "`data` is what the panel reads",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no key, an unknown key or a revoked key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "this part needs the server's licence, as in the panel",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "the API is off, the key lacks the scope, or its address is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate limited; see Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "the game save or the running game is not readable now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/bridge/spectate": {
       "get": {
         "summary": "Who is spectating whom in game, as the bridge reports it (needs the licence)",
@@ -21265,6 +21366,312 @@
           "bridge"
         ],
         "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+            },
+            "description": "any unique string; the same key, path and body within 24 hours gets the first answer again without running twice"
+          }
+        ],
+        "x-risk": "reversible",
+        "description": "Scope: bridge:write. Risk: reversible.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`data` is what the panel answered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no key, an unknown key or a revoked key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "this part needs the server's licence, as in the panel",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "the API is off, the key lacks the scope, or its address is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "the panel refused it as it stands, or a change with this Idempotency-Key is still running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "this Idempotency-Key was used with another body, or (`confirm_mismatch`) the confirmation token was given for another call",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate limited; see Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "the game save or the running game is not readable now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "`outcome_unknown`: sent, but no answer came in time; read the state before sending it again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bridge/far": {
+      "post": {
+        "summary": "Run one in-game action on a chest or another thing named by entity id, far from every player: the spot is woken, the action runs, the visitor leaves (the action's own risk applies; a vehicle is refused; GET /bridge/far/:job follows it)",
+        "tags": [
+          "bridge"
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+            },
+            "description": "any unique string; the same key, path and body within 24 hours gets the first answer again without running twice"
+          },
+          {
+            "name": "X-Confirm-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^mgconf_[A-Za-z0-9_-]{32}$"
+            },
+            "description": "a destructive call: absent, nothing runs and the answer carries the token; present, the token from that answer runs the same call once"
+          }
+        ],
+        "x-risk": "reversible",
+        "description": "Scope: bridge:write. Risk: reversible. What the body names decides the risk: a read runs under the read scope; a destructive one also needs the destructive scope and two calls.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`data` is what the panel answered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no key, an unknown key or a revoked key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "this part needs the server's licence, as in the panel",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "the API is off, the key lacks the scope, or its address is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "the panel refused it as it stands, or a change with this Idempotency-Key is still running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "this Idempotency-Key was used with another body, or (`confirm_mismatch`) the confirmation token was given for another call",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate limited; see Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "the game save or the running game is not readable now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "`outcome_unknown`: sent, but no answer came in time; read the state before sending it again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bridge/far/{job}/cancel": {
+      "post": {
+        "summary": "Cancel a far action that is still running; the visitor leaves either way",
+        "tags": [
+          "bridge"
+        ],
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "Idempotency-Key",
             "in": "header",
@@ -34934,6 +35341,11 @@
       "reason": "API keys are made from a signed-in session only."
     },
     {
+      "method": "PUT",
+      "path": "/manage-api-keys/mcp-tools",
+      "reason": "The connector's tool switches: a key never widens what Claude may call, session only."
+    },
+    {
       "method": "POST",
       "path": "/manage-api-keys/mcp-test",
       "reason": "The Connect card's reachability test: it calls out to the owner's public address, session only."
@@ -35017,6 +35429,11 @@
       "method": "POST",
       "path": "/bridge/ui",
       "reason": "The in-game kill switch stays with a signed-in admin."
+    },
+    {
+      "method": "POST",
+      "path": "/map/scene/delivery/{op}",
+      "reason": "The 3D view's scene download: binaries, not data, started and paused from Settings; GET /map/scene/status says whether they are there."
     },
     {
       "method": "PUT",

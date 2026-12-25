@@ -62,7 +62,7 @@ permissions takes either; a change that names two with "and" needs both.
 | `game-settings:read`, `game-settings:write` | Game Settings | Settings | 4 | 7 | 4 |
 | `translations:read`, `translations:write` | Translations | Settings | 4 | 10 | 4 |
 | `players-ban:read`, `players-ban:write` | Ban / unban players | Actions | 1 | 6 | 3 |
-| `bridge:read`, `bridge:write` | In-game control (SSA Bridge) | Actions | 21 | 19 | 7 |
+| `bridge:read`, `bridge:write` | In-game control (SSA Bridge) | Actions | 22 | 21 | 7 |
 | `server-start:read`, `server-start:write` | Start server | Actions | 0 | 1 | 1 |
 | `server-stop:read`, `server-stop:write` | Stop server | Actions | 0 | 3 | 2 |
 | `server-restart:read`, `server-restart:write` | Restart server | Actions | 0 | 4 | 1 |
@@ -644,6 +644,7 @@ Grouped by the permission that reads or changes it. `openapi.json` has the param
 | `GET /bridge/zones` | `bridge:read` | read | Zone layers |
 | `GET /bridge/map-memory` | `bridge:read` | read | Remembered map places |
 | `GET /bridge/squads/{id}/each` | `bridge:read` | read | A squad's members for an action |
+| `GET /bridge/far/{job}` | `bridge:read` | read | One far action's job: where it stands and what the action answered |
 | `GET /bridge/spectate` | `bridge:read` | read | Who is spectating whom in game, as the bridge reports it (needs the licence) |
 | `GET /bridge/actions` | `bridge:read` | read | The in-game read actions and their parameters |
 | `GET /bridge/actions/{id}` | `bridge:read` | read | Run one in-game read action |
@@ -661,6 +662,8 @@ Grouped by the permission that reads or changes it. `openapi.json` has the param
 | `POST /bridge/squads/{id}/rank` | `bridge:write` | reversible | Promote or demote a squad member |
 | `POST /bridge/heal` | `bridge:write` | reversible | Heal a player |
 | `POST /bridge/actions/{id}` | `bridge:write` | reversible | Run one in-game action (a destructive one, by its own risk or its arguments, in two calls) |
+| `POST /bridge/far` | `bridge:write` | reversible | Run one in-game action on a chest or another thing named by entity id, far from every player: the spot is woken, the action runs, the visitor leaves (the action's own risk applies; a vehicle is refused; GET /bridge/far/:job follows it) |
+| `POST /bridge/far/{job}/cancel` | `bridge:write` | reversible | Cancel a far action that is still running; the visitor leaves either way |
 | `POST /things/diff` | `bridge:read` | safe | Compare two Thing captures, property by property |
 | `POST /things/templates` | `bridge:write` | reversible | Save a Thing capture as a template (never into the save) |
 | `POST /bridge/cmd` | `bridge:write` + `destructive` | destructive | Run one admin command. Any admin command, including the ones that kill or destroy. |
@@ -725,6 +728,7 @@ every one under `x-never-by-key`.
 | `POST /auth/login`, `POST /auth/logout`, `POST /auth/discord/link`, `POST /auth/discord/logout` | Sign-in: a key never signs in. |
 | `POST /setup/token-check`, `POST /setup/account-check`, `POST /setup/save`, `POST /setup/install` | The first-run setup wizard. |
 | `POST /fc-api-keys`, `PATCH /fc-api-keys/{id}`, `POST /fc-api-keys/{id}/revoke`, `DELETE /fc-api-keys/{id}`, `POST /manage-api-keys`, `PATCH /manage-api-keys/{id}`, `POST /manage-api-keys/{id}/revoke`, `DELETE /manage-api-keys/{id}`, `PUT /manage-api-keys/settings` | API keys are made from a signed-in session only. |
+| `PUT /manage-api-keys/mcp-tools` | The connector's tool switches: a key never widens what Claude may call, session only. |
 | `POST /manage-api-keys/mcp-test` | The Connect card's reachability test: it calls out to the owner's public address, session only. |
 | `POST /webhooks`, `PATCH /webhooks/{id}`, `DELETE /webhooks/{id}`, `POST /webhooks/{id}/test` | Webhooks are made from a signed-in session only. |
 | `PUT /ai/settings` | The AI provider, models and budget sit beside its key: a credential, session only. |
@@ -736,6 +740,7 @@ every one under `x-never-by-key`.
 | `POST /plugins/{id}/settings/credential` | A plugin credential. |
 | `POST /plugins/state-notice/dismiss` | A notice for the owner reading the Plugins page. |
 | `POST /bridge/ui` | The in-game kill switch stays with a signed-in admin. |
+| `POST /map/scene/delivery/{op}` | The 3D view's scene download: binaries, not data, started and paused from Settings; GET /map/scene/status says whether they are there. |
 | `PUT /account`, `POST /account/password`, `DELETE /account/discord`, `DELETE /account/sessions/{key}`, `POST /account/sessions/end-others` | The signed-in admin's own account; a key has none. |
 | `POST /admins`, `PUT /admins/{id}`, `POST /admins/{id}/password`, `POST /admins/{id}/sessions/end`, `DELETE /admins/{id}`, `POST /admins/default` | Admin accounts. |
 | `POST /roles`, `PUT /roles/{key}`, `DELETE /roles/{key}` | Admin roles: what each panel account may see and do. |

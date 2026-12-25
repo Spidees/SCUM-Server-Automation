@@ -602,7 +602,7 @@ export declare function bareCommand(command: string): string;
 
 // ── GENERATED: the module vocabulary ───────────────────────────────────────────────────────────
 //
-// 54 modules, 254 reads, 349 writes, 34 retired verbs, 437 settings.
+// 54 modules, 256 reads, 352 writes, 34 retired verbs, 438 settings.
 // Produced from the bridge's own source. Do not edit by hand.
 
 /** The words the despawn module's first field accepts. */
@@ -902,7 +902,7 @@ export type ActionsWrite_Cuffpart =
  * `<steamid>:cufftight:<value>`
  *
  * - `steamid`
- * - `value`: Amount
+ * - `value`: Tightness
  *
  * Needs: That player online. Acts on the named player, who must be online.
  * After a restart: Lost. Tested: it reverts, or the game never saves it.
@@ -1731,7 +1731,7 @@ export type ActionsWrite_Squadleave =
  * `<sid>:squadpromote:<profileId>`
  *
  * - `sid`
- * - `profileId`: Profile to demote
+ * - `profileId`: Profile to promote
  *
  * Needs: That player online. Acts on the named player, who must be online.
  * After a restart: Not tested yet. Nobody has tested yet whether it survives a restart.
@@ -1975,6 +1975,17 @@ export type ActionsWrite_Wetness =
   | `${string}:wetness:${string}`;
 
 /**
+ * `all[:<kind>]`
+ *
+ * - `kind` (optional)
+ *
+ * Creature behaviour, `module_data`.
+ */
+export type AiRead_All =
+  | "all"
+  | `all:${string}`;
+
+/**
  * - `counts`
  *
  * Creature behaviour, `module_data`.
@@ -2113,6 +2124,21 @@ export type AiWrite_Hostile =
  */
 export type AiWrite_Intimidate =
   | `intimidate:${string}`;
+
+/**
+ * `kill:<id>`
+ *
+ * - `id`
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
+ * After a restart: Lost. Tested: it reverts, or the game never saves it.
+ * Not kept on request: its target is a live object number that a restart does not keep.
+ * Creates: The game's own route. Made through the game's own command or logic, so the game keeps it exactly as it keeps one it made itself. Whether that kind gets a save row has not been tested. Note: the body and loot are the ones the game's own death makes.
+ *
+ * Creature behaviour, `module_command`.
+ */
+export type AiWrite_Kill =
+  | `kill:${string}`;
 
 /**
  * `mode:<id>:<Roam|Alert|Observe|TrotAway|Aggro|Flee>`
@@ -4482,8 +4508,11 @@ export type LocksWrite_Code =
  * - `n` (optional)
  * - `via`: the word `via`
  * - `steamId`
+ * - also `detach:<chest|vehicle>:<entityId>`
+ * - also `detach:chest:<entityId>`
+ * - also `detach:vehicle:<entityId>`
  *
- * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server. Note: needs :via:<steamId>; the game's own RemoveLocks, the lock numbered as in the game's menu (first by default).
+ * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server. Note: needs :via:<steamId>; the game's own RemoveLocks, the lock numbered as in the game's menu (first by default). On a chest or a vehicle (detach:chest|vehicle:<entityId>) no player is needed: the game's own lock-neutralized call takes the first fitted lock off.
  * After a restart: Survives. Tested: it is in the save after a restart.
  * Creates: Nothing. Creates nothing new in the world.
  *
@@ -4497,7 +4526,7 @@ export type LocksWrite_Detach =
  * `hp:<target>:<value>`
  *
  * - `target`: Lock or door
- * - `value`: Attempts
+ * - `value`: Health
  * - the parser accepts a field count no usage spells; send a wrong one to read what it wants
  *
  * Needs: Any player online. Goes through an online player's connection, so somebody must be on the server. Note: on a chest the health is set live and read back, and the save was seen not to keep it.
@@ -7099,6 +7128,25 @@ export type StorageWrite_Take =
   | `take:${string}`;
 
 /**
+ * `corpse:<displayName>:<x>:<y>:<z>:<yaw>[:<dropCm>][:force]`
+ *
+ * - `displayName`
+ * - `x`
+ * - `y`
+ * - `z`
+ * - `yaw`
+ * - `dropCm` (optional)
+ * - `force`: the word `force` (optional)
+ * - also `corpse:<id>`
+ * - also `corpse:#<id>:<x>:<y>:<z>:<yaw>[:<dropCm>]`
+ * - also `corpse:#<id>`
+ *
+ * Teleport, `module_data`.
+ */
+export type TeleportRead_Corpse =
+  | `corpse:${string}`;
+
+/**
  * - `corpses`
  *
  * Teleport, `module_data`.
@@ -7158,7 +7206,7 @@ export type TeleportWrite_Back =
  * - `yaw`: Facing (degrees)
  * - `dropCm` (optional)
  * - `force`: the word `force` (optional)
- * - also `corpse:<name>:<x>:<y>:<z>:<yaw>[:<dropCm>]`
+ * - also `corpse:#<id>:<x>:<y>:<z>:<yaw>[:<dropCm>]`
  *
  * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player.
  * After a restart: Survives. Tested: it is in the save after a restart.
@@ -7245,6 +7293,19 @@ export type TeleportWrite_Player =
   | `player:${string}:${string}:${string}:${string}:${string}:${string}:${string}`;
 
 /**
+ * - `removecorpse`
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: the game saves no body, so a restart takes every body away anyway; the carried items go through the game's DestroyInternal.
+ * After a restart: Does not apply. Changes nothing that a restart could keep, such as a message or a read.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Teleport, `module_command`.
+ */
+export type TeleportWrite_Removecorpse =
+  | "removecorpse"
+  | `removecorpse:${string}`;
+
+/**
  * `squad:<squadid>:<x>:<y>:<z>:<yaw>[:<dropCm>]`
  *
  * - `squadid`
@@ -7306,6 +7367,25 @@ export type TeleportWrite_Toplayer =
   | `toplayer:${string}:${string}`
   | `toplayer:${string}:${string}:${string}`
   | `toplayer:${string}:${string}:${string}:${string}`;
+
+/**
+ * `upright:vehicle:<elo>:<ehi>`
+ *
+ * - `vehicle`: the word `vehicle`
+ * - `elo`
+ * - `ehi`
+ * - also `upright:vehicle:eid:<entityId>`
+ * - the parser accepts a field count no usage spells; send a wrong one to read what it wants
+ *
+ * Needs: Target must be loaded. Works with nobody online only when the game keeps the target loaded. Doors, bases and lockpick crates stay loaded; vehicles and creatures are built only near a player. Note: the vehicle verb with the vehicle's own place as the destination, its heading kept and a 1.5 m drop.
+ * After a restart: Survives. Tested: it is in the save after a restart.
+ * Creates: Nothing. Creates nothing new in the world.
+ *
+ * Teleport, `module_command`.
+ */
+export type TeleportWrite_Upright =
+  | `upright:${string}:${string}:${string}`
+  | `upright:${string}:${string}:${string}:${string}`;
 
 /**
  * `vehicle:<entityIdLow>:<entityIdHigh>:<x>:<y>:<z>:<yaw>[:<dropCm>][:force]`
@@ -8944,6 +9024,7 @@ export interface ModuleVocabulary {
    * Creature behaviour · 4 settings
    *
    * Reads (`module_data`):
+   * - `all[:<kind>]`
    * - `counts`
    * - `creature:<id>`
    * - `fields`
@@ -8957,6 +9038,7 @@ export interface ModuleVocabulary {
    * - `health:<id>:<value>`
    * - `hostile:<id>:yes`
    * - `intimidate:<id>:<seconds>:<steamId>`
+   * - `kill:<id>`
    * - `mode:<id>:<Roam|Alert|Observe|TrotAway|Aggro|Flee>`
    * - `move:<id>:<x>,<y>,<z>`
    * - `pace:<id>:<Sneak|Walk|Trot|Run>`
@@ -8967,6 +9049,7 @@ export interface ModuleVocabulary {
    */
   "ai": {
     data:
+      | AiRead_All
       | AiRead_Counts
       | AiRead_Creature
       | AiRead_Fields
@@ -8979,6 +9062,7 @@ export interface ModuleVocabulary {
       | AiWrite_Health
       | AiWrite_Hostile
       | AiWrite_Intimidate
+      | AiWrite_Kill
       | AiWrite_Mode
       | AiWrite_Move
       | AiWrite_Pace
@@ -10231,9 +10315,10 @@ export interface ModuleVocabulary {
     retired: never;
   };
   /**
-   * Teleport · 7 settings
+   * Teleport · 8 settings
    *
    * Reads (`module_data`):
+   * - `corpse:<displayName>:<x>:<y>:<z>:<yaw>[:<dropCm>][:force]`
    * - `corpses`
    * - `inflight`
    * - `origin:<steamid>`
@@ -10245,13 +10330,16 @@ export interface ModuleVocabulary {
    * - `face:<kind>:<idLow>:<idHigh>:<pitch>:<yaw>:<roll>`
    * - `item:<entityIdLow>:<entityIdHigh>:<x>:<y>:<z>:<yaw>[:<dropCm>][:force]`
    * - `player:<steamid>:<x>:<y>:<z>:<yaw>[:<dropCm>]`
+   * - `removecorpse`
    * - `squad:<squadid>:<x>:<y>:<z>:<yaw>[:<dropCm>]`
    * - `swap:<a>:<b>`
    * - `toplayer:<mover>:<target>`
+   * - `upright:vehicle:<elo>:<ehi>`
    * - `vehicle:<entityIdLow>:<entityIdHigh>:<x>:<y>:<z>:<yaw>[:<dropCm>][:force]`
    */
   "teleport": {
     data:
+      | TeleportRead_Corpse
       | TeleportRead_Corpses
       | TeleportRead_Inflight
       | TeleportRead_Origin
@@ -10262,9 +10350,11 @@ export interface ModuleVocabulary {
       | TeleportWrite_Face
       | TeleportWrite_Item
       | TeleportWrite_Player
+      | TeleportWrite_Removecorpse
       | TeleportWrite_Squad
       | TeleportWrite_Swap
       | TeleportWrite_Toplayer
+      | TeleportWrite_Upright
       | TeleportWrite_Vehicle;
     retired: never;
   };
@@ -10687,7 +10777,7 @@ export interface ModuleSettingsMap {
     enabled?: boolean;
     /** Include animals and sharks. Includes wildlife in every read and change; with it off, animals are refused. (default true, applies when `enabled`) */
     animals?: boolean;
-    /** Allow changing a live creature. Lets one creature, named by the id this module reported, have its health, target, stance or flags set, or be removed from the world. (default false, applies when `enabled`) */
+    /** Allow changing a live creature. Lets one creature, named by the id this module reported, have its health, target, stance or flags set, be killed, or be removed. (default false, applies when `enabled`) */
     write?: boolean;
     /** Change an animal's mode and pace. Sets a wild animal's mode or pace, or has it alert, intimidate or charge a player; it may revert. (default false, applies when `write`) */
     behaviour?: boolean;
@@ -11115,7 +11205,7 @@ export interface ModuleSettingsMap {
     detail?: boolean;
     /** Open and close a door. Opens or closes one named door and asks it afterwards whether it agreed. It does not unlock anything. (default false, applies when `enabled`) */
     doors?: boolean;
-    /** Lock and unlock a door. Locks, unlocks, fits or removes the lock on one named door. A door with no lock fitted is never locked. (default false, applies when `enabled`) */
+    /** Lock and unlock a door. Locks, unlocks, fits or removes a door's lock; takes one off a chest or vehicle. A lockless door never locks. (default false, applies when `enabled`) */
     lockstate?: boolean;
     /** Set who may open a door. Sets door access (everybody, owner or a squad rank) and a chest's owner. May not survive a restart. (default false, applies when `enabled`) */
     access?: boolean;
@@ -11123,7 +11213,7 @@ export interface ModuleSettingsMap {
     codes?: boolean;
     /** Repair or weaken a lock. Sets health and attempts left on every lock of one named door, and the charge players see on a zapper. (default false, applies when `enabled`) */
     condition?: boolean;
-    /** Chests and vehicles too. Lets code, health, attempts and access work on a chest or a vehicle's storage, by entity id. (default false, applies when `enabled`) */
+    /** Chests and vehicles too. Lets code, health, attempts, access and lock removal work on a chest or a vehicle's storage, by entity id. (default false, applies when `enabled`) */
     containers?: boolean;
   };
   "loot": {
@@ -11431,12 +11521,14 @@ export interface ModuleSettingsMap {
     player?: boolean;
     /** Teleport a whole squad. Moves every online member of one squad to one place; offline or loading members are skipped. */
     squads?: boolean;
-    /** Move a vehicle. Moves a vehicle, for one that is stuck; a vehicle with somebody driving it is refused. */
+    /** Move a vehicle. Moves a stuck vehicle or sets it back on its wheels; one with somebody in it is refused. */
     vehicles?: boolean;
     /** Move a dropped item. Moves one item lying on the ground, by entity id; items in an inventory or on a body are refused. */
     items?: boolean;
-    /** Move a body. Moves a dead player's body, found by the name on it; the corpse list shows the names. */
+    /** Move a body. Lists dead players' bodies with whose each is and what it carries, and moves one by its id. */
     corpses?: boolean;
+    /** Remove a body. Removes one body and everything it carries, by its id from the corpse list. No undo. (applies when `corpses`) */
+    removeBodies?: boolean;
     /** Allow placing without a collision check. Lets a vehicle, item or body be placed without a fit check, for something sunk in terrain. Never players. */
     force?: boolean;
   };
@@ -11756,6 +11848,75 @@ export interface ReadingActions_State {
 }
 
 /**
+ * Keys the Creature behaviour read `all[:<kind>]` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingAi_All {
+  /** False for a dead creature whose body still lies in the world (a puppet or an animal); from the world census. Absent when the game did not give it. On each item of a list. */
+  alive?: boolean;
+  all?: unknown[];
+  /** Absent when the game did not give it. */
+  class?: string;
+  count?: number;
+  /** Absent when the game did not give it. */
+  destroyed?: number;
+  /** Absent when the game did not give it. */
+  enumDrift?: boolean;
+  /** Absent when the game did not give it. */
+  found?: boolean;
+  /** Absent when the game did not give it. */
+  health?: number;
+  /** Absent when the game did not give it. */
+  healthMax?: number;
+  /** Type not readable from the source. */
+  hostile?: unknown;
+  /** Absent when the game did not give it. */
+  id?: string;
+  /** Absent when the game did not give it. Type not readable from the source. */
+  inCombat?: unknown;
+  kind?: string;
+  /** Absent when the game did not give it. */
+  note?: "only creatures the game has loaded, which is around players and recent spawns";
+  /** Absent when the game did not give it. */
+  omitted?: number;
+  /** Absent when the game did not give it. */
+  outOfRange?: number;
+  /** Absent when the game did not give it. */
+  position?: "centimetres";
+  /** Absent when the game did not give it. */
+  radius?: "metres";
+  /** Unit: m. Absent when the game did not give it. */
+  radiusM?: number;
+  /** Absent when the game did not give it. */
+  state?: string;
+  /** Absent when the game did not give it. */
+  stateEngine?: string;
+  /** Absent when the game did not give it. */
+  stateEngineUnasked?: boolean;
+  /** An empty or absent kind in a reply carrying this is the switch, not an empty world. Absent when the game did not give it. */
+  switchedOff?: "animals";
+  /** An empty or absent kind in a reply carrying this is the switch, not an empty world. Absent when the game did not give it. */
+  switchedOffNote?: string;
+  /** Absent when the game did not give it. */
+  target?: string;
+  /** Absent when the game did not give it. */
+  targetClass?: string;
+  /** Absent when the game did not give it. */
+  truncated?: boolean;
+  /** Absent when the game did not give it. */
+  unit?: Record<string, unknown>;
+  /** Absent when the game did not give it. */
+  unplaced?: number;
+  /** Absent when the game did not give it. */
+  unplacedNote?: string;
+  /** Absent when the game did not give it. */
+  x?: number;
+  /** Absent when the game did not give it. */
+  y?: number;
+  /** Absent when the game did not give it. */
+  z?: number;
+}
+
+/**
  * Keys the Creature behaviour read `counts` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingAi_Counts {
@@ -11881,6 +12042,8 @@ export interface ReadingAi_Fields {
  * Keys the Creature behaviour read `hunting:<steamid>` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingAi_Hunting {
+  /** False for a dead creature whose body still lies in the world (a puppet or an animal); from the world census. Absent when the game did not give it. On each item of a list. */
+  alive?: boolean;
   /** Absent when the game did not give it. */
   class?: string;
   count?: number;
@@ -11905,6 +12068,8 @@ export interface ReadingAi_Hunting {
   kind?: string;
   nearestPlayer?: string;
   nearestPlayerIsNotATarget?: boolean;
+  /** Absent when the game did not give it. */
+  note?: "only creatures the game has loaded, which is around players and recent spawns";
   /** Absent when the game did not give it. */
   omitted?: number;
   /** Absent when the game did not give it. */
@@ -11959,6 +12124,8 @@ export interface ReadingAi_Hunting {
  * Keys the Creature behaviour read `near:<steamid>:<radius>` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingAi_Near {
+  /** False for a dead creature whose body still lies in the world (a puppet or an animal); from the world census. Absent when the game did not give it. On each item of a list. */
+  alive?: boolean;
   /** Absent when the game did not give it. */
   class?: string;
   count?: number;
@@ -11981,6 +12148,8 @@ export interface ReadingAi_Near {
   kind?: string;
   /** Absent when the game did not give it. */
   near?: null;
+  /** Absent when the game did not give it. */
+  note?: "only creatures the game has loaded, which is around players and recent spawns";
   /** Absent when the game did not give it. */
   omitted?: number;
   /** Absent when the game did not give it. */
@@ -12025,6 +12194,8 @@ export interface ReadingAi_Near {
  * Keys the Creature behaviour read `threats` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingAi_Threats {
+  /** False for a dead creature whose body still lies in the world (a puppet or an animal); from the world census. Absent when the game did not give it. On each item of a list. */
+  alive?: boolean;
   /** Absent when the game did not give it. */
   class?: string;
   count?: number;
@@ -12047,6 +12218,8 @@ export interface ReadingAi_Threats {
   kind?: string;
   nearestPlayer?: string;
   nearestPlayerIsNotATarget?: boolean;
+  /** Absent when the game did not give it. */
+  note?: "only creatures the game has loaded, which is around players and recent spawns";
   /** Absent when the game did not give it. */
   omitted?: number;
   /** Absent when the game did not give it. */
@@ -13739,6 +13912,8 @@ export interface ReadingEntities_Bases {
  * Keys the Live world read `entities` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingEntities_Entities {
+  /** The id the ai module's verbs take (`kill:<ai>`, `remove:<ai>`, `creature:<ai>`), on every creature row. Absent when the game did not give it. On each item of a list. */
+  ai?: string;
   alive?: boolean;
   /** Absent when the game did not give it. */
   attachments?: unknown[];
@@ -20530,6 +20705,22 @@ export interface ReadingStorage_Storage {
 }
 
 /**
+ * Keys the Teleport read `corpse:<displayName>:<x>:<y>:<z>:<yaw>[:<dropCm>][:force]` can carry, at any depth. Not the object's shape.
+ */
+export interface ReadingTeleport_Corpse {
+  /** On each item of a list. */
+  class?: string;
+  count?: number;
+  /** Absent when the game did not give it. On each item of a list. */
+  eid?: number;
+  id?: string;
+  items?: unknown[];
+  note?: "a container's own contents: storage contents:<eid>";
+  /** On each item of a list. */
+  where?: string;
+}
+
+/**
  * Keys the Teleport read `corpses` can carry, at any depth. Not the object's shape.
  */
 export interface ReadingTeleport_Corpses {
@@ -20545,11 +20736,24 @@ export interface ReadingTeleport_Corpses {
   carrying?: number;
   corpses?: unknown[];
   /** Absent when the game did not give it. */
+  diedAt?: number;
+  /** Absent when the game did not give it. */
+  id?: string;
+  /** Absent when the game did not give it. */
   mass?: number;
   /** Absent when the game did not give it. */
   name?: string;
   /** Absent when the game did not give it. */
   note?: "no body is loaded right now — bodies far from every player may not be loaded";
+  /** Absent when the game did not give it. */
+  npcClass?: string;
+  /** Absent when the game did not give it. */
+  owner?: Record<string, unknown> | string;
+  ownerFrom?: string;
+  /** Absent when the game did not give it. */
+  profileId?: number;
+  /** Absent when the game did not give it. */
+  steamId?: string;
   /** The ceiling matters to the caller: a truncated list is not the world. Absent when the game did not give it. */
   truncated?: boolean;
   /** Absent when the game did not give it. */
@@ -23308,6 +23512,7 @@ export interface ModuleReadings {
     "state": ReadingActions_State;
   };
   "ai": {
+    "all": ReadingAi_All;
     "counts": ReadingAi_Counts;
     "creature": ReadingAi_Creature;
     "fields": ReadingAi_Fields;
@@ -23574,6 +23779,7 @@ export interface ModuleReadings {
     "storage": ReadingStorage_Storage;
   };
   "teleport": {
+    "corpse": ReadingTeleport_Corpse;
     "corpses": ReadingTeleport_Corpses;
     "inflight": ReadingTeleport_Inflight;
     "origin": ReadingTeleport_Origin;
@@ -23664,6 +23870,7 @@ export interface ModuleReadPairs {
     | [ActionsRead_Spectate, ReadingActions_Spectate]
     | [ActionsRead_State, ReadingActions_State];
   "ai":
+    | [AiRead_All, ReadingAi_All]
     | [AiRead_Counts, ReadingAi_Counts]
     | [AiRead_Creature, ReadingAi_Creature]
     | [AiRead_Fields, ReadingAi_Fields]
@@ -23888,6 +24095,7 @@ export interface ModuleReadPairs {
     | [StorageRead_Lockboxes, ReadingStorage_Lockboxes]
     | [StorageRead_Storage, ReadingStorage_Storage];
   "teleport":
+    | [TeleportRead_Corpse, ReadingTeleport_Corpse]
     | [TeleportRead_Corpses, ReadingTeleport_Corpses]
     | [TeleportRead_Inflight, ReadingTeleport_Inflight]
     | [TeleportRead_Origin, ReadingTeleport_Origin]
@@ -24097,6 +24305,7 @@ export interface ModuleWriteNeeds {
     "health": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
     "hostile": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
     "intimidate": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
+    "kill": { needs: "loaded-target"; persists: "lost"; creates: "game-route"; persistable: false };
     "mode": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
     "move": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
     "pace": { needs: "loaded-target"; persists: "lost"; creates: "none"; persistable: false };
@@ -24366,9 +24575,11 @@ export interface ModuleWriteNeeds {
     "face": { needs: "loaded-target"; persists: "survives"; creates: "none" };
     "item": { needs: "loaded-target"; persists: "survives"; creates: "none" };
     "player": { needs: "player-target"; persists: "survives"; creates: "none" };
+    "removecorpse": { needs: "loaded-target"; persists: "n-a"; creates: "none" };
     "squad": { needs: "player-target"; persists: "survives"; creates: "none" };
     "swap": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
     "toplayer": { needs: "player-target"; persists: "unmeasured"; creates: "none"; persistable: false };
+    "upright": { needs: "loaded-target"; persists: "survives"; creates: "none" };
     "vehicle": { needs: "loaded-target"; persists: "survives"; creates: "none" };
   };
   "trade": {
