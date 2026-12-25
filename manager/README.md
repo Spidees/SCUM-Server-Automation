@@ -10,10 +10,10 @@ The download is a file on the [Releases page](https://github.com/Spidees/SCUM-Se
 |---|---|
 | Version | **7.0.7** |
 | Download | [SCUM-Server-Automation-v7.0.7.zip](https://github.com/Spidees/SCUM-Server-Automation/releases/download/manager-v7.0.7/SCUM-Server-Automation-v7.0.7.zip) |
-| Size | 107,006,905 bytes (102.0 MiB) |
-| SHA-256 | `75450c626fe73e81db819c885d3e8e00b5585570cde343314244eec7eac016a4` |
+| Size | 107,672,977 bytes (102.7 MiB) |
+| SHA-256 | `ba85dac7ac384f273226e6602912a6c2a8edf3bec825643e1da02f13f3fdbba1` |
 | Release | [manager-v7.0.7](https://github.com/Spidees/SCUM-Server-Automation/releases/tag/manager-v7.0.7) |
-| Source commit | `47d43c772441f50851ee28b4df6915eb5dfb1ff1` |
+| Source commit | `22d3b0d5f785717e167d0b310ab07ea1b044178f` |
 
 Unpack the zip and follow the [Getting started guide](https://scumsa.com/docs). After that the manager updates itself from scumsa.com.
 
