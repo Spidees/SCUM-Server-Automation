@@ -6746,8 +6746,7 @@ module.exports = {
      * bridge's direct spawn: a facing, an id, nobody online needed, gone at restart, class resident).
      * Since bridge 2.27.0 the engine route no longer faults for ordinary humanoids, and an
      * engine-placed guard is not walked away by the encounter manager. `null` from the version read
-     * keeps the game route, and a row with no blueprint path stays on it. The full reasoning: manager
-     * `.claude/knowledge/plugin-loot-zones.md`, "backend: `routeOf`".
+     * keeps the game route, and a row with no blueprint path stays on it.
      */
     const routeOf = (t) => {
       if (t && t.random) return 'random';
@@ -7196,8 +7195,7 @@ module.exports = {
     // share 27 schedules, so a zone turns up every place of its kinds: `activityPlan()` counts that
     // reach and the backend refuses a kind over the owner's ceiling. Put back by `restoreActivity`,
     // by the bridge's own hold lapsing, by a restart and by the bridge's switch; always BY NAME,
-    // never `restoreEncounterZones()` bare. The full reasoning: manager
-    // `.claude/knowledge/plugin-loot-zones.md`, "backend: how busy a zone is".
+    // never `restoreEncounterZones()` bare.
 
     /**
      * The zone's own activity settings, or the page defaults. The single reader, exactly like
