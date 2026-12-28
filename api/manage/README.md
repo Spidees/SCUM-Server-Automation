@@ -298,6 +298,7 @@ parameters in `openapi.json` say which). A cursor is opaque: pass it back as it 
 | 500 | `upload_failed` | The file could not be stored. |
 | 500 | `uploads_unreadable` | The uploads folder could not be read. |
 | 502 | `config_not_saved` | The settings were not saved. |
+| 502 | `credential_refused` | scumsa.com does not know this server's Client ID and Client Secret, so nothing was saved there. |
 | 502 | `discord_not_sent` | Discord did not take the message. The bot may lack access to that channel. |
 | 502 | `upstream_error` | The server could not answer this request. |
 | 502 | `upstream_not_json` | That path did not answer with data. |
@@ -427,7 +428,7 @@ Grouped by the permission that reads or changes it. `openapi.json` has the param
 | `GET /map/world-state/bases` | `map:read` (needs the game save) | read | The bases' save-only readings |
 | `GET /map/saved3d` | `map:read` (needs the game save) | read | The 3D view's saved state: base pieces and vehicle parts, paint and loads |
 | `GET /map/outfits` | `map:read` (needs the game save) | read | What every saved prisoner wears and holds, for the 3D view |
-| `GET /map/live/world` | `map:read` | read | The live layer's changes since a cursor, or its whole state on a reset |
+| `GET /map/live/world` | `map:read` | read | The live layer's changes since a cursor, or its whole state on a reset; with wait (ms, at most 10000) the answer comes with the next change |
 | `GET /map/live/look/{sid}` | `map:read` | read | What one player wears and is, live from the bridge |
 | `GET /map/live/pos` | `map:read` | read | Where the players and live entities are now, positions only |
 | `GET /map/scene/status` | `map:read` | read | Whether the 3D view's scene and model library are there, on disk or from scumsa.com |
@@ -740,8 +741,9 @@ every one under `x-never-by-key`.
 | `POST /ai/chat/stop` | The panel chat answers the signed-in admin who asks: session only. |
 | `POST /ai/chat/confirm` | An Allow or Deny card is the signed-in admin's own answer: session only. |
 | `DELETE /ai/chat/sessions/{id}` | The panel chat's conversations belong to the signed-in admin: session only. |
-| `POST /ai/claude/login` | Opens Claude Code's own sign-in window on the manager's computer: session only. |
-| `POST /ai/claude/logout` | Signs Claude Code on the manager's computer out: session only. |
+| `POST /ai/claude/login`, `POST /ai/claude/login/code`, `POST /ai/claude/login/cancel`, `POST /ai/claude/logout` | The owner's own sign-in at Claude: session only. |
+| `POST /ai/claude/use` | Which Claude sign-in the panel chat uses: session only. |
+| `POST /ai/claude/install`, `POST /ai/claude/install/cancel` | Puts Claude Code on the manager's computer: session only. |
 | `POST /plugins/mods/link`, `POST /plugins/mods/link/forget` | Links the manager to a mod library account. |
 | `POST /plugins/install` | A plugin from a file is unsigned code; a key installs from the catalogue only. |
 | `POST /plugins/{id}/config` | A plugin's raw config can hold credentials. |
@@ -753,6 +755,9 @@ every one under `x-never-by-key`.
 | `POST /admins`, `PUT /admins/{id}`, `POST /admins/{id}/password`, `POST /admins/{id}/sessions/end`, `DELETE /admins/{id}`, `POST /admins/default` | Admin accounts. |
 | `POST /roles`, `PUT /roles/{key}`, `DELETE /roles/{key}` | Admin roles: what each panel account may see and do. |
 | `POST /config` | The whole manager config, with access rules, keys and credentials. |
+| `POST /fc-config/look/restore` | It replaces the whole public site at once; it stays with a signed-in admin. |
+| `POST /fc-config/look/import` | It replaces the whole public site and brings fonts and videos; it stays with a signed-in admin. |
+| `POST /fc-config/look/pending` | Which copy of the settings wins is a person's choice; it stays with a signed-in admin. |
 | `POST /fc-config/site/presence` | Who has the builder open: a heartbeat of a builder window, and a key has none. |
 | `POST /fc-config/upload-font` | A font file is parsed by every visitor's browser; uploading one stays with a signed-in admin. |
 | `POST /fc-config/upload-media`, `POST /fc-config/uploads/replace-media` | A video is a raw body streamed to disk, not the JSON body this API carries; it stays with a signed-in admin. |

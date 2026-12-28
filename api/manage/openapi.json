@@ -7148,13 +7148,21 @@
     },
     "/map/live/world": {
       "get": {
-        "summary": "The live layer's changes since a cursor, or its whole state on a reset",
+        "summary": "The live layer's changes since a cursor, or its whole state on a reset; with wait (ms, at most 10000) the answer comes with the next change",
         "tags": [
           "map"
         ],
         "parameters": [
           {
             "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "wait",
             "in": "query",
             "required": false,
             "schema": {
@@ -35602,12 +35610,37 @@
     {
       "method": "POST",
       "path": "/ai/claude/login",
-      "reason": "Opens Claude Code's own sign-in window on the manager's computer: session only."
+      "reason": "The owner's own sign-in at Claude: session only."
+    },
+    {
+      "method": "POST",
+      "path": "/ai/claude/login/code",
+      "reason": "The owner's own sign-in at Claude: session only."
+    },
+    {
+      "method": "POST",
+      "path": "/ai/claude/login/cancel",
+      "reason": "The owner's own sign-in at Claude: session only."
     },
     {
       "method": "POST",
       "path": "/ai/claude/logout",
-      "reason": "Signs Claude Code on the manager's computer out: session only."
+      "reason": "The owner's own sign-in at Claude: session only."
+    },
+    {
+      "method": "POST",
+      "path": "/ai/claude/use",
+      "reason": "Which Claude sign-in the panel chat uses: session only."
+    },
+    {
+      "method": "POST",
+      "path": "/ai/claude/install",
+      "reason": "Puts Claude Code on the manager's computer: session only."
+    },
+    {
+      "method": "POST",
+      "path": "/ai/claude/install/cancel",
+      "reason": "Puts Claude Code on the manager's computer: session only."
     },
     {
       "method": "POST",
@@ -35723,6 +35756,21 @@
       "method": "POST",
       "path": "/config",
       "reason": "The whole manager config, with access rules, keys and credentials."
+    },
+    {
+      "method": "POST",
+      "path": "/fc-config/look/restore",
+      "reason": "It replaces the whole public site at once; it stays with a signed-in admin."
+    },
+    {
+      "method": "POST",
+      "path": "/fc-config/look/import",
+      "reason": "It replaces the whole public site and brings fonts and videos; it stays with a signed-in admin."
+    },
+    {
+      "method": "POST",
+      "path": "/fc-config/look/pending",
+      "reason": "Which copy of the settings wins is a person's choice; it stays with a signed-in admin."
     },
     {
       "method": "POST",

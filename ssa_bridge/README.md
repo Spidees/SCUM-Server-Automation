@@ -8,12 +8,12 @@ The download is a file on the [Releases page](https://github.com/Spidees/SCUM-Se
 
 | | |
 |---|---|
-| Version | **3.1.3** |
-| Download | [SSABridge-v3.1.3.zip](https://github.com/Spidees/SCUM-Server-Automation/releases/download/bridge-v3.1.3/SSABridge-v3.1.3.zip) |
-| Size | 13,309,470 bytes (12.7 MiB) |
-| SHA-256 | `096fa4cdee7cbf72b2d59cdc4a27f5b9c1512c0b2b2112aa45009f212d59e3dc` |
-| Release | [bridge-v3.1.3](https://github.com/Spidees/SCUM-Server-Automation/releases/tag/bridge-v3.1.3) |
-| Source commit | `2aae021c079853263ca7267d2623553bbf4742e2` |
+| Version | **3.1.4** |
+| Download | [SSABridge-v3.1.4.zip](https://github.com/Spidees/SCUM-Server-Automation/releases/download/bridge-v3.1.4/SSABridge-v3.1.4.zip) |
+| Size | 13,437,893 bytes (12.8 MiB) |
+| SHA-256 | `df4d2c786e5e1e94fc478b9a5327edfaaf35d08bda3ba6ded6aad0a91c40a221` |
+| Release | [bridge-v3.1.4](https://github.com/Spidees/SCUM-Server-Automation/releases/tag/bridge-v3.1.4) |
+| Source commit | `6e0da0c6ba346af5bc6f83b406ce65bd1d6f2037` |
 
 Unpack it into your server's `SCUM/Binaries/Win64/`. UE4SS is in the archive, so there is nothing else to fetch. The SDK for your own tools stays in this folder, in [`sdk/`](sdk).
 
@@ -22,10 +22,10 @@ Unpack it into your server's `SCUM/Binaries/Win64/`. UE4SS is in the archive, so
 The SHA-256 of the file you downloaded must be the one above. On Windows:
 
 ```
-Get-FileHash .\SSABridge-v3.1.3.zip -Algorithm SHA256
+Get-FileHash .\SSABridge-v3.1.4.zip -Algorithm SHA256
 ```
 
-On Linux: `sha256sum SSABridge-v3.1.3.zip`.
+On Linux: `sha256sum SSABridge-v3.1.4.zip`.
 
 ## Older versions
 

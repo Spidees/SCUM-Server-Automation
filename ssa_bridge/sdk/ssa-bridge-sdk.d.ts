@@ -602,7 +602,7 @@ export declare function bareCommand(command: string): string;
 
 // ── GENERATED: the module vocabulary ───────────────────────────────────────────────────────────
 //
-// 54 modules, 256 reads, 352 writes, 34 retired verbs, 438 settings.
+// 54 modules, 257 reads, 352 writes, 34 retired verbs, 439 settings.
 // Produced from the bridge's own source. Do not edit by hand.
 
 /** The words the despawn module's first field accepts. */
@@ -8390,6 +8390,19 @@ export type WstateRead_Index =
   | "index";
 
 /**
+ * `moves:since:<seq>`
+ *
+ * - `since`: the word `since`
+ * - `seq`
+ *
+ * World state, `module_data`.
+ */
+export type WstateRead_Moves =
+  | "moves"
+  | `moves:${string}`
+  | `moves:since:${string}`;
+
+/**
  * `player:<steamId>`
  *
  * - `steamId`
@@ -10613,13 +10626,14 @@ export interface ModuleVocabulary {
     retired: never;
   };
   /**
-   * World state · 15 settings
+   * World state · 16 settings
    *
    * Reads (`module_data`):
    * - `coverage`
    * - `follow:<parts>[:<seconds>]`
    * - `frames:since:<seq>`
    * - `index`
+   * - `moves:since:<seq>`
    * - `player:<steamId>`
    * - `snapshot:<cat>`
    * - `vehicle:<id>`
@@ -10634,6 +10648,7 @@ export interface ModuleVocabulary {
       | WstateRead_Follow
       | WstateRead_Frames
       | WstateRead_Index
+      | WstateRead_Moves
       | WstateRead_Player
       | WstateRead_Snapshot
       | WstateRead_Vehicle;
@@ -11651,18 +11666,20 @@ export interface ModuleSettingsMap {
     borderRestore?: boolean;
   };
   "wstate": {
-    /** Keep one live picture of the world. Reads players four times a second, creatures and parked vehicles once; the lists, where and live answer from it. (default false) */
+    /** Keep one live picture of the world. Reads players ten times a second, creatures near them five times; the map, the lists and where answer from it. (default false) */
     enabled?: boolean;
     /** Every player online. Position, facing, speed, stance, alive, conscious, item in hands, seat and drone of every player. (default true) */
     players?: boolean;
     /** Vehicles with a player in them. Where each occupied vehicle is and who rides in it. (default true) */
     vehicles?: boolean;
-    /** Creatures, sentries and drones. Puppets, animals, NPCs, sentries and drones once a second: where they are, whether they live. Only near players. (default true) */
+    /** Creatures, sentries and drones. Puppets, animals, NPCs, sentries and drones: where they are and what they do, five times a second near a player. (default true) */
     creatures?: boolean;
     /** Parked vehicles. Where every vehicle nobody sits in stands, read again when it moves. (default true) */
     parked?: boolean;
-    /** Doors, containers, items, traps, drops and events. The static world, read slowly in turn: doors, chest owners, ground items, armed traps, cargo drops. (default true) */
+    /** Doors, containers, items, traps, drops and events. The static world, read slowly in turn: doors as they open, vents, chest owners, ground items, traps, cargo drops. (default true) */
     world?: boolean;
+    /** Items changing hands. Who dropped, picked up, put away or took which item, where from and where to, once it really moved. (default true) */
+    moves?: boolean;
     /** Most it may take of one frame (microseconds). A round of reads is spread over frames, never more than this in any one of them. (default 300, min 50, max 2000) */
     frameBudgetUs?: number;
     /** Most it may take each second (milliseconds). Over this two seconds running, the reads slow down to as little as once a second; still over, they pause. (default 10, min 1, max 100) */
@@ -19830,6 +19847,8 @@ export interface ReadingStash_Job {
   asked?: number;
   /** Absent when the game did not give it. Type not readable from the source. */
   buriableByPlayer?: unknown;
+  /** Absent when the game did not give it. On each item of a list. */
+  class?: string;
   code?: string;
   /** Absent when the game did not give it. */
   ehi?: number;
@@ -19842,6 +19861,8 @@ export interface ReadingStash_Job {
   fill?: unknown[];
   /** Absent when the game did not give it. */
   gameSaid?: string;
+  /** Absent when the game did not give it. On each item of a list. */
+  id?: number;
   /** Absent when the game did not give it. On each item of a list. */
   into?: number;
   kind?: string;
@@ -19867,6 +19888,8 @@ export interface ReadingStash_Job {
   tag?: string;
   /** Absent when the game did not give it. */
   target?: "player";
+  /** Absent when the game did not give it. On each item of a list. */
+  tried?: unknown[];
   /** The lines that went out with no answer either way (the game may have filled them): never in `notFilled`. */
   unconfirmed?: unknown[];
   /** Absent when the game did not give it. On each item of a list. */
@@ -19895,6 +19918,8 @@ export interface ReadingStash_Jobs {
   asked?: number;
   /** Absent when the game did not give it. On each item of a list. Type not readable from the source. */
   buriableByPlayer?: unknown;
+  /** Absent when the game did not give it. On each item of a list. */
+  class?: string;
   /** On each item of a list. */
   code?: string;
   /** Absent when the game did not give it. On each item of a list. */
@@ -19909,6 +19934,8 @@ export interface ReadingStash_Jobs {
   fill?: unknown[];
   /** Absent when the game did not give it. On each item of a list. */
   gameSaid?: string;
+  /** Absent when the game did not give it. On each item of a list. */
+  id?: number;
   /** Absent when the game did not give it. On each item of a list. */
   into?: number;
   /** Absent when the game did not give it. */
@@ -19939,6 +19966,8 @@ export interface ReadingStash_Jobs {
   tag?: string;
   /** Absent when the game did not give it. On each item of a list. */
   target?: "player";
+  /** Absent when the game did not give it. On each item of a list. */
+  tried?: unknown[];
   /** The lines that went out with no answer either way (the game may have filled them): never in `notFilled`. On each item of a list. */
   unconfirmed?: unknown[];
   /** Absent when the game did not give it. On each item of a list. */

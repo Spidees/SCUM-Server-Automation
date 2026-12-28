@@ -60,6 +60,7 @@ export type ErrorCode =
   | 'confirm_mismatch'
   | 'confirm_used'
   | 'connector_only'
+  | 'credential_refused'
   | 'destructive_hourly_limit'
   | 'destructive_scope_missing'
   | 'discord_already_linked'
